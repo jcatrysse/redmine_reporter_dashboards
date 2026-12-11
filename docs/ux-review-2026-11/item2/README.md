@@ -53,7 +53,7 @@ De inhoud is wat het sjabloon schreef: de kop "Issue report — E2E project", "3
 | ↳ groottes, kleuren, onderstreepte links | plugin | `report_stylesheet.rb:154-164, :172-202` |
 | ↳ tabellijnen | plugin | `report_stylesheet.rb:210-233` |
 | ↳ kaartrand `.rrd-card` | plugin | `report_stylesheet.rb:255-261` |
-| Grafiek: wat, data, titel | sjabloon (`{% chart %}`) | `starters/chart-report.liquid:38, :44-45, :52-53`; de tag zelf maakt geen opmaak: `lib/redmine_reporter_dashboards/liquid/tags/chart_tag.rb:59` |
+| Grafiek: wat, data, titel | sjabloon (`{% chart %}`) | `starters/chart-report.liquid:38, :44-45, :52-53`; de tag schrijft alleen een plaatshouder-`div`, geen opmaak (`lib/redmine_reporter_dashboards/liquid/tags/chart_tag.rb:13-15`, commentaar), de emitter wel, met een inline layoutstijl (`chartjs_emitter.rb:111`) |
 | Grafiek: tekenen, 640 px, kleuren, font | plugin (Chart.js) | `charts/chartjs_emitter.rb:90-91, :111, :137`; breedte `charts/chart_spec.rb:48` (sjabloon mag `width:` meegeven); kleuren `charts/palette.rb:38, :66-75`; alleen fontgroottes `chartjs_emitter.rb:227-287`, geen familie, dus Chart.js' eigen standaard |
 | Eigen kop "Issue report — E2E project" | sjabloon | `starters/chart-report.liquid:34` |
 | Telregel "38 issues in scope" | sjabloon | `chart-report.liquid:35` |
@@ -73,7 +73,7 @@ rij (`row_layout.rb:65-68`). Core verbergt de knoppen tot hover (`application.cs
 geen maximum per rij in de code; drie is wat de seed toont.
 
 Titel zonder query: een widget zonder opgeslagen query telt "de zichtbare issues van dit project"
-(`app/views/reporter_project_pages/report_blocks/_report_by_issues.erb:10-13`). Dan heeft (a) geen querynaam; voorstel: dan de
+(commentaar in `app/views/reporter_project_pages/report_blocks/_report_by_issues.erb:10-13`; code `:31`). Dan heeft (a) geen querynaam; voorstel: dan de
 sjabloonnaam.
 
 ## Randen (corners.png)
@@ -89,7 +89,11 @@ en (c) wijken af van Mijn pagina.
 
 Een andere rand op het dashboard dan op Mijn pagina is plugin-CSS op een core-klasse
 (`#reporter-project-page .mypage-box`). Het gate-script `script/gates/chrome_no_design_tokens.sh`
-weigert kleuren in die CSS: voor (b) of (c) moet die regel versoepeld worden. Bij (a) niet.
+weigert in die CSS elke `border*`, `border-radius`, `box-shadow`, `font*` en kleur (header `:24-26`,
+regex `:190`). (b) en (c) kunnen dus alleen met een uitzondering op die gate, en de gate heeft bewust
+geen uitzonderingen: dat is een beslissing voor Jan. (a) is de core-stijl en heeft geen CSS nodig.
+Ook "geen rand op de iframe" mag niet als `border: 0` in die CSS; wel als attribuut op het element in
+`report_frame.rb` (`frameborder="0"`, of een inline `style`), dat de gate niet scant.
 
 ## Lettertype: haalbaarheid (font.png)
 
@@ -119,8 +123,10 @@ map, niet tot heel Redmine. De origin komt uit het verzoek (`request.base_url`),
 een opaque origin: de aanvraag gaat zonder cookies, een sjabloon kan er niets mee lezen en niets naar
 buiten sturen. Wat er bij komt: (1) de CSP is niet langer één constante maar per verzoek opgebouwd, en
 de tests op die string veranderen mee; (2) de browser parseert een lettertypebestand van de eigen
-server. Zonder pad in `font-src` zou dat elk bestand onder `/assets` of een bijlage kunnen zijn; met
-het pad alleen de meegeleverde Noto-bestanden. Dit raakt INV-9 (de sandbox) en vraagt een
+server. Zonder pad in `font-src` zou dat elk bestand onder `/assets` of een bijlage kunnen zijn. Het
+pad beperkt alleen aanvragen zonder redirect: na een redirect kijkt CSP enkel naar de origin. De route
+moet dus een vaste lijst bestandsnamen serveren en nooit doorverwijzen (ook niet naar login of met
+een slash erbij); dat hoort in de tests en in de review. Dit raakt INV-9 (de sandbox) en vraagt een
 onafhankelijke review.
 
 **Kosten.**
@@ -134,8 +140,15 @@ onafhankelijke review.
 **Aanbeveling: eigen route + `font-src` naar die ene map op Redmine's eigen host.** Het is Redmine's
 letter, het kost per pagina niets na de eerste keer, het werkt voor alle 12 talen, en het risico is
 klein en afgebakend. Als terugval blijft `"Noto Sans", system-ui, sans-serif` in de stylesheet staan,
-zodat een geblokkeerd bestand eindigt in het systeemlettertype en niet in Arial. De PDF verandert hier
-niet. Inschatting: 1 dag, plus review.
+zodat een geblokkeerd bestand eindigt in het systeemlettertype en niet in Arial.
+
+Twee dingen die erbij horen: (1) `ReportStylesheet` is één stylesheet voor scherm en PDF, en zijn
+`FONT_FAMILY` is dezelfde waarde als die van de SVG-grafieken in de PDF (`report_stylesheet.rb:78`,
+`svg_renderer.rb:49`). Wie de PDF ongewijzigd wil, heeft een aparte lettertypeset voor het scherm
+nodig; wie de PDF ook in Noto Sans wil, moet het lettertype in de PDF-engines beschikbaar maken. Dat
+is een keuze. (2) De Chart.js-grafieken krijgen vandaag geen lettertypefamilie van de plugin; daarvoor
+moet de emitter (`chartjs_emitter.rb:227-287`) of `Chart.defaults.font` de familie zetten.
+Inschatting: 1 tot 1,5 dag, plus review.
 
 ## Aanbeveling, alles samen (simple.png)
 
@@ -146,7 +159,8 @@ niet. Inschatting: 1 dag, plus review.
    zachter: (b).
 4. **Inhoud zoals het sjabloon ze schreef.** De plugin verbergt niets meer. Alleen de standaardopmaak
    volgt Redmine (Noto Sans, `#212529` tekst, links `#1864ab` zonder onderstreping, tabellen in de
-   kleuren van `table.list`). De PDF houdt zijn printstijl.
+   kleuren van `table.list`). De PDF houdt zijn printstijl; dat vraagt een schermvariant van de
+   stylesheet naast de printvariant (zie Lettertype).
 5. **Geen widgetindeling bouwen**: die bestaat (layout.png). Grafieken naast elkaar is een keuze van
    het sjabloon, bijvoorbeeld in de starters, niet iets wat de plugin oplegt.
 
