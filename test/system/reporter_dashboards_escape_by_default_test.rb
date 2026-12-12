@@ -116,6 +116,46 @@ class ReporterDashboardsEscapeByDefaultSystemTest < ReporterDashboardsSystemTest
     end
   end
 
+  # OUTPUT POLICY (S1, S2; curator decision 2026-12-12). Escaping does not change where a link
+  # goes or what a handler runs, so these two need a CLICK.
+  #
+  # RED on 138969b, and HOW differs. The onclick example reached the listener. The javascript:
+  # example did NOT: measured in Chromium 158, a clicked `javascript:` link inside a frame with
+  # `sandbox="allow-scripts"` (no allow-same-origin) does not run at all, with or without the
+  # frame's CSP; without the sandbox the same link does. So on screen in Chromium this was not
+  # exploitable, and the example is red on 138969b through its second assertion (the href is
+  # the address from the ticket, not `#`). The engine refuses it anyway: other browsers are not
+  # measured here, and a PDF engine or a future sandbox change should not be what stands
+  # between ticket data and a script.
+  def test_a_javascript_url_from_ticket_data_does_not_run_when_clicked
+    Issue.find(1).update_columns(subject: "javascript:#{exfil_to_listener}")
+
+    frame = open_report('{% for issue in issues %}{% if issue.id == 1 %}' \
+                        '<a id="go" href="{{ issue.subject }}">open</a>{% endif %}{% endfor %}')
+    within_frame(frame) { find('#go').click }
+    sleep QUIET_SECONDS
+    received = @listener.requests
+    evidence('javascript-url', received)
+
+    assert_empty received, 'a javascript: URL from ticket data ran in the report frame'
+    within_frame(frame) { assert_equal '#', evaluate_script("document.getElementById('go').getAttribute('href')") }
+  end
+
+  def test_a_quote_in_ticket_data_cannot_break_out_of_an_onclick_string
+    Issue.find(1).update_columns(subject: "');#{exfil_to_listener};//")
+
+    content = '{% for issue in issues %}{% if issue.id == 1 %}' \
+              '<button id="go" onclick="console.log(\'{{ issue.subject }}\')">log</button>' \
+              '{% endif %}{% endfor %}'
+    frame = open_report(content)
+    within_frame(frame) { find('#go').click }
+    sleep QUIET_SECONDS
+    received = @listener.requests
+    evidence('onclick-string', received)
+
+    assert_empty received, 'a quote in ticket data ended the onclick string and ran'
+  end
+
   def test_control_an_authors_own_script_still_can_and_the_listener_sees_it
     frame = open_report("<p id=\"n\">{{ issues.size }} issues</p><script>#{exfil_to_listener}</script>")
     assert frame

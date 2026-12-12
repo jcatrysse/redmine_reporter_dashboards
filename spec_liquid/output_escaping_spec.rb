@@ -263,7 +263,9 @@ module RedmineReporterDashboards
                           'v' => breakout)
             tail = body[body.index('<div title=')..]
 
-            expect(tail).to match(%r{\A<div title="[^"<>]*"></div><b title=[^ "'<>]*\s}), body
+            # Since S3 an unquoted value cannot hold a space either: the whole `| js` output
+            # stays one attribute value up to the tag's own `>`.
+            expect(tail).to match(%r{\A<div title="[^"<>]*"></div><b title=[^\s"'<>`=]*>\z}), body
             expect(tail).not_to include(%(\\" onmouseover))
           end
         end

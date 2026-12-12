@@ -352,6 +352,8 @@ hu:
   text_reporter_degradation_asset_nested_depth: "Egy stíluslap a megengedettnél mélyebben importált továbbiakat; a legmélyebb import nem lett beágyazva."
   text_reporter_degradation_asset_inline_oversize: "A beágyazási küszöb feletti fájl mégis beágyazásra került, mert ez a megjelenítő motor nem tud fájlokat a dokumentum mellett szállítani."
   text_reporter_degradation_asset_document_cap: "A jelentés több fájlra hivatkozik, mint amennyi egy dokumentumba beágyazható; a többi kimaradt."
+  text_reporter_degradation_url_refused: "A jelentés adataiból származó hivatkozás- vagy fájlcím helyére # került, mert nem http, https vagy mailto előtaggal kezdődött (%{attribute})."
+  text_reporter_degradation_output_refused: "A jelentés adataiból származó egyik érték kimaradt, mert azon a helyen kódként futhatott volna (%{place})."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Jelentés küldése e-mailben"

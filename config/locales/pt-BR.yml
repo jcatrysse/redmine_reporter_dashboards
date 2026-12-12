@@ -352,6 +352,8 @@ pt-BR:
   text_reporter_degradation_asset_nested_depth: "Uma folha de estilos importou outras a uma profundidade maior do que a permitida; a importação mais profunda não foi incorporada."
   text_reporter_degradation_asset_inline_oversize: "Um arquivo acima do limite de incorporação foi incorporado mesmo assim, porque este motor de renderização não consegue transportar arquivos ao lado do documento."
   text_reporter_degradation_asset_document_cap: "Este relatório faz referência a mais arquivos do que é possível incorporar em um documento; os demais foram omitidos."
+  text_reporter_degradation_url_refused: "Um endereço de link ou de arquivo dos dados do relatório foi substituído por #, porque não começava com http, https ou mailto (%{attribute})."
+  text_reporter_degradation_output_refused: "Um valor dos dados do relatório foi omitido em um local onde poderia ter sido executado como código (%{place})."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Enviar relatório por e-mail"

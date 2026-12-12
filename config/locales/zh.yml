@@ -352,6 +352,8 @@ zh:
   text_reporter_degradation_asset_nested_depth: "某个样式表的导入嵌套层级超过允许上限，最深层的导入未被嵌入。"
   text_reporter_degradation_asset_inline_oversize: "超过嵌入阈值的文件仍被嵌入，因为此渲染引擎无法在文档之外单独传输文件。"
   text_reporter_degradation_asset_document_cap: "此报告引用的文件数量超过单个文档可嵌入的上限，其余文件未被包含。"
+  text_reporter_degradation_url_refused: "报告数据中的链接或文件地址已替换为 #，因为它不是以 http、https 或 mailto 开头（%{attribute}）。"
+  text_reporter_degradation_output_refused: "报告数据中的一个值在可能作为代码执行的位置被省略（%{place}）。"
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "通过电子邮件发送报表"

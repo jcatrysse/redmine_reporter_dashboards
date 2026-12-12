@@ -129,24 +129,22 @@ A captured value is escaped text: `{{ row | size }}` counts `&amp;` as five char
 `| json`, `| js` and tag parameters (`{% chart title: row %}`) take the text back, so they are
 not affected. `{{ list | join: "<br>" }}` prints the `<br>` as text; use a `{% for %}` loop.
 
-**Attributes.** In a quoted attribute, `{{ }}` is right as it is: quotes are escaped too. Two
-places where it is not, and the editor flags both:
+**Attributes, links and scripts.** In a quoted attribute, `{{ }}` is right as it is: quotes
+are escaped too. Where escaping is not enough, the plugin decides for you when the report is
+drawn, and leaves a line in the report's diagnostics when it changed something:
 
-- **an event handler** (`onclick="go('{{ x }}')"`): the browser undoes HTML escaping before the
-  handler runs. Use `'{{ x | js }}'` or `{{ x | json }}` there (`html.handler_interpolation`,
-  an error), or better, add the listener from a `<script>`;
-- **an unquoted attribute** (`class={{ x }}`): a space in the value starts a new attribute.
-  Always quote (`html.unquoted_attribute`).
+| Where the value lands | What is printed |
+|---|---|
+| A link or file address: `href`, `src`, `action`, `formaction`, `xlink:href`, `poster`, `srcset`, … | The value, if the address starts with `http:`, `https:`, `mailto:` or is relative (`/path`, `?query`, `#part`). Anything else (`javascript:`, `data:`, …) becomes `#`. Your own literal addresses are never changed. |
+| An event handler (`onclick="…"`), and `<script>` | Inside a `'…'` or `"…"` string: the value, escaped for JavaScript. As code: only `\| json`, and numbers. Anything else, or `\| json` inside a `"…"` string, is left out. |
+| `srcdoc` | Nothing: its value is a whole page. |
+| An unquoted attribute (`class={{ x }}`) | The value with spaces, quotes, `=`, `<`, `>` and backticks encoded, so it stays one value. Quote your attributes anyway. |
 
-**Links from data.** Escaping does not change where a link goes. A field that holds a typed
-address (a helpdesk contact's website, a link custom field) can hold `javascript:…`, and
-`<a href="{{ … }}">` would then run it when clicked. Print such a field as text, or only link
-it when it starts with `http`:
-
-```liquid
-{% assign scheme = contact.website | slice: 0, 8 | downcase %}
-{% if scheme == "https://" or scheme contains "http://" %}<a href="{{ contact.website }}">{{ contact.website }}</a>{% else %}{{ contact.website }}{% endif %}
-```
+So `<a href="{{ b.url }}">`, `<a href="mailto:{{ user.mail }}">`, `<a href="{{ contact.website }}">`
+and `onclick="show('{{ issue.subject }}')"` all work as written, and a `javascript:` address
+typed into a ticket field cannot run. `| raw` is the explicit exception: whatever it prints is
+used as it is, so never apply it to data. The editor also flags a plain value in an event
+handler (`html.handler_interpolation`) and an unquoted attribute (`html.unquoted_attribute`).
 
 ### Escaping inside `<script>`
 
@@ -156,9 +154,9 @@ If you put a Liquid value inside a `<script>` block, pass it through `json`:
 <script type="application/json" id="data">{{ by_status.buckets | json }}</script>
 ```
 
-Without it the value is HTML-escaped, which is wrong inside a script (the browser does not
-decode `&quot;` there), and a backslash still breaks the token and kills the whole script
-block — the chart silently disappears. The lint panel flags this.
+Without it, a value inside a JavaScript string (`'{{ x }}'`) is escaped for JavaScript and
+works, but a value written as code (`var x = {{ value }};`) is left out, because data must
+never become code. The lint panel flags both. Numbers print as they are.
 
 You rarely need to: `{% chart %}` emits its own data block.
 

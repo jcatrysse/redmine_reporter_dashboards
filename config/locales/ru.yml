@@ -352,6 +352,8 @@ ru:
   text_reporter_degradation_asset_nested_depth: "Таблица стилей импортировала другие глубже допустимого; самый глубокий импорт не был встроен."
   text_reporter_degradation_asset_inline_oversize: "Файл сверх порога встраивания всё равно был встроен, поскольку этот механизм отрисовки не может передавать файлы отдельно от документа."
   text_reporter_degradation_asset_document_cap: "Этот отчёт ссылается на большее число файлов, чем можно встроить в один документ; остальные не включены."
+  text_reporter_degradation_url_refused: "Адрес ссылки или файла из данных отчёта заменён на #, потому что он не начинается с http, https или mailto (%{attribute})."
+  text_reporter_degradation_output_refused: "Значение из данных отчёта пропущено в месте, где оно могло бы выполниться как код (%{place})."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Отправить отчёт по электронной почте"

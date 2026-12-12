@@ -51,7 +51,7 @@ module RedmineReporterDashboards
         def raw(input)
           return input.map { |item| raw(item) } if input.is_a?(Array)
 
-          SafeHtml.wrap(input)
+          RawHtml.wrap(input)
         end
 
         def escape(input)

@@ -352,6 +352,8 @@ de:
   text_reporter_degradation_asset_nested_depth: "Ein Stylesheet hat weitere Stylesheets tiefer als zulässig importiert; der tiefste Import wurde nicht eingebettet."
   text_reporter_degradation_asset_inline_oversize: "Eine Datei oberhalb der Einbettungsgrenze wurde dennoch eingebettet, weil diese Render-Engine keine Dateien neben dem Dokument übertragen kann."
   text_reporter_degradation_asset_document_cap: "Dieser Bericht verweist auf mehr Dateien, als in ein Dokument eingebettet werden können; die übrigen wurden ausgelassen."
+  text_reporter_degradation_url_refused: "Eine Link- oder Dateiadresse aus den Berichtsdaten wurde durch # ersetzt, weil sie nicht mit http, https oder mailto beginnt (%{attribute})."
+  text_reporter_degradation_output_refused: "Ein Wert aus den Berichtsdaten wurde weggelassen, weil er an dieser Stelle als Code hätte ausgeführt werden können (%{place})."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Bericht per E-Mail senden"

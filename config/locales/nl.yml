@@ -352,6 +352,8 @@ nl:
   text_reporter_degradation_asset_nested_depth: "Een stylesheet importeerde andere dieper dan is toegestaan; de diepste import is niet ingebed."
   text_reporter_degradation_asset_inline_oversize: "Een bestand boven de inbeddingsdrempel is alsnog ingebed, omdat deze render-engine geen bestanden naast het document kan meesturen."
   text_reporter_degradation_asset_document_cap: "Dit rapport verwijst naar meer bestanden dan er in één document kunnen worden ingebed; de rest is weggelaten."
+  text_reporter_degradation_url_refused: "Een link- of bestandsadres uit de gegevens van het rapport is vervangen door #, omdat het niet met http, https of mailto begon (%{attribute})."
+  text_reporter_degradation_output_refused: "Een waarde uit de gegevens van het rapport is weggelaten op een plaats waar ze als code had kunnen worden uitgevoerd (%{place})."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Rapport per e-mail versturen"

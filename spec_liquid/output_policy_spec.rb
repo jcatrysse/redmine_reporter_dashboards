@@ -1,0 +1,232 @@
+# frozen_string_literal: true
+
+# OUTPUT POLICY (curator decision 2026-12-12, "ook automatisch dichtzetten"): what a value may
+# become where it is printed. See `liquid/output_policy.rb`. Real gem, both majors, through
+# `TemplateRenderer`. RED ON 138969b: every hostile case below printed its payload there.
+
+require 'liquid'
+require 'json'
+require 'cgi'
+require 'open3'
+require 'tempfile'
+
+require_relative '../lib/redmine_reporter_dashboards/liquid/template_renderer'
+
+module RedmineReporterDashboards
+  module Liquid
+    RSpec.describe 'the output policy' do
+      before do
+        skip 'run with the real gem: rspec -r liquid spec_liquid' unless defined?(::Liquid::VERSION)
+      end
+
+      let(:renderer) { TemplateRenderer.new(policy: ExecutionPolicy.report) }
+      let(:context) { RenderContext.new(actor: Object.new) }
+
+      def render(source, assigns = {})
+        result = renderer.render(source, render_context: context, assigns: assigns)
+        raise "render failed: #{result.to_h}" if result.failure?
+
+        result.body
+      end
+
+      def degraded?(code)
+        context.diagnostics.include?(code)
+      end
+
+      # ----------------------------------------------------------------
+      # S1 — URLs from data
+      # ----------------------------------------------------------------
+
+      describe 'a value in a URL attribute' do
+        {
+          'javascript:' => 'javascript:alert(1)',
+          'mixed case' => 'JaVaScRiPt:alert(1)',
+          'leading spaces and controls' => " \u0001\u0007 javascript:alert(1)",
+          'a tab inside the scheme' => "java\tscript:alert(1)",
+          'a line break inside the scheme' => "java\nscript:alert(1)",
+          'data:' => 'data:text/html,<script>alert(1)</script>',
+          'vbscript:' => 'vbscript:msgbox(1)'
+        }.each do |label, address|
+          it "replaces #{label} with # and records it" do
+            expect(render('<a href="{{ u }}">x</a>', 'u' => address)).to eq('<a href="#">x</a>')
+            expect(degraded?(:url_refused)).to be(true)
+          end
+        end
+
+        it 'decides on the DECODED attribute: an entity in the author\'s prefix counts' do
+          body = render('<a href="java&#x09;{{ u }}">x</a>', 'u' => 'script:alert(1)')
+
+          expect(body).to eq('<a href="java&#x09;#">x</a>')
+        end
+
+        it 'refuses the second of two outputs that only together make a scheme' do
+          expect(render('<a href="{{ a }}{{ b }}">x</a>', 'a' => 'java', 'b' => 'script:alert(1)'))
+            .to eq('<a href="java#">x</a>')
+        end
+
+        it 'refuses data inside an author-written javascript: URL, and lets a number through' do
+          expect(render(%(<a href="javascript:show('{{ s }}')">x</a>), 's' => 'a'))
+            .to eq(%(<a href="javascript:show('#')">x</a>))
+          expect(render('<a href="javascript:show({{ n }})">x</a>', 'n' => 5))
+            .to eq('<a href="javascript:show(5)">x</a>')
+        end
+
+        %w[src action formaction xlink:href poster].each do |attribute|
+          it "covers #{attribute}" do
+            expect(render(%(<x #{attribute}="{{ u }}">), 'u' => 'javascript:x')).to eq(%(<x #{attribute}="#">))
+          end
+        end
+
+        it 'checks every srcset candidate' do
+          expect(render('<img srcset="{{ s }}">', 's' => '/a.png 1x, javascript:x 2x')).to eq('<img srcset="#">')
+          expect(render('<img srcset="{{ s }}">', 's' => '/a.png 1x, /b.png 2x'))
+            .to eq('<img srcset="/a.png 1x, /b.png 2x">')
+        end
+
+        it 'refuses a captured address too' do
+          expect(render('{% capture u %}javascript:x{% endcapture %}<a href="{{ u }}">x</a>'))
+            .to eq('<a href="#">x</a>')
+        end
+
+        {
+          'https' => 'https://redmine.example/issues?set_filter=1&status_id=o',
+          'http' => 'http://redmine.example/projects/x',
+          'mailto' => 'mailto:someone@example.com?subject=a b',
+          'a path' => '/issues/1',
+          'a query' => '?page=2',
+          'a fragment' => '#end',
+          'a relative path with a colon later' => 'issues/1?x=a:b',
+          'a colon after a slash' => '/x:y'
+        }.each do |label, address|
+          it "keeps #{label} working" do
+            expect(render('<a href="{{ u }}">x</a>', 'u' => address))
+              .to eq(%(<a href="#{CGI.escapeHTML(address)}">x</a>))
+            expect(degraded?(:url_refused)).to be(false)
+          end
+        end
+
+        it 'leaves a data value after an author path alone (the scheme is already fixed)' do
+          expect(render('<a href="/issues/{{ u }}">x</a>', 'u' => 'javascript:x'))
+            .to eq('<a href="/issues/javascript:x">x</a>')
+        end
+
+        it 'leaves `| raw` to the author' do
+          expect(render('{% assign u = "javascript:void(0)" %}<a href="{{ u | raw }}">x</a>'))
+            .to eq('<a href="javascript:void(0)">x</a>')
+        end
+
+        it 'leaves author-written literal URLs untouched' do
+          expect(render('<a href="javascript:void(0)">x</a><img src="data:,">'))
+            .to eq('<a href="javascript:void(0)">x</a><img src="data:,">')
+        end
+      end
+
+      # ----------------------------------------------------------------
+      # S2 — event handlers, and the same rules in <script>
+      # ----------------------------------------------------------------
+
+      describe 'a value in an event handler' do
+        let(:quote_break) { "');alert(1)//" }
+
+        it 'JS-escapes a plain value inside a quoted JS string' do
+          body = render(%(<b onclick="f('{{ x }}')">), 'x' => quote_break)
+
+          expect(body).to eq('<b onclick="f(\'\\u0027);alert(1)//\')">')
+        end
+
+        it 'keeps | js inside a JS string; it is unchanged by attribute decoding' do
+          expect(render(%(<b onclick="f('{{ x | js }}')">), 'x' => quote_break))
+            .to eq('<b onclick="f(\'\\u0027);alert(1)//\')">')
+        end
+
+        it 'keeps | json in code position (HTML-escaped, decoded back by the browser)' do
+          body = render('<b onclick="f({{ x | json }})">', 'x' => %(a"b))
+
+          expect(CGI.unescapeHTML(body[/onclick="([^"]*)"/, 1])).to eq('f("a\\"b")')
+        end
+
+        {
+          'a plain value in code position' => ['<b onclick="f({{ x }})">', '<b onclick="f()">'],
+          '| js in code position' => ['<b onclick="f({{ x | js }})">', '<b onclick="f()">'],
+          '| json inside a "…" string' => [%(<b onclick='f("{{ x | json }}")'>), %(<b onclick='f("")'>)],
+          'a template literal' => ['<b onclick="f(`{{ x }}`)">', '<b onclick="f(``)">'],
+          'a JS comment' => ['<b onclick="f() /* {{ x }} */">', '<b onclick="f() /*  */">']
+        }.each do |label, (source, expected)|
+          it "refuses #{label}, empty and recorded" do
+            expect(render(source, 'x' => '-alert(1)-')).to eq(expected)
+            expect(degraded?(:output_refused)).to be(true)
+          end
+        end
+
+        it 'prints a number anywhere' do
+          expect(render('<b onclick="f({{ n }})">', 'n' => 42)).to eq('<b onclick="f(42)">')
+        end
+      end
+
+      describe 'a value in <script>' do
+        def parses_to(script, expected)
+          file = Tempfile.new(['rrd_policy', '.js'])
+          file.write("#{script}\nprocess.stdout.write(JSON.stringify(a));")
+          file.close
+          out, err, status = Open3.capture3('node', file.path)
+          raise "node refused: #{err}" unless status.success?
+
+          expect(JSON.parse(out)).to eq(expected)
+        ensure
+          file&.unlink
+        end
+
+        it 'JS-escapes a plain value in a string, so a backslash or quote cannot end it' do
+          body = render(%(<script>var a = ['{{ x }}','{{ y }}'];</script>), 'x' => 'p\\', 'y' => ',alert(1),')
+          script = body[%r{<script>(.*)</script>}m, 1]
+
+          parses_to(script, ['p\\', ',alert(1),'])
+        end
+
+        it 'refuses a plain string in code position and | json inside a "…" string' do
+          expect(render('<script>var a = {{ x }};</script>', 'x' => 'alert(1)')).to eq('<script>var a = ;</script>')
+          expect(render('<script>var a = "{{ x | json }}";</script>', 'x' => '-alert(1)-'))
+            .to eq('<script>var a = "";</script>')
+        end
+
+        it 'keeps | json in code position and numbers anywhere' do
+          expect(render('<script>var a = {{ x | json }}, n = {{ n }};</script>', 'x' => ['q'], 'n' => 3))
+            .to eq('<script>var a = ["q"], n = 3;</script>')
+        end
+      end
+
+      it 'refuses any value in srcdoc' do
+        expect(render('<iframe srcdoc="{{ x }}"></iframe>', 'x' => '<img src=x onerror=alert(1)>'))
+          .to eq('<iframe srcdoc=""></iframe>')
+        expect(degraded?(:output_refused)).to be(true)
+      end
+
+      # ----------------------------------------------------------------
+      # S3 — unquoted attributes
+      # ----------------------------------------------------------------
+
+      describe 'a value in an unquoted attribute' do
+        it 'cannot add an attribute' do
+          expect(render('<td class={{ x }}>', 'x' => %(a onmouseover=alert(1) "'`<>)))
+            .to eq('<td class=a&#32;onmouseover&#61;alert(1)&#32;&quot;&#39;&#96;&lt;&gt;>')
+        end
+
+        it 'after a prefix too' do
+          expect(render('<td class=status-{{ x }}>', 'x' => 'a b')).to eq('<td class=status-a&#32;b>')
+        end
+      end
+
+      # ----------------------------------------------------------------
+      # S4 — the cross-review of 138969b
+      # ----------------------------------------------------------------
+
+      it 'a {% cycle %} literal that opens an attribute taints, so json after it stays escaped' do
+        body = render(%({% cycle '<div title="', '' %}<script>{{ s | json }}</script>">content</div>),
+                      's' => ' onmouseover=alert(1) x=')
+
+        expect(body).not_to include('" onmouseover=alert(1)')
+        expect(body).to include('&quot; onmouseover=alert(1) x=&quot;')
+      end
+    end
+  end
+end

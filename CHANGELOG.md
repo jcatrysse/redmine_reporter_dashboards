@@ -44,6 +44,15 @@ without these parameters looks as before, apart from the first item below.
 
 ### Upgrading
 
+- **Security: where a value lands decides what it may become (2026-12-12).** On top of
+  escaping: a value printed into a link or file address (`href`, `src`, `action`, `srcset`, …)
+  must be `http`, `https`, `mailto` or relative, otherwise it becomes `#`; in an event handler
+  or a `<script>`, a value inside a JavaScript string is escaped for JavaScript, `| json` is
+  allowed as code, and anything else is left out; a value in `srcdoc` is left out; a value in
+  an unquoted attribute has spaces, quotes and `=` encoded. Each change is listed in the
+  report's diagnostics. `| raw` is exempt. Your own literal addresses and scripts are never
+  changed. A template that printed data as JavaScript code (`var x = {{ value }};`) now gets
+  an empty value there; write `{{ value | json }}`.
 - **Security, breaking: everything a template prints is HTML-escaped (2026-12-12).** A ticket
   subject, description, note, custom field value, project or user name containing markup was
   printed as markup, and a subject with an `onerror` handler ran in the report of everyone who

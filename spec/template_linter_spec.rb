@@ -1227,6 +1227,13 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
       expect(unquoted_rules(body).map(&:line)).to eq([1, 2, 3])
     end
 
+    # Cross-review of 138969b (minor): a safe handler filter suppressed this warning.
+    it 'warns for an unquoted event handler with js or json too' do
+      body = "<button onclick={{ issue.subject | js }}>a</button>\n<button onclick={{ v | json }}>b</button>"
+
+      expect(unquoted_rules(body).map(&:line)).to eq([1, 2])
+    end
+
     it 'is quiet for quoted attributes, for text and for a tag comparison' do
       body = %(<td class="{{ a }}" title='{{ b }}'>{{ c }}</td><p>x = {{ d }}</p>{% if a == b %}{% endif %})
 

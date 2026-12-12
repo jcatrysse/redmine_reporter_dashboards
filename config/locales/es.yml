@@ -352,6 +352,8 @@ es:
   text_reporter_degradation_asset_nested_depth: "Una hoja de estilos ha importado otras a mayor profundidad de la permitida; la importación más profunda no se ha incrustado."
   text_reporter_degradation_asset_inline_oversize: "Un archivo por encima del umbral de incrustación se ha incrustado igualmente, porque este motor de representación no puede transportar archivos junto al documento."
   text_reporter_degradation_asset_document_cap: "Este informe hace referencia a más archivos de los que se pueden incrustar en un documento; el resto se han omitido."
+  text_reporter_degradation_url_refused: "Una dirección de enlace o de archivo de los datos del informe se sustituyó por #, porque no empezaba por http, https o mailto (%{attribute})."
+  text_reporter_degradation_output_refused: "Se omitió un valor de los datos del informe en un lugar donde podría haberse ejecutado como código (%{place})."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Enviar informe por correo"

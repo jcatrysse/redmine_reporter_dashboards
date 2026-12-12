@@ -940,30 +940,28 @@ module RedmineReporterDashboards
       def attribute_context_findings(text, _scripts, liquid)
         html = Liquid::HtmlContext.new
         cursor = 0
-        liquid.filter_map do |offset, region|
+        liquid.flat_map do |offset, region|
           html.feed(text[cursor...offset])
           cursor = offset + region.length
-          found = attribute_finding(text, offset, region, html)
-          html.feed('x')
+          found = attribute_findings(text, offset, region, html)
+          html.feed(Liquid::HtmlContext::PLACEHOLDER)
           found
         end
       end
 
-      def attribute_finding(text, offset, region, html)
+      # The two checks are INDEPENDENT (cross-review of 138969b, minor): `onclick={{ x | js }}`
+      # is safe JavaScript and still an unquoted attribute, and `| js` keeps spaces and `=`.
+      def attribute_findings(text, offset, region, html)
         output = region.start_with?('{{') || region.match?(/\A\{%-?\s*echo\b/)
-        return nil unless output && html.in_value?
+        return [] unless output && html.in_value?
 
+        rules = []
+        rules << UNQUOTED_ATTRIBUTE_RULE if html.value_quote == :unquoted
         if html.attribute.start_with?('on')
           expression = region.sub(/\A\{\{-?|\A\{%-?\s*echo\b/, '').sub(/-?[}%]\}\z/, '')
-          return nil if safe_interpolation?(expression)
-
-          rule = HANDLER_INTERPOLATION_RULE
-        elsif html.value_quote == :unquoted
-          rule = UNQUOTED_ATTRIBUTE_RULE
-        else
-          return nil
+          rules << HANDLER_INTERPOLATION_RULE unless safe_interpolation?(expression)
         end
-        finding(rule.id, rule.severity, text, offset, rule.message)
+        rules.map { |rule| finding(rule.id, rule.severity, text, offset, rule.message) }
       end
 
       def truncation_finding(text)

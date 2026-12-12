@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'cgi'
+
 module RedmineReporterDashboards
   module Liquid
     # Where in an HTML document the text read so far leaves us: in text, in a tag, in which
@@ -38,12 +40,40 @@ module RedmineReporterDashboards
         @element = nil   # the raw-text/RCDATA element we are inside, or the tag being read
         @attribute = +''
         @tag = +''
+        @value = +''     # the current attribute value's literal text
+        @script = +''    # the current <script> element's content so far
       end
 
       def initialize_copy(other)
         super
         @attribute = other.attribute.dup
         @tag = @tag.dup
+        @value = @value.dup
+        @script = @script.dup
+      end
+
+      # The placeholder an output node or a tag stands for in the text read so far. Not a
+      # character a template can contain in a scheme, a JS identifier or a tag name.
+      PLACEHOLDER = "\u0001"
+
+      # What an output node printed at this point is, for `OutputEscaping`: a frozen Hash.
+      #
+      #   raw_text  inside <script>/<style> content (and not tainted)
+      #   element   'script' or 'style' when raw_text
+      #   js        for <script> content and quoted event handlers: where the text so far
+      #             leaves the JavaScript (`JsState`): :code, :string, or :unknown
+      #   attribute the attribute name when inside a value, with `quote` and `prefix` (the
+      #             value's literal text so far, entity-decoded; earlier outputs are PLACEHOLDER)
+      #   in_tag    inside a start tag at all
+      def site
+        site = { raw_text: raw_text?, in_tag: in_tag?, element: (raw_text? ? @element : nil) }
+        site[:js] = JsState.of(@script) if raw_text? && @element == 'script'
+        if in_value?
+          prefix = @state == :before_value ? '' : CGI.unescapeHTML(@value.to_s)
+          site.merge!(attribute: @attribute.dup, quote: value_quote, prefix: prefix)
+          site[:js] = JsState.of(prefix) if @attribute.start_with?('on')
+        end
+        site.freeze
       end
 
       # Inside a `<script>` or `<style>` element's content (not in its tag). Always false once
@@ -159,6 +189,7 @@ module RedmineReporterDashboards
       def text_run(text, i)
         closing = "</#{@element}"
         at = text.downcase.index(closing, i)
+        @script << text[i...(at || text.length)] if @element == 'script'
         return text.length if at.nil?
 
         after = text[at + closing.length]
@@ -232,16 +263,20 @@ module RedmineReporterDashboards
           elsif !char.match?(WS) then start_attribute(char)
           end
         when :before_value
+          @value = +''
           if char == '"' then @state = :value_dq
           elsif char == "'" then @state = :value_sq
           elsif char == '>' then finish_tag
-          elsif !char.match?(WS) then @state = :value_unq
+          elsif !char.match?(WS)
+            @state = :value_unq
+            @value << char
           end
-        when :value_dq then @state = :tag if char == '"'
-        when :value_sq then @state = :tag if char == "'"
+        when :value_dq then char == '"' ? @state = :tag : @value << char
+        when :value_sq then char == "'" ? @state = :tag : @value << char
         when :value_unq
           if char.match?(WS) then @state = :tag
           elsif char == '>' then finish_tag
+          else @value << char
           end
         end
         i + 1
@@ -258,6 +293,7 @@ module RedmineReporterDashboards
         if RAW_TEXT.include?(@tag)
           @state = :rawtext
           @element = @tag
+          @script = +''
         elsif RCDATA.include?(@tag)
           @state = :rcdata
           @element = @tag
@@ -265,6 +301,59 @@ module RedmineReporterDashboards
           @state = :data
           @element = nil
         end
+      end
+    end
+
+    # Where a piece of JavaScript source leaves the reader: in code, inside a '…' or "…"
+    # string, or somewhere this lexer does not model (a template literal, a comment, a regular
+    # expression, an unterminated line), which is :unknown and is treated as unsafe for
+    # everything. Small on purpose; every uncertain answer is :unknown.
+    module JsState
+      REGEX_PRECEDERS = '(,=:[!&|?{};+-*%<>~^'
+
+      def self.of(source)
+        state = :code
+        quote = nil
+        previous = nil
+        text = source.to_s
+        i = 0
+        while i < text.length
+          char = text[i]
+          case state
+          when :code
+            if char == '"' || char == "'"
+              state = :string
+              quote = char
+            elsif char == '`' then return :unknown
+            elsif char == '/' && text[i + 1] == '/' then state = :line
+            elsif char == '/' && text[i + 1] == '*' then state = :block
+            elsif char == '/' && (previous.nil? || REGEX_PRECEDERS.include?(previous)) then state = :regex
+            end
+            previous = char unless char.match?(/\s/)
+          when :string
+            if char == '\\' then i += 1
+            elsif char == quote
+              state = :code
+              previous = 'a'
+            elsif char == "\n" || char == "\r" then return :unknown
+            end
+          when :line then state = :code if char == "\n"
+          when :block
+            if char == '*' && text[i + 1] == '/'
+              state = :code
+              i += 1
+            end
+          when :regex
+            if char == '\\' then i += 1
+            elsif char == '/'
+              state = :code
+              previous = 'a'
+            elsif char == "\n" then return :unknown
+            end
+          end
+          i += 1
+        end
+        state == :string ? :"string_#{quote == '"' ? 'dq' : 'sq'}" : (state == :code ? :code : :unknown)
       end
     end
   end

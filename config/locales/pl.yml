@@ -352,6 +352,8 @@ pl:
   text_reporter_degradation_asset_nested_depth: "Arkusz stylów zaimportował kolejne głębiej, niż jest to dozwolone; najgłębszy import nie został osadzony."
   text_reporter_degradation_asset_inline_oversize: "Plik przekraczający próg osadzania został mimo to osadzony, ponieważ ten silnik renderujący nie potrafi przesyłać plików obok dokumentu."
   text_reporter_degradation_asset_document_cap: "Ten raport odwołuje się do większej liczby plików, niż można osadzić w jednym dokumencie; pozostałe pominięto."
+  text_reporter_degradation_url_refused: "Adres odnośnika lub pliku pochodzący z danych raportu zastąpiono znakiem #, ponieważ nie zaczynał się od http, https ani mailto (%{attribute})."
+  text_reporter_degradation_output_refused: "Pominięto wartość z danych raportu w miejscu, w którym mogłaby zostać wykonana jako kod (%{place})."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Wyślij raport e-mailem"

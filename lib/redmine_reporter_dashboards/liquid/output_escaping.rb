@@ -3,6 +3,7 @@
 require 'cgi'
 
 require_relative 'html_context'
+require_relative 'output_policy'
 
 module RedmineReporterDashboards
   module Liquid
@@ -25,6 +26,18 @@ module RedmineReporterDashboards
       end
     end
 
+    # What `| raw` returns: markup the AUTHOR asked to print as it is. Safe like any SafeHtml,
+    # and additionally exempt from the attribute policy (`OutputPolicy`): an explicit `raw` in
+    # an `href` or an unquoted attribute is the author's decision, as the escape itself is.
+    class RawHtml < SafeHtml
+      def self.wrap(value)
+        return nil if value.nil?
+        return value if value.is_a?(RawHtml)
+
+        new(value.to_s).freeze
+      end
+    end
+
     # The output of `| json` and `| js`: text escaped for a SCRIPT, which is not the same as
     # escaped for HTML. Printed as it is inside `<script>`/`<style>` (where the browser decodes
     # no entity, so HTML escaping would corrupt it) and HTML-escaped everywhere else. In an
@@ -38,6 +51,12 @@ module RedmineReporterDashboards
         new(value.to_s).freeze
       end
     end
+
+    # `| json`: a complete JavaScript value (quoted if a string). Belongs in CODE position.
+    class ScriptJson < ScriptSafe; end
+
+    # `| js`: the CONTENTS of a JavaScript string literal. Belongs inside quotes.
+    class ScriptString < ScriptSafe; end
 
     # ESCAPE BY DEFAULT (curator decision 2026-12-12): every `{{ }}` output is HTML-escaped
     # unless its value is a `SafeHtml`.
@@ -148,7 +167,7 @@ module RedmineReporterDashboards
         when String then html.feed(node)
         when ::Liquid::Variable
           mark_output(node, html)
-          html.feed('x')
+          html.feed(HtmlContext::PLACEHOLDER)
         else visit_tag(node, html)
         end
       end
@@ -159,19 +178,19 @@ module RedmineReporterDashboards
         mark_tag(node, html)
         if node.is_a?(::Liquid::Raw)
           html.taint! unless HtmlContext.neutral?(node.instance_variable_get(:@body))
-          return html.feed('x')
+          return html.feed(HtmlContext::PLACEHOLDER)
         end
 
         bodies = bodies_of(node)
         if bodies.empty?
           html.taint! unless known_tag?(node)
-          html.feed('x')
+          html.feed(HtmlContext::PLACEHOLDER)
         elsif node.is_a?(::Liquid::Capture)
           bodies.each { |body| walk(body, HtmlContext.new.tap(&:never_raw!)) }
         else
           before = html.signature
           changed = bodies.map { |body| walk_copy(body, html) }.any? { |after| after != before }
-          changed ? html.reset! : html.feed('x')
+          changed ? html.reset! : html.feed(HtmlContext::PLACEHOLDER)
         end
       end
 
@@ -224,18 +243,13 @@ module RedmineReporterDashboards
         context.registers[REGISTER_TAINT] = true
       end
 
-      def raw_text_now?(raw_text, context)
-        raw_text && !context.registers[REGISTER_TAINT]
-      end
-
       def comment?(node)
         node.is_a?(::Liquid::Comment) || (defined?(::Liquid::Doc) && node.is_a?(::Liquid::Doc))
       end
 
       def mark_output(variable, html)
         variable.extend(EscapedOutput)
-        variable.instance_variable_set(:@rrd_raw_text, html.raw_text?)
-        variable.instance_variable_set(:@rrd_in_tag, html.in_tag?)
+        variable.instance_variable_set(:@rrd_site, html.site)
       end
 
       def mark_tag(node, html)
@@ -258,9 +272,17 @@ module RedmineReporterDashboards
           raise ::Liquid::SyntaxError, 'cycle: cannot mark this Liquid version\'s cycle for escaping'
         end
 
-        raw_text = state.raw_text?
+        # A LITERAL entry is printed exactly as written, and the walk stands the whole tag in as
+        # one placeholder: a literal that can open or close a tag, an attribute or a string
+        # would move the HTML state behind the tokenizer's back (cross-review of 138969b,
+        # `{% cycle '<div title="', '' %}<script>{{ x | json }}`). Such a literal taints.
+        if entries.any? { |entry| entry.is_a?(String) && entry.match?(/[<>"'`=&]/) }
+          state.taint!
+        end
+
+        site = state.site
         node.instance_variable_set(:@variables, entries.map do |entry|
-          entry.respond_to?(:evaluate) ? EscapedExpression.new(entry, raw_text) : entry
+          entry.respond_to?(:evaluate) ? EscapedExpression.new(entry, site) : entry
         end)
       end
 
@@ -282,26 +304,29 @@ module RedmineReporterDashboards
         scope[name] = SafeHtml.wrap(current) if current.is_a?(String)
       end
 
+      # Prints one output through the policy for the place it was found in (`@rrd_site`, from
+      # `mark!`), then notes markup that could move the HTML state (render-time taint).
+      def print(obj, site, context)
+        site = site.merge(raw_text: false) if site[:raw_text] && context.registers[REGISTER_TAINT]
+        OutputPolicy.print(obj, site, context).tap do |printed|
+          note_markup(printed, context, in_tag: site[:in_tag] == true) unless site[:raw_text]
+        end
+      end
+
       module EscapedOutput
         def render(context)
-          raw_text = OutputEscaping.raw_text_now?(@rrd_raw_text == true, context)
-          OutputEscaping.value(super, raw_text: raw_text).tap do |printed|
-            OutputEscaping.note_markup(printed, context, in_tag: @rrd_in_tag == true) unless raw_text
-          end
+          OutputEscaping.print(super, @rrd_site || {}, context)
         end
       end
 
       class EscapedExpression
-        def initialize(inner, raw_text)
+        def initialize(inner, site)
           @inner = inner
-          @raw_text = raw_text
+          @site = site
         end
 
         def evaluate(context)
-          raw_text = OutputEscaping.raw_text_now?(@raw_text, context)
-          OutputEscaping.value(context.evaluate(@inner), raw_text: raw_text).tap do |printed|
-            OutputEscaping.note_markup(printed, context) unless raw_text
-          end
+          OutputEscaping.print(context.evaluate(@inner), @site, context)
         end
       end
 

@@ -352,6 +352,8 @@ en:
   text_reporter_degradation_asset_nested_depth: "A stylesheet imported others more deeply than is allowed; the deepest import was not embedded."
   text_reporter_degradation_asset_inline_oversize: "A file above the embedding threshold was embedded anyway, because this render engine cannot carry files alongside the document."
   text_reporter_degradation_asset_document_cap: "This report refers to more files than can be embedded in one document; the rest were left out."
+  text_reporter_degradation_url_refused: "A link or file address from the report's data was replaced by #, because it did not start with http, https or mailto (%{attribute})."
+  text_reporter_degradation_output_refused: "A value from the report's data was left out where it could have run as code (%{place})."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Send report by e-mail"
