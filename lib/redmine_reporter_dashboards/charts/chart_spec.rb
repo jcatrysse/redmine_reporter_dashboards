@@ -182,7 +182,7 @@ module RedmineReporterDashboards
         @drill_urls = normalise_drill(drill_urls)
         @y_max = positive_number(y_max, 'y_max')
         @y2_max = y2? ? positive_number(y2_max, 'y2_max') : nil
-        note(:chart_option_ignored, 'y2_max has no effect: no series is on the second axis') if @y2_max.nil? && !y2? && !y2_max.to_s.empty?
+        note('y2_max', 'y2_max has no effect: no series is on the second axis') if @y2_max.nil? && !y2? && !y2_max.to_s.empty?
         @legend_position = resolve_legend_position(legend_position)
         @center_text = resolve_center_text(center_text)
         @series = resolve_colors(colors)
@@ -288,8 +288,15 @@ module RedmineReporterDashboards
         @series.length > 1
       end
 
-      def note(code, detail, data = {})
-        @notes << { code: code, detail: detail, data: data.merge('id' => id) }.freeze
+      # ONE CODE, `chart_option_ignored`, told apart by DATA. `Diagnostics` counts two
+      # degradations as one when their code and data match and keeps the first one's prose, so
+      # a note whose data is only the chart id would swallow every later one: an author with
+      # three wrong options would be told about the first. `option` names the parameter and
+      # `value` the thing it was given (cut short), so each distinct problem is its own line.
+      def note(option, detail, value = nil)
+        data = { 'id' => id, 'option' => option.to_s }
+        data['value'] = value.to_s[0, 40] unless value.nil?
+        @notes << { code: :chart_option_ignored, detail: detail, data: data.freeze }.freeze
       end
 
       def names(value)
@@ -313,7 +320,7 @@ module RedmineReporterDashboards
       end
 
       def refuse_combination(option)
-        note(:chart_option_ignored,
+        note(option,
              "#{option} was ignored: bars with lines, a second axis and running totals are " \
              'drawn on vertical bar and line charts only')
       end
@@ -333,7 +340,7 @@ module RedmineReporterDashboards
 
         unit = unit.to_s.strip.empty? ? :count : unit.to_s.strip.downcase.to_sym
         unless CUMULATIVE_UNITS.include?(unit)
-          note(:chart_option_ignored, "cumulative_as: #{unit.to_s[0, 20].inspect} is not count or percent; using count")
+          note('cumulative_as', "cumulative_as: #{unit.to_s[0, 20].inspect} is not count or percent; using count", unit)
           unit = :count
         end
         unless combinable?
@@ -345,7 +352,7 @@ module RedmineReporterDashboards
         derived = wanted.filter_map do |name|
           source = list.find { |one| one.label == name }
           if source.nil?
-            note(:chart_option_ignored, "cumulative: no series is named #{name[0, 40].inspect}")
+            note('cumulative', "cumulative: no series is named #{name[0, 40].inspect}", name)
             next
           end
 
@@ -367,7 +374,7 @@ module RedmineReporterDashboards
         total = running
         if unit == :percent
           if total.zero?
-            note(:chart_option_ignored, "cumulative_as: percent of #{source.label[0, 40].inspect} has no total to divide by")
+            note('cumulative_as', "cumulative_as: percent of #{source.label[0, 40].inspect} has no total to divide by", source.label)
             totals = totals.map { nil }
           else
             totals = totals.map { |value| value.nil? ? nil : (value / total * 100).round(2) }
@@ -380,7 +387,7 @@ module RedmineReporterDashboards
 
       def apply_kinds_and_axes(list, line_names, y2_names)
         unknown = (line_names + y2_names).uniq - list.map(&:label)
-        unknown.each { |name| note(:chart_option_ignored, "line:/y2: no series is named #{name[0, 40].inspect}") }
+        unknown.each { |name| note('line/y2', "line:/y2: no series is named #{name[0, 40].inspect}", name) }
         refuse_combination('line/y2') if !combinable? && (line_names + y2_names).any? { |name| list.any? { |one| one.label == name } }
 
         list.map do |one|
@@ -391,8 +398,7 @@ module RedmineReporterDashboards
           kind = one.kind == :line || line_names.include?(one.label) ? :line : default_kind
           axis = one.y2? || y2_names.include?(one.label) ? :y2 : :y
           if axis == :y2 && kind != :line
-            note(:chart_option_ignored,
-                 "y2: #{one.label[0, 40].inspect} is a bar series — only lines go on the second axis")
+            note('y2', "y2: #{one.label[0, 40].inspect} is a bar series — only lines go on the second axis", one.label)
             axis = :y
           end
           one.with(kind: kind, axis: axis)
@@ -402,7 +408,7 @@ module RedmineReporterDashboards
       # --- B5 ----------------------------------------------------------------------------
       def apply_negation(list, wanted)
         (wanted - list.map(&:label)).each do |name|
-          note(:chart_option_ignored, "negate: no series is named #{name[0, 40].inspect}")
+          note('negate', "negate: no series is named #{name[0, 40].inspect}", name)
         end
         list.map do |one|
           next one unless wanted.include?(one.label)
@@ -423,7 +429,7 @@ module RedmineReporterDashboards
         end
         return number if number && number.finite? && number.positive?
 
-        note(:chart_option_ignored, "#{name}: #{value.to_s[0, 20].inspect} is not a positive number")
+        note(name, "#{name}: #{value.to_s[0, 20].inspect} is not a positive number", value)
         nil
       end
 
@@ -433,8 +439,8 @@ module RedmineReporterDashboards
         candidate = value.to_s.strip.downcase.to_sym
         return candidate if LEGEND_POSITIONS.include?(candidate)
 
-        note(:chart_option_ignored,
-             "legend_position: #{value.to_s[0, 20].inspect} is not one of #{LEGEND_POSITIONS.join(', ')}")
+        note('legend_position',
+             "legend_position: #{value.to_s[0, 20].inspect} is not one of #{LEGEND_POSITIONS.join(', ')}", value)
         nil
       end
 
@@ -443,12 +449,12 @@ module RedmineReporterDashboards
         return nil if text.nil?
 
         unless type == :doughnut
-          note(:chart_option_ignored, 'center_text was ignored: only a doughnut has a centre')
+          note('center_text', 'center_text was ignored: only a doughnut has a centre')
           return nil
         end
         return text if text.length <= MAX_CENTER_TEXT
 
-        note(:chart_option_ignored, "center_text was cut to #{MAX_CENTER_TEXT} characters")
+        note('center_text', "center_text was cut to #{MAX_CENTER_TEXT} characters")
         text[0, MAX_CENTER_TEXT]
       end
 
@@ -480,7 +486,7 @@ module RedmineReporterDashboards
         target = by_category && !positional_to_series ? category_colors : series_colors
         list.each_with_index { |hex, index| target[index] = hex if hex && index < target.length }
         if list.length > target.length
-          note(:chart_option_ignored, "colors: #{list.length} colours for #{target.length} items; the extra ones were ignored")
+          note('colors', "colors: #{list.length} colours for #{target.length} items; the extra ones were ignored", list.length)
         end
 
         named.each do |name, hex|
@@ -497,7 +503,7 @@ module RedmineReporterDashboards
               matched = true
             end
           end
-          note(:chart_option_ignored, "colors: #{name[0, 40].inspect} matches no series or category") unless matched
+          note('colors', "colors: #{name[0, 40].inspect} matches no series or category", name) unless matched
         end
 
         @category_colors = category_colors.freeze
@@ -510,7 +516,7 @@ module RedmineReporterDashboards
         return nil if value.nil? || value.to_s.strip.empty?
 
         hex = Palette.normalize_hex(value)
-        note(:chart_option_ignored, "colors: #{value.to_s[0, 20].inspect} is not a #rgb or #rrggbb colour") if hex.nil?
+        note('colors', "colors: #{value.to_s[0, 20].inspect} is not a #rgb or #rrggbb colour", value) if hex.nil?
         hex
       end
 
@@ -520,7 +526,7 @@ module RedmineReporterDashboards
         candidate = value.to_s.strip.downcase.to_sym
         return candidate if RAMPS.include?(candidate)
 
-        note(:chart_option_ignored, "ramp: #{value.to_s[0, 20].inspect} is not one of #{RAMPS.join(', ')}")
+        note('ramp', "ramp: #{value.to_s[0, 20].inspect} is not one of #{RAMPS.join(', ')}", value)
         nil
       end
 
@@ -529,7 +535,7 @@ module RedmineReporterDashboards
       def resolve_legend(value)
         return default_legend if value.nil?
         if value && per_category? && family != :pie
-          note(:chart_option_ignored, 'legend was ignored: the bars are coloured per category and labelled on the axis')
+          note('legend', 'legend was ignored: the bars are coloured per category and labelled on the axis')
           return false
         end
 

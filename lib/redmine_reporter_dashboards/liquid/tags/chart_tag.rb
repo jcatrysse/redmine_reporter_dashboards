@@ -348,7 +348,10 @@ module RedmineReporterDashboards
         end
 
         def hash
-          @source.respond_to?(:[]) && !@source.is_a?(Array) ? @source : {}
+          # A Hash, not anything that answers `[]` — an Integer does (`42['rows']` is a bit
+          # read and raises), and a number assigned to the wrong variable must be an empty
+          # source that is REFUSED with the message, not an error nobody can read.
+          @source.respond_to?(:key?) && @source.respond_to?(:[]) ? @source : {}
         end
 
         # B3. `{% version_rollup %}` assigns an ARRAY of row Hashes, not a Hash with `rows`.
