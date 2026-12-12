@@ -132,13 +132,16 @@ module RedmineReporterDashboards
             height: size_param('height', Charts::ChartSpec::DEFAULT_HEIGHT, context, auto: true),
             drill_urls: reader.drill_urls,
             legend: bool_param('legend', nil),
-            colors: colors_param,
-            line: names_param('line'),
-            y2: names_param('y2'),
-            negate: names_param('negate'),
-            cumulative: cumulative_names,
+            colors: colors_param(context),
+            line: names_param('line', context),
+            y2: names_param('y2', context),
+            negate: names_param('negate', context),
+            cumulative: cumulative_names(context),
             cumulative_as: literal_param('cumulative_as'),
-            cumulative_labels: cumulative_labels(context),
+            cumulative_labels: cumulative_labels(context, reader),
+            labels: labels_param(context),
+            more_label: i18n('label_reporter_chart_legend_more', '+%{count}'),
+            more_title: i18n('label_reporter_chart_legend_more_title', '%{count} more: %{names}'),
             y_max: str_param('y_max', context),
             y2_max: str_param('y2_max', context),
             y2_title: str_param('y2_title', context),
@@ -230,29 +233,92 @@ module RedmineReporterDashboards
           raw.nil? || raw.empty? ? nil : raw.to_s
         end
 
-        # `line: "Closed, Net"` — SERIES NAMES. Like `x:`, `y:` and `from:` they name things
-        # inside the result and are never looked up as variables (see `resolve_from`); a
-        # series called `closed` must not be replaced by whatever `closed` is in the template.
-        def names_param(name)
-          @raw_params[name].to_s.split(/[;,]/).map(&:strip).reject(&:empty?)
+        # E2. `line:`, `y2:`, `negate:`, `cumulative:`, `colors:` and `labels:` are LISTS OF
+        # NAMES, and they follow the rule every other text parameter follows: QUOTED is literal
+        # text, BARE is a variable that falls back to its own spelling. So a palette can live in
+        # one `{% assign palette = "Open=#D55E00, Done=#009E73" %}` at the top and be written as
+        # `colors: palette` in every chart — and `line: "closed"` stays the series `closed` even
+        # when the template has a variable of that name. Resolving is the ONLY change: what comes
+        # out is split and validated exactly as the literal always was (`ChartSpec` checks every
+        # colour and every name), and `x:`, `y:` and `from:`, which name KEYS inside the result,
+        # still never go through a lookup (see `resolve_from`).
+        #
+        # BOUNDED. A variable can hold any amount of text, a literal cannot. Past
+        # `MAX_LIST_ITEMS` the rest is dropped with a log line rather than stored (FR-15).
+        MAX_LIST_ITEMS = 100
+
+        # A bare name whose variable is not TEXT (a number, a list, a hash) is not a list of names:
+        # `line: closed` next to `{% assign closed = stats.closed | last %}` means the series.
+        def list_text(name, context)
+          raw = @raw_params[name]
+          if !raw.nil? && !TagParams.quoted?(raw) && context.respond_to?(:[])
+            value = context[raw.to_s]
+            return raw.to_s unless value.nil? || value.is_a?(String)
+          end
+          str_param(name, context).to_s
         end
 
-        def cumulative_names
-          names_param('cumulative')
+        def split_list(text)
+          items = text.split(/[;,]/, MAX_LIST_ITEMS + 1)
+          return items unless items.length > MAX_LIST_ITEMS
+
+          log_warn("[chart] a list parameter had more than #{MAX_LIST_ITEMS} items; only the first #{MAX_LIST_ITEMS} were read")
+          items.first(MAX_LIST_ITEMS)
+        end
+
+        def names_param(name, context)
+          split_list(list_text(name, context)).map(&:strip).reject(&:empty?)
+        end
+
+        def cumulative_names(context)
+          names_param('cumulative', context)
+        end
+
+        # E1. `labels: "created=Created, closed=Done"` — a rename per series, by key.
+        def labels_param(context)
+          split_list(list_text('labels', context)).each_with_object({}) do |item, out|
+            next if item.strip.empty?
+
+            name, text = item.split('=', 2).map(&:strip)
+            if name.to_s.empty? || text.to_s.empty?
+              log_warn("[chart] labels: #{item.strip[0, 40].inspect} is not name=text and was ignored")
+              next
+            end
+            out[name] = text
+          end
+        end
+
+        def i18n(key, fallback)
+          return fallback unless defined?(::I18n) && ::I18n.respond_to?(:t)
+
+          ::I18n.t(key, default: fallback)
+        end
+
+        def log_warn(message)
+          return unless defined?(::Rails) && ::Rails.respond_to?(:logger) && ::Rails.logger
+
+          ::Rails.logger.warn(message)
         end
 
         # B2. The label of each running-total series, in the reader's language: the plugin's
         # own wording through I18n when it is loaded, the author's `cumulative_label:` when
         # there is exactly one series to name, English when neither exists (a render outside
         # Rails). `ChartSpec` only ever sees the finished strings.
-        def cumulative_labels(context)
-          names = cumulative_names
+        #
+        # The running total is named after its source AS THE LEGEND PRINTS IT ("Cumulative
+        # Created", not "Cumulative created" beside a bar called "Created"), so the two read as
+        # a pair in whatever language and under whatever `labels:` rename.
+        def cumulative_labels(context, reader)
+          names = cumulative_names(context)
           return {} if names.empty?
 
           percent = literal_param('cumulative_as').to_s.strip.casecmp?('percent')
           own = names.length == 1 ? str_param('cumulative_label', context) : nil
+          renames = labels_param(context)
           names.each_with_object({}) do |name, out|
-            out[name] = own || default_cumulative_label(name, percent)
+            shown = reader.series.find { |one| one[:key].to_s == name || one[:label].to_s == name }
+            display = shown && (renames[shown[:key].to_s] || renames[shown[:label].to_s] || shown[:label])
+            out[name] = own || default_cumulative_label(display || name, percent)
           end
         end
 
@@ -268,14 +334,14 @@ module RedmineReporterDashboards
         # by series name or category label, or a mix. Items are split here and NOT checked:
         # `ChartSpec` validates every hex code, so there is one place that decides what a
         # colour is. An empty item keeps its position (`"#0072B2,,#009E73"` skips the second).
-        def colors_param
-          raw = @raw_params['colors'].to_s
+        def colors_param(context)
+          raw = list_text('colors', context)
           ramp = literal_param('ramp')
           return nil if raw.strip.empty? && ramp.nil?
 
           list = []
           named = {}
-          raw.split(/[;,]/, -1).each do |item|
+          split_list(raw).each do |item|
             name, value = item.include?('=') ? item.split('=', 2).map(&:strip) : [nil, item.strip]
             if name.nil? then list << value
             elsif !name.empty? then named[name] = value
@@ -380,16 +446,52 @@ module RedmineReporterDashboards
 
         # A crosstab is already a category × series matrix, which is the shape a stacked
         # bar wants. `matrix` is rows × series, so it transposes to series × categories.
+        #
+        # E1. The series' KEY is the raw value the aggregator grouped on (`on_time`, `late`, a
+        # status id) when it recorded one, and the printed name otherwise: `colors: "on_time=…"`
+        # then works whatever language the legend is in.
+        #
+        # E7. A PIE DRAWS ONE SERIES. The first, unless `y:` names another — by key or by the
+        # printed name — and then only that one comes out, with its own drill links, so
+        # nothing else in the chart (the dataset label, the legend, the empty slices
+        # `ChartSpec` drops) can be about a different column.
         def from_crosstab
           rows = hash['rows']
           names = hash['series'].map(&:to_s)
           matrix = hash['matrix'] || rows.map { |row| row['counts'] || [] }
+          entries = hash['series_entries'].is_a?(Array) ? hash['series_entries'] : []
+          keys = names.each_index.map do |index|
+            entry = entries[index]
+            raw = entry.is_a?(Hash) ? entry['value'] : nil
+            raw.nil? || raw.to_s.empty? ? names[index] : raw.to_s
+          end
+          chosen = pie? ? [pie_series_index(names, keys)] : names.each_index.to_a
+          urls = transpose_cell_urls(hash['cell_urls'], names.length)
 
           { categories: rows.map { |row| row['label'].to_s },
-            series: names.each_with_index.map do |name, index|
-              { label: name, values: matrix.map { |row| row[index] } }
+            series: chosen.map do |index|
+              { label: names[index], key: keys[index], values: matrix.map { |row| row[index] } }
             end,
-            drill_urls: transpose_cell_urls(hash['cell_urls'], names.length) }
+            drill_urls: urls && urls.values_at(*chosen) }
+        end
+
+        def pie?
+          %w[pie doughnut].include?(@params.fetch('type', 'bar').to_s.downcase)
+        end
+
+        # `y:` for a pie is ONE series name. Naming none that exists is an authoring mistake,
+        # refused with the names a template could have used, rather than quietly drawing the
+        # first column under a title that is about another one.
+        def pie_series_index(names, keys)
+          wanted = @params['y'].to_s.split(/[;,]/).map(&:strip).reject(&:empty?).first
+          return 0 if wanted.nil?
+
+          index = names.each_index.find { |i| keys[i] == wanted || names[i] == wanted }
+          return index unless index.nil?
+
+          raise ChartTag::ChartSpecError,
+                "chart y: #{wanted[0, 40].inspect} names no series of a pie; the series are " \
+                "#{names.first(8).map { |name| name[0, 40] }.join(', ').inspect}"
         end
 
         # The commonest case by far: one bucket per category, one number each.
@@ -401,7 +503,7 @@ module RedmineReporterDashboards
           label_key = @params.fetch('x', 'label')
 
           { categories: buckets.map { |bucket| bucket[label_key].to_s },
-            series: [{ label: @params.fetch('series_label', value_key),
+            series: [{ label: @params.fetch('series_label', value_key), key: value_key,
                        values: buckets.map { |bucket| bucket[value_key] } }],
             drill_urls: bucket_urls(buckets) }
         end
@@ -412,9 +514,33 @@ module RedmineReporterDashboards
         # nobody asked for.
         def from_time_series
           keys = @params.fetch('y', 'created,closed').split(/[;,]/).map(&:strip).reject(&:empty?)
+          single_label = @params['series_label'] if keys.length == 1
           { categories: hash['labels'].map(&:to_s),
-            series: keys.map { |key| { label: key, values: Array(hash[key]) } },
+            series: keys.map do |key|
+              { label: single_label || time_series_label(key), key: key, values: Array(hash[key]) }
+            end,
             drill_urls: nil }
+        end
+
+        # E1. THE LEGEND OF A TIME SERIES READS IN THE REPORT'S LANGUAGE, not in the aggregator's
+        # key names ("open_at_end"). The KEY stays what `colors:`, `line:` and `negate:` match on
+        # (`ChartSpec` reads it), so translating the label changes no template. `net` takes the
+        # wording the aggregation tag already put in the result (`net_label`), so the two never
+        # differ; a key this does not know keeps its own name, and `labels:` renames any of them.
+        TIME_SERIES_LABELS = {
+          'created' => [:label_reporter_chart_series_created, 'Created'],
+          'closed' => [:label_reporter_chart_series_closed, 'Closed'],
+          'open_at_end' => [:label_reporter_chart_series_open_at_end, 'Open at the end of the period'],
+          'net' => [:label_reporter_aggregation_net, 'Net (created minus closed)']
+        }.freeze
+
+        def time_series_label(key)
+          known = TIME_SERIES_LABELS[key]
+          return key if known.nil?
+          return hash['net_label'].to_s if key == 'net' && !hash['net_label'].to_s.empty?
+          return known.last unless defined?(::I18n) && ::I18n.respond_to?(:t)
+
+          ::I18n.t(known.first, default: known.last)
         end
 
         # B3. One category per row (`x:`, default `name`) and one series per key in `y:`.
@@ -429,7 +555,7 @@ module RedmineReporterDashboards
 
           { categories: rows.map { |row| row[label_key].to_s },
             series: keys.map do |key|
-              { label: single_label || key, values: rows.map { |row| numeric(row[key]) } }
+              { label: single_label || key, key: key, values: rows.map { |row| numeric(row[key]) } }
             end,
             drill_urls: row_urls(rows, keys.length) }
         end
@@ -444,7 +570,7 @@ module RedmineReporterDashboards
           urls = stages.map { |stage| stage['url'] }
 
           { categories: stages.map { |stage| stage[label_key].to_s },
-            series: [{ label: @params.fetch('series_label', value_key),
+            series: [{ label: @params.fetch('series_label', value_key), key: value_key,
                        values: stages.map { |stage| numeric(stage[value_key]) } }],
             drill_urls: urls.compact.empty? ? nil : [urls] }
         end

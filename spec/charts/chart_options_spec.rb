@@ -145,11 +145,10 @@ RSpec.describe 'chart options' do
       expect(json_of(payload_of(spec))).not_to match(/script|javascript|onload/i)
     end
 
-    it 'records a name that matches nothing, and ignores colours beyond the last item' do
+    it 'records a name that matches nothing, and takes colours beyond the last item without a word (E3)' do
       spec = build(colors: { named: { 'Nope' => '#111111' }, list: %w[#111111 #222222 #333333] })
 
-      expect(spec.notes.map { |note| note[:detail] }).to include(a_string_matching(/Nope.*matches no series/),
-                                                                a_string_matching(/3 colours for 2 items/))
+      expect(spec.notes.map { |note| note[:detail] }).to eq(['colors: "Nope" matches no series or category'])
     end
 
     it 'ignores an unknown ramp, with a record' do
@@ -650,7 +649,7 @@ RSpec.describe 'chart options' do
 
       expect(layout.legend_overflow).to be_positive
       expect(layout.degradations.map { |d| d[:code] }).to include(:chart_legend_truncated)
-      expect(svg_of(spec)).to include(">+#{layout.legend_overflow + 1}</text>")
+      expect(svg_of(spec)).to include(">+#{layout.legend_overflow + 1}<title>")
     end
   end
 

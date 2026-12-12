@@ -59,6 +59,10 @@ module RedmineReporterDashboards
       RAMPS = %i[sequential].freeze
       CUMULATIVE_UNITS = %i[count percent].freeze
 
+      # The legend's overflow marker (E4): "+3", and the tooltip that carries the full text.
+      DEFAULT_MORE_LABEL = '+%{count}'
+      DEFAULT_MORE_TITLE = '%{count} more: %{names}'
+
       # A doughnut's centre holds a number or a short word, not a paragraph. Bounded because
       # it is author text that both renderers draw inside a circle.
       MAX_CENTER_TEXT = 40
@@ -81,7 +85,7 @@ module RedmineReporterDashboards
       # "no data" and "zero" are different findings, and a line chart draws a gap for one
       # and a point on the axis for the other.
       class Series
-        attr_reader :label, :values, :color, :kind, :axis, :negated
+        attr_reader :label, :key, :values, :color, :kind, :axis, :negated
 
         # `kind` and `axis` (B2): which mark this series is drawn with and which value axis
         # it reads. nil kind means "whatever the chart's type draws", which `ChartSpec`
@@ -89,8 +93,14 @@ module RedmineReporterDashboards
         # `negated` (B5): `values` are ALREADY negated, and the flag is what tells a tick, a
         # tooltip and a `<title>` to print the magnitude. Carried so a renderer never has to
         # guess which side of a diverging chart a number was authored on.
-        def initialize(label:, values:, color: nil, kind: nil, axis: :y, negated: false)
+        #
+        # `key` (E1) is the series' STABLE name — `created`, `closed`, `on_time` — which an
+        # author's `colors:`, `line:`, `negate:` and `labels:` match on. `label` is what the
+        # legend PRINTS and is translated or renamed, so a name typed in a template must not
+        # depend on the reader's language. A series with no key of its own is its label.
+        def initialize(label:, values:, color: nil, kind: nil, axis: :y, negated: false, key: nil)
           @label = label.to_s
+          @key = (key.nil? || key.to_s.empty? ? label : key).to_s
           @values = Array(values).map { |value| value.nil? ? nil : Float(value) }.freeze
           @color = color&.to_s
           @kind = kind&.to_sym
@@ -122,21 +132,29 @@ module RedmineReporterDashboards
           negated ? value.abs : value
         end
 
+        # Does an author's name mean this series? By key, or by the label as printed.
+        def named?(name)
+          name == key || name == label
+        end
+
         def with(**changes)
-          self.class.new(label: label, values: values, color: color, kind: kind, axis: axis,
+          self.class.new(label: label, key: key, values: values, color: color, kind: kind, axis: axis,
                          negated: negated, **changes)
         end
 
         def to_h
-          { 'label' => label, 'values' => values, 'color' => color,
-            'kind' => kind&.to_s, 'axis' => axis.to_s, 'negated' => negated }
+          out = { 'label' => label, 'values' => values, 'color' => color,
+                  'kind' => kind&.to_s, 'axis' => axis.to_s, 'negated' => negated }
+          out['key'] = key unless key == label
+          out
         end
       end
 
       attr_reader :id, :type, :orientation, :categories, :series, :title, :x_title,
                   :y_title, :width, :height, :drill_urls, :legend, :unsupported_type,
                   :truncated_categories, :truncated_series, :y2_title, :y_max, :y2_max,
-                  :legend_position, :center_text, :ramp, :category_colors, :notes
+                  :legend_position, :center_text, :ramp, :category_colors, :notes,
+                  :more_label, :more_title
 
       # `unsupported_type` is carried rather than raised. A template asking for a radar
       # chart gets a Chart.js radar chart and a recorded degradation; refusing would turn
@@ -158,8 +176,12 @@ module RedmineReporterDashboards
                      colors: nil, line: nil, y2: nil, negate: nil, cumulative: nil,
                      cumulative_as: nil, cumulative_labels: nil,
                      y_max: nil, y2_max: nil, y2_title: nil, legend_position: nil,
-                     center_text: nil)
+                     center_text: nil, labels: nil, more_label: nil, more_title: nil)
         @notes = []
+        # The legend's "+N" and its tooltip (E4), as PATTERNS the layout fills: `%{count}` and
+        # `%{names}`. The charts layer names no I18n, so the tag hands in the reader's wording.
+        @more_label = presence(more_label) || DEFAULT_MORE_LABEL
+        @more_title = presence(more_title) || DEFAULT_MORE_TITLE
         @id = validate_id(id)
         @type, @unsupported_type = resolve_type(type)
         @orientation = ORIENTATIONS.include?(orientation.to_s.to_sym) ? orientation.to_s.to_sym : :vertical
@@ -171,6 +193,7 @@ module RedmineReporterDashboards
         all_series = Array(series)
         @truncated_series = all_series.length > MAX_SERIES
         built = all_series.first(MAX_SERIES).map { |one| normalise_series(one) }
+        built = apply_labels(built, labels)
         built = add_cumulative(built, names(cumulative), cumulative_as, cumulative_labels)
         built = apply_kinds_and_axes(built, names(line), names(y2))
         built = apply_negation(built, names(negate))
@@ -191,6 +214,7 @@ module RedmineReporterDashboards
         @legend_position = resolve_legend_position(legend_position)
         @center_text = resolve_center_text(center_text)
         @series = resolve_colors(colors)
+        drop_empty_slices
         @legend = resolve_legend(legend)
         @notes.freeze
         freeze
@@ -314,6 +338,48 @@ module RedmineReporterDashboards
         %i[bar stacked_bar].include?(type) && series.length == 1 && series.first.kind == :bar
       end
 
+      # --- E1 ----------------------------------------------------------------------------
+      #
+      # `labels: "created=Created, closed=Done"` renames series for the legend and the tooltips.
+      # The name on the left is a KEY (or a label as printed), never a translated word; a name
+      # that matches no series is recorded, and a rename never changes what `colors:`, `line:` or
+      # `negate:` match on, because those read the key.
+      def apply_labels(list, renames)
+        return list if renames.nil? || renames.empty?
+
+        renames = renames.to_h.each_with_object({}) { |(name, text), out| out[name.to_s.strip] = text.to_s.strip }
+        renames.each_key do |name|
+          note('labels', "labels: no series is named #{name[0, 40].inspect}", name) if list.none? { |one| one.named?(name) }
+        end
+        list.map do |one|
+          name = renames.keys.find { |candidate| one.named?(candidate) }
+          text = name && renames[name]
+          text.nil? || text.empty? ? one : one.with(label: text)
+        end
+      end
+
+      # --- E7 ----------------------------------------------------------------------------
+      #
+      # A PIE HAS NO SLICE FOR NOTHING. A category whose value is 0 (or missing) draws no
+      # slice, and a legend entry for a slice that is not there is a question with no answer —
+      # so it goes from the legend too. Done AFTER the colours are resolved, so a positional
+      # `colors:` list still means "the Nth category of the data" and one empty category in the
+      # middle does not repaint the others.
+      def drop_empty_slices
+        return unless family == :pie && !series.empty?
+
+        keep = categories.each_index.select do |index|
+          value = series.first.values[index]
+          !value.nil? && !value.zero?
+        end
+        return if keep.length == categories.length
+
+        @categories = categories.values_at(*keep).freeze
+        @category_colors = category_colors.values_at(*keep).freeze
+        @series = series.map { |one| one.with(values: one.values.values_at(*keep)) }.freeze
+        @drill_urls = drill_urls&.map { |row| row.values_at(*keep).freeze }&.freeze
+      end
+
       # --- B2 --------------------------------------------------------------------------
       #
       # Mixed kinds and a second axis are drawn on a VERTICAL cartesian chart only. A bar
@@ -355,7 +421,7 @@ module RedmineReporterDashboards
 
         labels = labels.respond_to?(:to_h) ? labels.to_h.transform_keys(&:to_s) : {}
         derived = wanted.filter_map do |name|
-          source = list.find { |one| one.label == name }
+          source = list.find { |one| one.named?(name) }
           if source.nil?
             note('cumulative', "cumulative: no series is named #{name[0, 40].inspect}", name)
             next
@@ -386,22 +452,25 @@ module RedmineReporterDashboards
           end
         end
         fallback = unit == :percent ? "Cumulative #{source.label} (%)" : "Cumulative #{source.label}"
-        Series.new(label: presence(label) || fallback, values: totals, kind: :line,
+        # The KEY is English and built from the source's key, so `y2: "Cumulative created"` keeps
+        # working in a language whose running-total label is something else.
+        key = unit == :percent ? "Cumulative #{source.key} (%)" : "Cumulative #{source.key}"
+        Series.new(label: presence(label) || fallback, key: key, values: totals, kind: :line,
                    axis: unit == :percent ? :y2 : :y)
       end
 
       def apply_kinds_and_axes(list, line_names, y2_names)
-        unknown = (line_names + y2_names).uniq - list.map(&:label)
+        unknown = (line_names + y2_names).uniq.reject { |name| list.any? { |one| one.named?(name) } }
         unknown.each { |name| note('line/y2', "line:/y2: no series is named #{name[0, 40].inspect}", name) }
-        refuse_combination('line/y2') if !combinable? && (line_names + y2_names).any? { |name| list.any? { |one| one.label == name } }
+        refuse_combination('line/y2') if !combinable? && (line_names + y2_names).any? { |name| list.any? { |one| one.named?(name) } }
 
         list.map do |one|
           if !combinable?
             next one.with(kind: default_kind, axis: :y)
           end
 
-          kind = one.kind == :line || line_names.include?(one.label) ? :line : default_kind
-          axis = one.y2? || y2_names.include?(one.label) ? :y2 : :y
+          kind = one.kind == :line || line_names.any? { |name| one.named?(name) } ? :line : default_kind
+          axis = one.y2? || y2_names.any? { |name| one.named?(name) } ? :y2 : :y
           if axis == :y2 && kind != :line
             note('y2', "y2: #{one.label[0, 40].inspect} is a bar series — only lines go on the second axis", one.label)
             axis = :y
@@ -412,11 +481,11 @@ module RedmineReporterDashboards
 
       # --- B5 ----------------------------------------------------------------------------
       def apply_negation(list, wanted)
-        (wanted - list.map(&:label)).each do |name|
+        wanted.reject { |name| list.any? { |one| one.named?(name) } }.each do |name|
           note('negate', "negate: no series is named #{name[0, 40].inspect}", name)
         end
         list.map do |one|
-          next one unless wanted.include?(one.label)
+          next one unless wanted.any? { |name| one.named?(name) }
 
           one.with(values: one.values.map { |value| value.nil? || value.zero? ? value : -value },
                    negated: true)
@@ -489,10 +558,17 @@ module RedmineReporterDashboards
         # ONE colour for a one-series bar chart means that series, not "the first bar".
         positional_to_series = per_category_candidate? && family != :pie && list.compact.length == 1 && @ramp.nil?
         target = by_category && !positional_to_series ? category_colors : series_colors
-        list.each_with_index { |hex, index| target[index] = hex if hex && index < target.length }
-        if list.length > target.length
-          note('colors', "colors: #{list.length} colours for #{target.length} items; the extra ones were ignored", list.length)
+        # E3. MORE COLOURS THAN ITEMS IS NOT A MISTAKE — production data changes, and a palette
+        # written for seven categories must not start complaining on the week there are six; the
+        # extras are unused, silently. FEWER colours than items CYCLE (not fall back to the
+        # built-in palette, which would mix two colour schemes in one chart), with one record.
+        # A ramp keeps its own say over the items the list does not name. ONE colour does not repeat
+        # (every slice the same colour is no chart): it colours the first item, the rest keep the palette.
+        if list.compact.length >= 2 && list.length < target.length && @ramp.nil?
+          note('colors', "colors: #{list.length} colours for #{target.length} items; the list repeats", list.length)
+          list = Array.new(target.length) { |index| list[index % list.length] }
         end
+        list.each_with_index { |hex, index| target[index] = hex if hex && index < target.length }
 
         named.each do |name, hex|
           matched = false
@@ -503,7 +579,7 @@ module RedmineReporterDashboards
             end
           end
           if !matched && family != :pie
-            series.each_index.select { |index| series[index].label == name }.each do |index|
+            series.each_index.select { |index| series[index].named?(name) }.each do |index|
               series_colors[index] = hex
               matched = true
             end
@@ -575,7 +651,7 @@ module RedmineReporterDashboards
 
       def symbolize(hash)
         hash.each_with_object({}) { |(key, value), out| out[key.to_sym] = value }
-             .slice(:label, :values, :color, :kind, :axis)
+             .slice(:label, :key, :values, :color, :kind, :axis)
       end
 
       # `drill_urls[series_index][category_index]`, aligned with `series` and

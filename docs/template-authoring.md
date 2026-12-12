@@ -897,7 +897,8 @@ That is the whole chart. No `<canvas>`, no `<script>`, no Chart.js config, no da
 | `orientation` | `vertical` (default) or `horizontal` |
 | `title` `x_title` `y_title` | Text |
 | `width` `height` | Pixels, default 640 × 360 |
-| `x` `y` | Which keys to read. For a breakdown, `y` is the bucket key. For a time series, a comma-separated list — `created,closed` by default |
+| `x` `y` | Which keys to read. For a breakdown, `y` is the bucket key. For a time series, a comma-separated list — `created,closed` by default. For a pie or doughnut from a crosstab, **one series name**: [below](#a-pie-or-doughnut-from-a-crosstab) |
+| `labels` | Rename series: `labels: "created=Raised, closed=Done"` — [below](#series-names) |
 | `legend` | `true` / `false`. Left alone, it shows when there is more than one series |
 | `width` `height` | Pixels, default 640 × 360. A bare name is read from a variable (`height: panel_height`), a quoted value is text. `height: auto` is below |
 | `colors` `ramp` | Fixed colours — [below](#colours) |
@@ -905,10 +906,11 @@ That is the whole chart. No `<canvas>`, no `<script>`, no Chart.js config, no da
 | `negate` | Hang a series below the baseline: [below](#negate--one-series-below-the-baseline) |
 | `y_max` `legend_position` `center_text` | [below](#axis-maximum-legend-position-centre-text) |
 
-Names in `line`, `y2`, `negate`, `cumulative` and `colors` are **series names** (or, for
-colours, category labels). Like `x`, `y` and `from` they name things inside the result, so they
-are never looked up as variables. Separate several with a comma or a semicolon, and quote the
-list.
+Names in `line`, `y2`, `negate`, `cumulative`, `colors` and `labels` are **series names** (or,
+for colours, category labels). Separate several with a comma or a semicolon, and quote the list.
+A **quoted** list is literal text; a **bare** word is a variable, falling back to its own spelling
+when there is none — so a palette can be kept in one place ([below](#parameters-from-variables)).
+`x`, `y` and `from` name keys inside the result and are never looked up as variables.
 
 A parameter that cannot apply — a colour that is not a hex code, `center_text` on a bar chart,
 a name that matches no series — is **dropped and reported** (the render's diagnostics list it as
@@ -919,7 +921,7 @@ a name that matches no series — is **dropped and reported** (the render's diag
 | `from:` is | Categories | Series |
 |---|---|---|
 | a `{% sql_aggregate %}` breakdown | `x` (default `label`) | one, from `y` (default `count`) |
-| a crosstab | its rows | one per column |
+| a crosstab | its rows | one per column. A pie or doughnut draws **one** of them — the first, or the one `y:` names |
 | a time series | `labels` | the keys in `y` (default `created,closed`) |
 | a **flags** result (`buckets` empty, `stages` present) | the stage `label` | one, `count`, with the stage `url` as the drill link |
 | a **`{% version_rollup %}`** list | `x` (default `name`) | one per key in `y` (default `total`) |
@@ -957,6 +959,54 @@ that has no `url` has no link.
   light to dark across the categories (or the series, on a multi-series chart), so "older" reads
   as "darker" in greyscale too.
 - A bar chart coloured per category has no legend: the categories are named on the axis.
+- **The list may be any length.** More colours than items: the extras are unused, with no notice,
+  so a palette written for seven categories does not complain in the week there are six. Fewer
+  colours than items: the list **repeats** (one notice, `chart_option_ignored`). The built-in
+  palette is only reported as wrapped (`chart_palette_wrapped`) when it really repeats, that is
+  when an item beyond its seventh colour has no colour of yours.
+
+### Series names
+
+A series has a **key** and a **label**. The key is the stable name a template types — `created`,
+`closed`, `open_at_end`, `net`, or for a crosstab the value it grouped on (`on_time`, `late`). The
+label is what the legend and the tooltips print.
+
+- The labels of a **time series** are in the reader's language by default: "Created", "Closed",
+  "Open at the end of the period", and for `net` the wording `{% sql_aggregate net: true %}` put in
+  the result. A crosstab's labels were already translated, so `on_time` and `created` now behave
+  alike.
+- `labels: "created=Raised, closed=Done"` renames any series of any multi-series chart. The name
+  on the left is the key (or the label as printed). A name that matches no series is reported
+  (`chart_option_ignored`, option `labels`). `series_label:` still names a chart's single series,
+  and `labels:` wins over both it and the translation.
+- **`colors:`, `line:`, `y2:`, `negate:` and `cumulative:` match the key**, so
+  `colors: "created=#0072B2"` works in every language and after a rename. The label as printed
+  matches too, for a template that wrote it. A running total (`cumulative:`) is named after its
+  source *as the legend prints it* — "Cumulative Created".
+- A comma ends a name, so a label cannot contain one.
+
+```liquid
+{% chart id: flow, from: trend, y: "created,closed,open_at_end", line: open_at_end, y2: open_at_end,
+         labels: "closed=Resolved", colors: "created=#0072B2, closed=#D55E00" %}
+```
+
+### Parameters from variables
+
+`colors`, `line`, `y2`, `negate`, `cumulative` and `labels` follow the rule of every other text
+parameter: **quoted is literal, bare is a variable**. The value is checked exactly as a literal
+one is — a colour that is not a hex code is dropped and reported — and at most the first 100 items
+of a list are read.
+
+```liquid
+{% assign palette = "Open=#D55E00, Blocked=#CC79A7, Done=#009E73" %}
+{% chart id: a, from: by_state, type: doughnut, colors: palette %}
+{% chart id: b, from: by_state_2, type: bar,      colors: palette %}
+
+{# a bare name is still its own spelling when no variable has that name … #}
+{% chart id: c, from: trend, y: "created,closed", line: closed %}
+{# … and quotes say "never a variable", whatever the template assigned #}
+{% chart id: d, from: trend, y: "created,closed", line: "closed" %}
+```
 
 ### Bars with lines, a second axis, running totals
 
@@ -996,10 +1046,36 @@ show the magnitude** — "12", not "-12" — in both outputs.
 
 - `y_max: 100` ends the axis exactly at 100 (and `y2_max` the second axis). It never cuts data
   off: a maximum below the largest value is ignored and reported. It must be a positive number.
-- `legend_position: top | bottom | right`. The default is below the chart, beside a pie. With a
-  legend beside the chart, entries that do not fit are summarised as "+N" (reported).
+- `legend_position: top | bottom | right`. The default is below the chart, beside a pie.
+- **A legend that does not fit wraps** onto further rows, on screen and in the PDF alike, and the
+  plot gives up the room. With `height: auto` the chart grows by the rows (a fixed `height` keeps
+  its size). Only at a hard limit — four rows above or below the chart, or as many as fit beside
+  it — are the rest summarised as "+N"; the full names are in the tooltip of the "+N" and the
+  chart reports it (`chart_legend_truncated`). A single label wider than a whole row is cut with
+  an ellipsis, its full text in the tooltip (`chart_legend_label_shortened`).
 - `center_text: "68%"` writes text in the hole of a `doughnut` (40 characters at most; ignored
   and reported on any other type). The size is chosen to fit the hole.
+
+### Axes of counts
+
+When every value on an axis is a whole number — issue counts — the axis steps in whole numbers
+only: 0, 1, 2, never 1.5, in the PDF and on screen. A series with a fraction (hours, a percentage
+to two places) keeps the usual steps, and so does an axis with a fractional `y_max`.
+
+### A pie or doughnut from a crosstab
+
+A crosstab holds a series per column; a pie draws **one**. The first, unless `y:` names another —
+by key or by the label as printed:
+
+```liquid
+{% sql_aggregate from: issues, group_by: project, split_by: on_time, assign_to: split %}
+{% chart id: late, from: split, type: doughnut, y: late, title: "Late issues per project" %}
+```
+
+Categories whose value is 0 (or missing) are **left out** of a pie or doughnut — no slice, and no
+legend entry for a slice that is not there. Each remaining slice keeps its own colour and drill
+link. A `y:` that names no series refuses the chart, naming the series there are. On any other
+chart type a crosstab keeps all of its series and `y:` is not read.
 
 ### `height: auto`
 

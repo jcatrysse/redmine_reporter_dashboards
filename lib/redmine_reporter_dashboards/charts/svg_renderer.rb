@@ -265,8 +265,7 @@ module RedmineReporterDashboards
         if spec.x_title
           @out << text_node('text', spec.x_title,
                             'x' => (layout.plot.x + (layout.plot.width / 2.0)).round(2),
-                            'y' => (layout.height - ChartLayout::PADDING -
-                                    (spec.legend && layout.legend_position == :bottom ? layout.legend_height : 0)).round(2),
+                            'y' => layout.x_title_y,
                             'text-anchor' => 'middle',
                             'font-size' => ChartLayout::AXIS_TITLE_FONT, 'fill' => Palette::TEXT)
         end
@@ -510,19 +509,38 @@ module RedmineReporterDashboards
 
         return vertical_legend(box) if layout.legend_position == :right
 
-        cursor = box.x
-        baseline = (box.y + ChartLayout::LEGEND_FONT).round(2)
+        # E4. The rows the layout planned — wrapped to the width, ending in a "+N" at the hard
+        # limit — and not a single row that runs off the edge of the chart.
+        return if layout.legend_plan.nil?
 
-        layout.legend_entries.each do |label, fill, stroke|
-          legend_swatch(cursor, baseline, fill, stroke)
-          @out << text_node('text', label,
-                            'x' => (cursor + ChartLayout::LEGEND_SWATCH + ChartLayout::LEGEND_GAP)
-                                     .round(2),
-                            'y' => baseline,
-                            'font-size' => ChartLayout::LEGEND_FONT, 'fill' => Palette::TEXT)
-          cursor += ChartLayout::LEGEND_SWATCH + ChartLayout::LEGEND_GAP +
-                    layout.text_width(label, ChartLayout::LEGEND_FONT) + ChartLayout::LEGEND_ITEM_GAP
+        layout.legend_plan.rows.each_with_index do |row, row_index|
+          cursor = box.x
+          baseline = (box.y + (row_index * layout.legend_height) + ChartLayout::LEGEND_FONT).round(2)
+          row.each do |item|
+            legend_item(item, cursor, baseline)
+            cursor += legend_advance(item)
+          end
         end
+      end
+
+      # One legend entry: swatch, text, and the full label as a tooltip when the text was cut.
+      # The "+N" marker has no swatch and carries the hidden labels as its tooltip.
+      def legend_item(item, cursor, baseline)
+        legend_swatch(cursor, baseline, item.fill, item.stroke) unless item.marker
+        left = item.marker ? cursor : cursor + ChartLayout::LEGEND_SWATCH + ChartLayout::LEGEND_GAP
+        attrs = { 'x' => left.round(2), 'y' => baseline, 'font-size' => ChartLayout::LEGEND_FONT,
+                  'fill' => item.marker ? Palette::MUTED_TEXT : Palette::TEXT }
+        if item.text == item.full && !item.marker
+          @out << text_node('text', item.text, attrs)
+        else
+          @out << element('text', attrs, xml(item.text) + text_node('title', item.full))
+        end
+      end
+
+      def legend_advance(item)
+        # The advance the PACKER budgeted (`pack_legend`), so a row it filled to the edge ends inside
+        # the chart instead of 4.5 px per entry past it.
+        layout.legend_item_width(item) + ChartLayout::LEGEND_PACK_PADDING
       end
 
       def legend_swatch(cursor, baseline, fill, stroke)
@@ -536,24 +554,12 @@ module RedmineReporterDashboards
       # A legend beside the chart is a column. What does not fit is summarised in its last
       # row, and the layout has already recorded that it happened.
       def vertical_legend(box)
-        entries = layout.legend_entries
-        overflow = layout.legend_overflow
-        shown = overflow.positive? ? entries.first(layout.legend_rows - 1) : entries
+        items, = layout.legend_column
 
-        shown.each_with_index do |(label, fill, stroke), row|
+        items.each_with_index do |item, row|
           baseline = (box.y + (row * layout.legend_height) + ChartLayout::LEGEND_FONT).round(2)
-          legend_swatch(box.x, baseline, fill, stroke)
-          @out << text_node('text', label,
-                            'x' => (box.x + ChartLayout::LEGEND_SWATCH + ChartLayout::LEGEND_GAP).round(2),
-                            'y' => baseline,
-                            'font-size' => ChartLayout::LEGEND_FONT, 'fill' => Palette::TEXT)
+          legend_item(item, box.x, baseline)
         end
-        return unless overflow.positive?
-
-        baseline = (box.y + (shown.length * layout.legend_height) + ChartLayout::LEGEND_FONT).round(2)
-        @out << text_node('text', "+#{overflow + 1}",
-                          'x' => box.x.round(2), 'y' => baseline,
-                          'font-size' => ChartLayout::LEGEND_FONT, 'fill' => Palette::MUTED_TEXT)
       end
 
       # ------------------------------------------------------------------
