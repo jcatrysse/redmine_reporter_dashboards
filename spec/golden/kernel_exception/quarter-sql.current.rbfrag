@@ -1,0 +1,2 @@
+      else
+        cfg[:mysql_expr] ? cfg[:mysql_expr].call(column) : "DATE_FORMAT(#{column}, '#{cfg[:sql_format]}')"

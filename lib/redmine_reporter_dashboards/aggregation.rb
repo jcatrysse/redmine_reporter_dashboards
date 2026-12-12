@@ -8,6 +8,7 @@ require_relative 'aggregation/drill_through'
 # than the legacy `SqlAggregation`, because nothing freezes it.
 require_relative 'aggregation/time_entry_aggregator'
 require_relative 'aggregation/period_labels'
+require_relative 'aggregation/template_dimensions'
 
 module RedmineReporterDashboards
   # The namespace assignment T-08 asks for, and nothing else.

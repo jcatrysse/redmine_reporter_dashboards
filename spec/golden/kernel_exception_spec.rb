@@ -49,6 +49,9 @@ RSpec.describe RrdGolden::KernelException do
     # until somebody writes one here, in the commit a reviewer reads.
     it 'names the defect or curator decision it is granted for, so an unrelated hunk cannot borrow the mechanism' do
       grants = { 'grouped-counts' => /D-1/, 'field-visibility' => %r{docs/DECISIONS-2026-11-25\.md} }
+      build_c = %r{docs/DECISIONS-2026-12-12-aggregation\.md}
+      %w[quarter-config due-columns dimension-hook quarter-labels quarter-sql quarter-range
+         due-window].each { |id| grants[id] = build_c }
       described_class::ENTRIES.each do |entry|
         grant = grants[entry[:id]]
         expect(grant).not_to be_nil, "#{entry[:id]} has no grant: argue for it and add one here"

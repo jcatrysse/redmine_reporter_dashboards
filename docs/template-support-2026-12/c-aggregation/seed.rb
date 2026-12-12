@@ -29,22 +29,25 @@ today = Date.today
 # split something to split.
 48.times do |i|
   subject = format('Demo issue %02d', i + 1)
-  next if Issue.exists?(project_id: project.id, subject: subject)
-
   created = (today << (i % 14)) - ((i * 5) % 23)
   due     = i % 7 == 6 ? nil : created + 21 + ((i % 5) * 7)
   closed  = (i % 3) != 0
   closed_day = closed ? [(due || created + 30) + ((i % 5) * 4) - 8, today].min : nil
 
-  issue = Issue.new(project: project, tracker: tracker, subject: subject, author: manager,
-                    priority: priority, description: 'Synthetic demo issue.')
-  issue.status = closed ? closed_statuses[i % closed_statuses.length] : open_statuses[i % open_statuses.length]
-  issue.due_date = due
-  issue.save!
+  issue = Issue.find_by(project_id: project.id, subject: subject)
+  unless issue
+    issue = Issue.new(project: project, tracker: tracker, subject: subject, author: manager,
+                      priority: priority, description: 'Synthetic demo issue.')
+    issue.status = closed ? closed_statuses[i % closed_statuses.length] : open_statuses[i % open_statuses.length]
+    issue.due_date = due
+    issue.save!
+  end
   stamp = created.to_time.utc + 9.hours
-  issue.update_columns(created_on: stamp, updated_on: stamp,
-                       closed_on: closed_day && (closed_day.to_time.utc + 15.hours),
-                       start_date: created)
+  # update_all, not update_columns: the dates must land whatever callbacks ran on save, and the
+  # script must be able to repair rows an earlier run stamped with today.
+  Issue.where(id: issue.id).update_all(created_on: stamp, updated_on: stamp, start_date: created,
+                                       due_date: due,
+                                       closed_on: closed_day && (closed_day.to_time.utc + 15.hours))
 end
 
 def demo_template(name, project, author, body)
@@ -78,6 +81,27 @@ LINT_BODY = <<~LIQUID
   {% if issues.size > 1 %}many{% endfor %}
 LIQUID
 
+KPI_BODY = <<~LIQUID
+  {% sql_aggregate group_by: open_closed, drill: true, assign_to: oc %}
+  {% sql_aggregate group_by: period, period: quarter, periods: 4, date_field: closed,
+     split_by: on_time, label_format: "Q%q %Y", assign_to: kpi %}
+  {% sql_aggregate period: month, periods: 6, net: true, label_format: "%b %Y", assign_to: flow %}
+  <h2>Open and closed</h2>
+  <table>
+    {% for b in oc.buckets %}<tr><td>{% if b.url %}<a href="{{ b.url }}">{{ b.label }}</a>{% else %}{{ b.label }}{% endif %}</td><td>{{ b.count }}</td></tr>{% endfor %}
+  </table>
+  <h2>Closed per quarter, on time or late</h2>
+  <table>
+    <tr><th>Quarter</th>{% for s in kpi.series %}<th>{{ s }}</th>{% endfor %}</tr>
+    {% for r in kpi.rows %}<tr><td>{{ r.label }}</td>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+  </table>
+  <h2>{{ flow.net_label }}</h2>
+  <table>
+    {% for l in flow.labels %}<tr><td>{{ l }}</td><td>{{ flow.net[forloop.index0] }}</td></tr>{% endfor %}
+  </table>
+LIQUID
+
+demo_template('Build C: open, on time, quarter', project, manager, KPI_BODY)
 demo_template('Build C: period labels', project, manager, PERIOD_BODY)
 demo_template('Build C: lint demo', project, manager, LINT_BODY)
 puts "seeded: #{Issue.where(project_id: project.id).where('subject LIKE ?', 'Demo issue%').count} demo issues"

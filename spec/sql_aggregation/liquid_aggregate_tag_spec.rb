@@ -622,7 +622,7 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
     # AN ARGUMENT THE TIME-ENTRY PATH CANNOT HONOUR IS NAMED, not dropped. An independent
     # review measured `drill: true` and `split_by:` vanishing in silence — no `bucket.url`, no
     # crosstab, nothing on the page — against a README that promised drill-through.
-    %w[split_by period periods drill age_buckets of fields label_format].each do |param|
+    %w[split_by period periods drill age_buckets of fields label_format net].each do |param|
       it "degrades visibly on #{param}, which it cannot use" do
         ctx = owned_context(:time_entries)
         allow(RedmineReporterDashboards::Aggregation::TimeEntryAggregator)
@@ -2501,6 +2501,87 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
 
       expect(ctx.scopes.last['stats']['labels']).to eq(['Jan 2026', 'Feb 2026'])
       expect(ctx.scopes.last['stats']['created']).to eq([1, 2])
+    end
+
+    # THE TAG WIRING OF THE DUE-DATE RULE (review of build C, G5): the rule itself is proved on
+    # doubles in spec/aggregation; what only a render proves is that the tag CALLS it, for group_by
+    # and for split_by, and hands the aggregator the scope without the hiding projects.
+    describe 'a period axis over the due date, for an actor who may not see it' do
+      let(:fv) { SqlAggregation::LiquidAggregateTag::FieldVisibility }
+      let(:hidden_map) { { 'due_date' => [3, 5], 'assigned_to_id' => [3] } }
+
+      before do
+        allow(fv).to receive(:hidden_projects).and_return(hidden_map)
+        allow(fv).to receive(:apply_filter_rule) { |sc, _q, hid, *_| [sc, hid] }
+      end
+
+      def run(markup)
+        ctx = owned_context
+        received = nil
+        allow(SqlAggregation::QueryAggregator).to receive(:dimension_breakdown) do |sc, **args|
+          received = [sc, args]
+          period_result
+        end
+        build_tag("#{markup}, assign_to: stats").render(ctx)
+        [ctx, received]
+      end
+
+      it 'leaves the hiding projects out and says so, for group_by: period' do
+        ctx, (_scope, args) = run('group_by: period, date_field: due')
+
+        expect(codes(ctx)).to eq(['aggregation_hidden_filter'])
+        expect(args[:hidden]).to eq('assigned_to_id' => [3])
+      end
+
+      it 'does the same when the period is the split axis' do
+        ctx, (_scope, args) = run('group_by: tracker, split_by: period, date_field: due')
+
+        expect(codes(ctx)).to eq(['aggregation_hidden_filter'])
+        expect(args[:hidden]).to eq('assigned_to_id' => [3])
+      end
+
+      it 'does nothing for a period over created, which reads no hidden field' do
+        ctx, (_scope, args) = run('group_by: period, date_field: created')
+
+        expect(codes(ctx)).to eq([])
+        expect(args[:hidden]).to eq(hidden_map)
+      end
+    end
+
+    describe 'net: true (C7)' do
+      let(:series) do
+        { 'labels' => %w[2026-01 2026-02 2026-03], 'created' => [5, 2, 0], 'closed' => [3, 4, 0],
+          'total' => 7, 'period' => 'month', 'periods' => 3 }
+      end
+
+      before { allow(SqlAggregation::QueryAggregator).to receive(:aggregate).and_return(series) }
+
+      it 'adds created minus closed per period, aligned with labels, and its label' do
+        ctx = owned_context
+        build_tag('period: month, periods: 3, net: true, assign_to: stats').render(ctx)
+
+        stats = ctx.scopes.last['stats']
+        expect(stats['net']).to eq([2, -2, 0])
+        expect(stats['net'].length).to eq(stats['labels'].length)
+        expect(stats['net_label']).to eq('Net (created minus closed)')
+        expect(stats['created']).to eq([5, 2, 0])
+      end
+
+      it 'adds nothing without the parameter, or with a false one' do
+        %w[period:\ month net:\ false].each do |markup|
+          ctx = owned_context
+          build_tag("#{markup}, assign_to: stats").render(ctx)
+
+          expect(ctx.scopes.last['stats']).not_to have_key('net')
+        end
+      end
+
+      it 'is not drillable: no url key appears for it' do
+        ctx = owned_context
+        build_tag('period: month, net: true, assign_to: stats').render(ctx)
+
+        expect(ctx.scopes.last['stats'].keys.grep(/url/)).to eq([])
+      end
     end
 
     it 'puts a refused format on the page and leaves the labels as they were' do

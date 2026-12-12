@@ -6,6 +6,7 @@ require_relative '../redmine_reporter_dashboards/liquid/tag_params'
 require_relative '../redmine_reporter_dashboards/aggregation/drill_through'
 require_relative '../redmine_reporter_dashboards/aggregation/field_visibility'
 require_relative '../redmine_reporter_dashboards/aggregation/period_labels'
+require_relative '../redmine_reporter_dashboards/aggregation/template_dimensions'
 
 module SqlAggregation
   # Liquid tag: {% sql_aggregate ... %}   (legacy alias: {% geo_aggregate ... %})
@@ -79,7 +80,7 @@ module SqlAggregation
                           age_buckets age_field date_field user_label of].freeze
 
     # group_by values that only the dimension path understands.
-    DIMENSION_GROUP_RE = /\A(?:cf_\d+|period|age|flags|completeness)\z/i
+    DIMENSION_GROUP_RE = /\A(?:cf_\d+|period|age|open_closed|on_time|flags|completeness)\z/i
 
     # Ceiling on rows x series before cell_urls stops building URLs. A crosstab
     # past this point is not a chart any more, and 200x200 URLs would be megabytes
@@ -271,6 +272,7 @@ module SqlAggregation
       'age_field' => 'age bucketing',
       'date_field' => 'date-field selection',
       'label_format' => 'period label formatting',
+      'net' => 'a derived net series',
       'user_label' => 'the user-label switch',
       'of' => 'a measured custom field',
       'fields' => 'the completeness field list',
@@ -313,18 +315,38 @@ module SqlAggregation
       period      = str_param(@raw_params['period'], context, default: 'month')
       raw_periods = @raw_params['periods'] || (@raw_params['months'] if period == 'month')
 
-      SqlAggregation::QueryAggregator.aggregate(
+      result = SqlAggregation::QueryAggregator.aggregate(
         scope,
         period:          period,
         periods:         int_param(raw_periods, context, default: nil),
         closed_statuses: closed_statuses(context)
       )
+      add_net_series(result, context)
+    end
+
+    # `net: true` (build C, C7): created minus closed per period, derived from the two series
+    # the aggregator already returned — so it has exactly their scope, visibility and window and
+    # costs no query. `net_label` is the series name in the render's language. Like the other
+    # time-series points it carries no drill URL: "created minus closed" is not a set of issues.
+    def add_net_series(result, context)
+      return result unless result.is_a?(Hash) && bool_param(@raw_params['net'], context)
+
+      created = result['created']
+      closed  = result['closed']
+      return result unless created.is_a?(Array) && closed.is_a?(Array)
+
+      result['net'] = created.each_with_index.map { |count, i| count.to_i - closed[i].to_i }
+      result['net_label'] = ::I18n.t(:label_reporter_aggregation_net, default: 'Net (created minus closed)')
+      result
     end
 
     def breakdown_result(scope, context, drill = false, hidden = {})
       unless @raw_params.key?('group_by')
         Rails.logger.warn('[sql_aggregate] split_by needs a group_by — skipping aggregation')
         return nil
+      end
+      if @raw_params.key?('net')
+        Rails.logger.warn('[sql_aggregate] net: only applies to the time series (no group_by) — ignored')
       end
 
       group_by = str_param(@raw_params['group_by'], context, default: 'status')
@@ -403,6 +425,15 @@ module SqlAggregation
         measure:     measure_param(context),
         of:          str_param(@raw_params['of'], context)
       }
+      # A period axis over the DUE date filters on a field the actor may not see in some
+      # projects; those projects are left out (see FieldVisibility.apply_due_period_rule).
+      unless hidden.empty?
+        scope, hidden = FieldVisibility.apply_due_period_rule(
+          scope, hidden, RedmineReporterDashboards::Liquid::RenderContext.from(context)&.diagnostics,
+          group_by: group_by, split_by: split_by, date_field: args[:date_field], tag: 'sql_aggregate'
+        )
+      end
+
       # Only when something is hidden, so every other call is the one it always was.
       return SqlAggregation::QueryAggregator.dimension_breakdown(scope, **args) if hidden.empty?
 

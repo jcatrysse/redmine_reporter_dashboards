@@ -1,0 +1,3 @@
+      'month' => { max: 24,  default: 6,  sql_format: '%Y-%m',    pg_format: 'YYYY-MM'     },
+      'quarter' => { max: 12, default: 4, pg_format: 'YYYY-"Q"Q',
+                     mysql_expr: ->(column) { "CONCAT(YEAR(#{column}), '-Q', QUARTER(#{column}))" } },

@@ -66,6 +66,12 @@ without these parameters looks as before, apart from the first item below.
 - **`label_format:` on `{% sql_aggregate %}`.** Period labels read "Jan 2026" or "Q1 2026" instead
   of `2026-01`, from a short list of safe directives. Only the label changes; drill-through
   links, counts and order do not.
+- **Quarter periods, a due-date period, `open_closed` and `on_time` dimensions, and `net: true`.**
+  `period: quarter`; `date_field: due`; `group_by: open_closed` (by the status's closed flag);
+  `group_by: on_time` (closed on time, late, no due date, open); and a `net` series
+  (created minus closed) on the time series. **One behaviour change:** `period: quarter` and
+  `date_field: due` used to be unknown values that fell back to month and to `created` with a
+  warning; a template that already said so now gets quarters and due dates.
 - **Four more checks in the lint panel**: a template that does not parse in strict mode, an
   unknown filter (`nl2br` is `newline_to_br`), an unknown accessor on a drop (`issue.assigned_to`
   is `issue.assignee`), and `contains` against a reference (`closed_statuses contains
