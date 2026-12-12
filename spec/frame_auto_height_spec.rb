@@ -69,6 +69,18 @@ RSpec.describe 'the report frame\'s self-measurement' do
       var loadHandlers = [];
       var readyHandlers = [];
 
+      // A CLOCK THE SPEC OWNS (build A). The write bound is a RATE now, so the harness has to
+      // say what time it is and run the parent's deferred write when it falls due. `tick`
+      // advances it; a message `{ advance: ms }` in the list below does the same.
+      var clock = 1000000;
+      var timers = [];
+      global.Date = function () { return { getTime: function () { return clock; } }; };
+      function tick(ms) {
+        clock += ms;
+        var due = timers.filter(function (t) { return t.at <= clock && !t.done; });
+        due.forEach(function (t) { t.done = true; t.fn(); });
+      }
+
       var frames = #{frames};
       frames.forEach(function (f) {
         f.style = {};
@@ -89,7 +101,8 @@ RSpec.describe 'the report frame\'s self-measurement' do
         querySelectorAll: function () { return frames; }
       };
       global.window = {
-        addEventListener: function (name, fn) { (listeners[name] = listeners[name] || []).push(fn); }
+        addEventListener: function (name, fn) { (listeners[name] = listeners[name] || []).push(fn); },
+        setTimeout: function (fn, ms) { timers.push({ fn: fn, at: clock + ms }); return timers.length; }
       };
       global.jQuery = function (subject) {
         return {
@@ -108,6 +121,7 @@ RSpec.describe 'the report frame\'s self-measurement' do
       loadHandlers.forEach(function (fn) { fn(); });
 
       (#{messages}).forEach(function (message) {
+        if (message.advance) { tick(message.advance); return; }
         (listeners.message || []).forEach(function (fn) { fn(message); });
       });
 
@@ -132,7 +146,10 @@ RSpec.describe 'the report frame\'s self-measurement' do
     source = File.read(FrameAutoHeightSpecSupport::PARENT_PATH, encoding: 'UTF-8')
     frame = RedmineReporterDashboards::ReportFrame
 
-    expect(source).to include("querySelectorAll('iframe.#{frame::PAGE_CHROME}')")
+    # Build A moved the selector into one constant, shared by the height protocol and the
+    # link bridge, so it is pinned there.
+    expect(source).to include("var FRAME_SELECTOR = 'iframe.#{frame::PAGE_CHROME}';")
+    expect(source).to include('querySelectorAll(FRAME_SELECTOR)')
     expect(frame::WIDGET_CHROME.split.first).to eq(frame::PAGE_CHROME)
   end
 
@@ -202,10 +219,80 @@ RSpec.describe 'the report frame\'s self-measurement' do
 
     result = run_parent("[#{alternating.join(',')}]")
 
-    # The budget, spelt out rather than read from the source: twenty writes, then nothing.
-    expect(result.first['writes']).to eq('20')
+    # BUILD A CHANGED THIS NUMBER, AND THE CHANGE IS THE POINT. It was twenty: a fixed budget
+    # of twenty writes per frame, which also froze a legitimate list half-way through the
+    # first column drag. The cycle is now recognised as a cycle — a write back to the value
+    # of two writes ago, six times in a row — and stopped after seven writes, sooner than
+    # before. Spelt out rather than read from the source.
+    expect(result.first['writes']).to eq('7')
     # And it is still a real height, not a frame left at zero or cleared.
     expect(result.first['height']).to match(/\A(?:2000|100)px\z/)
+  end
+
+  # A cycle THROTTLED to the rate (a write every 200 ms) is stopped too.
+  it 'stops a two-cycle running at the rate' do
+    alternating = (1..60).map do |n|
+      height = n.odd? ? 2000 : 100
+      "{ advance: 200 }, { source: document.querySelectorAll()[0].contentWindow, " \
+        "data: { rrdFrameHeight: #{height} } }"
+    end
+
+    result = run_parent("[#{alternating.join(',')}]")
+    expect(result.first['writes']).to eq('7')
+  end
+
+  # REVIEW F-5 (build A's independent review): the first version of the cycle rule counted
+  # any A B A B, and froze a report whose reader opened and closed a section seven times. A
+  # flip counts only when it comes fast; a reader's toggles are a second apart.
+  it 'never stops a reader opening and closing a section' do
+    toggles = (1..30).map do |n|
+      height = n.odd? ? 900 : 400
+      "{ advance: 1000 }, { source: document.querySelectorAll()[0].contentWindow, " \
+        "data: { rrdFrameHeight: #{height} } }"
+    end
+
+    result = run_parent("[#{toggles.join(',')}]")
+    expect(result.first['writes']).to eq('30')
+  end
+
+  # BUILD A — THE DRAG. Resizing a column of an interactive list grows and shrinks the list
+  # on every pointer move. At five writes a second every one of a hundred heights is
+  # applied; the old budget of twenty froze the frame at the twentieth (measured on the old
+  # code: writes "20", height "419px").
+  it 'follows a long drag at the rate, past the old budget of twenty' do
+    drag = (0...100).map do |n|
+      "{ advance: 200 }, { source: document.querySelectorAll()[0].contentWindow, " \
+        "data: { rrdFrameHeight: #{400 + n} } }"
+    end
+
+    result = run_parent("[#{drag.join(',')}]")
+    expect(result.first['writes']).to eq('100')
+    expect(result.first['height']).to eq('499px')
+  end
+
+  # A burst over the rate is not lost: the LAST height is written when the next write falls
+  # due, so the frame ends the drag at the list's final height.
+  it 'writes the last height of a burst once the rate allows it' do
+    burst = (0...100).map do |n|
+      "{ source: document.querySelectorAll()[0].contentWindow, data: { rrdFrameHeight: #{400 + n} } }"
+    end
+
+    result = run_parent("[#{burst.join(',')}]")
+    expect(result.first['height']).to eq('419px') # the burst, then the rate holds the rest
+    result = run_parent("[#{burst.join(',')}, { advance: 250 }]")
+    expect(result.first['height']).to eq('499px')
+    expect(result.first['writes']).to eq('21')
+  end
+
+  # The ceiling for a cycle the two-step rule does not recognise (three media queries).
+  it 'stops a frame after the lifetime ceiling of writes' do
+    cycle = (0...700).map do |n|
+      "{ advance: 200 }, { source: document.querySelectorAll()[0].contentWindow, " \
+        "data: { rrdFrameHeight: #{[300, 600, 900][n % 3]} } }"
+    end
+
+    result = run_parent("[#{cycle.join(',')}]")
+    expect(result.first['writes']).to eq('600')
   end
 
   # THE BUDGET IS SPENT BY CHANGE, NOT BY MESSAGES. A frame that answers the parent's

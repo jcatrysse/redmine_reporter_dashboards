@@ -1,0 +1,8 @@
+      count = sanitize_periods(periods, cfg)
+      filter_field = PERIOD_FILTER_FIELDS[field]
+
+      Dimension.new(
+        name: name,
+        sql: Arel.sql(date_format_sql(column, cfg)),
+        scope_filter: ->(scope) { scope.where("#{column} >= ?", period_from(count, type)) },
+        fixed_keys: build_labels(count, type),

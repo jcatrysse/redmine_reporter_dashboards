@@ -44,8 +44,13 @@ module RedmineReporterDashboards
     # the API as them. It is written here once, next to the reason.
     SANDBOX = 'allow-scripts'
 
-    # `default-src 'none'` with deliberate holes, and no `connect-src`, so nothing in a
-    # report can call home.
+    # `default-src 'none'` with deliberate holes, and no `connect-src`, so no FETCH in a
+    # report can call home. A NAVIGATION of the frame itself is not a fetch and CSP does not
+    # govern it: a template can set `location` to an outside address with data in the query
+    # string, and the sandbox (`allow-scripts` alone) permits a frame to navigate itself.
+    # That is older than the link bridge and was measured by build A's independent review
+    # (2026-12-12); whether the sandbox must contain it is a curator decision, reported and
+    # not changed here. This line used to say "nothing in a report can call home".
     #
     # --- `data:` ON SCRIPT AND STYLE, AND THIS POLICY REFUSED ITS OWN ASSET BINDING
     #     WITHOUT IT (T-41, §Findings M-2, MEASURED 2026-09-16) ---
@@ -278,6 +283,114 @@ module RedmineReporterDashboards
       </script>
     JS
 
+    # BUILD A (2026-12-12) — THE LINK BRIDGE, THE IN-FRAME HALF.
+    #
+    # Measured in Chromium against this frame (`sandbox="allow-scripts"`, an `srcdoc`): a
+    # plain `<a href>` navigated the small frame itself to the Redmine page; `target=_blank`
+    # and `window.open` were refused ("allow-popups permission is not set"); `target=_top`
+    # was refused; `mailto:` did nothing. Every drill-through URL the plugin computes was
+    # dead on screen. Jan chose a bridge over sandbox tokens: NO `allow-popups`, NO
+    # `allow-top-navigation`, NO `allow-same-origin`. `SANDBOX` above is unchanged.
+    #
+    # So a LINK no longer navigates the frame. One delegated listener catches a click on a link, asks
+    # the parent with `{ rrdOpen: <absolute URL>, newTab: <bool> }`, and the PARENT decides:
+    # `redmine_reporter_dashboards.js` authenticates the sender by object identity and
+    # accepts only a same-origin URL under Redmine's own path, or `mailto:`. NOTHING HERE IS
+    # A SECURITY CONTROL. This script runs inside a document whose author can execute any
+    # JavaScript (INV-9), so a template can post any message it likes with or without it,
+    # and can still set its own `location` (see the note on `CONTENT_SECURITY_POLICY`);
+    # the filtering below exists so that a link the parent would refuse anyway (a
+    # `javascript:` handler, a `data:` download) keeps the behaviour it had before.
+    #
+    #   * `#fragment` links stay in the document. In an `srcdoc` the base URL is the
+    #     PARENT's page, so the browser resolves `#x` to `<parent page>#x` and navigates
+    #     the frame there — a fragment link was as broken as any other. It is scrolled to
+    #     here instead.
+    #   * `newTab` is what the reader asked for: `target` other than `_self`/`_parent`/
+    #     `_top`, or ctrl/meta/shift, or the middle button (`auxclick`).
+    #   * A template's own handler wins: a click it already `preventDefault`ed is left alone,
+    #     which is what an interactive list's sort header or context menu needs. That is why
+    #     the listener is on `window`: the event reaches it after every document handler.
+    #   * Every link is posted except `javascript:`, which is the template's own code and keeps
+    #     running in the frame. So `tel:`, `ftp:` or `data:` reach the parent and are refused
+    #     there with the note under the frame, rather than doing nothing silently.
+    #
+    # `targetOrigin` is `'*'` for `AUTO_HEIGHT_SCRIPT`'s reason: an opaque origin cannot
+    # name its parent. What crosses is a URL that is already in the document.
+    #
+    # ES5 for `AUTO_HEIGHT_SCRIPT`'s reason. The PDF never carries it (`document` only).
+    LINK_BRIDGE_SCRIPT = <<~JS
+      <script>
+      (function () {
+        'use strict';
+        if (!window.parent || window.parent === window) { return; }
+
+        function linkOf(node) {
+          while (node && node.nodeType === 1) {
+            var name = String(node.nodeName).toLowerCase();
+            if ((name === 'a' || name === 'area') &&
+                (node.hasAttribute('href') || node.hasAttribute('xlink:href'))) {
+              return node;
+            }
+            node = node.parentNode;
+          }
+          return null;
+        }
+
+        // The browser's own resolution against the document's base URL, which for an
+        // `srcdoc` is the parent page: `/issues?x` becomes `http(s)://<host>/issues?x`.
+        function absolute(raw) {
+          var anchor = document.createElement('a');
+          anchor.href = raw;
+          return anchor.href;
+        }
+
+        function scrollToFragment(fragment) {
+          var id;
+          try { id = decodeURIComponent(fragment); } catch (e) { id = fragment; }
+          if (id === '' || id.toLowerCase() === 'top') { window.scrollTo(0, 0); return; }
+          var target = document.getElementById(id) || document.getElementsByName(id)[0];
+          if (target && target.scrollIntoView) { target.scrollIntoView(); }
+        }
+
+        function wantsNewTab(link, event) {
+          var target = String(link.getAttribute('target') || '').toLowerCase();
+          var named = target !== '' && target !== '_self' && target !== '_parent' && target !== '_top';
+          return named || event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1;
+        }
+
+        function onClick(event) {
+          if (event.defaultPrevented) { return; }
+          if (event.type === 'auxclick' ? event.button !== 1 : event.button !== 0) { return; }
+
+          var link = linkOf(event.target);
+          if (!link) { return; }
+
+          var raw = String(link.getAttribute('href') || link.getAttribute('xlink:href') || '');
+          if (raw.charAt(0) === '#') {
+            event.preventDefault();
+            scrollToFragment(raw.slice(1));
+            return;
+          }
+
+          var href = absolute(raw);
+          if (/^javascript:/i.test(href)) { return; }
+
+          event.preventDefault();
+          window.parent.postMessage({ rrdOpen: href, newTab: wantsNewTab(link, event) }, '*');
+        }
+
+        // On WINDOW, not document: a click bubbles to the window last, so every handler the
+        // template put on the document or an element has run first and its
+        // `preventDefault` is seen. On the document, this script (in the head) would have
+        // been the FIRST document listener and posted before a template's delegated handler
+        // could say no.
+        window.addEventListener('click', onClick);
+        window.addEventListener('auxclick', onClick);
+      }());
+      </script>
+    JS
+
     class << self
       # The frame element. `title:` is supplied by the caller so each surface can name it
       # in its own words while the security tokens stay here.
@@ -289,13 +402,48 @@ module RedmineReporterDashboards
       # default `2px inset` border was the dark inner frame inside every report box. An
       # attribute on the element rather than a rule in the chrome stylesheet, because that
       # stylesheet declares no border (`chrome_no_design_tokens.sh`) and must not start.
-      def frame(body, title:, css_class: PAGE_CHROME, request: nil)
-        view.content_tag(:iframe, '',
-                         srcdoc: document(body, request: request),
-                         sandbox: SANDBOX,
-                         frameborder: '0',
-                         class: css_class,
-                         title: title)
+      #
+      # BUILD A — THREE DATA ATTRIBUTES FOR THE PARENT HALF OF THE LINK BRIDGE. None of them
+      # is readable or writable by the report: they are on the element in the PARENT page,
+      # and the frame is an opaque origin.
+      #
+      #   data-rrd-root     Redmine's own path, from `request.script_name` and validated
+      #                     exactly as the font directory is (`FONT_SCRIPT_NAME`). The parent
+      #                     opens only URLs under it. Absent without a valid request, and an
+      #                     absent root makes the parent refuse every link: fail closed.
+      #   data-rrd-refresh  `page` where a GET of the page the frame is on renders the same
+      #                     frame again (a widget, the template's own page); absent on the
+      #                     preview, which is a POST result with no URL to ask.
+      #   data-rrd-refused  the sentence shown under the frame when a link is refused, in the
+      #                     reader's locale. Passed in like `title:`, because the callers are
+      #                     views and hold `l`; without it a refusal is logged to the console
+      #                     only.
+      def frame(body, title:, css_class: PAGE_CHROME, request: nil, refresh: nil, refused: nil)
+        attributes = {
+          srcdoc: document(body, request: request),
+          sandbox: SANDBOX,
+          frameborder: '0',
+          class: css_class,
+          title: title,
+          data: {}
+        }
+        attributes[:data][:rrd_refused] = refused if refused
+        root = site_root(request)
+        attributes[:data][:rrd_root] = root if root
+        attributes[:data][:rrd_refresh] = 'page' if refresh == :page
+        view.content_tag(:iframe, '', **attributes)
+      end
+
+      # Redmine's path prefix with a trailing slash (`/` or `/redmine/`), or nil. The same
+      # validation as the font directory's script name, for the same reason: a value that is
+      # not plainly a path does not reach anything security-bearing.
+      def site_root(request)
+        return nil unless request.respond_to?(:script_name)
+
+        script = request.script_name.to_s.chomp('/')
+        return nil unless FONT_SCRIPT_NAME.match?(script)
+
+        "#{script}/"
       end
 
       # The standalone document the frame parses. The POLICY is assembled here, and
@@ -320,7 +468,8 @@ module RedmineReporterDashboards
       def document(body, request: nil)
         source = font_source(request)
         ReportDocument.wrap(body,
-                            head: csp_meta(source) + font_faces(source) + AUTO_HEIGHT_SCRIPT,
+                            head: csp_meta(source) + font_faces(source) + AUTO_HEIGHT_SCRIPT +
+                                  LINK_BRIDGE_SCRIPT,
                             stylesheet: ReportStylesheet.screen_style_element)
       end
 

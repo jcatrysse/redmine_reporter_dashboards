@@ -61,6 +61,7 @@ unless defined?(Rails)
 end
 
 require_relative '../../lib/redmine_reporter_dashboards/aggregation/query_aggregator'
+require_relative '../../lib/redmine_reporter_dashboards/aggregation/template_dimensions'
 
 # Chainable AR scope stub.
 #
@@ -1282,6 +1283,95 @@ RSpec.describe SqlAggregation::QueryAggregator do
       # Date.today follows the server's system timezone and used to disagree.
       allow(described_class).to receive(:current_date).and_call_original
       expect(described_class.send(:current_date)).to eq(Time.zone.today)
+    end
+  end
+
+  # ------------------------------------------------------------------
+  # BUILD C — quarter periods and the due-date period column (G7 hunks)
+  # ------------------------------------------------------------------
+
+  describe 'quarter and due periods' do
+    let(:frozen_date) { Date.new(2026, 5, 17) }
+
+    before { allow(described_class).to receive(:current_date).and_return(frozen_date) }
+
+    it 'is capped like the other periods: 12, default 4' do
+      expect(described_class::PERIOD_CONFIG['quarter']).to include(max: 12, default: 4)
+    end
+
+    it 'labels quarters oldest first across the year end' do
+      expect(described_class.build_labels(4, 'quarter')).to eq(%w[2025-Q3 2025-Q4 2026-Q1 2026-Q2])
+    end
+
+    it 'starts the window at the first day of the oldest label' do
+      from = described_class.send(:period_from, 4, 'quarter')
+
+      expect(from.strftime('%Y-%m-%d %H:%M:%S')).to eq('2025-07-01 00:00:00')
+    end
+
+    it 'inverts a quarter key into its first and last day, every quarter' do
+      ranges = %w[Q1 Q2 Q3 Q4].map { |q| described_class.send(:period_bucket_range, "2026-#{q}", 'quarter') }
+
+      expect(ranges).to eq([[Date.new(2026, 1, 1), Date.new(2026, 3, 31)],
+                            [Date.new(2026, 4, 1), Date.new(2026, 6, 30)],
+                            [Date.new(2026, 7, 1), Date.new(2026, 9, 30)],
+                            [Date.new(2026, 10, 1), Date.new(2026, 12, 31)]])
+    end
+
+    it 'refuses a key that is not a quarter of that type' do
+      expect(described_class.send(:period_bucket_range, '2026-Q5', 'quarter')).to be_nil
+      expect(described_class.send(:period_bucket_range, '2026-05', 'quarter')).to be_nil
+      expect(described_class.send(:period_bucket_range, '2026-Q1', 'month')).to be_nil
+    end
+
+    it 'builds a drill filter for one quarter bucket' do
+      filter = described_class.send(:period_bucket_filter, 'created_on', 'quarter', ['2026-Q1'])
+
+      expect(filter).to eq('field' => 'created_on', 'operator' => '><', 'values' => %w[2026-01-01 2026-03-31])
+    end
+
+    def group_sql(family, type)
+      described_class.instance_variable_set(:@adapter_family, family)
+      described_class.send(:date_format_sql, 'issues.created_on', described_class::PERIOD_CONFIG[type])
+    ensure
+      described_class.instance_variable_set(:@adapter_family, nil)
+    end
+
+    it 'spells the quarter per engine, and leaves the other periods exactly as they were' do
+      expect(group_sql(:postgresql, 'quarter')).to eq(%{TO_CHAR(issues.created_on, 'YYYY-"Q"Q')})
+      expect(group_sql(:mysql, 'quarter'))
+        .to eq("CONCAT(YEAR(issues.created_on), '-Q', QUARTER(issues.created_on))")
+      expect(group_sql(:mysql, 'month')).to eq("DATE_FORMAT(issues.created_on, '%Y-%m')")
+      expect(group_sql(:postgresql, 'month')).to eq("TO_CHAR(issues.created_on, 'YYYY-MM')")
+    end
+
+    it 'offers due as a period column, with its drill filter name' do
+      expect(described_class::PERIOD_DATE_COLUMNS['due']).to eq('issues.due_date')
+      expect(described_class::PERIOD_FILTER_FIELDS['due']).to eq('due_date')
+    end
+
+    def window_conditions(field)
+      dim = described_class.send(:period_dimension, 'period', period: 'quarter', periods: 2,
+                                                              date_field: field, empty_label: nil)
+      probe = ScopeStub.new
+      dim.scope_filter.call(probe)
+      [dim, probe.where_conditions]
+    end
+
+    it 'bounds a due-date axis at the end of the current period, and a created axis only below' do
+      due_dim, due_where = window_conditions('due')
+      _created_dim, created_where = window_conditions('created')
+
+      expect(due_where.length).to eq(2)
+      expect(due_where.last).to include('issues.due_date <=')
+      expect(created_where.length).to eq(1)
+      expect(due_dim.filter_field).to eq('due_date')
+    end
+
+    it 'caps quarters at 12 however many are asked for' do
+      expect(described_class.send(:period_dimension, 'period', period: 'quarter', periods: 99,
+                                                                date_field: 'created', empty_label: nil)
+                            .fixed_keys.length).to eq(12)
     end
   end
 

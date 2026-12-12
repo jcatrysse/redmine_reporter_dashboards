@@ -1,0 +1,1 @@
+      'month' => { max: 24,  default: 6,  sql_format: '%Y-%m',    pg_format: 'YYYY-MM'     },

@@ -1,0 +1,8 @@
+    PERIOD_DATE_COLUMNS = { 'created' => 'issues.created_on', 'closed' => 'issues.closed_on',
+                            'due' => 'issues.due_date' }.freeze
+    AGE_DATE_COLUMNS    = { 'created' => 'issues.created_on', 'updated' => 'issues.updated_on',
+                            'due'     => 'issues.due_date' }.freeze
+
+    # The IssueQuery filter name behind each date column, for drill-through.
+    PERIOD_FILTER_FIELDS = { 'created' => 'created_on', 'closed' => 'closed_on',
+                             'due' => 'due_date' }.freeze

@@ -203,6 +203,15 @@ module RedmineReporterDashboards
         render_document(source, render_context, assigns, registers, filters, correlation_id)
       end
 
+      # The syntax half of `render`, for the template linter (build C): `nil` when the source
+      # parses under the render's own policy, otherwise the same `Failure` a render would have
+      # returned, with its line. It goes through `parse` below, so there is still ONE parse
+      # site and the linter cannot disagree with the renderer about what a syntax error is.
+      def syntax_failure(source)
+        parsed = parse(source)
+        parsed.is_a?(Failure) ? parsed : nil
+      end
+
       private
 
       # Positional rather than keyword, deliberately: this is not an entry point. `#render`
@@ -259,7 +268,10 @@ module RedmineReporterDashboards
       # error mode is process-wide state and this plugin shares a process with whatever
       # else parses Liquid on the host.
       def parse(source)
-        ::Liquid::Template.parse(source.to_s, error_mode: policy.error_mode)
+        # `line_numbers: true`, because without it a Liquid 5 syntax error carries NO line:
+        # the `line: e.line_number` below was always nil, and the sentence above promising
+        # "line 12 has an unclosed tag" could not be said.
+        ::Liquid::Template.parse(source.to_s, error_mode: policy.error_mode, line_numbers: true)
       rescue ::Liquid::SyntaxError => e
         # An authoring mistake, and it is worth its own code: a syntax error is fixed by
         # the person editing the template, and telling them "the render failed" when the

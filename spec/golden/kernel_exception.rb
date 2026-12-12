@@ -105,6 +105,8 @@ module RrdGolden
     # so) against ~0.02s for the grouped read. It removed the alias and re-broke the
     # engine it was fixing. Reading the same GROUP BY positionally removes the alias
     # and keeps the plan.
+    TEMPLATE_CAPABILITIES = 'CURATOR DECISION 2026-12-12 (docs/DECISIONS-2026-12-12-aggregation.md, build C): '
+
     ENTRIES = [
       { id: 'grouped-counts', file: KERNEL,
         reason: 'DEFECT D-1: a counted axis is read through `grouped_counts` — SELECT ' \
@@ -138,13 +140,22 @@ module RrdGolden
                 'carry the visible projects only. With `hidden` nil or empty every dimension ' \
                 'and measure is the one resolved before and the result carries no new key: ' \
                 'byte-identical for admins, for actors without hidden fields and without ' \
-                'the plugin.' }
+                'the plugin.' },
+      # CURATOR DECISION 2026-12-12 (docs/DECISIONS-2026-12-12-aggregation.md), BUILD C: seven
+      # period/dimension hunks, one grant. Fragments in spec/golden/kernel_exception/.
+      { id: 'quarter-config', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'PERIOD_CONFIG gains quarter.' },
+      { id: 'due-columns', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'period may bucket on due.' },
+      { id: 'dimension-hook', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'resolve_dimension asks TemplateDimensions.' },
+      { id: 'quarter-labels', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'build_labels and period_from know quarter.' },
+      { id: 'quarter-sql', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'date_format_sql uses a per-period MySQL expression.' },
+      { id: 'quarter-range', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'period_bucket_range inverts a quarter key.' },
+      { id: 'due-window', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'a due-date period axis ends at the current period.' }
     ].freeze
 
     # The ratchet. Like AdapterOverlay's, it is the COMMITTED SIZE of ENTRIES and not a
     # budget: the spec fails when ENTRIES is longer AND when RATCHET is larger, so
     # neither a smuggled hunk nor a ratchet left high after one is removed can pass.
-    RATCHET = 2
+    RATCHET = 9
 
     class << self
       def entries_for(current_path)

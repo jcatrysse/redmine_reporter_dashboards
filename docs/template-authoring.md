@@ -7,6 +7,7 @@ and as a PDF.
 - [The shape of a template](#the-shape-of-a-template)
 - [`{% sql_aggregate %}` — counting in SQL](#-sql_aggregate---counting-in-sql)
 - [Drill-through URLs](#drill-through-urls)
+- [Links, dialogs and refresh from a report](#links-dialogs-and-refresh-from-a-report)
 - [Reporting on spent time](#reporting-on-spent-time)
 - [`{% version_rollup %}` — one row per version](#-version_rollup---one-row-per-version)
 - [`{% chart %}` — charts](#-chart---charts)
@@ -103,6 +104,7 @@ Open now: {{ stats.open_now }} — total: {{ stats.total }}
 | `day` | 30 | 90 |
 | `week` | 13 | 52 |
 | `month` (default) | 6 | 24 |
+| `quarter` | 4 | 12 |
 | `year` | 3 | 10 |
 
 **Result keys:** `labels`, `created`, `closed`, `open_at_end`, `open_now`, `total`, `period`,
@@ -111,6 +113,16 @@ Open now: {{ stats.open_now }} — total: {{ stats.total }}
 `open_at_end` is the backlog height — how many issues existed and were not yet closed at the
 end of each period. A template cannot compute this itself; a running total of
 `created - closed` is wrong for every issue that already existed when the window opened.
+
+`net: true` adds `net` (created minus closed, per period, aligned with `labels`) and `net_label`
+(its name in the report's language). It is derived from the two series above, so it has their
+scope and visibility and costs no query. It has no drill-through URL — created minus closed is a
+number, not a set of issues. Chart it with the chart options below:
+
+```liquid
+{% sql_aggregate period: month, periods: 12, net: true, assign_to: flow %}
+{% chart id: net, from: flow, y: "created,closed,net", line: net, y_title: "Issues" %}
+```
 
 Two caveats on `open_at_end`:
 
@@ -147,6 +159,8 @@ over a custom field or a pseudo-dimension adds `dimension`, `field_name`, `multi
 | `cf_<id>` | An issue custom field by numeric id, e.g. `cf_92` |
 | `period` | Date bucket — see `period` / `periods` / `date_field` |
 | `age` | Age bucket — see `age_buckets` / `age_field` |
+| `open_closed` | `open` or `closed`, by the status's own *closed* flag — see *Open, closed, on time* |
+| `on_time` | Closed issues against their due date — see *Open, closed, on time* |
 | `flags` | Scalar governance counters. `group_by` only |
 | `completeness` | How much of a field list is filled in — see `fields` |
 
@@ -180,14 +194,16 @@ a typo cannot take down a dashboard or a PDF export.
 | `query_id` | – | Aggregate a saved query instead |
 | `group_by` | – | Dimension; switches to breakdown mode |
 | `split_by` | – | Second dimension; needs `group_by`, produces a crosstab |
-| `period` | `month` | `day` / `week` / `month` / `year` |
-| `periods` | 30 / 13 / 6 / 3 | Capped at 90 / 52 / 24 / 10 |
-| `date_field` | `created` | `created` or `closed` — what `period` buckets on |
+| `period` | `month` | `day` / `week` / `month` / `quarter` / `year` |
+| `periods` | 30 / 13 / 6 / 4 / 3 | Capped at 90 / 52 / 24 / 12 / 10 |
+| `date_field` | `created` | `created`, `closed` or `due` — what `period` buckets on |
 | `closed_statuses` | – | Status **names**, `;` or `,` separated. Omit to use the `is_closed` flag |
 | `sort` | `count` | `count` (desc), `label` (asc, natural), `position` (field order) |
 | `limit` | `0` | Keep the top N; the rest collapses into one `Other` row |
 | `other_label` | `Other` | Label of the collapsed row |
 | `empty_label` | `(none)` | Label of the no-value row |
+| `net` | `false` | `true` adds a `net` series (created minus closed) to the time series |
+| `label_format` | – | How period labels read, e.g. `"%b %Y"` — see *Period labels* |
 | `age_buckets` | `30;60;90;180` | Ascending day boundaries, max 24 |
 | `age_field` | `created` | `created`, `updated` or `due` |
 | `user_label` | `name` | `name` or `login`, for `assignee` / `author` |
@@ -278,6 +294,82 @@ A crosstab feeds a stacked bar directly:
 `age_field` picks which date ages: `created`, `updated` or `due`. Untouched-for-90-days is
 `age_field: updated`; overdue-by-how-long is `age_field: due`.
 
+### Open, closed, on time
+
+`group_by: open_closed` counts every issue as `open` or `closed` by the **closed flag of its
+status** (Redmine's own, so it stays right when a status is renamed). Both buckets always
+appear, and a drill link uses Redmine's `open` / `closed` status operators.
+
+`group_by: on_time` answers "was it finished by its due date", per issue:
+
+| Bucket (`value`) | Which issues |
+|---|---|
+| `on_time` | closed, and the day it was closed (UTC) is on or before the due date |
+| `late` | closed after the due date |
+| `no_due_date` | closed, with no due date, so there is nothing to compare |
+| `open` | not closed. An issue that was closed and **reopened** is open: the status decides, not the stale closing date |
+| `unknown` | closed with no closing date at all (rows written behind Redmine's back). Appears only when one exists |
+
+The comparison is by **day**, not by time of day: closed at 15:00 on its due date is on time.
+"Completed on time per quarter" is one tag, no JavaScript:
+
+```liquid
+{% sql_aggregate group_by: period, period: quarter, periods: 4, date_field: closed,
+   split_by: on_time, label_format: "Q%q %Y", assign_to: kpi %}
+```
+
+`period: quarter` labels are `2026-Q1`; `date_field: due` buckets by due date and counts the
+**current period and the ones before it** only (a due date in a later period is not counted, so
+the axis never grows). `on_time` has **no drill URL**: an issue query cannot compare two dates of
+the same issue, and a link that opened a different set than the bucket counted would be worse
+than none. Where redmine_issue_field_visibility hides the due date from the reader, an `on_time`
+axis puts every issue of that project into one *Hidden* bucket, and a `date_field: due` axis
+leaves those projects out and says so in the diagnostics.
+
+On MariaDB with `ONLY_FULL_GROUP_BY` switched on (not its default), `open_closed` and `on_time`
+group on a CASE, like `age`, which MariaDB rejects; PostgreSQL and MySQL 8 accept them.
+
+### Period labels
+
+A period axis labels its buckets with raw keys: `2026-01`, `2026-W05`, `2026`. `label_format:`
+rewrites what a reader sees, on a time series (`labels`) and on a `period` axis, whether it is
+`group_by` or `split_by`:
+
+```liquid
+{% sql_aggregate from: issues, group_by: period, period: month, periods: 6,
+   label_format: "%b %Y", drill: true, assign_to: flow %}
+{% for b in flow.buckets %}
+  {{ b.label }}: {{ b.count }}
+{% endfor %}
+```
+
+That prints `Jan 2026: 12`, `Feb 2026: 9`, and so on.
+
+The date is the **first day** of the period. Directives:
+
+| | | |
+|---|---|---|
+| `%Y` `%y` | year, 2026 / 26 | |
+| `%G` | ISO year | use with `%V` for weeks |
+| `%m` | month number, `01`-`12` | |
+| `%B` `%b` | month name, full / short | in the language of the report, not always English |
+| `%d` `%e` | day of month, `01` / `1` | |
+| `%V` | ISO week, `01`-`53` | |
+| `%q` | quarter, `1`-`4` | **not a strftime directive** — strftime has none |
+| `%%` | a percent sign | |
+
+Anything else must be plain text: letters, digits, spaces and `- _ / . , : ( ) '`, at most 40
+characters in all. So `"Q%q %Y"` reads *Q1 2026*, `"Week %V, %G"` reads *Week 05, 2026*.
+
+Only the **label** changes. `value` (the raw key), `filter`, `url`, the counts and the order are
+untouched, so a drill-through link still opens exactly the issues the bucket counted. If you
+chart the result, the chart shows the new labels.
+
+If the format is not allowed (`%A`, markup, too long), if it would give two periods the same
+label (`"%Y"` over months), or if there is no period axis to format, the labels stay as they were
+and the report's diagnostics say which of the three it was. Nothing is half-applied. Over spent
+time it is not supported, and says so.
+
 ### How complete is the data?
 
 `group_by: completeness` counts how many of a named field list each issue has filled in:
@@ -326,6 +418,126 @@ them with `{{ b.url }}`, no `escape` filter.
 | `.drill_degraded` | `true` when a URL had to drop its columns to fit the length limit |
 
 A chart picks these up automatically — `drill: true` on the aggregation is all you write.
+
+## Links, dialogs and refresh from a report
+
+On screen a report runs in a locked frame: it cannot open a page, a tab or a pop-up by
+itself. Redmine does it for the report, after checking the address. **Ordinary links need
+nothing from you**: write `<a href="…">` as in any page, and a drill-through bar or cell
+works without any code.
+
+| In the report | What the reader gets |
+|---|---|
+| `<a href="{{ b.url }}">` | The Redmine page, in the same tab |
+| `target="_blank"`, or Ctrl/⌘/Shift/middle click | A new tab |
+| `target="_top"`, `_self`, `_parent` | The same tab |
+| A chart bar, slice or point with `drill: true` | Its issue list, in a new tab |
+| `href="#section"` | Scrolls inside the report |
+| `href="mailto:…"` | The reader's mail program |
+| `href="javascript:…"` | Runs your script in the report, as before |
+| Any other address (another site, `tel:`, `ftp:`, `data:`) | Nothing opens. A yellow line under the report names the site |
+
+**What is opened:** pages of this Redmine only, on the same address, scheme and port the
+reader is using, and under Redmine's own path when it runs under one (`/redmine/…`), plus
+`mailto:`. Everything else is refused: other sites, `javascript:`, `data:`, addresses with
+a user name or password in them, and encoded `/`, `\` or `.` in the path.
+
+**A link opens only while the reader is working in the report**: the report has the
+keyboard focus and the reader clicked or pressed a key in the last few seconds. A report
+cannot move the page on a timer, and a click elsewhere on the dashboard does not count.
+What remains: once the reader has clicked into the report or tabbed into it, the report's
+own script can open a Redmine page or a `mailto:` within those few seconds, as a link it
+showed could. In PDF output links are ordinary links and none of this applies.
+
+**If a drill-through link is refused on your installation**, check *Administration →
+Settings → General → Host name and path* and *Protocol*: drill-through URLs are built from
+them, and they must match the address readers use.
+
+### Opening a page yourself
+
+From your own script, ask the page with `postMessage`. Always send an **absolute** URL;
+`{{ site.url }}` is the root to build it from. Inside `<script>`, a Liquid value goes through
+`json` (see [Escaping inside `<script>`](#escaping-inside-script)), which also adds the quotes.
+
+```liquid
+<button type="button" id="open-list">Open the list</button>
+<script>
+  document.getElementById('open-list').addEventListener('click', function () {
+    parent.postMessage({ rrdOpen: {{ query.url | json }}, newTab: true }, '*');
+  });
+</script>
+```
+
+### A Redmine page in a dialog
+
+`rrdDialog` opens a Redmine page in Redmine's own dialog, without its menus. Close it with
+the × or Escape. One dialog at a time. When it closes, the report receives
+`{ rrdDialogClosed: true }`, which is the moment to refresh after an edit.
+
+```liquid
+{% for issue in issues %}
+  <a href="{{ issue.url }}" class="row-edit" data-url="{{ issue.url }}/edit">Edit #{{ issue.id }}</a>
+{% endfor %}
+<script>
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a.row-edit');
+    if (!link) { return; }
+    event.preventDefault();
+    parent.postMessage({ rrdDialog: link.getAttribute('data-url') }, '*');
+  });
+  window.addEventListener('message', function (event) {
+    if (event.data && event.data.rrdDialogClosed) {
+      parent.postMessage({ rrdRefresh: true }, '*');
+    }
+  });
+</script>
+```
+
+`event.preventDefault()` in your own handler keeps the link from also opening: a click you
+have handled on the element or on the document is left alone. (A handler on `window` runs
+too late for that.)
+
+### Refreshing the report
+
+`{ rrdRefresh: true }` renders the report again, from the server, with fresh data. Like a
+link it needs the reader (a click or key press in the report), or it must come within ten
+seconds of this report's own dialog closing, which is the edit-then-refresh flow above. A
+refresh on a timer is refused: every refresh is a request to Redmine, and a dashboard left
+open would otherwise keep an idle session alive past the administrator's timeout. Limits:
+one refresh at a time, then at most one every five seconds, fifty per page view for all
+reports on the page together. A refresh renders the whole page on the server and keeps only
+this report, so a page with many reports costs more. On the template's preview the
+document is run again from what was posted, because a preview has no address to ask.
+
+```liquid
+<button type="button" onclick="parent.postMessage({ rrdRefresh: true }, '*')">Refresh</button>
+```
+
+### Building links with `query` and `site`
+
+`query` is the saved query the report is built on, or empty when there is none or the
+reader may not see it. `site` is this Redmine. Use them instead of taking `.base_url` apart.
+
+```liquid
+{% if query %}
+  <a href="{{ query.url }}">{{ query.name }}</a>
+  {% for f in query.filters %}{{ f.field }} {{ f.operator }} {{ f.values | join: ", " }}<br>{% endfor %}
+  Sorted by {% for s in query.sort %}{{ s.field }} {{ s.direction }} {% endfor %}
+{% endif %}
+<a href="{{ site.url }}/projects/{{ project.identifier }}/roadmap">Roadmap</a>
+```
+
+A filter or sort on a field the reader may not see is left out of `query.filters` and
+`query.sort`. `query.url` opens the list with the query itself, so Redmine applies all of
+it for whoever clicks. See [the drop reference](drop-reference.md) for every accessor.
+
+### A report that changes height
+
+A list that grows and shrinks (sorting, filtering, dragging a column wider, opening and
+closing a section) is followed: the frame takes the report's height several times a second
+and settles on the last one. A report whose height jumps back and forth between two values
+several times a second, by itself, is stopped at its current height; so is one that has
+changed height 600 times on one page view.
 
 ## Reporting on spent time
 
@@ -452,6 +664,112 @@ That is the whole chart. No `<canvas>`, no `<script>`, no Chart.js config, no da
 | `width` `height` | Pixels, default 640 × 360 |
 | `x` `y` | Which keys to read. For a breakdown, `y` is the bucket key. For a time series, a comma-separated list — `created,closed` by default |
 | `legend` | `true` / `false`. Left alone, it shows when there is more than one series |
+| `width` `height` | Pixels, default 640 × 360. A bare name is read from a variable (`height: panel_height`), a quoted value is text. `height: auto` is below |
+| `colors` `ramp` | Fixed colours — [below](#colours) |
+| `line` `y2` `y2_title` `y2_max` `cumulative` `cumulative_as` `cumulative_label` | Bars with lines, a second axis, running totals — [below](#bars-with-lines-a-second-axis-running-totals) |
+| `negate` | Hang a series below the baseline: [below](#negate--one-series-below-the-baseline) |
+| `y_max` `legend_position` `center_text` | [below](#axis-maximum-legend-position-centre-text) |
+
+Names in `line`, `y2`, `negate`, `cumulative` and `colors` are **series names** (or, for
+colours, category labels). Like `x`, `y` and `from` they name things inside the result, so they
+are never looked up as variables. Separate several with a comma or a semicolon, and quote the
+list.
+
+A parameter that cannot apply — a colour that is not a hex code, `center_text` on a bar chart,
+a name that matches no series — is **dropped and reported** (the render's diagnostics list it as
+`chart_option_ignored`, naming the option). The chart still draws.
+
+### What a chart can read
+
+| `from:` is | Categories | Series |
+|---|---|---|
+| a `{% sql_aggregate %}` breakdown | `x` (default `label`) | one, from `y` (default `count`) |
+| a crosstab | its rows | one per column |
+| a time series | `labels` | the keys in `y` (default `created,closed`) |
+| a **flags** result (`buckets` empty, `stages` present) | the stage `label` | one, `count`, with the stage `url` as the drill link |
+| a **`{% version_rollup %}`** list | `x` (default `name`) | one per key in `y` (default `total`) |
+
+```liquid
+{% version_rollup from: issues, assign_to: versions %}
+{% chart id: perversion, from: versions, type: stacked_bar, y: "open,closed", title: "Per version" %}
+```
+
+A value that is not a number (a date, an empty field) is a gap. A row's `url`, when the
+template put one there, is the drill link of every bar on that row.
+
+### Colours
+
+```liquid
+{# a list, by position: the first series, the second series … #}
+{% chart id: c, from: flow, y: "created,closed", colors: "#0072B2, #D55E00" %}
+
+{# name=colour pairs, by series name or category label #}
+{% chart id: health, from: by_health, colors: "Good=#2E7D32, Warn=#F9A825, Bad=#C62828" %}
+
+{# ordered buckets: light to dark #}
+{% chart id: age, from: by_age, ramp: sequential %}
+```
+
+- A colour is `#rgb` or `#rrggbb` (the `#` is optional), the same rule as the `hex_color` filter.
+  Anything else is dropped and reported — never drawn.
+- A **pie or doughnut**, and a **bar chart with one series**, are coloured **per category**: a
+  list is by category position and a name is a category label. Categories you do not mention keep
+  the palette colour. One colour alone on a one-series bar chart colours the whole series.
+- Everywhere else colours are **per series**.
+- Explicit colours beat `ramp`, and `ramp` beats the palette. `ramp: sequential` runs one hue from
+  light to dark across the categories (or the series, on a multi-series chart), so "older" reads
+  as "darker" in greyscale too.
+- A bar chart coloured per category has no legend: the categories are named on the axis.
+
+### Bars with lines, a second axis, running totals
+
+```liquid
+{# weekly flow as bars, the backlog as a line on its own axis #}
+{% chart id: flow, from: trend, y: "created,closed,open_at_end",
+         line: open_at_end, y2: open_at_end, y_title: "Issues per week", y2_title: "Backlog" %}
+
+{# a Pareto chart: the counts, and their running share on a 0-100 axis #}
+{% chart id: pareto, from: causes, cumulative: count, cumulative_as: percent, y2_max: 100,
+         y_title: "Issues", y2_title: "Cumulative %" %}
+```
+
+- `line: names` draws those series as lines over the bars. `y2: names` puts **line** series on a
+  second axis on the right (a bar series named in `y2` stays on the first axis, and is reported).
+  The second axis has no gridlines of its own.
+- `cumulative: names` **adds** a line with the running total of each named series; the original
+  stays. A period with no value carries the total forward. `cumulative_as: percent` makes it a
+  share of the series total, and puts it on the second axis. The label is "Cumulative *name*" in
+  the reader's language; `cumulative_label:` overrides it when you name exactly one series.
+- Lines, a second axis and running totals are drawn on **vertical** bar and line charts. On a
+  horizontal chart, a pie or a progress bar they are ignored and reported.
+- On a stacked chart each line is its own line — lines are never added together.
+- Drill links work on the points of a line as on bars.
+
+### `negate` — one series below the baseline
+
+```liquid
+{% chart id: net, from: trend, type: stacked_bar, y: "created,closed", negate: closed %}
+```
+
+The named series is drawn as negative values, so a chart of what came in against what went out
+hangs the second below the zero line. **Ticks, tooltips, titles and the chart's text description
+show the magnitude** — "12", not "-12" — in both outputs.
+
+### Axis maximum, legend position, centre text
+
+- `y_max: 100` ends the axis exactly at 100 (and `y2_max` the second axis). It never cuts data
+  off: a maximum below the largest value is ignored and reported. It must be a positive number.
+- `legend_position: top | bottom | right`. The default is below the chart, beside a pie. With a
+  legend beside the chart, entries that do not fit are summarised as "+N" (reported).
+- `center_text: "68%"` writes text in the hole of a `doughnut` (40 characters at most; ignored
+  and reported on any other type). The size is chosen to fit the hole.
+
+### `height: auto`
+
+`height: auto` sizes a **horizontal** bar chart from its category count — a row per category,
+more rows when the bars are grouped — between 160 and 900 pixels. Past 900 the bars get thinner
+and the page does not get longer (reported as `chart_height_clamped`). Every other chart type has
+no row per category, so `auto` is the default height there. `width` has no `auto`.
 
 ### The two outputs
 
@@ -624,6 +942,23 @@ A per-issue document with a summary on top:
 
 Every object and accessor a template can read is listed in
 [the drop reference](drop-reference.md), which is generated from the code.
+
+## What the lint panel catches before you render
+
+The lint panel and `rake reporter_dashboards:lint_templates` read the template without running
+it. Four checks stop the faults that only show up when a report renders:
+
+| Finding | What it means | Write instead |
+|---|---|---|
+| `liquid.parse_error` | The template does not parse the way reports are rendered (strict mode), so the render stops and there is no document. The line is the parser's. | Fix the construct it names |
+| `liquid.unknown_filter` | `{{ x \| nl2br }}`: a filter neither Liquid nor this plugin has. Filters are strict, so the whole report fails at that line. | `newline_to_br`; the panel suggests the nearest name |
+| `liquid.unknown_accessor` | `issue.assigned_to`: not on the issue drop. It renders as nothing, silently, and every figure built on it is wrong. | `issue.assignee`; the drop reference lists what exists |
+| `liquid.contains_reference` | `{% if closed_statuses contains issue.status %}`: `contains` compares with the object itself, and `issue.status` is never equal to a name or an id, so this is false for every issue. | `closed_names contains issue.status.name`, or `closed_ids contains issue.status_id` |
+
+`liquid.unknown_accessor` checks the first accessor after `issue`, `issues`, `project`,
+`time_entry` and `time_entries`, and stops checking a name your template assigns itself
+(`{% assign issue = … %}`). The first three ask the running system what exists, and say
+nothing in a process where it cannot answer; `contains_reference` is a pattern and always runs.
 
 ## Limits
 

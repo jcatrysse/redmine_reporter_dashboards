@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="360" viewBox="0 0 640 360" role="img" aria-labelledby="rrd-chart-lr-title rrd-chart-lr-desc" font-family="Helvetica, Arial, sans-serif" class="rrd-chart">
+<rect x="0" y="0" width="640" height="360" fill="#FFFFFF"/>
+<title id="rrd-chart-lr-title">Completion</title>
+<desc id="rrd-chart-lr-desc">bar chart. 4 categories: W01, W02, W03, W04. Created: 20, 35, 40, 52. Closed: 10, 22, 30, 41</desc>
+<text x="12" y="26" font-size="14" font-weight="bold" fill="#333333">Completion</text>
+<line x1="39" y1="325.0" x2="555" y2="325.0" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="39" y1="266.2" x2="555" y2="266.2" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="39" y1="207.4" x2="555" y2="207.4" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="39" y1="148.6" x2="555" y2="148.6" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="39" y1="89.8" x2="555" y2="89.8" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="39" y1="31.0" x2="555" y2="31.0" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="54.48" y="266.2" width="49.02" height="58.8" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="0"><title>Created — W01: 20</title></rect>
+<rect x="103.5" y="295.6" width="49.02" height="29.4" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="0"><title>Closed — W01: 10</title></rect>
+<rect x="183.48" y="222.1" width="49.02" height="102.9" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="1"><title>Created — W02: 35</title></rect>
+<rect x="232.5" y="260.32" width="49.02" height="64.68" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="1"><title>Closed — W02: 22</title></rect>
+<rect x="312.48" y="207.4" width="49.02" height="117.6" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="2"><title>Created — W03: 40</title></rect>
+<rect x="361.5" y="236.8" width="49.02" height="88.2" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="2"><title>Closed — W03: 30</title></rect>
+<rect x="441.48" y="172.12" width="49.02" height="152.88" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="3"><title>Created — W04: 52</title></rect>
+<rect x="490.5" y="204.46" width="49.02" height="120.54" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="3"><title>Closed — W04: 41</title></rect>
+<line x1="39" y1="325.0" x2="555" y2="325.0" stroke="#767676" stroke-width="1"/>
+<line x1="39" y1="31" x2="39" y2="325" stroke="#767676" stroke-width="1"/>
+<text x="103.5" y="340" text-anchor="middle" font-size="11" fill="#333333">W01</text>
+<text x="232.5" y="340" text-anchor="middle" font-size="11" fill="#333333">W02</text>
+<text x="361.5" y="340" text-anchor="middle" font-size="11" fill="#333333">W03</text>
+<text x="490.5" y="340" text-anchor="middle" font-size="11" fill="#333333">W04</text>
+<text x="31" y="328.67" text-anchor="end" font-size="11" fill="#666666">0</text>
+<text x="31" y="269.87" text-anchor="end" font-size="11" fill="#666666">20</text>
+<text x="31" y="211.07" text-anchor="end" font-size="11" fill="#666666">40</text>
+<text x="31" y="152.27" text-anchor="end" font-size="11" fill="#666666">60</text>
+<text x="31" y="93.47" text-anchor="end" font-size="11" fill="#666666">80</text>
+<text x="31" y="34.67" text-anchor="end" font-size="11" fill="#666666">100</text>
+<rect x="569" y="32" width="10" height="10" fill="#0072B2" stroke="#005280" stroke-width="1"/>
+<text x="585" y="42" font-size="11" fill="#333333">Created</text>
+<rect x="569" y="53" width="10" height="10" fill="#E69F00" stroke="#A67200" stroke-width="1"/>
+<text x="585" y="63" font-size="11" fill="#333333">Closed</text>
+</svg>

@@ -129,6 +129,27 @@ Reached from: always assigned — the template's own project.
 | `status` | integer |  | `{{ project.status }}` | 1 active, 5 closed, 9 archived |
 | `url` | url |  | `{{ project.url }}` |  |
 
+## QueryDrop
+
+Reached from: assigned when the report is built on a saved query the actor may see; nil otherwise.
+
+| Accessor | Type | Batch | Snippet | Notes |
+|---|---|---|---|---|
+| `id` | integer |  | `{{ query.id }}` |  |
+| `name` | string |  | `{{ query.name }}` |  |
+| `url` | url |  | `{{ query.url }}` | the issue or spent-time list of this query, opened with `query_id` |
+| `filters` | collection (field, operator, values) |  | `{{ query.filters }}` | in the query's order; a filter on a field you cannot see is left out |
+| `sort` | collection (field, direction) |  | `{{ query.sort }}` | `direction` is `asc` or `desc`; the same rule |
+
+## SiteDrop
+
+Reached from: always assigned — this Redmine.
+
+| Accessor | Type | Batch | Snippet | Notes |
+|---|---|---|---|---|
+| `url` | url |  | `{{ site.url }}` | the root every URL a drop prints starts with, without a trailing slash |
+| `name` | string |  | `{{ site.name }}` | the application title from Redmine's settings |
+
 ## UserDrop
 
 Reached from: always assigned — the actor this report is rendered as.

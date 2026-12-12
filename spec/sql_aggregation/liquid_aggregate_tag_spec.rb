@@ -622,7 +622,7 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
     # AN ARGUMENT THE TIME-ENTRY PATH CANNOT HONOUR IS NAMED, not dropped. An independent
     # review measured `drill: true` and `split_by:` vanishing in silence — no `bucket.url`, no
     # crosstab, nothing on the page — against a README that promised drill-through.
-    %w[split_by period periods drill age_buckets of fields].each do |param|
+    %w[split_by period periods drill age_buckets of fields label_format net].each do |param|
       it "degrades visibly on #{param}, which it cannot use" do
         ctx = owned_context(:time_entries)
         allow(RedmineReporterDashboards::Aggregation::TimeEntryAggregator)
@@ -2411,6 +2411,209 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
 
       expect { tag.render(ctx) }.not_to raise_error
       expect(ctx.scopes.last['stats']['total']).to eq(0)
+    end
+  end
+
+  # BUILD C — `label_format:`. The kernel is stubbed here, so what these examples hold is the
+  # TAG's half: that the format reaches the result of every mode that has a period axis, that
+  # it never reaches one that has none, and that a refusal is on the page rather than in a log.
+  describe 'label_format' do
+    def owned_context(assigns = {})
+      render_context = RedmineReporterDashboards::Liquid::RenderContext.new(
+        actor: spec_actor, scope: scope, source: :issues
+      )
+      build_context(assigns, { RedmineReporterDashboards::Liquid::RenderContext::REGISTER_KEY =>
+                               render_context })
+    end
+
+    def codes(ctx)
+      ctx.registers[RedmineReporterDashboards::Liquid::RenderContext::REGISTER_KEY]
+         .diagnostics.to_a.map { |d| (d['code'] || d[:code]).to_s }
+    end
+
+    def period_entry(raw, count)
+      { 'label' => raw, 'count' => count, 'value' => raw, 'filter' => { 'field' => 'created_on' } }
+    end
+
+    let(:period_result) do
+      { 'buckets' => [period_entry('2026-01', 3), period_entry('2026-02', 4)], 'total' => 7,
+        'group_by' => 'period', 'dimension' => 'period' }
+    end
+
+    before { allow(SqlAggregation::QueryAggregator).to receive(:dimension_breakdown).and_return(period_result) }
+
+    it 'rewrites the labels of a period breakdown and keeps value and filter' do
+      ctx = owned_context
+      build_tag('group_by: period, periods: 2, label_format: "%b %Y", assign_to: stats').render(ctx)
+
+      buckets = ctx.scopes.last['stats']['buckets']
+      expect(buckets.map { |b| b['label'] }).to eq(['Jan 2026', 'Feb 2026'])
+      expect(buckets.map { |b| b['value'] }).to eq(%w[2026-01 2026-02])
+      expect(buckets.map { |b| b['filter'] }).to eq([{ 'field' => 'created_on' }] * 2)
+      expect(codes(ctx)).to eq([])
+    end
+
+    it 'does not pass label_format to the aggregator, which has no such argument' do
+      ctx = owned_context
+      expect(SqlAggregation::QueryAggregator).to receive(:dimension_breakdown)
+        .with(scope, hash_excluding(:label_format)).and_return(period_result)
+
+      build_tag('group_by: period, label_format: "%b %Y", assign_to: stats').render(ctx)
+    end
+
+    it 'leaves the labels alone without the parameter' do
+      ctx = owned_context
+      build_tag('group_by: period, assign_to: stats').render(ctx)
+
+      expect(ctx.scopes.last['stats']['buckets'].map { |b| b['label'] }).to eq(%w[2026-01 2026-02])
+    end
+
+    it 'reads the period type from the period parameter (quarters)' do
+      quarters = { 'buckets' => [period_entry('2026-Q1', 1), period_entry('2026-Q2', 2)] }
+      allow(SqlAggregation::QueryAggregator).to receive(:dimension_breakdown).and_return(quarters)
+      ctx = owned_context
+      build_tag('group_by: period, period: quarter, label_format: "Q%q %Y", assign_to: stats').render(ctx)
+
+      expect(ctx.scopes.last['stats']['buckets'].map { |b| b['label'] }).to eq(['Q1 2026', 'Q2 2026'])
+    end
+
+    it 'formats the series axis of a crosstab when split_by is the period' do
+      crosstab = { 'series' => %w[2026-01 2026-02],
+                   'series_entries' => [period_entry('2026-01', 0), period_entry('2026-02', 0)],
+                   'rows' => [{ 'label' => 'Bug', 'value' => '1', 'counts' => [1, 2],
+                                'cells' => { '2026-01' => 1, '2026-02' => 2 } }],
+                   'buckets' => [{ 'label' => 'Bug', 'count' => 3, 'value' => '1' }] }
+      allow(SqlAggregation::QueryAggregator).to receive(:dimension_breakdown).and_return(crosstab)
+      ctx = owned_context
+      build_tag('group_by: tracker, split_by: period, label_format: "%b", assign_to: stats').render(ctx)
+
+      stats = ctx.scopes.last['stats']
+      expect(stats['series']).to eq(%w[Jan Feb])
+      expect(stats['rows'].first['cells']).to eq('Jan' => 1, 'Feb' => 2)
+    end
+
+    it 'formats the labels of the time series' do
+      allow(SqlAggregation::QueryAggregator).to receive(:aggregate)
+        .and_return('labels' => %w[2026-01 2026-02], 'created' => [1, 2], 'closed' => [0, 1],
+                    'total' => 3, 'period' => 'month', 'periods' => 2)
+      ctx = owned_context
+      build_tag('period: month, periods: 2, label_format: "%b %Y", assign_to: stats').render(ctx)
+
+      expect(ctx.scopes.last['stats']['labels']).to eq(['Jan 2026', 'Feb 2026'])
+      expect(ctx.scopes.last['stats']['created']).to eq([1, 2])
+    end
+
+    # THE TAG WIRING OF THE DUE-DATE RULE (review of build C, G5): the rule itself is proved on
+    # doubles in spec/aggregation; what only a render proves is that the tag CALLS it, for group_by
+    # and for split_by, and hands the aggregator the scope without the hiding projects.
+    describe 'a period axis over the due date, for an actor who may not see it' do
+      let(:fv) { SqlAggregation::LiquidAggregateTag::FieldVisibility }
+      let(:hidden_map) { { 'due_date' => [3, 5], 'assigned_to_id' => [3] } }
+
+      before do
+        allow(fv).to receive(:hidden_projects).and_return(hidden_map)
+        allow(fv).to receive(:apply_filter_rule) { |sc, _q, hid, *_| [sc, hid] }
+      end
+
+      def run(markup)
+        ctx = owned_context
+        received = nil
+        allow(SqlAggregation::QueryAggregator).to receive(:dimension_breakdown) do |sc, **args|
+          received = [sc, args]
+          period_result
+        end
+        build_tag("#{markup}, assign_to: stats").render(ctx)
+        [ctx, received]
+      end
+
+      it 'leaves the hiding projects out and says so, for group_by: period' do
+        ctx, (_scope, args) = run('group_by: period, date_field: due')
+
+        expect(codes(ctx)).to eq(['aggregation_hidden_filter'])
+        expect(args[:hidden]).to eq('assigned_to_id' => [3])
+      end
+
+      it 'does the same when the period is the split axis' do
+        ctx, (_scope, args) = run('group_by: tracker, split_by: period, date_field: due')
+
+        expect(codes(ctx)).to eq(['aggregation_hidden_filter'])
+        expect(args[:hidden]).to eq('assigned_to_id' => [3])
+      end
+
+      it 'does nothing for a period over created, which reads no hidden field' do
+        ctx, (_scope, args) = run('group_by: period, date_field: created')
+
+        expect(codes(ctx)).to eq([])
+        expect(args[:hidden]).to eq(hidden_map)
+      end
+    end
+
+    describe 'net: true (C7)' do
+      let(:series) do
+        { 'labels' => %w[2026-01 2026-02 2026-03], 'created' => [5, 2, 0], 'closed' => [3, 4, 0],
+          'total' => 7, 'period' => 'month', 'periods' => 3 }
+      end
+
+      before { allow(SqlAggregation::QueryAggregator).to receive(:aggregate).and_return(series) }
+
+      it 'adds created minus closed per period, aligned with labels, and its label' do
+        ctx = owned_context
+        build_tag('period: month, periods: 3, net: true, assign_to: stats').render(ctx)
+
+        stats = ctx.scopes.last['stats']
+        expect(stats['net']).to eq([2, -2, 0])
+        expect(stats['net'].length).to eq(stats['labels'].length)
+        expect(stats['net_label']).to eq('Net (created minus closed)')
+        expect(stats['created']).to eq([5, 2, 0])
+      end
+
+      it 'adds nothing without the parameter, or with a false one' do
+        %w[period:\ month net:\ false].each do |markup|
+          ctx = owned_context
+          build_tag("#{markup}, assign_to: stats").render(ctx)
+
+          expect(ctx.scopes.last['stats']).not_to have_key('net')
+        end
+      end
+
+      it 'is not drillable: no url key appears for it' do
+        ctx = owned_context
+        build_tag('period: month, net: true, assign_to: stats').render(ctx)
+
+        expect(ctx.scopes.last['stats'].keys.grep(/url/)).to eq([])
+      end
+    end
+
+    it 'puts a refused format on the page and leaves the labels as they were' do
+      ctx = owned_context
+      build_tag('group_by: period, label_format: "%A %Y", assign_to: stats').render(ctx)
+
+      expect(ctx.scopes.last['stats']['buckets'].map { |b| b['label'] }).to eq(%w[2026-01 2026-02])
+      expect(codes(ctx)).to eq(['aggregation_label_format_invalid'])
+    end
+
+    it 'says so when the format cannot apply because no axis is a period' do
+      allow(SqlAggregation::QueryAggregator).to receive(:breakdown).and_return(breakdown_result)
+      ctx = owned_context
+      build_tag('group_by: tracker, label_format: "%b %Y", assign_to: stats').render(ctx)
+
+      expect(ctx.scopes.last['stats']['buckets'].map { |b| b['label'] }).to eq(['Bug'])
+      expect(codes(ctx)).to eq(['aggregation_label_format_ineffective'])
+    end
+
+    it 'says so when two periods would read the same' do
+      ctx = owned_context
+      build_tag('group_by: period, label_format: "%Y", assign_to: stats').render(ctx)
+
+      expect(ctx.scopes.last['stats']['buckets'].map { |b| b['label'] }).to eq(%w[2026-01 2026-02])
+      expect(codes(ctx)).to eq(['aggregation_label_format_ineffective'])
+    end
+
+    it 'reads a variable for the format, like every other parameter' do
+      ctx = owned_context('fmt' => '%B')
+      build_tag('group_by: period, label_format: fmt, assign_to: stats').render(ctx)
+
+      expect(ctx.scopes.last['stats']['buckets'].map { |b| b['label'] }).to eq(%w[January February])
     end
   end
 end

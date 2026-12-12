@@ -1,0 +1,32 @@
+[new tab] about:blank
+[dashboard navigated TOP] http://127.0.0.1:3000/login
+[dashboard navigated TOP] http://127.0.0.1:3000/my/page
+[dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/reporter
+[dashboard navigated frame] about:srcdoc
+[dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/reporter?tab=4
+[dashboard navigated frame] about:srcdoc
+--- click: table link (first status) ---
+[dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2
+[dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/reporter
+[dashboard navigated frame] about:srcdoc
+[dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/reporter?tab=4
+[dashboard navigated frame] about:srcdoc
+--- click: chart bar ---
+[new tab] about:blank
+[chart drill opened] http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2
+[dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/reporter
+[dashboard navigated frame] about:srcdoc
+[dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/reporter?tab=4
+[dashboard navigated frame] about:srcdoc
+--- click: dialog button ---
+[dashboard navigated frame] about:blank
+[dashboard navigated frame] about:blank
+[dashboard navigated frame] http://127.0.0.1:3000/issues/2
+[dashboard navigated frame] http://127.0.0.1:3000/issues/2?tab=time_entries
+[dialog open after Escape] 0
+[frame state] Dialog closed.
+--- click: outside link ---
+[dashboard console.warning] [redmine_reporter_dashboards] link refused, another site (https://www.example.org): https://www.example.org/
+--- click: refresh ---
+[dashboard navigated frame] about:srcdoc
+[after refresh, top url] http://127.0.0.1:3000/projects/e2e-project/reporter?tab=4

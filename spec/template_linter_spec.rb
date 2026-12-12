@@ -896,6 +896,237 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
     end
   end
 
+  # BUILD C (2026-12-12). A survey of production templates found four faults that break a
+  # render and that no rule here could see. Each rule below has its negative case beside the
+  # positive one, and the three that ask the runtime are driven through an INJECTED
+  # `Knowledge` — this file is DB-less and loads a stub Liquid, where the real answers do not
+  # exist. `spec_liquid/template_linter_runtime_spec.rb` asks the real ones.
+  describe 'liquid.contains_reference' do
+    def contains(expression)
+      described_class.lint("{% if #{expression} %}x{% endif %}").select { |f| f.rule == 'liquid.contains_reference' }
+    end
+
+    it 'flags a list compared with a reference drop, which is false for every issue' do
+      found = contains('closed_statuses contains issue.status')
+
+      expect(found.length).to eq(1)
+      expect(found.first.severity).to eq(:error)
+      expect(found.first.message).to include('issue.status.name')
+    end
+
+    %w[tracker priority category version target_version project author assignee parent].each do |name|
+      it "flags `contains issue.#{name}`" do
+        expect(contains("names contains issue.#{name}").length).to eq(1)
+      end
+    end
+
+    it 'does not flag the correct spellings: a name, an id, or a nested accessor' do
+      expect(contains('closed_names contains issue.status.name')).to eq([])
+      expect(contains('closed_ids contains issue.status_id')).to eq([])
+      expect(contains('names contains issue.assignee.name')).to eq([])
+      expect(contains("names contains issue.status['name']")).to eq([])
+    end
+
+    it 'does not flag a hash row whose status is a string (review F4)' do
+      expect(contains('allowed contains row.status')).to eq([])
+      expect(contains('names contains row.project')).to eq([])
+    end
+
+    it 'does not flag a plain string contains' do
+      expect(contains("issue.subject contains 'urgent'")).to eq([])
+    end
+
+    it 'does not flag the same text in prose or inside a comment' do
+      body = "<p>closed_statuses contains issue.status</p>\n" \
+             '{% comment %}{% if a contains issue.status %}{% endif %}{% endcomment %}'
+
+      expect(described_class.lint(body).map(&:rule)).not_to include('liquid.contains_reference')
+    end
+  end
+
+  describe 'the rules that ask the runtime' do
+    let(:filters)   { %w[upcase newline_to_br json size strip_html] }
+    let(:accessors) { { 'issue' => %w[subject assignee status version due_date id], 'project' => %w[name] } }
+    let(:syntax) { nil }
+
+    def lint(body, filters: self.filters, accessors: self.accessors, syntax_check: syntax)
+      knowledge = described_class::Knowledge.new(filters: filters, accessors: accessors,
+                                                 syntax_check: syntax_check)
+      described_class.analyse(body, knowledge: knowledge).findings
+    end
+
+    def only(findings, rule)
+      findings.select { |f| f.rule == rule }
+    end
+
+    describe 'liquid.unknown_filter' do
+      it 'flags nl2br with the line, the column and the filter that exists' do
+        found = only(lint("<p>\n{{ issue.subject | nl2br }}\n</p>"), 'liquid.unknown_filter')
+
+        expect(found.length).to eq(1)
+        expect(found.first.line).to eq(2)
+        expect(found.first.severity).to eq(:error)
+        expect(found.first.message).to include('`| nl2br`').and include('Use `newline_to_br`')
+      end
+
+      it 'says nothing for a filter that exists, with or without arguments' do
+        body = "{{ issue.subject | upcase }} {{ issue.subject | json }}\n{{ x | size }}"
+
+        expect(only(lint(body), 'liquid.unknown_filter')).to eq([])
+      end
+
+      it 'reads every filter of a chain, and in assign and echo as well' do
+        found = only(lint("{% assign y = x | upcase | wibble %}\n{% echo z | wobble %}"), 'liquid.unknown_filter')
+
+        expect(found.map { |f| f.message[/`\| (\w+)`/, 1] }).to eq(%w[wibble wobble])
+        expect(found.map(&:line)).to eq([1, 2])
+      end
+
+      it 'ignores a pipe inside a string literal' do
+        expect(only(lint(%({{ "a|b" | upcase }} {{ 'x | nope' }})), 'liquid.unknown_filter')).to eq([])
+      end
+
+      it 'ignores a removed filter, which has its own finding with the reason' do
+        findings = lint('{{ x | md5 }}')
+
+        expect(only(findings, 'liquid.unknown_filter')).to eq([])
+        expect(findings.map(&:rule)).to include('filter.removed_md5')
+      end
+
+      it 'suggests the nearest name when it is not a known alias' do
+        found = only(lint('{{ x | newline_to_bar }}'), 'liquid.unknown_filter')
+
+        expect(found.first.message).to include('Did you mean `newline_to_br`?')
+      end
+
+      it 'does not look inside <script> JavaScript or a comment' do
+        body = "<script>var a = b | c; var d = e || f;</script>\n{% comment %}{{ x | wibble }}{% endcomment %}"
+
+        expect(only(lint(body), 'liquid.unknown_filter')).to eq([])
+      end
+
+      it 'is off when the runtime cannot say which filters exist' do
+        expect(only(lint('{{ x | wibble }}', filters: nil), 'liquid.unknown_filter')).to eq([])
+      end
+    end
+
+    describe 'liquid.unknown_accessor' do
+      it 'flags issue.assigned_to and suggests issue.assignee' do
+        found = only(lint("{{ issue.subject }}\n{{ issue.assigned_to.name }}"), 'liquid.unknown_accessor')
+
+        expect(found.length).to eq(1)
+        expect(found.first.line).to eq(2)
+        expect(found.first.message).to include('issue.assigned_to').and include('Use `issue.assignee`')
+      end
+
+      it 'accepts every accessor the drop has, including ones with a question mark' do
+        body = '{{ issue.subject }} {{ issue.assignee.name }} {% if issue.due_date %}x{% endif %}'
+        known = accessors.merge('issue' => accessors['issue'] + ['closed?'])
+
+        expect(only(lint("#{body} {{ issue.closed? }}", accessors: known), 'liquid.unknown_accessor')).to eq([])
+      end
+
+      it 'only checks the first accessor, never a deeper one' do
+        expect(only(lint('{{ issue.status.whatever }} {{ issue.assignee.whatever }}'), 'liquid.unknown_accessor'))
+          .to eq([])
+      end
+
+      it 'does not mistake a longer word, another variable or a quoted string for the drop' do
+        body = %({{ my_issue.nope }} {{ other.issue.nope }} {{ "issue.nope" }} {{ issues_total }})
+
+        expect(only(lint(body), 'liquid.unknown_accessor')).to eq([])
+      end
+
+      it 'checks nothing for a variable the template assigns itself' do
+        body = '{% assign issue = things | first %}{{ issue.assigned_to }}'
+
+        expect(only(lint(body), 'liquid.unknown_accessor')).to eq([])
+      end
+
+      it 'still checks a drop variable when only another one is assigned' do
+        body = '{% assign project = things | first %}{{ issue.assigned_to }}'
+
+        expect(only(lint(body), 'liquid.unknown_accessor').length).to eq(1)
+      end
+
+      it 'treats a loop over something else as rebinding the variable (review F1)' do
+        expect(only(lint('{% for issue in buckets %}{{ issue.label }}{% endfor %}'), 'liquid.unknown_accessor'))
+          .to eq([])
+        expect(only(lint('{% for issue in project.issues %}{{ issue.assigned_to }}{% endfor %}'),
+                    'liquid.unknown_accessor').length).to eq(1)
+      end
+
+      it 'treats increment, tablerow and render arguments as rebinding too' do
+        ['{% increment issue %}{{ issue.x }}', '{% tablerow issue in rows %}{{ issue.x }}{% endtablerow %}',
+         "{% render 'row', issue: foo %}{{ issue.x }}"].each do |body|
+          expect(only(lint(body), 'liquid.unknown_accessor')).to eq([]), body
+        end
+      end
+
+      it 'does not mistake a hyphenated name for the drop (review F3)' do
+        expect(only(lint('{{ my-issue.title }}'), 'liquid.unknown_accessor')).to eq([])
+      end
+
+      it 'does not check a variable it has no declaration for' do
+        expect(only(lint('{{ version.nope }} {{ user.nope }}'), 'liquid.unknown_accessor')).to eq([])
+      end
+
+      it 'is off when the runtime cannot say which accessors exist' do
+        expect(only(lint('{{ issue.assigned_to }}', accessors: nil), 'liquid.unknown_accessor')).to eq([])
+      end
+    end
+
+    describe 'liquid.parse_error' do
+      let(:syntax) { ->(_body) { [3, 'Liquid syntax error (line 3): \'if\' tag was never closed'] } }
+
+      it 'reports the strict-parse failure at the line the parser gave, without its own prefix' do
+        found = only(lint("a\nb\n{% if x %}\nc"), 'liquid.parse_error')
+
+        expect(found.length).to eq(1)
+        expect(found.first.line).to eq(3)
+        expect(found.first.severity).to eq(:error)
+        expect(found.first.message).to include("'if' tag was never closed")
+        expect(found.first.message).not_to include('Liquid syntax error')
+      end
+
+      it 'says nothing when the template parses' do
+        clean = ->(_body) { nil }
+
+        expect(only(lint("a\n{{ x }}", syntax_check: clean), 'liquid.parse_error')).to eq([])
+      end
+
+      it 'falls back to line 1 when the parser gave no line, rather than to no finding' do
+        nolines = ->(_body) { [nil, 'Liquid syntax error: Unknown tag \'frob\''] }
+
+        expect(only(lint('{% frob %}', syntax_check: nolines), 'liquid.parse_error').map(&:line)).to eq([1])
+      end
+
+      it 'turns a parser that raises (nesting too deep) into a finding, not a crash (review B1)' do
+        deep = ->(_body) { [nil, 'Liquid error: Nesting too deep'] }
+
+        expect(only(lint('{% if a %}' * 3, syntax_check: deep), 'liquid.parse_error').length).to eq(1)
+      end
+
+      it 'is off without a parser' do
+        expect(only(lint('{% if %}', syntax_check: nil), 'liquid.parse_error')).to eq([])
+      end
+
+      it 'is not run on a body that was cut at the size limit' do
+        huge = "{{ x }}\n#{'a' * described_class::MAX_BODY_BYTES}"
+
+        expect(only(lint(huge), 'liquid.parse_error')).to eq([])
+        expect(lint(huge).map(&:rule)).to include('body.truncated')
+      end
+    end
+
+    it 'adds nothing for a clean template, so a correct report stays clean' do
+      body = "{% for issue in issues %}{{ issue.subject | upcase }} {{ issue.assignee.name }}{% endfor %}"
+      clean = ->(_body) { nil }
+
+      expect(lint(body, syntax_check: clean)).to eq([])
+    end
+  end
+
   describe 'ordering' do
     it 'returns findings in line order, then rule order, so output is stable' do
       body = "[page]\n#{script("xAxes: []\nwindow.status = 'x';")}\n[topage]"

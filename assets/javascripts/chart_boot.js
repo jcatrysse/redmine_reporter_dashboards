@@ -68,12 +68,82 @@
     };
   }
 
+  // B5 — A TOOLTIP THAT PRINTS A MAGNITUDE. A negated series hangs below the baseline so a
+  // diverging chart can be drawn, and its numbers are negative inside the chart. The ticks
+  // are strings the server already printed as magnitudes; a tooltip is built by Chart.js
+  // from the raw value, so the one place left to say "3, not -3" is a callback — which JSON
+  // cannot carry. Only the datasets the server named are touched. The number is formatted
+  // like `ChartLayout#format_tick`: integers bare, otherwise two decimals with one trailing
+  // zero dropped, so a tooltip and a tick read the same.
+  function magnitude(value) {
+    var n = Math.abs(Number(value));
+    if (!isFinite(n)) { return String(value); }
+    return n === Math.floor(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+  }
+
+  function pinTooltips(options, negated) {
+    if (!options || !negated || !negated.length) { return; }
+    options.plugins = options.plugins || {};
+    options.plugins.tooltip = options.plugins.tooltip || {};
+    options.plugins.tooltip.callbacks = {
+      label: function (item) {
+        var name = item.dataset && item.dataset.label ? item.dataset.label + ': ' : '';
+        if (negated.indexOf(item.datasetIndex) === -1) { return name + item.formattedValue; }
+        var raw = item.parsed && typeof item.parsed === 'object'
+          ? (item.chart.options.indexAxis === 'y' ? item.parsed.x : item.parsed.y)
+          : item.parsed;
+        return name + magnitude(raw);
+      }
+    };
+  }
+
+  // B6 — THE DOUGHNUT'S CENTRE TEXT. Chart.js has no option for it; an inline plugin draws
+  // it after the chart. The text arrived as JSON data and goes to `fillText`, which draws a
+  // string and interprets nothing. The size, colour and face are the server's, so the SVG
+  // twin (same size, same fit) and this agree.
+  function centerTextPlugin(spec) {
+    return {
+      id: 'rrdCenterText',
+      afterDraw: function (chart) {
+        var area = chart.chartArea;
+        if (!area || typeof spec.text !== 'string') { return; }
+        var ctx = chart.ctx;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = typeof spec.color === 'string' ? spec.color : '#333333';
+        ctx.font = 'bold ' + Number(spec.size) + 'px ' + (typeof spec.family === 'string' ? spec.family : 'sans-serif');
+        ctx.fillText(spec.text, (area.left + area.right) / 2, (area.top + area.bottom) / 2);
+        ctx.restore();
+      }
+    };
+  }
+
   // Drill-through. `getElementsAtEventForMode` is the Chart.js 4 spelling of the
   // `getElementAtEvent` the old examples call — the rename is one of the six items in
   // §6's 2→4 work package, and doing it here means no template carries it.
   //
   // The URL is opened, never evaluated. It arrived as JSON data and it goes into
   // `location`; there is no path from a report's data into code position.
+  //
+  // BUILD A — THE FRAME ASKS ITS PARENT, because it cannot open anything itself. On screen a
+  // chart lives in `sandbox="allow-scripts"` with no `allow-popups`, so the `window.open`
+  // this used to call was refused by the browser on every click ("allow-popups permission is
+  // not set") and every drill-through bar was dead. It now posts the same message the link
+  // bridge does (`ReportFrame::LINK_BRIDGE_SCRIPT`), with `newTab: true` because a new tab is
+  // what the old call meant, and the parent validates and opens it. Absolute first: the
+  // drill URLs are absolute already, and the browser's own resolution against the document
+  // makes sure of it. A document with no parent (opened on its own) keeps the old call.
+  function openDrill(url) {
+    var anchor = global.document.createElement('a');
+    anchor.href = url;
+    if (global.parent && global.parent !== global) {
+      global.parent.postMessage({ rrdOpen: anchor.href, newTab: true }, '*');
+    } else {
+      global.open(anchor.href, '_blank', 'noopener');
+    }
+  }
+
   function attachDrill(chart, canvas, drill) {
     if (!drill) { return; }
     canvas.style.cursor = 'pointer';
@@ -82,7 +152,7 @@
       if (!hits.length) { return; }
       var row = drill[hits[0].datasetIndex];
       var url = row && row[hits[0].index];
-      if (url) { global.open(url, '_blank', 'noopener'); }
+      if (url) { openDrill(url); }
     });
   }
 
@@ -138,12 +208,15 @@
     if (!global.Chart) { rd.fail('chart_library_missing'); return; }
 
     pinScale(config.options, config.axis);
+    if (config.axis) { pinScale(config.options, config.axis.secondary); }
+    pinTooltips(config.options, config.negated);
 
     try {
       var chart = new global.Chart(canvas, {
         type: config.type,
         data: config.data,
-        options: config.options
+        options: config.options,
+        plugins: config.center_text ? [centerTextPlugin(config.center_text)] : []
       });
       attachDrill(chart, canvas, config.drill);
       afterFace(config, chart, function () { rd.end(); });

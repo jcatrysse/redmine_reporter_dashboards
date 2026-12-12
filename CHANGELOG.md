@@ -10,6 +10,28 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Chart options
+
+`{% chart %}` can now draw what the production templates needed. All of it is optional; a chart
+without these parameters looks as before, apart from the first item below.
+
+- **Colours:** `colors:` (a list by position, or `name=#hex` pairs by series or category) and
+  `ramp: sequential` for ordered buckets. Single-series bar and pie/doughnut charts colour per
+  category.
+- **Bars with lines:** `line:`, a second axis (`y2:`, `y2_title:`, `y2_max:`) and `cumulative:`
+  with `cumulative_as: percent` for a Pareto line.
+- **Charts from a `{% version_rollup %}` list** (`x:`, `y:`) **and from flags stages.**
+- **`height: auto`**, and `width:` / `height:` from a variable.
+- **`negate:`** for a diverging bar chart; ticks and tooltips show magnitudes.
+- **`y_max:`, `legend_position:`, `center_text:`** (doughnut).
+- Options that cannot apply are dropped and reported as `chart_option_ignored` instead of being
+  drawn. Two older layout notes (`chart_label_truncated`, `chart_palette_wrapped`) are now
+  reported too; they were computed and then lost.
+- Changed: a pie or doughnut's legend is now drawn beside the chart in the PDF (it used to be a
+  row laid over the top of the pie), and on screen it sits at the right as the layout says
+  rather than below. The chart's legend box and axis titles on screen now take exactly the room
+  the PDF layout gives them, which brings the two outputs closer together.
+
 ### Upgrading
 
 - **Breaking: a quoted value in a report tag now means that text and nothing else.** Before,
@@ -29,6 +51,31 @@ template that can cover spent time.
   `reporter_dashboards:documents:purge` if you use share links. Neither runs by itself.
 
 ### Added
+
+- **Links work in a report on screen (build A, 2026-12-12).** A link, a drill-through bar or
+  cell and a `mailto:` in a report used to do nothing, or load the Redmine page inside the
+  small report box as a signed-out user. They now open the Redmine page in the same tab or a
+  new one, as the link asks. Only pages of this Redmine and `mailto:` are opened; anything
+  else is refused with a line under the report, and only while the reader is working in the
+  report. A report can also open a Redmine page in a dialog and refresh itself after a click
+  or its dialog (`rrdDialog`, `rrdRefresh`), and templates get `query` (the saved
+  query: name, list URL, filters, sort) and `site` (this Redmine's root URL) to build links
+  with. See *Links, dialogs and refresh from a report* in `docs/template-authoring.md`. The
+  report frame's sandbox is unchanged.
+
+- **`label_format:` on `{% sql_aggregate %}`.** Period labels read "Jan 2026" or "Q1 2026" instead
+  of `2026-01`, from a short list of safe directives. Only the label changes; drill-through
+  links, counts and order do not.
+- **Quarter periods, a due-date period, `open_closed` and `on_time` dimensions, and `net: true`.**
+  `period: quarter`; `date_field: due`; `group_by: open_closed` (by the status's closed flag);
+  `group_by: on_time` (closed on time, late, no due date, open); and a `net` series
+  (created minus closed) on the time series. **One behaviour change:** `period: quarter` and
+  `date_field: due` used to be unknown values that fell back to month and to `created` with a
+  warning; a template that already said so now gets quarters and due dates.
+- **Four more checks in the lint panel**: a template that does not parse in strict mode, an
+  unknown filter (`nl2br` is `newline_to_br`), an unknown accessor on a drop (`issue.assigned_to`
+  is `issue.assignee`), and `contains` against a reference (`closed_statuses contains
+  issue.status` is false for every issue). The import survey reports them as well.
 
 - **Report templates cover spent time.** Set a template's source to *Spent time* and the same
   tags report hours instead of issue counts, with eight dimensions from Redmine's own

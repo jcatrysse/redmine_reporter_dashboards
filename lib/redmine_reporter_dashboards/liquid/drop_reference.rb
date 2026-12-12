@@ -257,6 +257,31 @@ module RedmineReporterDashboards
             'url' => { type: :url }
           }
         },
+        'QueryDrop' => {
+          variable: 'query',
+          reached_from: 'assigned when the report is built on a saved query the actor may see; ' \
+                        'nil otherwise',
+          inherits: 'RecordDrop',
+          accessors: {
+            'name' => { type: :string },
+            'url' => { type: :url, note: 'the issue or spent-time list of this query, opened with ' \
+                                         '`query_id`' },
+            'filters' => { type: :collection, of: 'field, operator, values',
+                           note: 'in the query\'s order; a filter on a field you cannot see is ' \
+                                 'left out' },
+            'sort' => { type: :collection, of: 'field, direction',
+                        note: '`direction` is `asc` or `desc`; the same rule' }
+          }
+        },
+        'SiteDrop' => {
+          variable: 'site',
+          reached_from: 'always assigned — this Redmine',
+          accessors: {
+            'url' => { type: :url, note: 'the root every URL a drop prints starts with, without ' \
+                                         'a trailing slash' },
+            'name' => { type: :string, note: "the application title from Redmine's settings" }
+          }
+        },
         'UserDrop' => {
           variable: 'user',
           reached_from: 'always assigned — the actor this report is rendered as',

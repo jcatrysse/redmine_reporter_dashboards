@@ -1,0 +1,2 @@
+      else
+        "DATE_FORMAT(#{column}, '#{cfg[:sql_format]}')"

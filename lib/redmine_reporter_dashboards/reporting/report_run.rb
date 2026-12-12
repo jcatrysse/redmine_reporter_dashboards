@@ -443,7 +443,11 @@ module RedmineReporterDashboards
         assigns = {
           'template' => template.name,
           'project' => project_drop(context),
-          'user' => drops::UserDrop.new(actor, context: context)
+          'user' => drops::UserDrop.new(actor, context: context),
+          # Build A. `query` is nil when the report has no saved query, or one the actor may
+          # not see (`QueryDrop.for` checks again rather than trusting the caller).
+          'query' => drops::QueryDrop.for(query, context: context),
+          'site' => drops::SiteDrop.new(context: context)
         }
 
         names = SOURCES.fetch(template.source.to_s)

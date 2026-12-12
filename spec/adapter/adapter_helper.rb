@@ -1386,6 +1386,7 @@ end
 if RrdAdapterHarness.configured?
   require 'active_record'
   require_relative '../../lib/redmine_reporter_dashboards/aggregation/query_aggregator'
+  require_relative '../../lib/redmine_reporter_dashboards/aggregation/template_dimensions'
   # T-31's owned aggregator. Loaded directly rather than through `aggregation.rb`, which also
   # pulls in `drill_through.rb` and assigns namespace constants a booted Redmine owns.
   require_relative '../../lib/redmine_reporter_dashboards/aggregation/time_entry_aggregator'
