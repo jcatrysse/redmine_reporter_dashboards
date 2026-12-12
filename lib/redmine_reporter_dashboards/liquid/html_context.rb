@@ -45,6 +45,7 @@ module RedmineReporterDashboards
         @script_tail = +''   # its last few characters, for markers cut between pieces
         @script_comment = false
         @foreign_depth = 0
+        @carry = +''         # the end of the last piece, when it may begin a construct (see `feed`)
       end
 
       # Inside a `<script>`/`<style>`/… element's content, untainted.
@@ -139,19 +140,32 @@ module RedmineReporterDashboards
         @js.state
       end
 
+      # PIECES. The resolver feeds the document piece by piece, and a value is decided between
+      # two pieces. A construct the reading recognises by looking ahead — `-->`, `<!--`,
+      # `<![CDATA[`, `]]>`, `</script` — can be split by an output, even an empty one: `--{{ e }}>`
+      # closes a comment in the browser. The end of a piece that may begin such a construct is
+      # CARRIED and read with the next piece, and a value decided while something is carried
+      # is refused (`pending?`): carry the state across, or fail closed (OpenAI cross-review on
+      # dacbc6f, finding 2).
       def feed(text)
-        text = text.to_s
+        text = @carry + text.to_s
+        @carry = +''
         i = 0
         n = text.length
-        i = step(text, i) while i < n
+        i = step(text, i) while i < n && @carry.empty?
         self
+      end
+
+      # Something read but not yet decidable is waiting for the next piece.
+      def pending?
+        !@carry.empty?
       end
 
       # True when `text`, read on its own from plain text, ends in plain text again and met
       # nothing tainting: complete markup.
       def self.neutral?(text)
         context = new.feed(text)
-        context.state == :data && !context.tainted? && context.foreign_depth.zero?
+        context.state == :data && !context.tainted? && !context.pending? && context.foreign_depth.zero?
       end
 
       private
@@ -199,7 +213,15 @@ module RedmineReporterDashboards
         end
       end
 
+      DECLARATION_PREFIXES = ['![CDATA[', '!--->'].freeze
+
       def markup_declaration(text, i)
+        rest = text[i, 8].to_s
+        if rest.length < 8 && i + rest.length == text.length &&
+           (DECLARATION_PREFIXES.any? { |prefix| prefix.start_with?(rest.upcase) && rest.length < prefix.length })
+          return carry(text, i)
+        end
+
         if text[(i + 1), 7].to_s.upcase == '[CDATA['
           # In foreign content a CDATA section ends at `]]>`; in HTML it is a bogus comment.
           taint! if @foreign_depth.positive?
@@ -253,17 +275,16 @@ module RedmineReporterDashboards
         at = lowered.index(closing, i)
         at = lowered.index(closing, at + 1) while at && text[at + closing.length] &&
                                                    !text[at + closing.length].match?(%r{[\s/>]})
-        segment = text[i...(at || text.length)]
+        # The end of the piece may begin the end tag (`</scr`, or all of `</script` without the
+        # character that decides it): carried to the next piece rather than read as text.
+        held = at.nil? ? partial_suffix(lowered, i, closing) : nil
+        held = at if at && text[at + closing.length].nil?
+        stop = held || at || text.length
+        segment = text[i...stop]
         read_script(segment) if @element == 'script'
         @raw_tail = ((@raw_tail || '') + segment)[-16..] || ((@raw_tail || '') + segment)
+        return carry(text, held) if held
         return text.length if at.nil?
-
-        # `</script` at the very end of a piece: the next piece (a value) decides whether it is
-        # the end tag (`</script>`) or text (`</scriptx`). Not decidable here.
-        if text[at + closing.length].nil?
-          taint!
-          return text.length
-        end
 
         @state = :end_tag
         @element = nil
@@ -282,7 +303,10 @@ module RedmineReporterDashboards
 
       def comment(text, i)
         ends = ['-->', '--!>'].filter_map { |marker| (at = text.index(marker, i)) && [at, marker] }
-        return text.length if ends.empty?
+        if ends.empty?
+          held = %w[--! -- -].find { |tail| text.end_with?(tail) && text.length - tail.length >= i }
+          return held ? carry(text, text.length - held.length) : text.length
+        end
 
         at, marker = ends.min_by(&:first)
         @state = :data
@@ -301,10 +325,28 @@ module RedmineReporterDashboards
 
       def until_after(text, i, marker)
         at = text.index(marker, i)
-        return text.length if at.nil?
+        if at.nil?
+          held = partial_suffix(text, i, marker)
+          return held ? carry(text, held) : text.length
+        end
 
         @state = :data
         at + marker.length
+      end
+
+      # Keeps `text[from..]` for the next piece; ends this one.
+      def carry(text, from)
+        @carry = text[from..].to_s
+        text.length
+      end
+
+      # Where the longest proper prefix of `marker` that ends `text` (at or after `from`) begins.
+      def partial_suffix(text, from, marker)
+        (marker.length - 1).downto(1) do |length|
+          start = text.length - length
+          return start if start >= from && text.end_with?(marker[0, length])
+        end
+        nil
       end
 
       def tag_char(char, i)
@@ -478,13 +520,27 @@ module RedmineReporterDashboards
         @held = +''
         i = 0
         while i < text.length && @state != :unknown
-          if @state == :code && holdable?(text[i..])
+          if needs_next?(text, i)
             @held = text[i..]
             break
           end
           i = step(text, i)
         end
         self
+      end
+
+      # A character whose meaning the next piece decides: a lone `/` or a beginning of `<!--` in
+      # code, a `\` that escapes the next character in a string or regex, a `*` that may close a
+      # block comment. Advancing past it as if the next character were here lost the escape:
+      # `"\{{ e }}"` closed the string early (OpenAI cross-review on dacbc6f, finding 3).
+      def needs_next?(text, i)
+        last = i == text.length - 1
+        case @state
+        when :code then holdable?(text[i..])
+        when :string, :regex, :regex_class then last && text[i] == '\\'
+        when :block then last && text[i] == '*'
+        else false
+        end
       end
 
       # The end of a piece that the next piece decides: a lone `/` (division, regex or comment)

@@ -855,6 +855,85 @@ module RedmineReporterDashboards
         expect { OutputResolver.new(liquid).resolve("01") }
           .to raise_error(Budget::DeadlineExceeded)
       end
+
+      # OpenAI cross-review of 138969b..dacbc6f, docs/reviews/openai-2026-12-12-dacbc6f.md. Red on
+      # dacbc6f. The principle: a decision that depends on characters across a piece boundary
+      # either carries the state across or fails closed.
+      describe 'OpenAI cross-review on dacbc6f' do
+        def href(body)
+          CGI.unescapeHTML(body[/href="([^"]*)"/, 1].to_s)
+        end
+
+        describe 'finding 1: the literal text after a value is decoded before the scheme is judged' do
+          it 'refuses java + &#x73;cript:' do
+            body = render('<a href="{{ prefix }}&#x73;cript:alert(1)">Open</a>', 'prefix' => 'java')
+
+            expect(href(body)).not_to match(/\Ajavascript:/i)
+            expect(body).to eq('<a href="#&#x73;cript:alert(1)">Open</a>')
+            expect(degraded?(:url_refused)).to be(true)
+          end
+
+          it 'refuses an entity the decoder cannot read the way a browser does' do
+            body = render('<a href="{{ prefix }}&#x73cript:alert(1)">Open</a>', 'prefix' => 'java')
+
+            expect(href(body)).to start_with('#')
+          end
+
+          it 'still accepts a relative address with an escaped query' do
+            expect(render('<a href="{{ p }}?a=1&amp;b=2">x</a>', 'p' => '/x')).to eq('<a href="/x?a=1&amp;b=2">x</a>')
+          end
+        end
+
+        describe 'finding 2: a comment or end tag split by an output is read across it' do
+          it 'reads --{{ empty }}> as the end of the comment' do
+            body = render('<!-- --{{ empty }}><script>{{ payload }}</script>', 'empty' => '', 'payload' => 'alert(1)')
+
+            expect(body).to eq('<!-- --><script></script>')
+          end
+
+          it 'and when the split comes from a capture' do
+            body = render('{% capture d %}{{ e }}{% endcapture %}<!-- --{{ d }}><script>{{ payload }}</script>',
+                          'e' => '', 'payload' => 'alert(1)')
+
+            expect(body).to eq('<!-- --><script></script>')
+          end
+
+          it 'reads </scr{{ empty }}ipt> as the end of the script' do
+            body = render('<script>var a = 1;</scr{{ empty }}ipt><p>{{ v }}</p>', 'empty' => '', 'v' => '<b>')
+
+            expect(body).to eq('<script>var a = 1;</script><p>&lt;b&gt;</p>')
+          end
+
+          it 'reads <!{{ empty }}-- as a comment start' do
+            body = render('<!{{ e }}-- <script>{{ payload }}</script> --><p>{{ v }}</p>',
+                          'e' => '', 'payload' => 'alert(1)', 'v' => 'x')
+
+            expect(body).to eq('<!-- <script>alert(1)</script> --><p>x</p>')
+          end
+        end
+
+        describe 'finding 3: an escape at the end of a piece is kept for the next' do
+          it 'in a string' do
+            body = render('<script>var s="\\{{ empty }}"; var t={{ payload | json }};</script>',
+                          'empty' => '', 'payload' => ';alert(1)//')
+
+            expect(body).to eq('<script>var s="\\"; var t=;</script>')
+          end
+
+          it 'in a regular expression' do
+            body = render('<script>var r=/\\{{ empty }}/; var t={{ payload | json }};</script>',
+                          'empty' => '', 'payload' => ';alert(1)//')
+
+            expect(body).not_to include('alert(1)')
+          end
+
+          it 'and a block comment closed across a piece still reads the code after it' do
+            body = render("<script>/* *{{ e }}/ var t='{{ v }}';</script>", 'e' => '', 'v' => "a'b")
+
+            expect(body).to eq("<script>/* */ var t='a\\u0027b';</script>")
+          end
+        end
+      end
     end
   end
 end

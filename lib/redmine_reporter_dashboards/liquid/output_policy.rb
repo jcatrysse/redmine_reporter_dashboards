@@ -74,6 +74,9 @@ module RedmineReporterDashboards
 
       def place(obj, html, suffix, context)
         return refuse(context, 'a place this report cannot read safely') if html.tainted?
+        # The text before this value ends in what may begin a construct (`--`, `</scr`, `<!`) that
+        # the text after it decides: not decidable here (OpenAI cross-review on dacbc6f, 2).
+        return refuse(context, 'a place this report cannot read safely') if html.pending?
         return name(obj, html, suffix, context) if html.naming?
         # After `</` + letters inside raw text or RCDATA, a value could complete the element's own
         # end tag (`<textarea>a</{{ k }}>`, review round 3, K2). Refused.
@@ -116,6 +119,17 @@ module RedmineReporterDashboards
 
       def handler_state(html)
         html.value_uncertain? ? :unknown : html.value_script_state
+      end
+
+      # The literal text after the value up to where the current value ends, DECODED as the browser
+      # will decode it: `{{ prefix }}&#x73;cript:` with prefix `java` is `javascript:` (OpenAI
+      # cross-review on dacbc6f, finding 1). nil when an `&` in it is not one the decoder reads the
+      # way a browser does (`&Tab;`, `&#x73` without `;`, an entity cut by the next output).
+      def decoded_rest(html, suffix)
+        rest = value_rest(html, suffix)
+        return nil if rest.gsub(HtmlContext::KNOWN_ENTITY, '').include?('&')
+
+        CGI.unescapeHTML(rest)
       end
 
       # The literal text after the value up to where the current value or name ends.
@@ -195,9 +209,12 @@ module RedmineReporterDashboards
         truncated = longer || head.length > HEAD
         # A cut part is not followed by what comes after it: joining the template's rest to a
         # truncated head read `aaa…a` + `/p` as relative (review round 8, F2).
+        rest = decoded_rest(html, suffix)
+        return refuse_url(context, html.attribute) if rest.nil?
+
         address = if longer then existing
                   elsif truncated then existing + head
-                  else existing + head + value_rest(html, suffix)
+                  else existing + head + rest
                   end
         candidates = SRCSET_ATTRIBUTES.include?(html.attribute) ? srcset_urls(address) : [address]
         if candidates.all? { |candidate| safe_url?(candidate, truncated: truncated) } &&
@@ -205,8 +222,12 @@ module RedmineReporterDashboards
           return OutputEscaping.escape(text(obj, context))
         end
 
-        diagnostics(context)&.degrade(:url_refused, detail: "#{html.attribute}: refused a scheme",
-                                                    attribute: html.attribute)
+        refuse_url(context, html.attribute)
+      end
+
+      def refuse_url(context, attribute)
+        diagnostics(context)&.degrade(:url_refused, detail: "#{attribute}: refused a scheme",
+                                                    attribute: attribute)
         OutputEscaping.escape(REFUSED_URL)
       end
 
@@ -221,8 +242,10 @@ module RedmineReporterDashboards
 
         existing, longer = html.value_head(HEAD)
         head = OutputEscaping.text_head(obj, context, HEAD + 1)
-        whole = existing + head + value_rest(html, suffix)
-        return refuse(context, 'content') if longer || head.length > HEAD
+        rest = decoded_rest(html, suffix)
+        return refuse(context, 'content') if longer || head.length > HEAD || rest.nil?
+
+        whole = existing + head + rest
 
         target = whole[/url\s*=\s*['"]?([^'"]*)/i, 1]
         return refuse(context, 'content') if target && !safe_url?(target)
