@@ -66,10 +66,17 @@ module RedmineReporterDashboards
         # A template author who writes one is not doing anything unusual, and `${...}`
         # inside a backtick string is code position — a strictly worse hole than the one
         # that was measured. Cheap to close now, invisible to close later.
+        #
+        # THE TWO QUOTES ARE \u ESCAPES, NOT `\'` AND `\"` (escape by default, 2026-12-12).
+        # The result is the same JavaScript string, but `\"` still CONTAINS a `"`, and since
+        # `| js` is now printed without HTML escaping, `title="{{ x | js }}"` or
+        # `onclick="f('{{ x | js }}')"` would let a value end the attribute. With `\u0022` and
+        # `\u0027` the output carries no quote, `<`, `>` or `&` at all, so it cannot leave
+        # any HTML context it is placed in, and inside the JS string it decodes to the quote.
         JS_ESCAPES = {
           '\\' => '\\\\',
-          "'" => "\\'",
-          '"' => '\\"',
+          "'" => '\\u0027',
+          '"' => '\\u0022',
           '`' => '\\`',
           '$' => '\\$',
           "\r\n" => '\\n',
@@ -92,8 +99,14 @@ module RedmineReporterDashboards
 
         # JSON, then the script-context escapes. In that order: escaping first would
         # have `JSON.generate` escape our backslashes again.
+        #
+        # Plus `'` as `\u0027` (escape by default, 2026-12-12): `| json` is printed without HTML
+        # escaping, and a `'` inside a string value would end a single-quoted attribute
+        # (`data-x='{{ v | json }}'`). In JSON a `'` occurs only inside a string, where `\u0027`
+        # is the same character to every parser. Here and not in `ScriptSafeJson`, whose other
+        # caller writes into `<script type="application/json">`, where a `'` is harmless.
         def json(value)
-          ScriptSafeJson.generate(value)
+          ScriptSafeJson.generate(value).gsub("'", '\\u0027')
         end
 
         def escape_script(text)

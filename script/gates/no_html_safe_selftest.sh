@@ -124,15 +124,22 @@ sed -i '/rrd_selftest_probe/d' "$TMP/script/gates/no_html_safe.allowlist"
 # CLAUDE.md Phase 3: "For anything with a limit, test AT the limit and one past it."
 # The limit is two files, and an off-by-one here is the difference between enforcing
 # T-27's `Accept:` line and enforcing something adjacent to it.
-PROBE_A="$TMP/lib/rrd_selftest_cap_a.rb"
-PROBE_B="$TMP/lib/rrd_selftest_cap_b.rb"
-PROBE_C="$TMP/lib/rrd_selftest_cap_c.rb"
 cap_probe() { printf 'module P\n  def probe(v)\n    raw(v)\n  end\nend\n' > "$1"; }
 
-cap_probe "$PROBE_A"
-cap_probe "$PROBE_B"
-{ echo "lib/rrd_selftest_cap_a.rb	selftest"; echo "lib/rrd_selftest_cap_b.rb	selftest"; } \
-  >> "$TMP/script/gates/no_html_safe.allowlist"
+# RELATIVE TO THE REAL TREE, which is not empty since 2026-12-12 (the Liquid `| raw` filter is
+# one allowlisted file). The probes fill the list up to the cap, then one past it, so the arms
+# keep testing the cap of two whatever the real list holds. A real list already AT the cap
+# leaves no room for an AT probe; that arm then runs on the real list alone.
+existing="$(grep -cvE '^[[:space:]]*(#|$)' "$TMP/script/gates/no_html_safe.allowlist" || true)"
+probes=()
+add_probe() {
+  local name="rrd_selftest_cap_${#probes[@]}.rb"
+  cap_probe "$TMP/lib/$name"
+  printf 'lib/%s\tselftest\n' "$name" >> "$TMP/script/gates/no_html_safe.allowlist"
+  probes+=("$TMP/lib/$name")
+}
+
+while [ $((existing + ${#probes[@]})) -lt 2 ]; do add_probe; done
 out="$(cd "$TMP" && bash script/gates/no_html_safe.sh 2>&1)"; rc=$?
 if [ "$rc" -eq 0 ]; then
   echo "  ok   two allowlisted files is AT the cap and passes (rc=$rc)"
@@ -142,8 +149,7 @@ else
   failures=$((failures + 1))
 fi
 
-cap_probe "$PROBE_C"
-echo "lib/rrd_selftest_cap_c.rb	selftest" >> "$TMP/script/gates/no_html_safe.allowlist"
+add_probe
 out="$(cd "$TMP" && bash script/gates/no_html_safe.sh 2>&1)"; rc=$?
 if [ "$rc" -eq 1 ] && echo "$out" | grep -q 'the cap is 2'; then
   echo "  ok   three allowlisted files is one PAST the cap and fails (rc=$rc)"
@@ -152,7 +158,7 @@ else
   echo "$out" | sed 's/^/       /' >&2
   failures=$((failures + 1))
 fi
-rm -f "$PROBE_A" "$PROBE_B" "$PROBE_C"
+rm -f "${probes[@]}"
 sed -i '/rrd_selftest_cap/d' "$TMP/script/gates/no_html_safe.allowlist"
 
 # --- 10. A SEARCH THAT CRASHES MUST NOT REPORT PASS. The first version called `exit 2`

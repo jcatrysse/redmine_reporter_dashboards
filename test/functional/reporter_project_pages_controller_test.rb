@@ -657,6 +657,21 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
                                                      .where(project_id: @project.id).count}"
   end
 
+  # ESCAPE BY DEFAULT (2026-12-12), the project dashboard widget path. RED on a96e0a8.
+  include EscapeByDefaultPayload
+
+  def test_escape_by_default_in_a_dashboard_widget
+    plant_escape_payload
+    configure_report_widget(rrd_template(name: 'Escape', content: EscapeByDefaultPayload::TEMPLATE))
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    frame = css_select('#reporter-block-report_by_issues iframe.reporter-report-frame--widget').first
+    assert frame, 'the widget must render its frame'
+    assert_payload_is_text(frame['srcdoc'], 'dashboard widget')
+  end
+
   # THE SPENT-TIME WIDGET RENDERS TOO, AND NOTHING ASSERTED IT. The independent review of
   # T-26a mutated its registered partial path to a name that does not exist and the suite
   # stayed green — `render_reporter_project_block_content` rescues `ActionView::MissingTemplate`

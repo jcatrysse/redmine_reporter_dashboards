@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative 'output_escaping'
+
 module RedmineReporterDashboards
   module Liquid
     # TAG MARKUP, PARSED ONCE — and the one place that decides what a QUOTE means.
@@ -121,7 +123,10 @@ module RedmineReporterDashboards
           # tests that pass nil.
           return value.to_s if quoted?(value) || !context.respond_to?(:[])
 
-          resolved = context[value.to_s]
+          # A SAFE value (a capture, an escaped string) is turned back into its text: a tag
+          # treats parameters as text and escapes them itself, and `title: c` must not show
+          # `&amp;` (escape by default, independent review B3).
+          resolved = OutputEscaping.text_of(context[value.to_s])
           resolved.nil? ? value.to_s : resolved.to_s
         end
 

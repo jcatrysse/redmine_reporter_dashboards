@@ -49,8 +49,14 @@ module RedmineReporterDashboards
     # govern it: a template can set `location` to an outside address with data in the query
     # string, and the sandbox (`allow-scripts` alone) permits a frame to navigate itself.
     # That is older than the link bridge and was measured by build A's independent review
-    # (2026-12-12); whether the sandbox must contain it is a curator decision, reported and
-    # not changed here. This line used to say "nothing in a report can call home".
+    # (2026-12-12). This line used to say "nothing in a report can call home".
+    #
+    # DECIDED 2026-12-12 (Jan): accepted as residual risk FOR TEMPLATE AUTHORS, who already run
+    # code as the application (INV-9), and NOT for ticket data: every `{{ }}` is now escaped by
+    # default (`Liquid::OutputEscaping`), which closes the measured path where a subject with an
+    # `onerror` handler did exactly this navigation in every viewer's frame. No navigation guard:
+    # it cannot stop the first request. Written down for administrators in
+    # `docs/admin-guide.md`, "Two permissions that deserve a second look".
     #
     # --- `data:` ON SCRIPT AND STYLE, AND THIS POLICY REFUSED ITS OWN ASSET BINDING
     #     WITHOUT IT (T-41, §Findings M-2, MEASURED 2026-09-16) ---

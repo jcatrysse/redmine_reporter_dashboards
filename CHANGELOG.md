@@ -34,6 +34,24 @@ without these parameters looks as before, apart from the first item below.
 
 ### Upgrading
 
+- **Security, breaking: everything a template prints is HTML-escaped (2026-12-12).** A ticket
+  subject, description, note, custom field value, project or user name containing markup was
+  printed as markup, and a subject with an `onerror` handler ran in the report of everyone who
+  opened it and could send what they saw to another site; in a PDF, mail or share link the same
+  subject made the render fail. It is now shown as text. A template that printed a value holding
+  markup **on purpose** now shows that markup as text; print it with `| raw` if, and only if,
+  the template wrote that markup itself. `{% capture %}` results, `| escape`, `| wiki`,
+  `| textile`, `| newline_to_br` and `issue.link` print as markup, and a template that already
+  escaped renders as before (`escape` followed by `strip`, a case filter, `truncate` or
+  `newline_to_br` included). What else changes: `| json` and `| js` print as before inside
+  `<script>`/`<style>` and are HTML-escaped elsewhere (the same text on screen, and the same
+  JSON once an attribute is decoded); `| js` writes quotes as `\u0027`/`\u0022` and `| json`
+  writes `'` as `\u0027` (the same strings); `| newline_to_br` escapes the text before adding
+  `<br />`; a captured value is escaped text, so `size` and `==` on it see `&amp;`; and
+  `{{ list | join: "<br>" }}` prints the `<br>` as text. The linter warns on `| raw` applied
+  to data and on unquoted attributes, and reports a plain value in an event handler as an
+  error. Run `rake reporter_dashboards:lint_templates` to find them. See *Escaping* in
+  `docs/template-authoring.md`.
 - **Breaking: a quoted value in a report tag now means that text and nothing else.** Before,
   `group_by: "status"` and `group_by: status` behaved the same. Now a quoted value is
   literal and an unquoted one is looked up as a Liquid variable first. This matters on

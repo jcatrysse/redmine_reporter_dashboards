@@ -163,6 +163,20 @@ templates*). That is a decision of 2026-12-12; the warning is where you act on i
 **Administration → Render preflight** states it in full and lists every role that holds an
 authoring permission, and the template editor repeats it to the author.
 
+**What a template author can do to the people who read the report.** On screen a report runs
+in a locked frame (`sandbox="allow-scripts"`, no same-origin, and a Content-Security-Policy that
+gives scripts, styles, images and fetches no network access; only fonts load, from the plugin's
+own font route). It cannot read Redmine's cookies or call
+Redmine as the reader. It **can** send the reader to another site: no sandbox token or CSP
+directive stops a frame navigating itself (CSP's `navigate-to` is implemented in no browser), and
+the address can carry what the report shows. Measured on 2026-12-12 in Chromium: a script in the
+report set the frame's location to an outside host with the page text in the query string, and
+that host received it. So whoever holds an authoring permission can collect what each reader of
+their report sees. Since 2026-12-12 this is limited to authors: everything a template prints is
+HTML-escaped, so a subject, note or custom field value written by a ticket user is shown as text
+and cannot run (it could before; see the CHANGELOG). The remaining risk was accepted on that
+date; a navigation guard was not built, because it cannot stop the first request.
+
 **`render_reporter_dashboards_reports_as_others` grants access to everything that user can
 see.** It lets somebody schedule a report produced with a colleague's access rights and
 mailed to themselves. Grant it deliberately.

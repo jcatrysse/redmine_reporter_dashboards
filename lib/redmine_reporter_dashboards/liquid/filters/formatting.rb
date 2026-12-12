@@ -3,6 +3,7 @@
 require 'cgi'
 
 require_relative 'support'
+require_relative '../output_escaping'
 
 module RedmineReporterDashboards
   module Liquid
@@ -66,6 +67,11 @@ module RedmineReporterDashboards
         # empty would lose a description. So the text is HTML-escaped and passed through,
         # AND a `Degradation(:wiki_unavailable)` is recorded — the reader of the
         # diagnostics is told the formatting was lost (INV-4).
+        #
+        # SAFE (escape by default, 2026-12-12): the result is HTML from Redmine's own formatter,
+        # which escapes or sanitises the text the way the issue page does (measured per
+        # formatter, `test/unit/reporter_dashboards_escape_by_default_test.rb`), so it is printed
+        # as markup and not escaped a second time.
         def wiki(input)
           text = input.to_s
           return '' if text.empty?
@@ -73,10 +79,10 @@ module RedmineReporterDashboards
             Support.degrade(@context, :wiki_unavailable,
                             'Redmine::WikiFormatting is not available in this process, ' \
                             'so wiki markup was rendered as escaped plain text')
-            return CGI.escapeHTML(text)
+            return SafeHtml.wrap(CGI.escapeHTML(text))
           end
 
-          ::Redmine::WikiFormatting.to_html(::Setting.text_formatting, text).to_s
+          SafeHtml.wrap(::Redmine::WikiFormatting.to_html(::Setting.text_formatting, text).to_s)
         end
 
         # `{{ journal.notes | textilize }}` — Textile, whatever the configured text
@@ -98,10 +104,10 @@ module RedmineReporterDashboards
             Support.degrade(@context, :wiki_unavailable,
                             'Redmine::WikiFormatting is not available in this process, ' \
                             'so Textile was rendered as escaped plain text')
-            return CGI.escapeHTML(text)
+            return SafeHtml.wrap(CGI.escapeHTML(text))
           end
 
-          ::Redmine::WikiFormatting.to_html('textile', text).to_s
+          SafeHtml.wrap(::Redmine::WikiFormatting.to_html('textile', text).to_s)
         end
 
         # The base plugin's name for the same filter.

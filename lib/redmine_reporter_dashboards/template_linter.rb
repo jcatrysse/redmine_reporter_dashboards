@@ -251,6 +251,41 @@ module RedmineReporterDashboards
                         'the whole block — the chart silently disappears and every later ' \
                         'statement in that block is lost').freeze
 
+    # ESCAPE BY DEFAULT (curator decision 2026-12-12). Every `{{ }}` is HTML-escaped unless its
+    # value is marked safe, `| json`/`| js` are escaped for a script inside `<script>` and for
+    # HTML elsewhere, and `| raw` is the one explicit way to print markup. HTML escaping is the
+    # right escaping for text and for a QUOTED attribute; these three rules are the contexts
+    # where it is not, matched structurally (see the methods named after them).
+    #
+    # `raw` on data is a :warning, as decided: it is legitimate on markup the template wrote
+    # (`{% capture %}`, a literal), and a static check cannot always tell a derived variable
+    # apart, so it says what it saw rather than refusing. A value in an event handler is an
+    # :error: HTML escaping is undone by the browser before the handler runs, so a quote in the
+    # value ends the JavaScript string (independent review E2). An unquoted attribute is a
+    # :warning: a space in the value starts a new attribute whatever the escaping (E3).
+    RAW_ON_DATA_RULE =
+      Rule.new(id: 'html.raw_on_data', severity: :warning, scope: :liquid, pattern: nil,
+               message: '`| raw` prints its input as markup, unescaped, and here the input ' \
+                        'comes from data (an issue, project, user or custom-field value, or a ' \
+                        'variable built from one). Markup someone wrote into a ticket would then ' \
+                        'run in the report of whoever opens it. Output is escaped by default, so ' \
+                        'remove `| raw`; to combine markup with data, write the markup in a ' \
+                        '`{% capture %}` and print the data inside it with `{{ }}`').freeze
+
+    HANDLER_INTERPOLATION_RULE =
+      Rule.new(id: 'html.handler_interpolation', severity: :error, scope: :body, pattern: nil,
+               message: 'a value inside an event-handler attribute (`onclick="…"`) that is not ' \
+                        'passed through `js` or `json`. HTML escaping is undone by the browser ' \
+                        'before the handler runs, so a quote in the value ends the JavaScript ' \
+                        "string and the rest runs as code. Use `'{{ value | js }}'` or " \
+                        '`{{ value | json }}`, or better, a `<script>` that adds the listener').freeze
+
+    UNQUOTED_ATTRIBUTE_RULE =
+      Rule.new(id: 'html.unquoted_attribute', severity: :warning, scope: :body, pattern: nil,
+               message: 'a value printed into an UNQUOTED attribute (`class={{ x }}`). A space ' \
+                        'in the value starts a new attribute, which escaping cannot prevent. ' \
+                        'Put quotes around it: write the attribute as `class="{{ x }}"`').freeze
+
     # §Findings E-8, and these two are NOT optional. The curator's decision on
     # 2026-08-06 was to keep `NamedRefDrop` as a `Liquid::Drop` rather than make it a
     # String subclass — which keeps `{{ status.id }}` and `{{ status.url }}` and keeps the
@@ -485,7 +520,9 @@ module RedmineReporterDashboards
     PATTERN_RULES = (CHARTJS_RULES + HANDSHAKE_RULES + ENGINE_RULES +
                      LIQUID_IDIOM_RULES + REMOVED_FILTER_RULES +
                      DEPRECATED_SURFACE_RULES + CHART_ACCESSIBILITY_RULES).freeze
-    RULES         = (PATTERN_RULES + [SCRIPT_INTERPOLATION_RULE] + RUNTIME_RULES).freeze
+    RULES         = (PATTERN_RULES + [SCRIPT_INTERPOLATION_RULE, RAW_ON_DATA_RULE,
+                                       HANDLER_INTERPOLATION_RULE, UNQUOTED_ATTRIBUTE_RULE] +
+                     RUNTIME_RULES).freeze
 
     # The drop variables whose accessors are checked. Only the names a template means one
     # thing by: `version`, `user` or `field` are loop variables for all sorts of things, and
@@ -502,7 +539,7 @@ module RedmineReporterDashboards
       'length' => 'size', 'count' => 'size', 'to_json' => 'json', 'tojson' => 'json',
       'upper' => 'upcase', 'uppercase' => 'upcase', 'lower' => 'downcase',
       'lowercase' => 'downcase', 'trim' => 'strip', 'capitalise' => 'capitalize',
-      'date_format' => 'date', 'format_date' => 'date', 'raw' => 'escape'
+      'date_format' => 'date', 'format_date' => 'date'
     }.freeze
 
     ACCESSOR_ALIASES = {
@@ -742,6 +779,8 @@ module RedmineReporterDashboards
       def findings_for(text, truncated, scripts, liquid, knowledge)
         found = PATTERN_RULES.flat_map { |rule| pattern_findings(text, scripts, liquid, rule) }
         found += script_interpolation_findings(text, scripts)
+        found += raw_on_data_findings(text, liquid)
+        found += attribute_context_findings(text, scripts, liquid)
         found += runtime_findings(text, liquid, knowledge, truncated)
         found << truncation_finding(text) if truncated
         collapse(found).sort_by { |finding| [finding.line, finding.rule] }
@@ -792,6 +831,136 @@ module RedmineReporterDashboards
         return false if segments.length < 2
 
         SAFE_SCRIPT_FILTERS.include?(segments.last.to_s[/\A[a-z_]+/])
+      end
+
+      # ----------------------------------------------------------------
+      # Escape by default (2026-12-12)
+      # ----------------------------------------------------------------
+
+      # Words that are values, not variables.
+      LITERAL_WORDS = %w[true false nil null empty blank and or contains].freeze
+
+      # `{{ x | raw }}`, `{% echo x | raw %}` and `{% assign y = x | raw %}` whose input names
+      # a variable the template did not build from its own markup.
+      #
+      # TRUSTED is computed, not listed: a variable is author-written when EVERY place the
+      # template binds it is a `{% capture %}` or an `assign` whose expression names only
+      # literals and other trusted variables. Anything never bound in the template (`issue`,
+      # `project`, `rows`, a tag's `assign_to:`) and every `for` variable is data. The greatest
+      # fixpoint, so two literals assigned from each other stay trusted.
+      def raw_on_data_findings(text, liquid)
+        rule = RAW_ON_DATA_RULE
+        trusted = trusted_variables(liquid)
+
+        statements(liquid).filter_map do |offset, statement|
+          next unless statement.start_with?('{{') || statement.match?(/\A(?:\{%-?\s*)?(?:assign|echo)\b/)
+
+          masked = mask_strings(statement)
+          raw = /\|\s*raw\b/.match(masked)
+          next if raw.nil?
+
+          input = masked[0...raw.begin(0)].sub(/\A\{\{-?|\A(?:\{%-?\s*)?echo\b/, '')
+          input = input.sub(/\A(?:\{%-?\s*)?assign\s+[A-Za-z_][A-Za-z0-9_]*\s*=/, '')
+          data = expression_roots(input).reject { |name| trusted.include?(name) }
+          next if data.empty?
+
+          finding(rule.id, rule.severity, text, offset + raw.begin(0),
+                  "#{rule.message}. Data here: #{data.map { |name| "`#{decode(name)}`" }.join(', ')}")
+        end
+      end
+
+      # Every Liquid region, with each line of a `{% liquid %}` tag as a statement of its own
+      # (`echo x | raw`, `assign t = x | raw`), so a raw inside one is not missed (review E5).
+      def statements(liquid)
+        liquid.flat_map do |offset, region|
+          next [[offset, region]] unless region.match?(/\A\{%-?\s*liquid\b/)
+
+          body_start = region.index(/liquid\b/) + 6
+          position = offset + body_start
+          region[body_start..].sub(/-?%\}\z/, '').split("\n", -1).map do |line|
+            entry = [position + (line.length - line.lstrip.length), line.strip]
+            position += line.length + 1
+            entry
+          end
+        end
+      end
+
+      # The root names an expression reads: `issue.subject | append: user.name` -> issue, user.
+      # Strings are already blanked; filter names (after `|`) and keyword names (`x:`) are not
+      # variables, and neither is anything after a `.` or inside `[...]`'s literal.
+      def expression_roots(masked)
+        cleaned = masked.gsub(/\|\s*[A-Za-z_][A-Za-z0-9_]*/, ' ')
+                        .gsub(/[A-Za-z_][A-Za-z0-9_]*\s*:(?!:)/, ' ')
+                        .sub(/-?\}\}\z|-?%\}\z/, '')
+        cleaned.scan(/(?<![\w.])([A-Za-z_][A-Za-z0-9_]*\??)/).flatten
+               .reject { |name| LITERAL_WORDS.include?(name) }.uniq
+      end
+
+      def trusted_variables(liquid)
+        bindings = Hash.new { |hash, key| hash[key] = [] }
+        statements(liquid).each do |_offset, statement|
+          masked = mask_strings(statement)
+          # A tag's `assign_to:` (sql_aggregate, version_rollup, …) binds DATA (review E5).
+          masked.scan(/\bassign_to\s*:\s*([A-Za-z_][A-Za-z0-9_]*)/) { |name,| bindings[name] << [:data] }
+          if (m = masked.match(/\A(?:\{%-?\s*)?capture\s+([A-Za-z_][A-Za-z0-9_]*)/))
+            bindings[m[1]] << []
+          elsif (m = masked.match(/\A(?:\{%-?\s*)?assign\s+([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)\z/m))
+            bindings[m[1]] << expression_roots(m[2])
+          elsif (m = masked.match(/\A(?:\{%-?\s*)?(?:for|tablerow)\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\b/))
+            bindings[m[1]] << [:data]
+          end
+        end
+
+        trusted = bindings.keys
+        loop do
+          kept = trusted.select do |name|
+            bindings[name].all? { |roots| roots.all? { |root| trusted.include?(root) } }
+          end
+          break if kept.length == trusted.length
+
+          trusted = kept
+        end
+        trusted
+      end
+
+      # `{{ … }}` outside <script> whose position is inside a tag: the last `<` before it
+      # comes after the last `>`, with Liquid expressions earlier in the tag blanked so a `>`
+      # inside `{{ a > b }}` does not end it. Then the tag text from that `<` says the context:
+      #
+      #   `on…="…` / `on…='…`, still open   html.handler_interpolation, unless `| js`/`| json`
+      #   `=` with no quote yet              html.unquoted_attribute
+      def attribute_context_findings(text, scripts, liquid)
+        in_script = scripts.map { |offset, body| (offset...(offset + body.length)) }
+
+        liquid.filter_map do |offset, region|
+          next unless region.start_with?('{{')
+          next if in_script.any? { |span| span.cover?(offset) }
+
+          head = tag_head(text, offset)
+          next if head.nil?
+
+          if head.match?(/\son[a-z]+\s*=\s*(?:"[^"]*|'[^']*)\z/i)
+            next if safe_interpolation?(region.sub(/\A\{\{-?/, '').sub(/-?\}\}\z/, ''))
+
+            rule = HANDLER_INTERPOLATION_RULE
+          elsif head.match?(/=\s*\z/)
+            rule = UNQUOTED_ATTRIBUTE_RULE
+          else
+            next
+          end
+          finding(rule.id, rule.severity, text, offset, rule.message)
+        end
+      end
+
+      # The open tag's text up to `offset`, or nil when `offset` is not inside a tag.
+      def tag_head(text, offset)
+        head = text[[0, offset - 4096].max...offset].to_s
+        head = head.gsub(/\{\{.*?\}\}|\{%.*?%\}/m) { |liquid_text| ' ' * liquid_text.length }
+        lt = head.rindex('<')
+        return nil if lt.nil? || (head.rindex('>') || -1) > lt
+        return nil unless head[lt + 1].to_s.match?(/[A-Za-z]/)
+
+        head[lt..]
       end
 
       def truncation_finding(text)

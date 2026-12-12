@@ -109,6 +109,43 @@ class ReporterDashboardsShareLinkFlowTest < Redmine::IntegrationTest
 
   # THE CENTRAL CLAIM OF FR-62, AND EVERY WORD OF IT IS LOAD-BEARING: no session, no
   # account, no membership, no permission — and the bytes come back.
+  # ESCAPE BY DEFAULT (2026-12-12), the share-link path. A share link serves the snapshot's
+  # stored PDF, so the render that matters is the one `Snapshot.capture` makes: the HTML its
+  # engine is handed is what every holder of the link will read. RED on a96e0a8.
+  include EscapeByDefaultPayload
+
+  class RecordingEngine < FakeEngine
+    class << self
+      attr_accessor :bodies
+    end
+
+    def render(request)
+      (self.class.bodies ||= []) << request.body
+      super
+    end
+  end
+
+  def test_escape_by_default_in_the_document_a_share_link_serves
+    plant_escape_payload
+    @template.update_columns(content: EscapeByDefaultPayload::TEMPLATE)
+    RecordingEngine.bodies = []
+
+    result = RedmineReporterDashboards::Render::Registry.isolated do
+      RedmineReporterDashboards::Render::Registry.register(:fake, RecordingEngine)
+      Snapshot.capture(template: @template, render_as: @jsmith, project: @project,
+                       created_by: @jsmith, expires_at: 90.days.from_now)
+    end
+    assert result.ok?, "the snapshot failed: #{result.message}"
+    link, token = mint(rendered_document_id: result.document.id)
+    assert link
+
+    open_link(token)
+
+    assert_response :success
+    assert_equal 1, RecordingEngine.bodies.length
+    assert_payload_is_text(RecordingEngine.bodies.first, 'share link')
+  end
+
   def test_a_public_link_serves_the_snapshot_to_a_visitor_with_no_account
     _link, token = mint
 

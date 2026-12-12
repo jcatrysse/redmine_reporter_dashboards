@@ -231,6 +231,38 @@ class ReporterDashboardsMailControllerTest < Redmine::ControllerTest
     assert_includes send_row.error.to_s, 'issues_not_visible'
   end
 
+  # ESCAPE BY DEFAULT (2026-12-12), the ad-hoc mail path: the HTML the PDF engine is handed.
+  # RED on a96e0a8.
+  include EscapeByDefaultPayload
+
+  class RecordingEngine < FakeEngine
+    class << self
+      attr_accessor :bodies
+    end
+
+    def render(request)
+      (self.class.bodies ||= []) << request.body
+      super
+    end
+  end
+
+  def test_escape_by_default_in_an_ad_hoc_mail
+    plant_escape_payload
+    @template.update_columns(content: EscapeByDefaultPayload::TEMPLATE)
+    RecordingEngine.bodies = []
+
+    RedmineReporterDashboards::Render::Registry.isolated do
+      RedmineReporterDashboards::Render::Registry.register(:fake, RecordingEngine)
+      post :create, params: send_params
+    end
+
+    assert_response :redirect
+    refute_empty ActionMailer::Base.deliveries
+    # This template is per-record, so one document per issue; issue 1's carries the payload.
+    refute_empty RecordingEngine.bodies
+    assert_payload_is_text(RecordingEngine.bodies.join, 'ad-hoc mail')
+  end
+
   def test_naming_only_visible_issues_sends
     visible = Issue.visible(@requester).where(project_id: @project.id).order(:id).first
 

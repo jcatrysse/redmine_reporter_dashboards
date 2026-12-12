@@ -387,6 +387,62 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_include '&lt;script&gt;', response.body
   end
 
+  # ------------------------------------------------------------------ escape by default
+  #
+  # Curator decision 2026-12-12. Three render paths of this controller — the report page, the
+  # preview and the PDF — each with ticket data carrying the measured exfiltration payload.
+  # RED on a96e0a8: the srcdoc and the HTML handed to the engine carried `<img src=x onerror=…>`.
+  include EscapeByDefaultPayload
+
+  class RecordingEngine < FakeEngine
+    class << self
+      attr_accessor :bodies
+    end
+
+    def render(request)
+      (self.class.bodies ||= []) << request.body
+      super
+    end
+  end
+
+  def test_escape_by_default_on_the_report_page
+    plant_escape_payload
+    template = create_template(content: EscapeByDefaultPayload::TEMPLATE)
+    grant(:view_reporter_dashboards_reports)
+
+    get :show, params: { project_id: @project.identifier, id: template.id }
+
+    assert_response :success
+    assert_payload_is_text(css_select('iframe.reporter-report-frame').first['srcdoc'], 'report page')
+  end
+
+  def test_escape_by_default_in_the_preview
+    plant_escape_payload
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates)
+
+    post :preview, params: { project_id: @project.identifier,
+                             template: template_params(content: EscapeByDefaultPayload::TEMPLATE) }
+
+    assert_response :success
+    assert_payload_is_text(css_select('iframe.reporter-report-frame').first['srcdoc'], 'preview')
+  end
+
+  def test_escape_by_default_in_the_html_a_pdf_engine_is_handed
+    plant_escape_payload
+    template = create_template(content: EscapeByDefaultPayload::TEMPLATE)
+    grant(:view_reporter_dashboards_reports)
+    RecordingEngine.bodies = []
+
+    RedmineReporterDashboards::Render::Registry.isolated do
+      RedmineReporterDashboards::Render::Registry.register(:fake, RecordingEngine)
+      get :document, params: { project_id: @project.identifier, id: template.id }
+    end
+
+    assert_response :success
+    assert_equal 1, RecordingEngine.bodies.length
+    assert_payload_is_text(RecordingEngine.bodies.first, 'PDF')
+  end
+
   def test_the_preview_sandboxes_the_body_too
     grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates)
 
