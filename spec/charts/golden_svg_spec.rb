@@ -95,6 +95,43 @@ RSpec.describe 'SVG goldens' do
       id: 'progress', type: :progress, title: 'Release 2026.1',
       categories: ['complete'], series: [{ label: 'percent', values: [67] }]
     },
+    # --- CHART OPTIONS (build B, 2026-12): one golden per drawing the options added. ---
+    'bar-with-cumulative-line-on-second-axis' => {
+      id: 'pareto', type: :bar, title: 'Causes', y_title: 'Count', y2_title: 'Cumulative %',
+      categories: ['Cause A', 'Cause B', 'Cause C', 'Cause D', 'Cause E'],
+      series: [{ label: 'Count', values: [48, 27, 15, 8, 4] }],
+      cumulative: ['Count'], cumulative_as: 'percent', y2_max: 100
+    },
+    'bar-per-category-colors' => {
+      id: 'health', type: :bar, title: 'Open items by health',
+      categories: %w[Good Warn Bad], series: [{ label: 'Items', values: [41, 17, 6] }],
+      colors: { named: { 'Good' => '#2e7d32', 'Warn' => '#f9a825', 'Bad' => '#c62828' } }
+    },
+    'bar-sequential-ramp' => {
+      id: 'age', type: :bar, title: 'Open items by age',
+      categories: ['0-7 d', '8-30 d', '31-90 d', '91-180 d', '180+ d'],
+      series: [{ label: 'Items', values: [30, 22, 14, 8, 5] }],
+      colors: { ramp: 'sequential' }
+    },
+    'stacked-bar-negated' => {
+      id: 'flow', type: :stacked_bar, title: 'Created up, closed down', negate: ['Closed'],
+      categories: %w[W01 W02 W03 W04],
+      series: [{ label: 'Created', values: [12, 15, 9, 14] }, { label: 'Closed', values: [8, 12, 13, 12] }]
+    },
+    'doughnut-center-text' => {
+      id: 'done', type: :doughnut, title: 'Done', center_text: '68%',
+      categories: %w[Done Open], series: [{ label: 'Share', values: [68, 32] }]
+    },
+    'horizontal-height-auto' => {
+      id: 'auto', type: :bar, orientation: :horizontal, height: 'auto', title: 'Items per team',
+      categories: (1..9).map { |i| "Team #{i}" },
+      series: [{ label: 'Open', values: [12, 19, 26, 10, 17, 24, 8, 15, 22] }]
+    },
+    'legend-right-and-y-max' => {
+      id: 'lr', type: :bar, title: 'Completion', legend_position: 'right', y_max: 100,
+      categories: %w[W01 W02 W03 W04],
+      series: [{ label: 'Created', values: [20, 35, 40, 52] }, { label: 'Closed', values: [10, 22, 30, 41] }]
+    },
     'empty' => {
       id: 'empty', type: :bar, title: 'Nothing matched', categories: [], series: []
     },

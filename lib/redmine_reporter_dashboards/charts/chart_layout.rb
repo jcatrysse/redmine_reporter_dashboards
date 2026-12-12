@@ -114,18 +114,45 @@ module RedmineReporterDashboards
 
       PROGRESS_BAR_HEIGHT = 24
 
-      attr_reader :spec, :plot, :scale, :bands, :colors, :labels, :legend_box,
-                  :degradations
+      # The hole of a doughnut as a fraction of its radius. One number, read by the SVG arc
+      # and handed to Chart.js as `cutout`, so the two holes are the same size.
+      DOUGHNUT_HOLE = 0.55
+
+      # `height: auto` (B4). A horizontal bar chart needs a row per category, so its height
+      # is the room the title, axis and legend take plus a slot per category — clamped. The
+      # bounds are what protect the render budget and the PDF page: 200 categories at 26 px
+      # is a 5 200 px chart, which fits no A4 page and is a longer document to render, so
+      # past the bound the bars get thinner (and the clamp is recorded) rather than the page
+      # longer. Every other shape has no row per category and keeps the default height.
+      AUTO_MIN_HEIGHT = 160
+      AUTO_MAX_HEIGHT = 900
+      AUTO_SLOT = 26
+      AUTO_GROUPED_SLOT_BASE = 10
+      AUTO_GROUPED_SLOT_PER_SERIES = 14
+
+      # The doughnut's centre text (B6): never larger than this, never smaller than the
+      # floor below which it is a smudge, and fitted to the hole by the same character-width
+      # rule as every other label.
+      CENTER_FONT_MAX = 22
+      CENTER_FONT_MIN = 9
+      CENTER_FILL_RATIO = 0.8
+
+      attr_reader :spec, :plot, :scale, :scale2, :bands, :colors, :labels, :legend_box,
+                  :degradations, :height, :center
 
       def initialize(spec)
         @spec = spec
         @degradations = []
         @labels = truncate_labels(spec.categories)
         @colors = resolve_colors
-        @scale = build_scale
+        @scale = build_scale(:y)
+        @scale2 = spec.y2? ? build_scale(:y2) : nil
+        @height = resolve_height
         @legend_box = nil
         @plot = build_plot
         @bands = build_bands
+        @center = build_center
+        note_legend_overflow
         @degradations.freeze
         freeze
       end
@@ -138,18 +165,15 @@ module RedmineReporterDashboards
         spec.width
       end
 
-      def height
-        spec.height
-      end
-
       # THE ONE CONVERSION. Both emitters ask this object where a value sits; neither
       # computes it. For a horizontal chart the value axis runs left-to-right, for a
       # vertical one bottom-to-top, and the sign flip is here rather than in two places
       # that could disagree about it.
-      def value_to_px(value)
-        return spec.horizontal? ? plot.x : plot.bottom if scale.span.zero?
+      def value_to_px(value, axis = :y)
+        axis_scale = axis == :y2 && scale2 ? scale2 : scale
+        return spec.horizontal? ? plot.x : plot.bottom if axis_scale.span.zero?
 
-        fraction = (value - scale.min) / scale.span.to_f
+        fraction = (value - axis_scale.min) / axis_scale.span.to_f
         if spec.horizontal?
           (plot.x + (fraction * plot.width)).round(2)
         else
@@ -179,6 +203,38 @@ module RedmineReporterDashboards
         colors[index % colors.length]
       end
 
+      # The colour of one drawn mark. When the colours are per category (a pie, or a
+      # one-series bar chart the author coloured) the CATEGORY picks it; otherwise the series.
+      def point_color(series_index, category_index)
+        color(spec.per_category? ? category_index : series_index)
+      end
+
+      def point_stroke(series_index, category_index)
+        Palette.stroke(point_color(series_index, category_index))
+      end
+
+      # Legend rows: [label, fill, stroke]. Categories where the colours are per category,
+      # series everywhere else — decided in one place so the SVG legend and the legend
+      # Chart.js builds from the same data cannot name different things.
+      def legend_entries
+        if spec.per_category?
+          spec.categories.each_with_index.map { |label, index| [label, color(index), stroke(index)] }
+        else
+          entries = spec.series.each_with_index.map { |one, index| [one.label, color(index), stroke(index), one.line?] }
+          # LINES FIRST WHEN THERE ARE BARS TOO: Chart.js sorts its legend by the datasets'
+          # `order`, and a line is drawn over the bars with a lower one. Same order here, so
+          # the two legends read the same left to right.
+          entries = entries.partition { |entry| entry.last }.flatten(1) if spec.mixed?
+          entries.map { |entry| entry.first(3) }
+        end
+      end
+
+      # Where the legend sits: what the author asked for, else the family's convention — a
+      # pie's beside it, everything else below.
+      def legend_position
+        spec.legend_position || (spec.family == :pie ? :right : :bottom)
+      end
+
       def stroke(index)
         Palette.stroke(color(index))
       end
@@ -191,6 +247,8 @@ module RedmineReporterDashboards
         positive = 0.0
         negative = 0.0
         spec.series.each_with_index.filter_map do |series, series_index|
+          next if series.line?
+
           value = series.values[category_index]
           next if value.nil? || value.zero?
 
@@ -213,7 +271,7 @@ module RedmineReporterDashboards
         { 'cx' => (plot.x + (plot.width / 2.0)).round(2),
           'cy' => (plot.y + (plot.height / 2.0)).round(2),
           'radius' => radius,
-          'inner_radius' => (spec.type == :doughnut ? (radius * 0.55).round(2) : 0.0) }
+          'inner_radius' => (spec.type == :doughnut ? (radius * DOUGHNUT_HOLE).round(2) : 0.0) }
       end
 
       # Every slice as [series_or_category_index, start_fraction, end_fraction]. A pie
@@ -262,9 +320,17 @@ module RedmineReporterDashboards
         line_height(LEGEND_FONT) + LEGEND_GAP
       end
 
+      # Where the second axis's title is drawn: just outside its tick labels. Public for the
+      # same reason `legend_height` is — the SVG must place it where this reserved room.
+      def y2_title_x
+        return nil if scale2.nil?
+
+        (plot.right + tick_label_width(scale2) + 3).round(2)
+      end
+
       def to_h
         { 'width' => width, 'height' => height, 'plot' => plot.to_h,
-          'scale' => scale.to_h, 'colors' => colors,
+          'scale' => scale.to_h, 'scale2' => scale2&.to_h, 'colors' => colors,
           'labels' => labels, 'legend' => legend_box&.to_h }
       end
 
@@ -290,23 +356,37 @@ module RedmineReporterDashboards
         end.freeze
       end
 
+      # EXPLICIT > RAMP > PALETTE, per position, on whichever axis the colours run — the
+      # categories when `spec.per_category?`, the series otherwise. `ChartSpec` has already
+      # validated every explicit colour, so nothing here can meet a string that is not a
+      # `#RRGGBB`; a layout that re-checked would be a second opinion about the same rule.
       def resolve_colors
-        if spec.type == :diverging_stacked_bar
-          return Palette.diverging(spec.series.length).freeze
-        end
+        per_category = spec.per_category?
+        count = per_category ? spec.categories.length : spec.series.length
+        explicit = per_category ? spec.category_colors : spec.series.map(&:color)
 
-        return [Palette::PROGRESS_FILL].freeze if spec.type == :progress
+        base =
+          if spec.type == :progress
+            [Palette::PROGRESS_FILL]
+          elsif spec.ramp == :sequential
+            Palette.sequential(count)
+          elsif spec.type == :diverging_stacked_bar && !per_category
+            Palette.diverging(count)
+          else
+            note_wrapped(count)
+            []
+          end
 
-        count = spec.family == :pie ? spec.categories.length : spec.series.length
-        if Palette.wrapped?(count)
-          degrade(:chart_palette_wrapped,
-                  "#{count} series share #{Palette::SERIES.length} colours, so two of them are " \
-                  'drawn the same — the legend still tells them apart',
-                  'count' => count)
-        end
+        (0...[count, 1].max).map { |index| explicit[index] || base[index] || Palette.series(index) }.freeze
+      end
 
-        list = spec.series.map(&:color)
-        (0...[count, 1].max).map { |index| list[index] || Palette.series(index) }.freeze
+      def note_wrapped(count)
+        return unless Palette.wrapped?(count)
+
+        degrade(:chart_palette_wrapped,
+                "#{count} series share #{Palette::SERIES.length} colours, so two of them are " \
+                'drawn the same — the legend still tells them apart',
+                'count' => count)
       end
 
       # --- The value domain ---
@@ -315,33 +395,73 @@ module RedmineReporterDashboards
       # bar is the only thing it encodes, so a bar axis that begins at 40 makes 41 look
       # like nothing and 50 look like ten times it. A line encodes position rather than
       # length, so it may begin where its data does.
-      def build_scale
-        low, high = domain
+      def build_scale(axis)
+        low, high = domain(axis)
         return Scale.new(0, 1, 1, [0, 1].freeze).freeze if low.nil?
 
-        low = 0 if zero_based? && low > 0
-        high = 0 if zero_based? && high < 0
-        return degenerate_scale(low) if (high - low).abs < Float::EPSILON
+        low = 0 if zero_based?(axis) && low > 0
+        high = 0 if zero_based?(axis) && high < 0
+        explicit = explicit_max(axis, high)
+        return degenerate_scale(low, explicit) if (high - low).abs < Float::EPSILON && explicit.nil?
 
-        step = nice_step((high - low) / TARGET_TICKS.to_f)
+        high = explicit if explicit
+        raw = (high - low) / TARGET_TICKS.to_f
+        step = explicit ? step_dividing(low, explicit, raw) : nice_step(raw)
         min = (low / step).floor * step
-        max = (high / step).ceil * step
+        max = explicit || ((high / step).ceil * step)
         Scale.new(round_tick(min), round_tick(max), round_tick(step), ticks(min, max, step)).freeze
       end
 
-      def zero_based?
+      def zero_based?(axis)
+        return true if axis == :y2
+
         %i[bar stacked_bar progress].include?(spec.type)
       end
 
-      def domain
+      # `y_max:` / `y2_max:` (B6) fixes the TOP of the axis. It never cuts data off: a bound
+      # below the largest value is dropped with a degradation, because a bar chopped at the
+      # axis edge reads as a smaller bar and that is the one thing an axis must not do.
+      def explicit_max(axis, high)
+        wanted = axis == :y2 ? spec.y2_max : spec.y_max
+        return nil if wanted.nil?
+        return wanted if wanted >= high
+
+        degrade(:chart_y_max_ignored,
+                "#{axis == :y2 ? 'y2_max' : 'y_max'} #{format_tick(wanted)} is below the largest value " \
+                "#{format_tick(high)}, so the axis was not cut — raise it or remove it",
+                'axis' => axis.to_s)
+        nil
+      end
+
+      # With a fixed top, prefer a step that lands ON it: 0/25/50/75 for 75, not 0/20/40/60
+      # with the axis ending in the air. Among the steps that divide the span evenly, the one
+      # nearest the usual tick count; the plain nice step when none does.
+      def step_dividing(low, top, raw)
+        span = top - low
+        magnitude = 10.0**Math.log10(raw.positive? ? raw : 1.0).floor
+        candidates = [0.1, 1.0, 10.0].flat_map { |scale| NICE_STEPS.map { |step| step * magnitude * scale } }
+        fits = candidates.select do |step|
+          count = span / step
+          step >= raw / 2 && step <= raw * 2 && (count - count.round).abs < 1e-9
+        end
+        fits.min_by { |step| (step - raw).abs } || nice_step(raw)
+      end
+
+      def domain(axis)
         return [nil, nil] if spec.empty?
         return [0.0, [spec.values.max, 0.0].max] if spec.family == :pie
 
-        if spec.stacked?
+        on_axis = spec.series.select { |one| one.axis == axis }
+        return [nil, nil] if on_axis.all? { |one| one.values.compact.empty? }
+
+        lows = []
+        highs = []
+        bars = axis == :y && spec.stacked? ? on_axis.reject(&:line?) : []
+        unless bars.empty?
           sums = (0...spec.categories.length).map do |index|
             positive = 0.0
             negative = 0.0
-            spec.series.each do |series|
+            bars.each do |series|
               value = series.values[index]
               next if value.nil?
 
@@ -349,16 +469,20 @@ module RedmineReporterDashboards
             end
             [negative, positive]
           end
-          return [sums.map(&:first).min || 0.0, sums.map(&:last).max || 0.0]
+          lows << (sums.map(&:first).min || 0.0)
+          highs << (sums.map(&:last).max || 0.0)
         end
-
-        [spec.values.min, spec.values.max]
+        (on_axis - bars).each do |series|
+          lows << series.min
+          highs << series.max
+        end
+        [lows.compact.min, highs.compact.max]
       end
 
       # A chart whose values are all the same number still needs an axis. Anchoring it
       # at zero with the value at the top is the reading a bar chart already implies,
       # and it beats an axis from 5 to 5 where every bar has zero length.
-      def degenerate_scale(value)
+      def degenerate_scale(value, _explicit = nil)
         return Scale.new(0, 1, 1, [0, 1].freeze).freeze if value.zero?
 
         step = nice_step(value.abs / TARGET_TICKS.to_f)
@@ -384,7 +508,7 @@ module RedmineReporterDashboards
       end
 
       def ticks(min, max, step)
-        count = ((max - min) / step).round
+        count = (((max - min) / step) + 1e-9).floor
         (0..count).map { |index| round_tick(min + (index * step)) }.freeze
       end
 
@@ -408,29 +532,151 @@ module RedmineReporterDashboards
         right = PADDING
 
         if spec.family == :pie
-          legend_width = spec.legend ? (width * PIE_LEGEND_WIDTH_RATIO).round : 0
-          @legend_box = legend_box_for(:right, legend_width, top) if legend_width.positive?
-          return box(left, top, width - left - right - legend_width, height - top - bottom)
+          return build_pie_plot(left, top, right, bottom)
         end
 
         if spec.type == :progress
           return box(left, top, width - left - right, PROGRESS_BAR_HEIGHT)
         end
 
+        top, bottom = cartesian_vertical_reserve
+        right_legend = 0
         if spec.legend
-          @legend_box = legend_box_for(:bottom, width - (2 * PADDING), height - PADDING - legend_height)
-          bottom += legend_height
+          case legend_position
+          when :top
+            @legend_box = Box.new(PADDING.round(2), top - legend_height.to_f, (width - (2 * PADDING)).round(2),
+                                  legend_height.round(2)).freeze
+          when :right
+            right_legend = right_legend_width
+            @legend_box = Box.new((width - PADDING - right_legend).round(2), top.round(2), right_legend.round(2),
+                                  (legend_entries.length * legend_height).round(2)).freeze
+            right += right_legend + LEGEND_ITEM_GAP
+          else
+            @legend_box = legend_box_for(:bottom, width - (2 * PADDING), height - PADDING - legend_height)
+          end
         end
 
         if spec.horizontal?
           left += category_label_width + axis_title_reserve(spec.y_title)
-          bottom += tick_label_height + axis_title_reserve(spec.x_title)
         else
-          left += tick_label_width + axis_title_reserve(spec.y_title)
-          bottom += category_label_height + axis_title_reserve(spec.x_title)
+          left += tick_label_width(scale) + axis_title_reserve(spec.y_title)
+          right += tick_label_width(scale2) + axis_title_reserve(spec.y2_title) if scale2
         end
 
         box(left, top, width - left - right, height - top - bottom)
+      end
+
+      # What a CARTESIAN chart reserves above and below its plot, independent of the chart's
+      # height — which is what lets `height: auto` ask "how tall is everything that is not
+      # the plot" before it has a height. Legend at the bottom or the top takes a row;
+      # at the right it takes width, not height.
+      def cartesian_vertical_reserve
+        top = PADDING + (spec.title ? line_height(TITLE_FONT) : 0)
+        bottom = PADDING
+        if spec.legend
+          top += legend_height if legend_position == :top
+          bottom += legend_height if legend_position == :bottom
+        end
+        bottom += (spec.horizontal? ? tick_label_height : category_label_height) +
+                  axis_title_reserve(spec.x_title)
+        [top, bottom]
+      end
+
+      def right_legend_width
+        widest = legend_entries.map { |label, *| text_width(label, LEGEND_FONT) }.max || 0
+        (LEGEND_SWATCH + LEGEND_GAP + widest).ceil
+      end
+
+      # A pie's legend beside it is the family's convention (`PIE_LEGEND_WIDTH_RATIO`); the
+      # author may move it above or below.
+      def build_pie_plot(left, top, right, bottom)
+        legend_width = 0
+        if spec.legend
+          case legend_position
+          when :top
+            @legend_box = Box.new(PADDING.round(2), top.round(2), (width - (2 * PADDING)).round(2),
+                                  legend_height.round(2)).freeze
+            top += legend_height
+          when :bottom
+            @legend_box = legend_box_for(:bottom, width - (2 * PADDING), height - PADDING - legend_height)
+            bottom += legend_height
+          else
+            legend_width = [right_legend_width + LEGEND_ITEM_GAP, (width * PIE_LEGEND_WIDTH_RATIO).round].min
+            @legend_box = Box.new((width - PADDING - legend_width).round(2), top.round(2), legend_width.round(2),
+                                  (height - top - PADDING).round(2)).freeze
+          end
+        end
+        box(left, top, width - left - right - legend_width, height - top - bottom)
+      end
+
+      public
+
+      # How many legend rows fit when the legend is a column. The rest are summarised, with
+      # a degradation, rather than drawn off the bottom of the chart.
+      def legend_rows
+        return legend_entries.length unless legend_position == :right && legend_box
+
+        [(legend_box.height / legend_height).floor, 1].max
+      end
+
+      def legend_overflow
+        [legend_entries.length - legend_rows, 0].max
+      end
+
+      private
+
+      def note_legend_overflow
+        return unless spec.legend && legend_overflow.positive?
+
+        degrade(:chart_legend_truncated,
+                "the legend has #{legend_entries.length} entries and room for #{legend_rows - 1} " \
+                'beside the chart — the rest are summarised; use legend_position: bottom or fewer categories',
+                'entries' => legend_entries.length)
+      end
+
+      # B4. See AUTO_MIN_HEIGHT.
+      def resolve_height
+        return spec.height unless spec.auto_height? && auto_height_applies?
+
+        top, bottom = cartesian_vertical_reserve
+        bars = spec.series.count { |one| !one.line? }
+        slot = spec.stacked? || bars <= 1 ? AUTO_SLOT : AUTO_GROUPED_SLOT_BASE + (bars * AUTO_GROUPED_SLOT_PER_SERIES)
+        wanted = top + bottom + (spec.categories.length * slot)
+        clamped = wanted.clamp(AUTO_MIN_HEIGHT, AUTO_MAX_HEIGHT)
+        if wanted > AUTO_MAX_HEIGHT
+          degrade(:chart_height_clamped,
+                  "height: auto wanted #{wanted}px for #{spec.categories.length} categories and was " \
+                  "held at #{AUTO_MAX_HEIGHT}px — the bars are thinner, the page is not longer",
+                  'wanted' => wanted, 'height' => AUTO_MAX_HEIGHT)
+        end
+        clamped
+      end
+
+      def auto_height_applies?
+        spec.horizontal? && spec.family != :pie && spec.type != :progress && !spec.categories.empty?
+      end
+
+      # B6. The doughnut's centre text, fitted to the hole. One size, shared by both paths;
+      # a text too long for the hole at the smallest legible size is cut, and says so.
+      def build_center
+        return nil unless spec.type == :doughnut && spec.center_text
+
+        geometry = pie
+        room = geometry['inner_radius'] * 2 * CENTER_FILL_RATIO
+        text = spec.center_text
+        size = [CENTER_FONT_MAX, (room / (text.length * CHAR_WIDTH_RATIO)).floor].min
+        if size < CENTER_FONT_MIN
+          size = CENTER_FONT_MIN
+          fits = [(room / (size * CHAR_WIDTH_RATIO)).floor, 1].max
+          if text.length > fits
+            degrade(:chart_center_text_shortened,
+                    "center_text #{text.inspect} does not fit the hole of a doughnut this size and " \
+                    'was shortened — make the chart larger or the text shorter',
+                    'text' => text)
+            text = "#{text[0, [fits - 1, 1].max]}…"
+          end
+        end
+        { 'text' => text, 'size' => size, 'x' => geometry['cx'], 'y' => geometry['cy'] }.freeze
       end
 
       def box(x, y, w, h)
@@ -452,8 +698,9 @@ module RedmineReporterDashboards
         title ? line_height(AXIS_TITLE_FONT) : 0
       end
 
-      def tick_label_width
-        widest = scale.ticks.map { |tick| text_width(format_tick(tick), TICK_FONT) }.max || 0
+      def tick_label_width(axis_scale = scale)
+        axis = axis_scale.equal?(scale2) ? :y2 : :y
+        widest = axis_scale.ticks.map { |tick| text_width(tick_label(tick, axis), TICK_FONT) }.max || 0
         (widest + TICK_LENGTH + TICK_GAP).ceil
       end
 
@@ -482,6 +729,14 @@ module RedmineReporterDashboards
         format('%.2f', value).sub(/0\z/, '')
       end
 
+      # B5. What a tick on `axis` PRINTS. When a series on that axis was negated to hang
+      # below the baseline, the ticks below it are magnitudes: "-30" on a "Closed" bar would
+      # read as a negative count of closed issues.
+      def tick_label(value, axis = :y)
+        absolute = spec.series.any? { |one| one.negated && one.axis == axis }
+        format_tick(absolute ? value.abs : value)
+      end
+
       private
 
       # Bands along the category axis. `BAND_PADDING` is the gap either side of a bar
@@ -504,22 +759,33 @@ module RedmineReporterDashboards
 
       public
 
-      # The drawable width of one bar inside its band. Grouped when several series are
-      # not stacked; the full band (minus padding) when they are.
+      # The drawable width of one bar inside its band. Grouped when several BAR series are
+      # not stacked; the full band (minus padding) when they are. A line series takes no
+      # share of the band — it is drawn through the band's centre.
       def bar_width
         band_size = bands.first&.size || 0
         usable = band_size * (1 - (2 * BAND_PADDING))
-        return usable.round(2) if spec.stacked? || spec.series.length <= 1
+        return usable.round(2) if spec.stacked? || bar_series_count <= 1
 
-        (usable / spec.series.length).round(2)
+        (usable / bar_series_count).round(2)
       end
 
       def bar_offset(series_index)
         band_size = bands.first&.size || 0
         start = band_size * BAND_PADDING
-        return start.round(2) if spec.stacked? || spec.series.length <= 1
+        return start.round(2) if spec.stacked? || bar_series_count <= 1
 
-        (start + (series_index * bar_width)).round(2)
+        (start + (bar_slot(series_index) * bar_width)).round(2)
+      end
+
+      def bar_series_count
+        spec.series.count { |one| !one.line? }
+      end
+
+      # This series' position among the BAR series, so a line in the middle of the list
+      # does not leave a hole in the group.
+      def bar_slot(series_index)
+        spec.series.first(series_index).count { |one| !one.line? }
       end
     end
   end

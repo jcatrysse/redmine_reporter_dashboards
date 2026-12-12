@@ -75,6 +75,10 @@ module RedmineReporterDashboards
         line: 'line', pie: 'pie', doughnut: 'doughnut', progress: 'bar'
       }.freeze
 
+      # The two value-axis ids. `y` is the primary (`x` on a horizontal chart); `y2` is the
+      # second axis of a mixed chart and exists on vertical charts only (B2).
+      SECONDARY_AXIS = 'y2'
+
       def initialize(layout, output: :html)
         @layout = layout
         @spec = layout.spec
@@ -115,14 +119,19 @@ module RedmineReporterDashboards
       # without parsing HTML — and so the falsifier can compare them with the layout
       # directly.
       def config
-        { 'id' => spec.id,
-          'type' => CHARTJS_TYPES.fetch(spec.type),
-          'output' => output.to_s,
-          'canvas' => { 'width' => layout.width, 'height' => layout.height },
-          'data' => data,
-          'options' => options,
-          'axis' => axis_contract,
-          'drill' => drill }
+        out = { 'id' => spec.id,
+                'type' => CHARTJS_TYPES.fetch(spec.type),
+                'output' => output.to_s,
+                'canvas' => { 'width' => layout.width, 'height' => layout.height },
+                'data' => data,
+                'options' => options,
+                'axis' => axis_contract,
+                'drill' => drill }
+        negated = negated_datasets
+        out['negated'] = negated if negated
+        centre = center_text
+        out['center_text'] = centre if centre
+        out
       end
 
       private
@@ -158,7 +167,7 @@ module RedmineReporterDashboards
         return "#{spec.family} chart with no data" if spec.empty?
 
         summary = spec.series.map do |series|
-          "#{series.label}: #{series.values.map { |v| v.nil? ? '—' : layout.format_tick(v) }.join(', ')}"
+          "#{series.label}: #{series.values.map { |v| v.nil? ? '—' : layout.format_tick(series.shown(v)) }.join(', ')}"
         end
         [spec.title || "#{spec.family} chart",
          "categories: #{spec.categories.join(', ')}", *summary].join('. ')
@@ -190,14 +199,53 @@ module RedmineReporterDashboards
       end
 
       def dataset(series, index)
+        per_category = spec.per_category?
         base = { 'label' => series.label,
                  'data' => series.values,
-                 'backgroundColor' => layout.color(index),
-                 'borderColor' => layout.stroke(index),
+                 'backgroundColor' => per_category ? colors_for(:point_color) : layout.color(index),
+                 'borderColor' => per_category ? colors_for(:point_stroke) : layout.stroke(index),
                  'borderWidth' => 1 }
-        return base.merge('fill' => false, 'tension' => 0, 'pointRadius' => 3) if spec.type == :line
+        return line_dataset(base, series, index) if series.line?
 
+        base = base.merge('order' => 1) if spec.mixed?
         base
+      end
+
+      # One entry per category, for a one-series bar chart coloured per category.
+      def colors_for(reader)
+        (0...spec.categories.length).map { |category| layout.public_send(reader, 0, category) }
+      end
+
+      # B2. A line series, on a line chart or among bars. Among bars it needs its own
+      # `type` (the chart's is `bar`), its own axis when it has one, and `order` 0 so it is
+      # drawn over the bars. On a stacked chart each line gets a stack of its own — Chart.js
+      # would otherwise add several line series onto one another, which is not what a line
+      # among stacked bars means.
+      def line_dataset(base, series, index)
+        out = base.merge('fill' => false, 'tension' => 0, 'pointRadius' => 3)
+        return out unless spec.mixed?
+
+        out = out.merge('type' => 'line', 'order' => 0)
+        out = out.merge('stack' => "rrd-line-#{index}") if spec.stacked?
+        out = out.merge('yAxisID' => SECONDARY_AXIS) if series.y2?
+        out
+      end
+
+      # Which datasets hold negated values (B5): `chart_boot.js` prints their tooltips as
+      # magnitudes, the one thing a tick array cannot do for it.
+      def negated_datasets
+        indexes = spec.series.each_index.select { |index| spec.series[index].negated }
+        indexes.empty? ? nil : indexes
+      end
+
+      # B6. The doughnut's centre text: the string and the one font size the layout chose.
+      # `chart_boot.js` draws it with `fillText`, which has no markup to break out of.
+      def center_text
+        centre = layout.center
+        return nil if centre.nil?
+
+        { 'text' => centre['text'], 'size' => centre['size'], 'color' => Palette::TEXT,
+          'family' => print? ? nil : ChartLayout::SCREEN_FONT_FAMILY }.compact
       end
 
       # ------------------------------------------------------------------
@@ -217,15 +265,18 @@ module RedmineReporterDashboards
           'layout' => { 'padding' => ChartLayout::PADDING },
           'plugins' => plugins
         }.compact
-        return base if spec.family == :pie
+        if spec.family == :pie
+          return base unless spec.type == :doughnut
+
+          # The SVG hole is `DOUGHNUT_HOLE` of the radius; Chart.js's own default is 50%.
+          return base.merge('cutout' => "#{(ChartLayout::DOUGHNUT_HOLE * 100).round}%")
+        end
 
         base.merge('indexAxis' => spec.horizontal? ? 'y' : 'x', 'scales' => scales)
       end
 
       def plugins
-        { 'legend' => { 'display' => spec.legend, 'position' => 'bottom',
-                        'labels' => { 'font' => font(ChartLayout::LEGEND_FONT),
-                                      'boxWidth' => ChartLayout::LEGEND_SWATCH } },
+        { 'legend' => legend_options,
           # THE TITLE BOX IS PINNED, for the same reason the ticks are.
           #
           # Chart.js's title box is `lineHeight + padding.top + padding.bottom`, and its
@@ -246,6 +297,23 @@ module RedmineReporterDashboards
           'tooltip' => { 'enabled' => !print? } }
       end
 
+      # THE LEGEND'S BOX IS PINNED, like the chart title's and for the same reason.
+      #
+      # Chart.js sizes a horizontal legend as `rows x (item height + labels.padding) + 10`, and
+      # its padding defaults to 10 — 31px for one row of 11px text, where `ChartLayout`
+      # reserves `legend_height` (20). Measured by the shared-layout falsifier at 3.9% of the
+      # canvas on every vertical chart with a legend, which no earlier fixture had (its one
+      # chart had no legend). `maxHeight` is Chart.js's own cap on that box, so the legend
+      # takes exactly the room the layout gave it. A legend beside the chart needs no pin: its
+      # natural width is within a pixel or two of the layout's reservation.
+      def legend_options
+        options = { 'display' => spec.legend, 'position' => layout.legend_position.to_s,
+                    'labels' => { 'font' => font(ChartLayout::LEGEND_FONT),
+                                  'boxWidth' => ChartLayout::LEGEND_SWATCH } }
+        options['maxHeight'] = layout.legend_height unless layout.legend_position == :right
+        options
+      end
+
       # The value axis is `y` on a vertical chart and `x` on a horizontal one, and this
       # is the one place that swap happens. Getting it backwards puts the tick array on
       # the category axis, where Chart.js quietly ignores it — a failure that looks like
@@ -254,7 +322,9 @@ module RedmineReporterDashboards
         value_key = spec.horizontal? ? 'x' : 'y'
         category_key = spec.horizontal? ? 'y' : 'x'
 
-        { value_key => value_scale, category_key => category_scale }
+        out = { value_key => value_scale, category_key => category_scale }
+        out[SECONDARY_AXIS] = secondary_scale if layout.scale2
+        out
       end
 
       def value_scale
@@ -272,6 +342,24 @@ module RedmineReporterDashboards
           'title' => axis_title(spec.horizontal? ? spec.x_title : spec.y_title) }
       end
 
+      # B2. Same contract as the primary axis — explicit bounds, explicit ticks — and no grid
+      # of its own. Its tick LABELS arrive through `axis.secondary` like the primary's.
+      def secondary_scale
+        { 'type' => 'linear',
+          'position' => 'right',
+          'min' => layout.scale2.min,
+          'max' => layout.scale2.max,
+          'stacked' => false,
+          'beginAtZero' => layout.scale2.min.zero?,
+          'grid' => { 'display' => false },
+          'border' => { 'color' => Palette::AXIS },
+          'ticks' => { 'font' => font(ChartLayout::TICK_FONT),
+                       'color' => Palette::MUTED_TEXT,
+                       'autoSkip' => false,
+                       'stepSize' => layout.scale2.step },
+          'title' => axis_title(spec.y2_title) }
+      end
+
       def category_scale
         { 'stacked' => spec.stacked?,
           'grid' => { 'display' => false },
@@ -283,8 +371,11 @@ module RedmineReporterDashboards
       end
 
       def axis_title(text)
+        # PINNED LIKE THE CHART TITLE: Chart.js's title box is `lineHeight + padding`, 1.2 x
+        # the font plus 4 + 4 by default (22px for 12px text); the layout reserves 16.
         { 'display' => !text.nil?, 'text' => text.to_s,
-          'font' => font(ChartLayout::AXIS_TITLE_FONT) }
+          'padding' => { 'top' => 0, 'bottom' => 0 },
+          'font' => font(ChartLayout::AXIS_TITLE_FONT, 'lineHeight' => ChartLayout::LINE_HEIGHT_RATIO) }
       end
 
       # EVERY FONT CHART.JS DRAWS, sized from the one type scale — and on SCREEN also given
@@ -312,12 +403,19 @@ module RedmineReporterDashboards
       # falsifier compares Chart.js's own `chartArea` against, in the browser, at the
       # size the reader sees.
       def axis_contract
-        { 'ticks' => layout.scale.ticks,
-          'tick_labels' => layout.scale.ticks.map { |tick| layout.format_tick(tick) },
-          'min' => layout.scale.min,
-          'max' => layout.scale.max,
-          'value_axis' => spec.horizontal? ? 'x' : 'y',
-          'plot' => layout.plot.to_h }
+        contract = { 'ticks' => layout.scale.ticks,
+                     'tick_labels' => layout.scale.ticks.map { |tick| layout.tick_label(tick, :y) },
+                     'min' => layout.scale.min,
+                     'max' => layout.scale.max,
+                     'value_axis' => spec.horizontal? ? 'x' : 'y',
+                     'plot' => layout.plot.to_h }
+        return contract unless layout.scale2
+
+        contract.merge('secondary' => { 'ticks' => layout.scale2.ticks,
+                                        'tick_labels' => layout.scale2.ticks.map { |tick| layout.tick_label(tick, :y2) },
+                                        'min' => layout.scale2.min,
+                                        'max' => layout.scale2.max,
+                                        'value_axis' => SECONDARY_AXIS })
       end
 
       # `drill[series_index][category_index]`, matching the SVG's `<a xlink:href>` — the

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="360" viewBox="0 0 640 360" role="img" aria-labelledby="rrd-chart-age-title rrd-chart-age-desc" font-family="Helvetica, Arial, sans-serif" class="rrd-chart">
+<rect x="0" y="0" width="640" height="360" fill="#FFFFFF"/>
+<title id="rrd-chart-age-title">Open items by age</title>
+<desc id="rrd-chart-age-desc">bar chart. 5 categories: 0-7 d, 8-30 d, 31-90 d, 91-180 d, 180+ d. Items: 30, 22, 14, 8, 5</desc>
+<text x="12" y="26" font-size="14" font-weight="bold" fill="#333333">Open items by age</text>
+<line x1="33" y1="325.0" x2="628" y2="325.0" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="33" y1="227.0" x2="628" y2="227.0" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="33" y1="129.0" x2="628" y2="129.0" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="33" y1="31.0" x2="628" y2="31.0" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="47.28" y="31.0" width="90.44" height="294.0" fill="#DCEBF7" stroke="#9EA9B2" stroke-width="1" data-rd-series="0" data-rd-category="0"><title>0-7 d: 30</title></rect>
+<rect x="166.28" y="109.4" width="90.44" height="215.6" fill="#A8BFD5" stroke="#798A99" stroke-width="1" data-rd-series="0" data-rd-category="1"><title>8-30 d: 22</title></rect>
+<rect x="285.28" y="187.8" width="90.44" height="137.2" fill="#7494B3" stroke="#546B81" stroke-width="1" data-rd-series="0" data-rd-category="2"><title>31-90 d: 14</title></rect>
+<rect x="404.28" y="246.6" width="90.44" height="78.4" fill="#3F6890" stroke="#2D4B68" stroke-width="1" data-rd-series="0" data-rd-category="3"><title>91-180 d: 8</title></rect>
+<rect x="523.28" y="276.0" width="90.44" height="49.0" fill="#0B3C6E" stroke="#082B4F" stroke-width="1" data-rd-series="0" data-rd-category="4"><title>180+ d: 5</title></rect>
+<line x1="33" y1="325.0" x2="628" y2="325.0" stroke="#767676" stroke-width="1"/>
+<line x1="33" y1="31" x2="33" y2="325" stroke="#767676" stroke-width="1"/>
+<text x="92.5" y="340" text-anchor="middle" font-size="11" fill="#333333">0-7 d</text>
+<text x="211.5" y="340" text-anchor="middle" font-size="11" fill="#333333">8-30 d</text>
+<text x="330.5" y="340" text-anchor="middle" font-size="11" fill="#333333">31-90 d</text>
+<text x="449.5" y="340" text-anchor="middle" font-size="11" fill="#333333">91-180 d</text>
+<text x="568.5" y="340" text-anchor="middle" font-size="11" fill="#333333">180+ d</text>
+<text x="25" y="328.67" text-anchor="end" font-size="11" fill="#666666">0</text>
+<text x="25" y="230.67" text-anchor="end" font-size="11" fill="#666666">10</text>
+<text x="25" y="132.67" text-anchor="end" font-size="11" fill="#666666">20</text>
+<text x="25" y="34.67" text-anchor="end" font-size="11" fill="#666666">30</text>
+</svg>

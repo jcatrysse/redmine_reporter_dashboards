@@ -128,10 +128,22 @@ module RedmineReporterDashboards
             title: str_param('title', context),
             x_title: str_param('x_title', context),
             y_title: str_param('y_title', context),
-            width: int_param('width', Charts::ChartSpec::DEFAULT_WIDTH),
-            height: int_param('height', Charts::ChartSpec::DEFAULT_HEIGHT),
+            width: size_param('width', Charts::ChartSpec::DEFAULT_WIDTH, context),
+            height: size_param('height', Charts::ChartSpec::DEFAULT_HEIGHT, context, auto: true),
             drill_urls: reader.drill_urls,
-            legend: bool_param('legend', nil)
+            legend: bool_param('legend', nil),
+            colors: colors_param,
+            line: names_param('line'),
+            y2: names_param('y2'),
+            negate: names_param('negate'),
+            cumulative: cumulative_names,
+            cumulative_as: literal_param('cumulative_as'),
+            cumulative_labels: cumulative_labels(context),
+            y_max: str_param('y_max', context),
+            y2_max: str_param('y2_max', context),
+            y2_title: str_param('y2_title', context),
+            legend_position: literal_param('legend_position'),
+            center_text: str_param('center_text', context)
           )
         rescue Charts::ChartSpec::InvalidSpec => e
           raise ChartSpecError, e.message
@@ -196,13 +208,81 @@ module RedmineReporterDashboards
           TagParams.resolve(@raw_params[name], context, default: nil)
         end
 
-        def int_param(name, fallback)
-          raw = @raw_params[name]
-          return fallback if raw.nil? || raw.empty?
+        # `width:` and `height:` are resolved like `title:` (B4): quoted is literal text, bare
+        # is a variable that falls back to its own spelling, so `height: panel_height` and
+        # `height: 420` both work. What comes out is an Integer, `'auto'` for a height that
+        # asked for it, or the default — never the raw text, and `ChartSpec` clamps it again.
+        def size_param(name, fallback, context, auto: false)
+          text = str_param(name, context).to_s.strip
+          return fallback if text.empty?
+          return Charts::ChartSpec::AUTO if auto && text.casecmp?(Charts::ChartSpec::AUTO)
 
-          Integer(raw)
+          Integer(text)
         rescue ArgumentError, TypeError
           fallback
+        end
+
+        # A value that names an OPTION rather than carrying data — `legend_position:`,
+        # `cumulative_as:`, `ramp:` — and so is read as written, like `type:` and
+        # `orientation:`. `ChartSpec` accepts a closed set and drops anything else.
+        def literal_param(name)
+          raw = @raw_params[name]
+          raw.nil? || raw.empty? ? nil : raw.to_s
+        end
+
+        # `line: "Closed, Net"` — SERIES NAMES. Like `x:`, `y:` and `from:` they name things
+        # inside the result and are never looked up as variables (see `resolve_from`); a
+        # series called `closed` must not be replaced by whatever `closed` is in the template.
+        def names_param(name)
+          @raw_params[name].to_s.split(/[;,]/).map(&:strip).reject(&:empty?)
+        end
+
+        def cumulative_names
+          names_param('cumulative')
+        end
+
+        # B2. The label of each running-total series, in the reader's language: the plugin's
+        # own wording through I18n when it is loaded, the author's `cumulative_label:` when
+        # there is exactly one series to name, English when neither exists (a render outside
+        # Rails). `ChartSpec` only ever sees the finished strings.
+        def cumulative_labels(context)
+          names = cumulative_names
+          return {} if names.empty?
+
+          percent = literal_param('cumulative_as').to_s.strip.casecmp?('percent')
+          own = names.length == 1 ? str_param('cumulative_label', context) : nil
+          names.each_with_object({}) do |name, out|
+            out[name] = own || default_cumulative_label(name, percent)
+          end
+        end
+
+        def default_cumulative_label(name, percent)
+          key = percent ? :label_reporter_chart_cumulative_percent : :label_reporter_chart_cumulative
+          fallback = percent ? "Cumulative #{name} (%)" : "Cumulative #{name}"
+          return fallback unless defined?(::I18n) && ::I18n.respond_to?(:t)
+
+          ::I18n.t(key, name: name, default: fallback)
+        end
+
+        # B1. `colors: "#0072B2, #E69F00"` by position, `colors: "Open=#D55E00, Done=#009E73"`
+        # by series name or category label, or a mix. Items are split here and NOT checked:
+        # `ChartSpec` validates every hex code, so there is one place that decides what a
+        # colour is. An empty item keeps its position (`"#0072B2,,#009E73"` skips the second).
+        def colors_param
+          raw = @raw_params['colors'].to_s
+          ramp = literal_param('ramp')
+          return nil if raw.strip.empty? && ramp.nil?
+
+          list = []
+          named = {}
+          raw.split(/[;,]/, -1).each do |item|
+            name, value = item.include?('=') ? item.split('=', 2).map(&:strip) : [nil, item.strip]
+            if name.nil? then list << value
+            elsif !name.empty? then named[name] = value
+            end
+          end
+          list.pop while list.last.to_s.empty? && !list.empty?
+          { list: list, named: named, ramp: ramp }
         end
 
         # nil is a real answer: `ChartSpec` shows the legend when there is more than one
@@ -249,21 +329,38 @@ module RedmineReporterDashboards
 
         def resolve
           @resolve ||=
-            if crosstab?
+            if rollup_rows?
+              from_rows
+            elsif crosstab?
               from_crosstab
+            elsif stages?
+              from_stages
             elsif buckets?
               from_buckets
             elsif time_series?
               from_time_series
             else
               raise ChartTag::ChartSpecError,
-                    'chart from: is not an aggregation result — expected buckets, rows or labels. ' \
-                    'Pass the variable a {% sql_aggregate %} or {% version_rollup %} assigned.'
+                    'chart from: cannot be charted. It must be the variable a {% sql_aggregate %} ' \
+                    'assigned (buckets, a crosstab, a time series or flag stages) or a ' \
+                    '{% version_rollup %} list of rows; an empty or unrelated variable has none of those.'
             end
         end
 
         def hash
-          @source.respond_to?(:[]) ? @source : {}
+          @source.respond_to?(:[]) && !@source.is_a?(Array) ? @source : {}
+        end
+
+        # B3. `{% version_rollup %}` assigns an ARRAY of row Hashes, not a Hash with `rows`.
+        def rollup_rows?
+          @source.is_a?(Array) && @source.all? { |row| row.is_a?(Hash) }
+        end
+
+        # B3. A flags result has no buckets and a funnel in `stages` — `label`, `count`, `url`.
+        # Only when the buckets are EMPTY: a breakdown whose `stages` is empty is not one.
+        def stages?
+          hash['buckets'].is_a?(Array) && hash['buckets'].empty? &&
+            hash['stages'].is_a?(Array) && !hash['stages'].empty?
         end
 
         def crosstab?
@@ -315,6 +412,54 @@ module RedmineReporterDashboards
           { categories: hash['labels'].map(&:to_s),
             series: keys.map { |key| { label: key, values: Array(hash[key]) } },
             drill_urls: nil }
+        end
+
+        # B3. One category per row (`x:`, default `name`) and one series per key in `y:`.
+        # A value that is not a number — a date, a missing field — is a gap, not an error: a
+        # rollup row legitimately has no `start_date` and the chart must not refuse for it.
+        def from_rows
+          rows = @source
+          label_key = @params.fetch('x', 'name')
+          keys = @params.fetch('y', 'total').split(/[;,]/).map(&:strip).reject(&:empty?)
+          keys = ['total'] if keys.empty?
+          single_label = @params['series_label'] if keys.length == 1
+
+          { categories: rows.map { |row| row[label_key].to_s },
+            series: keys.map do |key|
+              { label: single_label || key, values: rows.map { |row| numeric(row[key]) } }
+            end,
+            drill_urls: row_urls(rows, keys.length) }
+        end
+
+        # B3. The funnel: one bar per stage, its `count`, its drill link when it has one.
+        # A stage a field-visibility rule hid arrives with its visible-only count and no
+        # URL, and is drawn exactly so — the chart adds no second opinion about it.
+        def from_stages
+          stages = hash['stages'].select { |stage| stage.is_a?(Hash) }
+          value_key = @params.fetch('y', 'count')
+          label_key = @params.fetch('x', 'label')
+          urls = stages.map { |stage| stage['url'] }
+
+          { categories: stages.map { |stage| stage[label_key].to_s },
+            series: [{ label: @params.fetch('series_label', value_key),
+                       values: stages.map { |stage| numeric(stage[value_key]) } }],
+            drill_urls: urls.compact.empty? ? nil : [urls] }
+        end
+
+        def numeric(value)
+          return value if value.is_a?(Numeric)
+          return nil unless value.is_a?(String) && value.match?(/\A\s*-?\d+(\.\d+)?\s*\z/)
+
+          value.to_f
+        end
+
+        # Every series of a rollup chart links to the same place per row: the row's `url`,
+        # when the template put one there.
+        def row_urls(rows, series_count)
+          urls = rows.map { |row| row['url'] }
+          return nil if urls.compact.empty?
+
+          Array.new(series_count) { urls }
         end
 
         def bucket_urls(buckets)

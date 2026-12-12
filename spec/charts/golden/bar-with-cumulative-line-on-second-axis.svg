@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="360" viewBox="0 0 640 360" role="img" aria-labelledby="rrd-chart-pareto-title rrd-chart-pareto-desc" font-family="Helvetica, Arial, sans-serif" class="rrd-chart">
+<rect x="0" y="0" width="640" height="360" fill="#FFFFFF"/>
+<title id="rrd-chart-pareto-title">Causes</title>
+<desc id="rrd-chart-pareto-desc">bar chart. 5 categories: Cause A, Cause B, Cause C, Cause D, Cause E. Count: 48, 27, 15, 8, 4. Cumulative Count (%): 47.06, 73.53, 88.24, 96.08, 100</desc>
+<text x="12" y="26" font-size="14" font-weight="bold" fill="#333333">Causes</text>
+<line x1="49" y1="304.0" x2="585" y2="304.0" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="49" y1="249.4" x2="585" y2="249.4" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="49" y1="194.8" x2="585" y2="194.8" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="49" y1="140.2" x2="585" y2="140.2" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="49" y1="85.6" x2="585" y2="85.6" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="49" y1="31.0" x2="585" y2="31.0" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="61.86" y="41.92" width="81.47" height="262.08" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="0"><title>Count — Cause A: 48</title></rect>
+<rect x="169.06" y="156.58" width="81.47" height="147.42" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="1"><title>Count — Cause B: 27</title></rect>
+<rect x="276.26" y="222.1" width="81.47" height="81.9" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="2"><title>Count — Cause C: 15</title></rect>
+<rect x="383.46" y="260.32" width="81.47" height="43.68" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="3"><title>Count — Cause D: 8</title></rect>
+<rect x="490.66" y="282.16" width="81.47" height="21.84" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="4"><title>Count — Cause E: 4</title></rect>
+<polyline points="102.6,175.53 209.8,103.26 317.0,63.1 424.2,41.7 531.4,31.0" fill="none" stroke="#E69F00" stroke-width="2"/>
+<circle cx="102.6" cy="175.53" r="3" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="0"><title>Cumulative Count (%) — Cause A: 47.06</title></circle>
+<circle cx="209.8" cy="103.26" r="3" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="1"><title>Cumulative Count (%) — Cause B: 73.53</title></circle>
+<circle cx="317.0" cy="63.1" r="3" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="2"><title>Cumulative Count (%) — Cause C: 88.24</title></circle>
+<circle cx="424.2" cy="41.7" r="3" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="3"><title>Cumulative Count (%) — Cause D: 96.08</title></circle>
+<circle cx="531.4" cy="31.0" r="3" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="4"><title>Cumulative Count (%) — Cause E: 100</title></circle>
+<line x1="49" y1="304.0" x2="585" y2="304.0" stroke="#767676" stroke-width="1"/>
+<line x1="49" y1="31" x2="49" y2="304" stroke="#767676" stroke-width="1"/>
+<text x="102.6" y="319" text-anchor="middle" font-size="11" fill="#333333">Cause A</text>
+<text x="209.8" y="319" text-anchor="middle" font-size="11" fill="#333333">Cause B</text>
+<text x="317.0" y="319" text-anchor="middle" font-size="11" fill="#333333">Cause C</text>
+<text x="424.2" y="319" text-anchor="middle" font-size="11" fill="#333333">Cause D</text>
+<text x="531.4" y="319" text-anchor="middle" font-size="11" fill="#333333">Cause E</text>
+<text x="41" y="307.67" text-anchor="end" font-size="11" fill="#666666">0</text>
+<text x="41" y="253.07" text-anchor="end" font-size="11" fill="#666666">10</text>
+<text x="41" y="198.47" text-anchor="end" font-size="11" fill="#666666">20</text>
+<text x="41" y="143.87" text-anchor="end" font-size="11" fill="#666666">30</text>
+<text x="41" y="89.27" text-anchor="end" font-size="11" fill="#666666">40</text>
+<text x="41" y="34.67" text-anchor="end" font-size="11" fill="#666666">50</text>
+<line x1="585" y1="31" x2="585" y2="304" stroke="#767676" stroke-width="1"/>
+<text x="593" y="307.67" text-anchor="start" font-size="11" fill="#666666">0</text>
+<text x="593" y="253.07" text-anchor="start" font-size="11" fill="#666666">20</text>
+<text x="593" y="198.47" text-anchor="start" font-size="11" fill="#666666">40</text>
+<text x="593" y="143.87" text-anchor="start" font-size="11" fill="#666666">60</text>
+<text x="593" y="89.27" text-anchor="start" font-size="11" fill="#666666">80</text>
+<text x="593" y="34.67" text-anchor="start" font-size="11" fill="#666666">100</text>
+<text x="12" y="167.5" text-anchor="middle" transform="rotate(-90 12 167.5)" font-size="12" fill="#333333">Count</text>
+<text x="615" y="167.5" text-anchor="middle" transform="rotate(90 615 167.5)" font-size="12" fill="#333333">Cumulative %</text>
+<rect x="12" y="328" width="10" height="10" fill="#E69F00" stroke="#A67200" stroke-width="1"/>
+<text x="28" y="338" font-size="11" fill="#333333">Cumulative Count (%)</text>
+<rect x="163.0" y="328" width="10" height="10" fill="#0072B2" stroke="#005280" stroke-width="1"/>
+<text x="179.0" y="338" font-size="11" fill="#333333">Count</text>
+</svg>

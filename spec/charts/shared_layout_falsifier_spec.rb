@@ -242,3 +242,181 @@ RSpec.describe 'the shared-layout claim, falsified in a browser' do
     expect(measured['degraded']).to eq([]), 'the readiness contract recorded a degradation'
   end
 end
+
+# THE SAME FALSIFIER, FOR THE SHAPES CHART OPTIONS ADDED (build B, 2026-12).
+#
+# A second axis, a legend at the top or at the right, a height that was computed, a
+# doughnut with text in its hole: each of them moves the plot rectangle, and each moved it
+# by an amount ChartLayout reserves with `characters x font_size x 0.55` while Chart.js
+# reserves it from real metrics. The claim is the same one — both paths draw the same plot —
+# so the measurement is the same one, at the same 2%, taken at the options' own shapes.
+#
+# One example per shape, each naming what it measures, so a failure says WHICH option
+# drifted. The tolerance is the file's TOLERANCE; it is not widened here and a shape that
+# cannot meet it is a finding about that option, not a licence to loosen the number.
+RSpec.describe 'the shared-layout claim for chart options, falsified in a browser' do
+  Charts = RedmineReporterDashboards::Charts unless defined?(Charts)
+  CdpClient = RedmineReporterDashboards::Render::Engines::CdpClient unless defined?(CdpClient)
+
+  OPTION_ASSETS = File.expand_path('../../assets/javascripts', __dir__)
+  OPTION_WEEKS = %w[W01 W02 W03 W04 W05 W06 W07 W08].freeze
+
+  def option_document(layout)
+    <<~HTML
+      <!doctype html>
+      <html><head><meta charset="utf-8">
+      <style>html,body{margin:0;padding:0;font-family:Helvetica,Arial,sans-serif}</style>
+      <script>#{File.read(File.join(OPTION_ASSETS, 'chart_shell.js'), encoding: 'UTF-8')}</script>
+      <script>#{File.read(File.join(OPTION_ASSETS, 'vendor/chart.umd.js'), encoding: 'UTF-8')}</script>
+      </head><body>
+      #{Charts::ChartjsEmitter.emit(layout, output: :html)}
+      <script>#{File.read(File.join(OPTION_ASSETS, 'chart_boot.js'), encoding: 'UTF-8')}</script>
+      </body></html>
+    HTML
+  end
+
+  # Every scale Chart.js built, by id, with the ticks it USED — so the second axis is held to
+  # the same "chose none of its own" rule as the first.
+  def option_measure(page)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+    loop do
+      raw = page.evaluate(<<~JS)
+        (function () {
+          if (!window.__rd || !window.__rd.ready) { return null; }
+          var canvas = document.querySelector('canvas');
+          var chart = window.Chart && window.Chart.getChart ? window.Chart.getChart(canvas) : null;
+          if (!chart) { return null; }
+          var a = chart.chartArea;
+          var scales = {};
+          Object.keys(chart.scales).forEach(function (id) {
+            var sc = chart.scales[id];
+            scales[id] = { ticks: sc.ticks.map(function (t) { return t.value; }), min: sc.min, max: sc.max };
+          });
+          return JSON.stringify({ left: a.left, top: a.top, right: a.right, bottom: a.bottom,
+                                  width: canvas.clientWidth, height: canvas.clientHeight,
+                                  scales: scales, degraded: window.__rd.degraded });
+        }())
+      JS
+      return JSON.parse(raw) if raw
+
+      raise 'the chart never became ready' if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    end
+  end
+
+  def option_browser?
+    return false unless ENV['RRD_CONFORMANCE'] == '1'
+
+    binary = CdpClient.detect_binary
+    !binary.to_s.empty? && File.executable?(binary) && !Process.uid.zero?
+  end
+
+  def option_skip_reason
+    return 'not a browser run — set RRD_CONFORMANCE=1. The claim is UNVERIFIED here, which is not a pass' unless ENV['RRD_CONFORMANCE'] == '1'
+    return 'no Chromium on PATH — UNVERIFIED' unless option_browser? || Process.uid.zero?
+
+    'Chromium will not run as root; run as a non-root user (see the first falsifier) — UNVERIFIED'
+  end
+
+  def falsify(spec)
+    layout = Charts::ChartLayout.for(spec)
+    measured = nil
+    client = CdpClient.new
+    begin
+      client.with_page do |page|
+        page.set_content(option_document(layout), timeout_ms: 20_000)
+        measured = option_measure(page)
+      end
+    ensure
+      client.stop
+    end
+    [layout, measured]
+  end
+
+  def edges(layout, measured)
+    { left: (measured['left'] - layout.plot.x).abs / layout.width.to_f,
+      right: (measured['right'] - layout.plot.right).abs / layout.width.to_f,
+      top: (measured['top'] - layout.plot.y).abs / layout.height.to_f,
+      bottom: (measured['bottom'] - layout.plot.bottom).abs / layout.height.to_f }
+  end
+
+  public
+
+  def vertical(extra = {})
+    { id: 'opt', type: :bar, title: 'Weekly flow', y_title: 'Issues', categories: OPTION_WEEKS,
+      series: [{ label: 'Created', values: [12, 15, 9, 14, 18, 11, 10, 16] },
+               { label: 'Closed', values: [8, 12, 13, 12, 14, 15, 13, 12] }] }.merge(extra)
+  end
+
+  def line_on_y2
+    { label: 'Backlog', values: [104, 107, 103, 105, 109, 105, 102, 106] }
+  end
+
+  FALSIFIED_SHAPES = {
+    'a line on a second axis, with both axis titles' => lambda { |t|
+      t.vertical(series: t.vertical[:series] + [t.line_on_y2], line: ['Backlog'], y2: ['Backlog'], y2_title: 'Backlog')
+    },
+    'a legend at the top' => ->(t) { t.vertical(legend_position: 'top') },
+    'a legend at the right' => ->(t) { t.vertical(legend_position: 'right') },
+    'a negated series, so the ticks are magnitudes' => ->(t) { t.vertical(type: :stacked_bar, negate: ['Closed']) },
+    'a height that was computed' => lambda { |t|
+      t.vertical(orientation: :horizontal, height: 'auto',
+                 categories: (1..14).map { |i| "Team #{i}" },
+                 series: [{ label: 'Open', values: (1..14).map { |i| 3 + ((i * 7) % 19) } }])
+    },
+    # THE LABELS ARE THE GOLDEN PIE'S (`spec/charts/golden_svg_spec.rb`), not invented here.
+    'a pie with its legend beside it' => lambda { |t|
+      t.vertical(type: :pie, categories: %w[Development Design Support Meetings],
+                 series: [{ label: 'Time', values: [120, 45, 78, 33] }])
+    },
+    'a doughnut with text in its hole' => lambda { |t|
+      t.vertical(type: :doughnut, categories: %w[Done Open], series: [{ label: 'Share', values: [68, 32] }], center_text: '68%')
+    }
+  }.freeze
+
+  FALSIFIED_SHAPES.each do |name, build|
+    it "draws #{name} where the shared layout says, within #{(TOLERANCE * 100).round}%" do
+      skip option_skip_reason unless option_browser?
+
+      spec = Charts::ChartSpec.new(**build.call(self))
+      layout, measured = falsify(spec)
+      deviations = edges(layout, measured)
+      worst = deviations.max_by { |_edge, value| value }
+      drawn = { left: measured['left'], right: measured['right'], top: measured['top'], bottom: measured['bottom'] }
+      puts "  [shared layout / #{name}] #{deviations.map { |edge, value| format('%s %.2f%% (drawn %.1f, layout %.1f)', edge, value * 100, drawn[edge], { left: layout.plot.x, right: layout.plot.right, top: layout.plot.y, bottom: layout.plot.bottom }[edge]) }.join(', ')}"
+
+      expect(measured['height']).to eq(layout.height), 'the canvas is not the height the layout computed'
+      expect(worst.last).to be <= TOLERANCE, "#{name}: worst edge #{worst.first} at #{(worst.last * 100).round(2)}%"
+      expect(measured['degraded']).to eq([])
+    end
+  end
+
+  it 'pins BOTH value axes to the ticks and bounds it was given' do
+    skip option_skip_reason unless option_browser?
+
+    spec = Charts::ChartSpec.new(**FALSIFIED_SHAPES.values.first.call(self))
+    layout, measured = falsify(spec)
+    primary = measured['scales']['y']
+    secondary = measured['scales']['y2']
+
+    expect([primary['min'], primary['max'], primary['ticks']]).to eq([layout.scale.min, layout.scale.max, layout.scale.ticks])
+    expect([secondary['min'], secondary['max'], secondary['ticks']]).to eq([layout.scale2.min, layout.scale2.max, layout.scale2.ticks])
+  end
+
+  # A LIMIT, MEASURED AND RECORDED RATHER THAN TUNED AWAY. Text width is `characters x 6.05`
+  # here and the real face is not that: "Alpha", "Beta" and "Gamma" are narrow letters, the
+  # estimate is about 9 px short for the widest of them, and the pie's legend column is that
+  # much too small, so the plot is that much too wide (2.24% at 640 px, first run). The
+  # approximation is the one the whole layout makes — the class comment of `ChartLayout`
+  # says it is "wrong for iii and wrong for WWW" — and the legend column is where a short
+  # label shows it most. This example is pending, with the number, so the limit stays visible
+  # in every run instead of being discovered by whoever picks the wrong three words.
+  it 'draws a pie of three five-letter labels within 2%' do
+    skip option_skip_reason unless option_browser?
+    pending 'KNOWN LIMIT: 0.55 em per character underestimates narrow labels; measured 2.24% on first run'
+
+    spec = Charts::ChartSpec.new(**vertical(type: :pie, categories: %w[Alpha Beta Gamma],
+                                            series: [{ label: 'Share', values: [50, 30, 20] }]))
+    layout, measured = falsify(spec)
+    expect(edges(layout, measured).values.max).to be <= TOLERANCE
+  end
+end
