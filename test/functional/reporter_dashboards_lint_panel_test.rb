@@ -278,10 +278,40 @@ class ReporterDashboardsLintPanelTest < ActionController::TestCase
     assert_select 'div#reporter-template-lint table.list', false
   end
 
-  def test_the_panel_names_the_rake_task_so_the_other_surface_can_be_found
+  # D4, CHANGED 2026-12-12 (UX review item 8, Jan's decision). This used to assert that the page
+  # NAMED `reporter_dashboards:lint_templates`, so an operator could find the other half of
+  # FR-71's parity. Authors are not administrators, and a rake command on a page an author reads
+  # is noise to them; the parity itself is held by `…_lint_parity_test.rb` and the rake task's
+  # own test, neither of which needs the page to mention the task.
+  def test_the_panel_does_not_name_the_rake_task
     get :new, params: { project_id: @project.identifier }
 
-    assert_include 'reporter_dashboards:lint_templates', response.body
+    assert_not_include 'reporter_dashboards:lint_templates', response.body
+  end
+
+  # The clean state is ONE GREY LINE in core's `em.info`, not a yellow `p.nodata` box and not a
+  # panel with a heading: the state every correct template is in must not be the loudest thing
+  # on the page.
+  def test_the_clean_state_is_a_grey_line_and_not_a_box
+    template = create_template(content: CLEAN_BODY)
+
+    get :edit, params: { project_id: @project.identifier, id: template.id }
+
+    assert_select 'p#reporter-template-lint-clean em.info',
+                  text: l(:text_reporter_template_lint_clean)
+    assert_select 'p.nodata', false
+    assert_select 'div#reporter-template-lint.box', false
+    assert_select 'div#reporter-template-lint h3', false
+  end
+
+  # With findings the panel is the box with its heading and table, as before.
+  def test_findings_keep_the_boxed_panel_with_its_heading
+    template = create_template(content: '<p>[page]</p>')
+
+    get :edit, params: { project_id: @project.identifier, id: template.id }
+
+    assert_select 'div#reporter-template-lint.box h3'
+    assert_select 'div#reporter-template-lint table.list'
   end
 
   # ------------------------------------------------------------------ the bound
@@ -326,6 +356,17 @@ class ReporterDashboardsLintPanelTest < ActionController::TestCase
     assert_response :success
     assert_select 'div#reporter-chart-form[hidden]'
     assert_select 'div#reporter-chart-form button#rrd-chart-insert[type=button]'
+  end
+
+  # THE FORM IS A CORE MODAL (item 8): its `h3.title` is what `showModal` reads as the dialog
+  # title, the opener sits above the editor with core's stats icon, and BOTH ship hidden - with no
+  # JavaScript the feature is absent rather than a dead link.
+  def test_the_chart_form_is_a_modal_opened_from_a_link_above_the_editor
+    get :new, params: { project_id: @project.identifier }
+
+    assert_select 'div#reporter-chart-form h3.title', text: l(:label_reporter_chart_form)
+    assert_select 'div#reporter-chart-form.box', false
+    assert_select 'a#reporter-chart-open.icon-stats[hidden]', text: /#{l(:label_reporter_chart_form)}/
   end
 
   def test_the_chart_form_script_is_loaded_by_the_editor
@@ -376,6 +417,15 @@ class ReporterDashboardsLintPanelTest < ActionController::TestCase
 
     assert_select '#sidebar details.reporter-drop-reference', minimum: 10
     assert_select '#sidebar h3', text: l(:label_reporter_drop_reference)
+  end
+
+  # EVERY GROUP IS CLOSED (item 8): with the first one open the sidebar was sixty lines before the
+  # author had asked for anything. The intro line says what is inside.
+  def test_every_drop_reference_group_is_closed_and_the_intro_is_short
+    get :new, params: { project_id: @project.identifier }
+
+    assert_select '#sidebar details.reporter-drop-reference[open]', false
+    assert_select '#sidebar em.info', text: l(:text_reporter_drop_reference_info)
   end
 
   def test_the_drop_reference_is_on_the_new_form_and_on_the_preview

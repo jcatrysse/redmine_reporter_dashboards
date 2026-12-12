@@ -217,4 +217,32 @@ class ReporterDashboardsStarterGalleryTest < ActionController::TestCase
     assert_response :success
     assert_select 'div#reporter-starter-gallery', false
   end
+
+  # ITEM 6: the scope line names the render actor, not "you" - in a scheduled mail or a share link
+  # the reader is not the actor. `user.name` is the Liquid expression; asserted on the shipped
+  # body so a starter cannot quietly go back to a sentence that is wrong in a mail.
+  def test_the_starters_name_the_render_actor_in_their_scope_line
+    expected = {
+      'aggregate-report' => 'Only issues {{ user.name }} can see are counted.',
+      'chart-report' => 'Only issues {{ user.name }} can see are counted.',
+      'spent-time-report' => 'Only time entries {{ user.name }} can see are counted.',
+      'version-status' => 'Only issues and versions {{ user.name }} can see are counted.'
+    }
+    expected.each do |id, sentence|
+      assert_include sentence, Gallery.body(Gallery.find(id)), id
+    end
+    Gallery.entries.each do |entry|
+      assert_not_include 'reader may see', Gallery.body(entry), entry.id
+    end
+  end
+
+  # ITEM 8: the gallery is a list the stylesheet lays out as a grid, with the description in
+  # core's grey `em.info`; the links stay plain GETs with `?starter=`.
+  def test_the_gallery_cards_use_core_grey_for_the_description
+    get_new
+
+    assert_select 'ul.reporter-starter-list li.reporter-starter em.info.reporter-starter-description',
+                  count: Gallery.entries.length
+    assert_select 'span.reporter-starter-description', false
+  end
 end

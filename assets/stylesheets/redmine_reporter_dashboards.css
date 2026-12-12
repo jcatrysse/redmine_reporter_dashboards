@@ -127,20 +127,35 @@
 /* T-37 - the starter gallery on the New template page (FR-73). LAYOUT ONLY; see the note on
    the lint excerpt above for what this file may not contain and which gate enforces it.
 
-   The entries are a row of cards that wrap on a narrow screen. `inline-block` rather than
-   flexbox is not a compatibility choice here - this is CHROME, rendered by the reader's own
-   browser rather than by wkhtmltopdf - it is that the thumbnail, the name and the
-   description stack in one column, which is what an inline-block does with no further
-   rules. The thumbnail's own aspect ratio is whatever the render produced; only the width
-   is bounded, so a taller page thumbnails taller and nothing is cropped. */
-.reporter-starter-list { list-style: none; margin: 0; padding: 0; }
-.reporter-starter {
-  display: inline-block;
-  vertical-align: top;
-  width: 15em;
-  max-width: 100%;
-  margin: 0 1em 1em 0;
+   UX review 2026-12, item 8: the five starters are a GRID OF CARDS on the same `ul`, which
+   used to be a row of 15em inline blocks with a thumbnail as tall as the page it was drawn
+   from (the New template page was 4 535 px). Same links, no JavaScript. The thumbnail is
+   cropped to a fixed 110px window onto the TOP of the page it was rendered from, which is the
+   part that tells one starter from another; a card never grows with its thumbnail. The
+   description is core's grey `em.info` and takes its colour from there. */
+.reporter-starter-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10em, 1fr));
+  gap: 1em;
 }
+.reporter-starter { min-width: 0; }
 .reporter-starter-link { display: block; }
-.reporter-starter-thumbnail { display: block; width: 100%; height: auto; }
+.reporter-starter-thumbnail {
+  display: block;
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  object-position: top left;
+}
 .reporter-starter-description { display: block; }
+
+/* `hidden` has to win over core's `.icon { display: inline-flex }`; the script removes it. */
+#reporter-chart-open[hidden],
+#reporter-chart-open-wrapper[hidden] { display: none; }
+
+/* The editor: about 520px tall instead of twenty rows, so a starter's 80 to 100 lines are on
+   screen at once. Height only - `resize: vertical` and the width are core's `wiki-edit`. */
+#reporter-template-form textarea#template_content { height: 520px; }

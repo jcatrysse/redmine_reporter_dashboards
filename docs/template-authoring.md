@@ -37,8 +37,20 @@ Aggregate at the top, render below.
 Total: {{ by_status.total }}
 ```
 
-Start from a starter (**New from starter** in the editor) rather than a blank page. Press
-**Preview** as you go — it renders what is in the box without saving.
+Start from a starter (pick one of the five cards on **New report template**) rather than a
+blank page. Press **Preview** as you go — it renders what is in the box without saving.
+**Insert a chart** above the editor opens a small form that writes one `{% chart %}` line at the
+cursor. Every group in the reference sidebar is closed until you open it.
+
+Two habits the starters show:
+
+- **Name the reader in a scope line.** `{{ user.name }}` is the person the document is rendered
+  for, which in a scheduled mail or a share link is not necessarily whoever opens it, so write
+  `Only issues {{ user.name }} can see are counted.` rather than "you". Use the same pattern for
+  time entries and versions.
+- **Lay charts out in your own `<style>`.** The plugin imposes no layout. The chart starter puts
+  its cards in a grid inside `@media screen` (three per row from about 1100px, two from about
+  720px, otherwise one) and leaves the PDF as one card per row.
 
 ### Why not just loop over issues?
 

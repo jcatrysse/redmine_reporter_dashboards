@@ -90,6 +90,7 @@ RSpec.describe 'chart_form.js' do
     node(<<~JS)
       #{assignments.join("\n")}
       elements['reporter-chart-form'] = el('reporter-chart-form', '');
+      elements['reporter-chart-open'] = el('reporter-chart-open', '');
       elements['rrd-chart-insert'] = el('rrd-chart-insert', '');
       elements.preview = el('preview', '');
       elements['template_content'] = textarea(#{body.inspect}, #{caret});
@@ -229,6 +230,7 @@ RSpec.describe 'chart_form.js' do
         elements['rrd-chart-id'] = el('rrd-chart-id', 'c1');
         elements['rrd-chart-from'] = el('rrd-chart-from', 'stats');
         elements['reporter-chart-form'] = el('reporter-chart-form', '');
+        elements['reporter-chart-open'] = el('reporter-chart-open', '');
         elements['rrd-chart-insert'] = el('rrd-chart-insert', '');
         elements.preview = el('preview', '');
         var t = el('template_content', '<p>keep me</p>');
@@ -255,19 +257,67 @@ RSpec.describe 'chart_form.js' do
   end
 
   describe 'what it does when there is nothing to insert into' do
-    # THE FIELDSET STAYS HIDDEN. It ships with `hidden` and this script is what reveals it, so
-    # a page with no textarea — or a browser that never ran this file — shows no form at all
+    # THE OPENER IS WHAT THE SCRIPT REVEALS, and the form itself stays hidden until the opener is
+    # pressed: it is a dialog, not a box in the page. Both ship with `hidden`, so a page with no
+    # textarea, or a browser that never ran this file, shows no "Insert a chart" link at all
     # rather than a button that does nothing.
     # `uniq`, because requiring the file boots it once by itself (its `readyState` branch) and
     # the harness then calls `boot()` explicitly. What matters is WHICH element was revealed and
     # that nothing else was.
-    it 'reveals the form only when the editor is on the page' do
-      expect(result['revealed'].uniq).to eq(['reporter-chart-form'])
+    it 'reveals the opener, and only the opener, when the editor is on the page' do
+      expect(result['revealed'].uniq).to eq(['reporter-chart-open'])
+    end
+
+    it 'opens the form as a core modal when the opener is pressed, and closes it after an insert' do
+      out = node(<<~JS)
+        #{fields.map { |id, value| "elements['#{id}'] = el('#{id}', #{value.inspect});" }.join("\n")}
+        elements['reporter-chart-form'] = el('reporter-chart-form', '');
+        elements['reporter-chart-open'] = el('reporter-chart-open', '');
+        elements['rrd-chart-insert'] = el('rrd-chart-insert', '');
+        elements.preview = el('preview', '');
+        elements['template_content'] = textarea('', 0);
+        var calls = [];
+        global.window = {
+          showModal: function (id, width) { calls.push(['show', id, width]); },
+          hideModal: function (node) { calls.push(['hide', node.id]); }
+        };
+        var form = require(#{script_path.to_json});
+        form.boot();
+        var before = revealed.slice();
+        elements['reporter-chart-open'].onclick();
+        elements['rrd-chart-insert'].onclick();
+        process.stdout.write(JSON.stringify({ before: before, after: revealed, calls: calls }));
+      JS
+      result = JSON.parse(out)
+
+      # `hidden` is NOT removed by hand when core's modal is there: `showModal` returns early on an
+      # element that is already visible, which is what made the first version open nothing.
+      expect(result['after']).not_to include('reporter-chart-form')
+      expect(result['calls']).to eq([['show', 'reporter-chart-form', '560px'],
+                                     ['hide', 'rrd-chart-insert']])
+    end
+
+    it 'shows the form in the page when core\'s modal is not available' do
+      out = node(<<~JS)
+        #{fields.map { |id, value| "elements['#{id}'] = el('#{id}', #{value.inspect});" }.join("\n")}
+        elements['reporter-chart-form'] = el('reporter-chart-form', '');
+        elements['reporter-chart-open'] = el('reporter-chart-open', '');
+        elements['rrd-chart-insert'] = el('rrd-chart-insert', '');
+        elements.preview = el('preview', '');
+        elements['template_content'] = textarea('', 0);
+        var form = require(#{script_path.to_json});
+        form.boot();
+        elements['reporter-chart-open'].onclick();
+        process.stdout.write(JSON.stringify(revealed));
+      JS
+
+      expect(JSON.parse(out)).to include('reporter-chart-form')
     end
 
     it 'reveals nothing and raises nothing when the textarea is absent' do
       out = node(<<~JS)
         elements['reporter-chart-form'] = el('reporter-chart-form', '');
+        elements['reporter-chart-open'] = el('reporter-chart-open', '');
         elements['rrd-chart-insert'] = el('rrd-chart-insert', '');
         var form = require(#{script_path.to_json});
         form.boot();
@@ -279,6 +329,7 @@ RSpec.describe 'chart_form.js' do
 
     it 'reveals nothing when the form itself is absent' do
       out = node(<<~JS)
+        elements['reporter-chart-open'] = el('reporter-chart-open', '');
         elements['template_content'] = textarea('x', 0);
         var form = require(#{script_path.to_json});
         form.boot();

@@ -34,23 +34,39 @@
 <h1>Issue report — {{ project.name }}</h1>
 <p class="rrd-muted">{{ by_status.total }} issues in scope</p>
 
-<div class="rrd-card">
-  {% chart id: status, from: by_status, title: "Issues by status", y_title: "Issues" %}
-</div>
+{% comment %} THE TEMPLATE DECIDES THE LAYOUT, not the plugin: these three cards sit side by
+   side when the document is wide enough to hold them. `@media screen` is the point of the
+   wrapper - a PDF is printed, not shown on a screen, so it keeps one card per row and never
+   inherits a layout that was made for a monitor. 3 across from about 1100px, 2 from about
+   720px, one below that. `minmax(0, 1fr)` lets a card shrink instead of stretching the row. {% endcomment %}
+<style>
+  @media screen and (min-width: 720px) {
+    .charts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  }
+  @media screen and (min-width: 1100px) {
+    .charts-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>
 
-<div class="rrd-card">
-  {% comment %} Horizontal, because names are long: the layout reserves the label width on
-     the correct side rather than clipping it. {% endcomment %}
-  {% chart id: assignee, from: by_assignee, orientation: horizontal,
-     title: "Open issues by assignee" %}
-</div>
+<div class="charts-grid">
+  <div class="rrd-card">
+    {% chart id: status, from: by_status, title: "Issues by status", y_title: "Issues" %}
+  </div>
 
-<div class="rrd-card">
-  {% comment %} `y:` names which of the parallel arrays to draw. The aggregation also
-     returns `open_now`, and putting a single number on this axis would be a chart nobody
-     asked for. {% endcomment %}
-  {% chart id: trend, from: per_month, type: line, y: "created,closed",
-     title: "Created and closed per month", x_title: "Month" %}
+  <div class="rrd-card">
+    {% comment %} Horizontal, because names are long: the layout reserves the label width on
+       the correct side rather than clipping it. {% endcomment %}
+    {% chart id: assignee, from: by_assignee, orientation: horizontal,
+       title: "Open issues by assignee" %}
+  </div>
+
+  <div class="rrd-card">
+    {% comment %} `y:` names which of the parallel arrays to draw. The aggregation also
+       returns `open_now`, and putting a single number on this axis would be a chart nobody
+       asked for. {% endcomment %}
+    {% chart id: trend, from: per_month, type: line, y: "created,closed",
+       title: "Created and closed per month", x_title: "Month" %}
+  </div>
 </div>
 
 <div class="rrd-card">
@@ -76,3 +92,7 @@
      findings. The SVG carries a <title> and a <desc> with the numbers in them for the
      same reason. {% endcomment %}
 </div>
+
+{% comment %} Named rather than "you": `user` is who the document is rendered for, which in a
+   scheduled mail is not whoever opens it. {% endcomment %}
+<p class="rrd-muted">Only issues {{ user.name }} can see are counted.</p>

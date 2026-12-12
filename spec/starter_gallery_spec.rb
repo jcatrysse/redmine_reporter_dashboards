@@ -121,8 +121,17 @@ RSpec.describe RedmineReporterDashboards::StarterGallery do
     end
 
     # T-38's three public classes are the styling contract, and a starter is where an author
-    # first meets them. A starter with a `<style>` block of its own would be teaching the
-    # opposite of §9b.4.
+    # first meets them. A starter used to be forbidden a `<style>` block altogether, because
+    # one would be teaching the opposite of §9b.4.
+    #
+    # THAT CHANGED ON 2026-12-12 (UX review item 7, Jan's decision): a starter that shows
+    # charts lays its cards out in a responsive grid in its OWN stylesheet, because the
+    # TEMPLATE decides how its charts sit and the plugin imposes no layout. What stays true is
+    # the part of the rule that was about the print: the block may only declare layout, and
+    # only for a screen. So the assertion is no longer "no `<style>`" but "nothing in a
+    # `<style>` outside an `@media screen` rule" - a PDF is printed, and a layout made for a
+    # monitor must not reach it. A colour or a font in a starter's stylesheet is still the
+    # opposite of §9b.4 and is refused outright.
     #
     # COMMENTS ARE STRIPPED FIRST, and that is not a loophole — it is the lesson
     # `script/gates/layer_purity.sh` records about its own first run: it failed on the two
@@ -131,14 +140,26 @@ RSpec.describe RedmineReporterDashboards::StarterGallery do
     # `issue-document.liquid` explains in prose that `| json` is the filter to use INSIDE a
     # `<script>`, which is the sentence an author most needs and the one this check would
     # have deleted.
-    it 'uses the documented classes and ships no stylesheet of its own' do
+    it 'uses the documented classes and ships no stylesheet beyond a screen-only layout' do
       expect(entries.map { |e| described_class.body(e) }.join).to include('rrd-card')
+
+      # A scan that found no stylesheet at all would pass everything below, so the one starter
+      # that is known to carry one is asserted to be seen.
+      expect(described_class.body(described_class.find('chart-report'))).to match(/<style/i)
 
       entries.each do |entry|
         code = described_class.body(entry)
                               .gsub(/\{%-?\s*comment\s*-?%\}.*?\{%-?\s*endcomment\s*-?%\}/m, '')
 
-        expect(code).not_to include('<style'), entry.id
+        expect(code.scan(/<style/i).length).to eq(code.scan(%r{<style[^>]*>.*?</style>}mi).length),
+               "#{entry.id}: an unclosed <style>"
+        code.scan(%r{<style[^>]*>(.*?)</style>}mi).flatten.each do |css|
+          # EXACTLY `screen`, optionally `and (...)` conditions: a comma would add `print`.
+          outside_screen = css.gsub(/@media\s+screen(?:\s+and\s+\([^)]*\))*\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/m, '')
+          expect(outside_screen.strip).to eq(''), "#{entry.id}: a rule outside @media screen"
+          expect(css).not_to match(/\bcolou?r\b|background|font|border|#\h{3,6}\b/i),
+                             "#{entry.id}: a starter's stylesheet declares layout only"
+        end
         expect(code).not_to include('<script'), entry.id
       end
     end

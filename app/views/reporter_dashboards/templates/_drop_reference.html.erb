@@ -29,8 +29,8 @@
 
 <p><em class="info"><%= l(:text_reporter_drop_reference_info) %></em></p>
 
-<% RedmineReporterDashboards::Liquid::DropReference.sections.each_with_index do |section, index| %>
-  <details class="reporter-drop-reference" <%= 'open' if index.zero? %>>
+<% RedmineReporterDashboards::Liquid::DropReference.sections.each do |section| %>
+  <details class="reporter-drop-reference">
     <summary><%= section.variable %></summary>
     <%# `reached_from` and `note` are English by construction — they name Liquid constructs
         (`{% for %}`, `issue.custom_field_values[42]`) and drop class names, which are not

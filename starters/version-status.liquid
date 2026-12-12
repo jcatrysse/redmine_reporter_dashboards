@@ -80,7 +80,9 @@
      title: "Issues by target version" %}
 </div>
 
+{% comment %} `user` is who the document is rendered for, not necessarily whoever opens it. {% endcomment %}
 <p class="rrd-muted">
-  Versions with no issues in this report do not appear: the rollup groups the report's own
-  issues, so it describes the selection rather than the project.
+  Only issues and versions {{ user.name }} can see are counted. A version with no issues in
+  this report does not appear: the rollup groups the report's own issues, so it describes
+  the selection rather than the project.
 </p>
