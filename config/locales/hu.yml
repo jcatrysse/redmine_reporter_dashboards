@@ -178,6 +178,8 @@ hu:
   label_reporter_chart_form_y: "Értékek innen"
   label_reporter_chart_form_series: "Sorozat neve"
   label_reporter_chart_form_title: "Cím"
+  label_reporter_chart_cumulative: "%{name} halmozott"
+  label_reporter_chart_cumulative_percent: "%{name} halmozott (%)"
   label_reporter_report_failed_template: "Ezt a sablont nem sikerült megjeleníteni"
   label_reporter_report_failed_engine: "A megjelenítő motor nem tudta előállítani ezt a dokumentumot"
   label_reporter_report_failed_assets: "Ez a jelentés nem készült el: egy hivatkozott fájlját nem sikerült beilleszteni"

@@ -178,6 +178,8 @@ zh:
   label_reporter_chart_form_y: "数值来自"
   label_reporter_chart_form_series: "系列名称"
   label_reporter_chart_form_title: "标题"
+  label_reporter_chart_cumulative: "%{name}累计"
+  label_reporter_chart_cumulative_percent: "%{name}累计（%）"
   label_reporter_report_failed_template: "无法渲染此模板"
   label_reporter_report_failed_engine: "渲染引擎无法生成此文档"
   label_reporter_report_failed_assets: "未能生成此报告：无法嵌入其引用的文件"

@@ -178,6 +178,8 @@ de:
   label_reporter_chart_form_y: "Werte aus"
   label_reporter_chart_form_series: "Reihenname"
   label_reporter_chart_form_title: "Titel"
+  label_reporter_chart_cumulative: "%{name} kumuliert"
+  label_reporter_chart_cumulative_percent: "%{name} kumuliert (%)"
   label_reporter_report_failed_template: "Diese Vorlage konnte nicht gerendert werden"
   label_reporter_report_failed_engine: "Die Render-Engine konnte dieses Dokument nicht erzeugen"
   label_reporter_report_failed_assets: "Dieser Bericht wurde nicht erzeugt: eine Datei, auf die er verweist, konnte nicht eingebunden werden"

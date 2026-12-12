@@ -178,6 +178,8 @@ ru:
   label_reporter_chart_form_y: "Значения из"
   label_reporter_chart_form_series: "Название ряда"
   label_reporter_chart_form_title: "Заголовок"
+  label_reporter_chart_cumulative: "%{name} (нарастающим итогом)"
+  label_reporter_chart_cumulative_percent: "%{name} (нарастающим итогом, %)"
   label_reporter_report_failed_template: "Не удалось обработать этот шаблон"
   label_reporter_report_failed_engine: "Механизм отрисовки не смог создать этот документ"
   label_reporter_report_failed_assets: "Этот отчёт не был создан: не удалось встроить файл, на который он ссылается"

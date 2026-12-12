@@ -178,6 +178,8 @@ es:
   label_reporter_chart_form_y: "Valores de"
   label_reporter_chart_form_series: "Nombre de la serie"
   label_reporter_chart_form_title: "Título"
+  label_reporter_chart_cumulative: "%{name} acumulado"
+  label_reporter_chart_cumulative_percent: "%{name} acumulado (%)"
   label_reporter_report_failed_template: "No se ha podido representar esta plantilla"
   label_reporter_report_failed_engine: "El motor de representación no ha podido producir este documento"
   label_reporter_report_failed_assets: "Este informe no se ha generado: no se ha podido incluir un archivo al que hace referencia"
