@@ -2211,15 +2211,24 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
           'open_now' => 5, 'total' => 10, 'period' => 'month', 'periods' => 2 }
       end
 
+      it 'leaves the closed URLs out under an open-only report query: a closed link would be empty' do
+        res = render_series('drill: true, assign_to: stats') # the stub query filters status_id o
+
+        expect(res['closed_urls']).to eq([nil, nil])
+        expect(res['created_urls']).to all(be_a(String))
+      end
+
       it 'builds a created URL and a closed URL per period, aligned with labels' do
+        query.filters = { 'status_id' => { operator: '*', values: [''] } }
         res = render_series('drill: true, assign_to: stats')
 
         expect(res['drill_available']).to be(true)
         expect(res['created_urls'].length).to eq(2)
         expect(res['created_urls'][0]).to include('f%5B%5D=created_on', 'op%5Bcreated_on%5D=%3E%3C',
-                                                  'v%5Bcreated_on%5D%5B%5D=2026-02-01', 'v%5Bcreated_on%5D%5B%5D=2026-02-28')
+                                                  'v%5Bcreated_on%5D%5B%5D=2026-02-01T00%3A00%3A00Z',
+                                                  'v%5Bcreated_on%5D%5B%5D=2026-02-28T23%3A59%3A59Z')
         # `closed_on` survives a reopen, so the closed set is the period AND a closed status NOW.
-        expect(res['closed_urls'][1]).to include('op%5Bclosed_on%5D=%3E%3C', 'v%5Bclosed_on%5D%5B%5D=2026-03-31',
+        expect(res['closed_urls'][1]).to include('op%5Bclosed_on%5D=%3E%3C', 'v%5Bclosed_on%5D%5B%5D=2026-03-31T23%3A59%3A59Z',
                                                  'op%5Bstatus_id%5D=c')
       end
 
@@ -2230,6 +2239,7 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
       end
 
       it 'builds the URLs from the period keys, not from the labels label_format rewrote' do
+        query.filters = { 'status_id' => { operator: '*', values: [''] } }
         res = render_series('drill: true, label_format: "%b %Y", assign_to: stats')
 
         expect(res['labels']).not_to eq(%w[2026-02 2026-03])
@@ -2237,6 +2247,7 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
       end
 
       it 'leaves the closed URLs out when closed_statuses names the closed side itself' do
+        query.filters = { 'status_id' => { operator: '*', values: [''] } }
         res = render_series('drill: true, closed_statuses: "Done", assign_to: stats')
 
         expect(res['closed_urls']).to eq([nil, nil])

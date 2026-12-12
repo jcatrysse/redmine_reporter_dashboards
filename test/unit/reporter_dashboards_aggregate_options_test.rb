@@ -422,7 +422,18 @@ class ReporterDashboardsAggregateOptionsTest < ActiveSupport::TestCase
     @child.update_columns(is_private: true) # developer is not the author or assignee: cannot see it
     out = render(TREE, actor: @developer)
 
-    assert_includes out, "[T2|#{@root.id}|1|#{@child.id}]" # T0 counts, the private T1 does not
+    # T0 counts, the private T1 does not, and its id is not printed either (parent_id is nil)
+    assert_includes out, "[T2|#{@root.id}|1|]"
+  end
+
+  def test_a_hidden_root_and_parent_print_nil_for_root_id_and_parent_id
+    tree_fixture
+    Issue.where(id: @root.id).update_all(is_private: true)
+    out = render(TREE, actor: @developer)
+
+    assert_includes out, "[T1||0|]"  # root and parent are the private T0: neither id leaks, depth is 0
+    assert_includes out, "[T2||1|#{@child.id}]" # parent T1 is visible, root T0 is not
+    assert_includes render(TREE, actor: @admin), "[T1|#{@root.id}|1|#{@root.id}]"
   end
 
   def test_the_depth_costs_the_same_number_of_statements_for_one_issue_as_for_many
@@ -440,5 +451,77 @@ class ReporterDashboardsAggregateOptionsTest < ActiveSupport::TestCase
     end
     ActiveSupport::Notifications.subscribed(counter, 'sql.active_record', &block)
     seen
+  end
+
+  # --- review round 2 --------------------------------------------------------------------
+
+  def test_a_period_link_carries_exact_utc_bounds_for_a_viewer_in_another_time_zone
+    # 2026-12-01 00:30 UTC is 13:30 on the 1st in Auckland, 2026-11-30 23:30 UTC is 12:30 on the 1st:
+    # a date-only link would put both in December for that viewer; the count has only the first.
+    edge = issue('EDGE', IssueStatus.find(1), '2026-11-30', nil, nil)
+    set(edge, created_on: Time.utc(2026, 11, 30, 23, 30))
+    late = issue('LATE', IssueStatus.find(1), '2026-12-01', nil, nil)
+    set(late, created_on: Time.utc(2026, 12, 1, 0, 30))
+    @admin.pref.update!(time_zone: 'Pacific/Auckland')
+    out = render('{% sql_aggregate period: month, periods: 2, drill: true, assign_to: s %}' \
+                 '{% for l in s.labels %}{% assign i = forloop.index0 %}[{{ l }}|{{ s.created[i] }}|{{ s.created_urls[i] }}]{% endfor %}')
+    _label, count, url = out.scan(/\[(2026-12)\|(\d+)\|([^\]]*)\]/).first
+
+    assert_match(/2026-12-01T00%3A00%3A00Z/, url.gsub(':', '%3A'))
+    assert_equal count.to_i, ids_of(url).length
+    assert_includes ids_of(url), 'LATE'
+    assert_not_includes ids_of(url), 'EDGE'
+  ensure
+    @admin.pref.update!(time_zone: nil)
+  end
+
+  def test_the_closed_window_link_is_an_exact_utc_instant
+    set(@e, closed_on: Time.utc(2026, 12, 7, 0, 10)) # right after the 5-day cutoff, 2026-12-07 00:00 UTC
+    set(@d, closed_on: Time.utc(2026, 12, 6, 23, 50)) # right before it
+    @admin.pref.update!(time_zone: 'Pacific/Auckland')
+    out = render('{% sql_aggregate group_by: open_closed, closed_within_days: 5, drill: true, assign_to: s %}' \
+                 '{% for b in s.buckets %}[{{ b.value }}|{{ b.count }}|{{ b.url }}]{% endfor %}')
+    count, url = out.scan(/\[closed\|(\d+)\|([^\]]*)\]/).first
+
+    assert_equal 1, count.to_i
+    assert_equal names(@e), ids_of(url)
+  ensure
+    @admin.pref.update!(time_zone: nil)
+  end
+
+  def saved_query(statuses)
+    IssueQuery.create!(name: "RRD-F q#{SecureRandom.hex(3)}", project: @project, user: @admin,
+                       visibility: IssueQuery::VISIBILITY_PUBLIC,
+                       filters: { 'status_id' => { operator: '=', values: statuses.map(&:to_s) },
+                                  'subject' => { operator: '~', values: [TAG] } })
+  end
+
+  def test_a_closed_link_is_intersected_with_the_saved_querys_statuses
+    set(@f, status_id: 6) # Rejected, closed; D and E stay Closed (5)
+    query = saved_query([5])
+    out = render("{% sql_aggregate query_id: #{query.id}, period: month, periods: 3, drill: true, assign_to: s %}" \
+                 '{% for l in s.labels %}{% assign i = forloop.index0 %}[{{ l }}|{{ s.closed[i] }}|{{ s.closed_urls[i] }}]{% endfor %}')
+    _l, count, url = out.scan(/\[(2026-12)\|(\d+)\|([^\]]*)\]/).first
+
+    assert_equal 2, count.to_i
+    assert_match(/op%5Bstatus_id%5D=%3D/, url)
+    assert_equal names(@d, @e), ids_of(url)
+    # A query that allows only an OPEN status has no closed issues to link to.
+    open_only = saved_query([1])
+    out = render("{% sql_aggregate query_id: #{open_only.id}, period: month, periods: 3, drill: true, assign_to: s %}" \
+                 '{% for l in s.labels %}{% assign i = forloop.index0 %}[{{ l }}|{{ s.closed_urls[i] }}]{% endfor %}')
+    assert_match(/\[2026-12\|\]/, out)
+  end
+
+  def test_with_a_window_the_open_status_buckets_are_linked_and_the_closed_ones_carry_the_cutoff
+    out = render('{% sql_aggregate group_by: status, closed_within_days: 5, drill: true, assign_to: s %}' \
+                 '{% for b in s.buckets %}[{{ b.label }}|{{ b.count }}|{{ b.url }}]{% endfor %}')
+    open_cell = out.scan(/\[(New|Assigned)\|(\d+)\|([^\]]*)\]/)
+
+    assert_equal 2, open_cell.length
+    assert(open_cell.all? { |_n, _c, url| !url.empty? && url !~ /closed_on/ }, out)
+    closed_url = out[/\[Closed\|\d+\|([^\]]*)\]/, 1]
+    assert_match(/closed_on/, closed_url)
+    assert_equal names(@d, @e), ids_of(closed_url)
   end
 end
