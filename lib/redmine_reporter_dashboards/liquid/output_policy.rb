@@ -98,10 +98,16 @@ module RedmineReporterDashboards
         return OutputEscaping.value(obj) unless obj.is_a?(Array)
 
         parts = obj.map { |item| text_context(item, context) }
-        joined = parts.map { |part| part.is_a?(String) ? String.new(part) : part.to_s }.join
-        return SafeCapture.build(joined, context) if parts.any? { |part| OutputEscaping.live_tokens?(part) }
+        if context && parts.any? { |part| OutputEscaping.live_tokens?(part) }
+          # Every other element becomes an output of its own, decided where it lands: joined in
+          # as escaped text it became markup of the capture (review round 6, F1).
+          joined = obj.zip(parts).map do |item, part|
+            OutputEscaping.live_tokens?(part) ? String.new(part) : OutputEscaping.tokenize(item, context).to_s
+          end.join
+          return SafeCapture.build(joined, context)
+        end
 
-        SafeHtml.new(joined).freeze
+        SafeHtml.new(parts.map { |part| part.is_a?(String) ? String.new(part) : part.to_s }.join).freeze
       end
 
       def url_attribute?(attribute)

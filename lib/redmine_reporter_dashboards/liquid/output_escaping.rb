@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'cgi'
+require 'strscan'
 
 require_relative 'html_context'
 
@@ -252,7 +253,7 @@ module RedmineReporterDashboards
       def text_head(obj, context, limit)
         case obj
         when SafeHtml
-          return text_of(obj, context)[0, limit].to_s if live_tokens?(obj)
+          return capture_head(obj, context, limit) if live_tokens?(obj)
 
           strip_private(CGI.unescapeHTML(String.new(obj)[0, limit * 10].to_s))[0, limit].to_s
         when String then strip_private(obj[0, limit].to_s)
@@ -268,20 +269,62 @@ module RedmineReporterDashboards
         end
       end
 
-      # A capture's text of one kind, memoised on the capture. The table fills bottom-up, so the
-      # expansion below never recurses (see `OutputTexts`).
+      # A capture's text of one kind, memoised on the capture and, per render, by its markup: a
+      # text depends on nothing else, and `c | append: ''` makes a new capture with the same
+      # markup each time (review round 6, F2). The table fills bottom-up, so the expansion below
+      # never recurses (see `OutputTexts`).
       def capture_text(capture, mode, context = nil)
         memo = capture.memo
         return memo[mode] if memo.key?(mode)
 
-        table = output_texts(context || capture.liquid_context, mode)
-        text = expand(String.new(capture), table, mode)
+        context ||= capture.liquid_context
+        markup = String.new(capture)
+        shared = capture_memo(context)
+        text = shared&.[]([mode, markup]) || expand(markup, output_texts(context, mode), mode, context)
+        shared[[mode, markup]] = text if shared
         memo[mode] = text unless memo.frozen?
         text
       end
 
+      def capture_memo(context)
+        return nil unless context.respond_to?(:registers)
+
+        context.registers[:rrd_capture_texts] ||= {}
+      end
+
+      # The first `limit` characters of a capture's browser text, built only that far: a decision
+      # on a name or an address needs its start, and expanding all of a large capture for each
+      # one ran a widget render to 13 s (review round 6, F2). The escaped form is built to ten
+      # times the limit (an entity is at most ten characters), then unescaped and cut.
+      def capture_head(capture, context, limit)
+        memo = capture.memo
+        return memo[:text][0, limit].to_s if memo.key?(:text)
+
+        table = output_texts(context || capture.liquid_context, :text)
+        want = limit * 10
+        head = +''
+        count = 0
+        scanner = StringScanner.new(String.new(capture))
+        until scanner.eos? || count >= want
+          chunk = scanner.scan_until(TOKEN)
+          if chunk.nil?
+            piece = scanner.rest
+            scanner.terminate
+          else
+            piece = chunk[0, chunk.length - scanner.matched.length]
+            piece += CGI.escapeHTML(table ? table.text(scanner[1].to_i)[0, want].to_s : '')
+          end
+          head << piece
+          count += piece.length
+        end
+        strip_private(CGI.unescapeHTML(head[0, want].to_s))[0, limit].to_s
+      end
+
       # Markup with tokens in it, as text of one kind. `table` nil: no render, tokens are dropped.
-      def expand(markup, table, mode)
+      # A full expansion is the one cost here that grows with the data, so the render's deadline
+      # is checked before each.
+      def expand(markup, table, mode, context = nil)
+        Budget.from(context).check!('capture text') if context
         expanded = markup.gsub(TOKEN) do
           piece = table ? table.text(Regexp.last_match(1).to_i) : ''
           mode == :text ? CGI.escapeHTML(piece) : piece
@@ -417,7 +460,7 @@ module RedmineReporterDashboards
       # The text `ifchanged` compares: every output by its data text. Each print has its own
       # token, so comparing the block's raw output never found two equal (review round 5, D).
       def ifchanged_key(block_output, context)
-        expand(String.new(block_output), output_texts(context, :data), :data)
+        expand(String.new(block_output), output_texts(context, :data), :data, context)
       end
 
       def ifchanged_module
@@ -544,5 +587,6 @@ module RedmineReporterDashboards
   end
 end
 
+require_relative 'execution_policy'
 require_relative 'output_policy'
 require_relative 'output_resolver'

@@ -739,6 +739,52 @@ module RedmineReporterDashboards
           expect { OutputResolver.new(liquid).resolve(document) }.to raise_error(Budget::DeadlineExceeded)
         end
       end
+
+      # Independent review, round 6 (on 4c6246d). Red there.
+      describe 'round 6' do
+        let(:hostile) { 'x onmouseover=alert(1) a' }
+
+        describe 'F1: data joined to a capture is decided where it lands, never baked into it' do
+          {
+            'append' => '{% capture c %}{% endcapture %}<a title={{ c | append: s }}>z</a>',
+            'prepend' => '{% capture c %}{% endcapture %}<a title={{ c | prepend: s }}>z</a>',
+            'array' => '{% capture c %}{% endcapture %}{% assign arr = c | sort | concat: l %}<a title={{ arr }}>z</a>'
+          }.each do |label, source|
+            it "in an unquoted attribute: #{label}" do
+              body = render(source, 's' => hostile, 'l' => [hostile])
+
+              expect(body).to eq('<a title=x&#32;onmouseover&#61;alert(1)&#32;a>z</a>')
+            end
+          end
+
+          it 'in text, an address and a handler' do
+            handler = '<a onclick="f(' + "'" + '{{ c | append: s }}' + "'" + ')">'
+            source = '{% capture c %}<b>{% endcapture %}{% capture e %}{% endcapture %}{{ c | append: s }}|' \
+                     '<a href="{{ e | append: u }}">' + handler
+            body = render(source, 's' => '<i>', 'u' => 'javascript:x')
+
+            expect(body).to start_with('<b>&lt;i&gt;|<a href="#">')
+            expect(body).not_to include('<i>')
+          end
+
+          it 'keeps the data text of the joined capture' do
+            expect(render('{% capture c %}a{% endcapture %}{% assign d = c | append: s %}{% if d == "a<i>" %}y{% endif %}',
+                          's' => '<i>')).to eq('y')
+          end
+        end
+
+        it 'F2: names from a large derived capture are decided from its head, in time' do
+          source = '{% capture c %}{% for i in (1..1000) %}{{ s }}{% endfor %}{% endcapture %}' \
+                   "{% for i in (1..300) %}<a {{ c | append: '' }}=1>{% endfor %}"
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          result = TemplateRenderer.new(policy: ExecutionPolicy.widget)
+                                   .render(source, render_context: context, assigns: { 's' => 'a' * 15_000 })
+
+          expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 4
+          expect(result).to be_success
+          expect(result.body).to eq('<a =1>' * 300)
+        end
+      end
     end
   end
 end

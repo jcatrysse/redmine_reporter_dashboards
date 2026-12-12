@@ -113,9 +113,9 @@ module RedmineReporterDashboards
         @resolved += 1
         raise ::Liquid::MemoryError, 'Memory limits exceeded' if @score && @resolved > @score
         # The render's deadline holds here as well: resolving is part of rendering (review
-        # round 5: a slow resolution ran past it). Checked every 256 tokens, as a clock read
-        # per token would cost more than most decisions.
-        @budget.check!('output') if (@resolved % 256).zero?
+        # round 5: a slow resolution ran past it). Checked every 64 tokens, as a clock read per
+        # token would cost more than most decisions; each decision reads a bounded head.
+        @budget.check!('output') if (@resolved % 64).zero?
 
         printed = OutputPolicy.decide(@outputs[id], @html, suffix, @context)
         # `String.new`: the MARKUP. A capture answers `to_s` with its data text (`CaptureText`).

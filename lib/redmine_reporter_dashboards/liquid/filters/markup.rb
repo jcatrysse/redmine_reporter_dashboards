@@ -99,13 +99,17 @@ module RedmineReporterDashboards
         def append(input, string)
           return super unless input.is_a?(SafeHtml) || string.is_a?(SafeHtml)
 
-          Markup.same_kind(@context, input, string, Markup.html(input) + Markup.html(string))
+          live = Markup.live?(input, string)
+          Markup.same_kind(@context, input, string,
+                           Markup.part(input, @context, live) + Markup.part(string, @context, live))
         end
 
         def prepend(input, string)
           return super unless input.is_a?(SafeHtml) || string.is_a?(SafeHtml)
 
-          Markup.same_kind(@context, input, string, Markup.html(string) + Markup.html(input))
+          live = Markup.live?(input, string)
+          Markup.same_kind(@context, input, string,
+                           Markup.part(string, @context, live) + Markup.part(input, @context, live))
         end
 
         # Not a filter: a module method, so the strainer never sees it (see `formatting.rb`
@@ -113,6 +117,20 @@ module RedmineReporterDashboards
         # MARKUP: a capture answers `to_s` with its data text (`CaptureText`).
         def self.html(value)
           value.is_a?(SafeHtml) ? String.new(value) : CGI.escapeHTML(OutputEscaping.strip_private(value.to_s))
+        end
+
+        def self.live?(*values)
+          values.any? { |value| OutputEscaping.live_tokens?(value) }
+        end
+
+        # One side of `append`/`prepend`. When the result is a capture, the other side becomes an
+        # OUTPUT of its own (a token), decided where it lands like any `{{ }}`: baked in as
+        # escaped text it was markup of the capture, and an unquoted attribute printed
+        # `x onmouseover=…` from ticket data as attributes (independent review, round 6, F1).
+        def self.part(value, context, live)
+          return html(value) unless live && !OutputEscaping.live_tokens?(value)
+
+          OutputEscaping.tokenize(value, context).to_s
         end
 
         # A capture keeps its tokens live through these filters (they only add whitespace,
