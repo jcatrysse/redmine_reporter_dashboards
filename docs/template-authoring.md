@@ -359,13 +359,14 @@ them, and they must match the address readers use.
 ### Opening a page yourself
 
 From your own script, ask the page with `postMessage`. Always send an **absolute** URL;
-`{{ site.url }}` is the root to build it from.
+`{{ site.url }}` is the root to build it from. Inside `<script>`, a Liquid value goes through
+`json` (see [Escaping inside `<script>`](#escaping-inside-script)), which also adds the quotes.
 
 ```liquid
 <button type="button" id="open-list">Open the list</button>
 <script>
   document.getElementById('open-list').addEventListener('click', function () {
-    parent.postMessage({ rrdOpen: '{{ query.url }}', newTab: true }, '*');
+    parent.postMessage({ rrdOpen: {{ query.url | json }}, newTab: true }, '*');
   });
 </script>
 ```

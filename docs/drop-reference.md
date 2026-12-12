@@ -138,8 +138,8 @@ Reached from: assigned when the report is built on a saved query the actor may s
 | `id` | integer |  | `{{ query.id }}` |  |
 | `name` | string |  | `{{ query.name }}` |  |
 | `url` | url |  | `{{ query.url }}` | the issue or spent-time list of this query, opened with `query_id` |
-| `filters` | collection |  | `{{ query.filters }}` | each has `field`, `operator` and `values`; a filter on a field you cannot see is left out |
-| `sort` | collection |  | `{{ query.sort }}` | each has `field` and `direction` (`asc` or `desc`), the same rule |
+| `filters` | collection (field, operator, values) |  | `{{ query.filters }}` | in the query's order; a filter on a field you cannot see is left out |
+| `sort` | collection (field, direction) |  | `{{ query.sort }}` | `direction` is `asc` or `desc`; the same rule |
 
 ## SiteDrop
 

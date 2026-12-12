@@ -30,7 +30,7 @@ class ReporterDashboardsLinkBridgeSystemTest < ReporterDashboardsSystemTestCase
     <p id="end">end</p>
     <script>
       document.getElementById('dialog').addEventListener('click', function () {
-        parent.postMessage({ rrdDialog: '{{ site.url }}/issues/1' }, '*');
+        parent.postMessage({ rrdDialog: {{ site.url | append: '/issues/1' | json }} }, '*');
       });
       document.getElementById('refresh').addEventListener('click', function () {
         parent.postMessage({ rrdRefresh: true }, '*');

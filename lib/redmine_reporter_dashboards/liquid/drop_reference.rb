@@ -266,11 +266,11 @@ module RedmineReporterDashboards
             'name' => { type: :string },
             'url' => { type: :url, note: 'the issue or spent-time list of this query, opened with ' \
                                          '`query_id`' },
-            'filters' => { type: :collection,
-                           note: 'each has `field`, `operator` and `values`; a filter on a field ' \
-                                 'you cannot see is left out' },
-            'sort' => { type: :collection,
-                        note: 'each has `field` and `direction` (`asc` or `desc`), the same rule' }
+            'filters' => { type: :collection, of: 'field, operator, values',
+                           note: 'in the query\'s order; a filter on a field you cannot see is ' \
+                                 'left out' },
+            'sort' => { type: :collection, of: 'field, direction',
+                        note: '`direction` is `asc` or `desc`; the same rule' }
           }
         },
         'SiteDrop' => {
