@@ -85,6 +85,7 @@ class ReporterDashboardsEscapeByDefaultTest < ActiveSupport::TestCase
   def test_a_description_without_a_filter_is_text
     plant_escape_payload
 
+    assert_equal EscapeByDefaultPayload::PAYLOAD, Issue.find(1).description, 'precondition'
     body = render('{{ issue.description }}',
                   'issue' => Liquid::Drops::IssueDrop.new(Issue.find(1),
                                                           context: Liquid::RenderContext.new(actor: User.find(2))))

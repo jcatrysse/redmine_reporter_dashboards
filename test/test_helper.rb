@@ -59,11 +59,25 @@ module EscapeByDefaultPayload
   # jsmith's last name. Columns, not `save!`: Redmine validates a project name's length and
   # this is about what reaches the document, not about what the form accepts.
   def plant_escape_payload
+    grant_issue_description_where_it_exists
     issue = Issue.find(1)
     issue.update_columns(subject: PAYLOAD, description: PAYLOAD)
     Journal.create!(journalized: issue, user: User.find(2), notes: PAYLOAD)
     Project.find(1).update_column(:name, PAYLOAD)
     User.find(2).update_column(:lastname, PAYLOAD)
+  end
+
+  # `redmine_view_issue_description`, where installed, makes `issue.description` nil for a role
+  # without its permission, and no fixture role has it: the description would print as nothing
+  # and prove nothing about escaping (the coordinator's run with the GEOxyz plugins, 2026-12-12).
+  # Granted where the permission exists, as the link-bridge test does; on plain Redmine this does
+  # nothing. These tests run in a transaction, which takes the grant back.
+  def grant_issue_description_where_it_exists
+    return unless Redmine::AccessControl.permission(:view_issue_description)
+
+    [Role.find(1), Role.find(2), Role.anonymous, Role.non_member].each do |role|
+      role.add_permission!(:view_issue_description) unless role.has_permission?(:view_issue_description)
+    end
   end
 
   # The document as the reader's browser parses it: Rails escapes the `srcdoc` attribute once,
