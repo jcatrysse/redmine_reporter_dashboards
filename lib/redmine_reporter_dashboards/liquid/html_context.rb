@@ -82,6 +82,12 @@ module RedmineReporterDashboards
         !value_quote.nil?
       end
 
+      # Inside a start tag: its name, between attributes, or in a value.
+      def in_tag?
+        %i[tag_open tag attr_name after_attr_name before_value value_dq value_sq
+           value_unq].include?(@state)
+      end
+
       # A comparable snapshot, for "did this block change where we are?".
       def signature
         [@state, @element, @attribute, tainted?]

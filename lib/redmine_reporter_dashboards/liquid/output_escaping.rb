@@ -209,10 +209,16 @@ module RedmineReporterDashboards
       # is per render, and set in document order because output is.
       REGISTER_TAINT = :rrd_html_tainted
 
-      def note_markup(obj, context)
+      #
+      # `in_tag`: the output sits inside a start tag (an attribute value). There even complete
+      # markup moves the state, because its own quotes end the value; so any safe value with a
+      # `<` or a quote taints.
+      def note_markup(obj, context, in_tag: false)
         values = obj.is_a?(Array) ? obj.flatten : [obj]
         return unless values.any? do |item|
-          item.is_a?(SafeHtml) && item.include?('<') && !HtmlContext.neutral?(item)
+          next false unless item.is_a?(SafeHtml)
+
+          in_tag ? item.match?(/[<"']/) : (item.include?('<') && !HtmlContext.neutral?(item))
         end
 
         context.registers[REGISTER_TAINT] = true
@@ -229,6 +235,7 @@ module RedmineReporterDashboards
       def mark_output(variable, html)
         variable.extend(EscapedOutput)
         variable.instance_variable_set(:@rrd_raw_text, html.raw_text?)
+        variable.instance_variable_set(:@rrd_in_tag, html.in_tag?)
       end
 
       def mark_tag(node, html)
@@ -279,7 +286,7 @@ module RedmineReporterDashboards
         def render(context)
           raw_text = OutputEscaping.raw_text_now?(@rrd_raw_text == true, context)
           OutputEscaping.value(super, raw_text: raw_text).tap do |printed|
-            OutputEscaping.note_markup(printed, context) unless raw_text
+            OutputEscaping.note_markup(printed, context, in_tag: @rrd_in_tag == true) unless raw_text
           end
         end
       end

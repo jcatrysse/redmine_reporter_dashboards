@@ -291,6 +291,13 @@ module RedmineReporterDashboards
           end
         end
 
+        it 'is not fooled by complete markup printed inside an attribute value' do
+          source = '{% capture c %}<a href="/x">y</a>{% endcapture %}' \
+                   '<p title="{{ c }} <script> "></p><div title="{{ v | json }}"></div>'
+
+          expect(render(source, 'v' => breakout)).not_to include(%(\\" onmouseover))
+        end
+
         {
           'after an empty comment' => '<!-->',
           'after a comment closed with --!>' => '<!-- x --!>',
