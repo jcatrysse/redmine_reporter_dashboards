@@ -64,3 +64,31 @@ printed. With a `data:` image it rendered and ran, as the browser run above show
 `spec_liquid/output_escaping_spec.rb` on `a96e0a8`: 40 of 52 examples failed on Liquid 4.0.4 and 41 of 52 on 5.14.1 (the spec's first version; every hostile-field example among them). After: all green on both majors.
 
 Screenshots are 1024 wide at device scale 1 (Capybara's default), taken by the test itself.
+
+## Independent review, four passes
+
+A fresh reviewer briefed to reject attacked the change four times. Every finding below became
+an example in `spec_liquid/output_escaping_spec.rb` that failed on the code before its fix:
+
+1. `| json` was safe-marked and broke out of attributes; `escape` then another filter escaped
+   twice; captures carried entities into JSON and tag parameters; lint bypasses. Fixed: json/js
+   print raw only inside `<script>`/`<style>`, safe-aware string filters, `text_of`.
+2. The "inside a script" test was a regexp fooled by `<script>` in a comment, an attribute,
+   a textarea, srcdoc, a capture or an untaken branch; `truncate` on markup let data become an
+   attribute. Fixed: `Liquid::HtmlContext` (a tokenizer), truncate/case filters work on text.
+3. Twelve more shapes (end-tag attributes, xmp/iframe/noscript/svg, branch resets inside a
+   comment or attribute, markup the walk never read). Fixed: anything the tokenizer cannot
+   model TAINTS the rest of the document (parse time and render time); taint only ever turns
+   raw json into escaped json.
+4. Tag names like `<script.x>` read as `script`. Fixed per the HTML spec.
+
+## Final run, Redmine 7.0-stable, PostgreSQL 16, commit 9f1af35
+
+| Suite | Result |
+|---|---|
+| rspec (DB-less) | 3437 examples, 0 failures, 118 pending |
+| rspec adapter / golden corpus | 281 / 0 (9 pending); 217 / 0 |
+| minitest unit / functional / integration | 694 / 0; 520 / 0; 70 / 0 |
+| system (Chrome 158, chromedriver 158, unprivileged user) | 26 runs, 0 failures |
+| spec_liquid, Liquid 4.0.4 and 5.14.1 | 515 / 0 (1 pending on 4: no echo tag) on both |
+| script/gates/*.sh (CVE scripts and release.sh not run) | 17 of 17 rc=0 |
