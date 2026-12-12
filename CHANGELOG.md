@@ -20,6 +20,31 @@ template that can cover spent time.
 - **Wording:** language-review corrections in nine locales (cumulative labels, page header
   help, one list label).
 
+### Chart polish
+
+Seven fixes found when a set of production templates was rewritten for this plugin. Charts drawn
+by earlier templates look the same except where a point below says otherwise.
+
+- **Series names (E1):** a time series is labelled in the reader's language ("Created", not
+  `created`; `open_at_end` reads "Open at the end of the period"), and `labels: "created=Raised"`
+  renames any series. `colors:`, `line:`, `negate:` and the rest match the stable key, so they keep
+  working in every language. A running total is named after its source as the legend prints it.
+- **Parameters from variables (E2):** `colors`, `line`, `y2`, `negate`, `cumulative` and `labels`
+  resolve a bare variable like every other text parameter. **Upgrade note:** a bare name that is
+  also a template variable (`line: closed` with an assigned `closed`) now reads the variable; quote
+  it (`line: "closed"`) to keep the series name.
+- **Colour lists (E3):** more colours than items is no longer reported, fewer colours repeat the
+  list (one notice) instead of falling back to the built-in palette, and the built-in palette is
+  only reported as wrapped when it really is.
+- **Legends (E4, E5):** a legend that does not fit wraps onto extra rows on screen and in the PDF,
+  `height: auto` grows the chart by them, and only past four rows is the rest summarised as "+N"
+  with the full text on hover. A pie's labels are no longer cut at 24 characters on screen. The
+  x-axis title no longer touches a legend below it in the PDF.
+- **Count axes (E6):** an axis whose values are all whole numbers has whole-number ticks only.
+- **Pie from a crosstab (E7):** `y:` chooses the series, and categories that are 0 leave the
+  slices and the legend. **Upgrade note:** a `y:` on a crosstab pie that names no series is now
+  refused (it used to be ignored).
+
 ### Chart options
 
 `{% chart %}` can now draw what the production templates needed. All of it is optional; a chart

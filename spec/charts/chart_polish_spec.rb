@@ -218,6 +218,18 @@ RSpec.describe 'chart polish' do
       expect(payload_of(spec)['legend']).to include('more' => marker.text, 'shown' => names.length - layout.legend_plan.hidden.length)
     end
 
+    it 'prints a hidden label that looks like a back-reference exactly as written' do
+      # At the END, because the labels that do not fit are the last ones.
+      names = (1..40).map { |index| "Category number #{index}" } + ['\\0 first', '\\1 second', 'tail \\\\ end']
+      spec = build(type: :doughnut, categories: names, series: [{ label: 'n', values: names.each_index.map { |i| i + 1 } }],
+                   legend_position: :bottom, width: 420)
+      marker = layout_of(spec).legend_plan.rows.last.last
+
+      expect(marker.full).to include('\\0 first', '\\1 second', 'tail \\\\ end')
+      hidden = layout_of(spec).legend_plan.hidden
+      expect(marker.full).to eq("#{hidden.length} more: #{hidden.join(', ')}")
+    end
+
     it 'uses the reader\'s wording for the marker and its tooltip' do
       names = (1..40).map { |index| "Category number #{index}" }
       spec = build(type: :doughnut, categories: names, series: [{ label: 'n', values: names.each_index.map { |i| i + 1 } }],

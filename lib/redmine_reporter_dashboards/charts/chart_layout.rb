@@ -845,8 +845,10 @@ module RedmineReporterDashboards
       def more_item(hidden_labels)
         count = hidden_labels.length
         names = hidden_labels.join(', ')
-        text = spec.more_label.gsub('%{count}', count.to_s)
-        title = spec.more_title.gsub('%{count}', count.to_s).gsub('%{names}', names)
+        # BLOCK FORM, because the replacement text is DATA: a hidden label containing `\0`, `\1`
+        # or `\\` would otherwise be read by `gsub` as a back-reference and rewritten.
+        text = spec.more_label.gsub('%{count}') { count.to_s }
+        title = spec.more_title.gsub('%{count}') { count.to_s }.gsub('%{names}') { names }
         LegendItem.new(text, title, nil, nil, true)
       end
 
