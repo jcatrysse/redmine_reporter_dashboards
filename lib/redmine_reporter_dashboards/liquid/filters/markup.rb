@@ -85,7 +85,7 @@ module RedmineReporterDashboards
           define_method(name) do |input, *args|
             return super(input, *args) unless input.is_a?(SafeHtml)
 
-            OutputEscaping.escape(super(OutputEscaping.text_of(input), *args))
+            OutputEscaping.escape(super(OutputEscaping.text_of(input, @context), *args))
           end
         end
 

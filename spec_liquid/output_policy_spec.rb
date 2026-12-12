@@ -226,8 +226,9 @@ module RedmineReporterDashboards
 
         # Since the output-policy review (F1) a tainted site prints nothing but numbers, so the
         # value is left out rather than escaped: stricter than the escaped form this first had.
-        expect(body).not_to include('onmouseover')
-        expect(body).to eq(%(<div title="<script></script>">content</div>))
+        # Read as the browser reads it (resolver): the `<script>` is inside the title value, so
+        # the value is escaped there and `onmouseover` stays text inside the attribute.
+        expect(body).to eq(%(<div title="<script>&quot; onmouseover=alert(1) x=&quot;</script>">content</div>))
       end
 
       # ----------------------------------------------------------------
@@ -398,6 +399,102 @@ module RedmineReporterDashboards
           body = render('<meta http-equiv="refresh" content="0;url={{ u }}">', 'u' => 'javascript:alert(1)')
 
           expect(body).not_to include('javascript:')
+        end
+      end
+
+      # ----------------------------------------------------------------
+      # Round 2 of the review (on ce3a472). Since the resolver reads the finished document, a
+      # loop, a branch, a capture or a data-chosen name is no longer guessed at.
+      # ----------------------------------------------------------------
+
+      describe 'round 2' do
+        it 'R1: a data-chosen attribute name cannot be an event handler' do
+          body = render('<img src=x {{ k }}="{{ v }}">', 'k' => 'onerror', 'v' => 'alert(1)')
+
+          expect(body).not_to include('onerror')
+        end
+
+        it 'R1: a data-chosen tag name cannot be script, textarea or svg' do
+          %w[script textarea svg style xmp plaintext].each do |name|
+            body = render('<{{ t }}>{{ v }}</{{ t }}>', 't' => name, 'v' => 'alert(1)')
+
+            expect(body).not_to include("<#{name}>"), name
+          end
+        end
+
+        it 'R2: a loop that prints a URL twice judges each row on its own text' do
+          rows = [{ 'a' => '/', 'b' => 'x' }, { 'a' => 'javascript', 'b' => ':alert(1)' }]
+          body = render('{% for i in rows %}<a href="{{ i.a }}{{ i.b }}">{% endfor %}', 'rows' => rows)
+
+          expect(body).not_to include('javascript:alert')
+        end
+
+        it 'R3: a capture does not share anything with the document' do
+          body = render('{% capture c %}<a href="{{ z }}">{% endcapture %}<a href="{{ a }}{{ b }}">x</a>{{ c }}',
+                        'z' => '/', 'a' => 'javascript', 'b' => ':alert(1)')
+
+          expect(body).not_to include('javascript:alert')
+        end
+
+        it 'R4: a loop inside an attribute' do
+          expect(render('<a href="{% for x in xs %}{{ x }}{% endfor %}">', 'xs' => ['javascript', ':alert(1)']))
+            .not_to include('javascript:alert')
+        end
+
+        it 'R5: two values in an unquoted address' do
+          expect(render('<a href={{ a }}{{ b }}>', 'a' => 'javascript', 'b' => ':alert(1)'))
+            .not_to include('javascript:alert')
+        end
+
+        it 'R6: nested blocks in a script string' do
+          body = render(%(<script>var s = '{% if a %}{% if b %}'{% endif %}{% endif %}{{ v }}';</script>),
+                        'a' => true, 'b' => true, 'v' => '+alert(1)//')
+
+          expect(body).not_to include('+alert(1)')
+        end
+
+        it 'R7: an svg foreignObject and a CDATA section' do
+          body = render(%(<svg><foreignObject><textarea><a title="</textarea><img src=x onerror={{ v }}>"></svg>),
+                        'v' => 'alert(1)')
+          expect(body).not_to include('alert(1)')
+
+          body = render(%(<svg><![CDATA[><a title="]]><a onclick='{{ v }}'>x</a>"></svg>), 'v' => 'alert(1)')
+          expect(body).not_to include('alert(1)')
+        end
+
+        it 'R8: an author colon in a branch' do
+          expect(render('<a href="{{ a }}{% if t %}/{% else %}:{% endif %}x">', 'a' => 'javascript', 't' => false))
+            .not_to include('javascript:x')
+        end
+
+        # What round 2 found broken, and must work.
+        it 'a block inside a script leaves the rest of the script alone' do
+          body = render(%(<script>var mode = {% if x %}1{% else %}0{% endif %}; var data = {{ rows | json }}; ) +
+                        %(var s = '{{ s }}';</script>), 'x' => true, 'rows' => [1], 's' => 'a')
+
+          expect(body).to eq(%(<script>var mode = 1; var data = [1]; var s = 'a';</script>))
+        end
+
+        it 'a legacy <!-- wrapper in a script does not taint the document' do
+          body = render("<script><!--\nvar d = {{ rows | json }};\n//--></script><p>{{ s }}</p>",
+                        'rows' => [1], 's' => 'x')
+
+          expect(body).to eq("<script><!--\nvar d = [1];\n//--></script><p>x</p>")
+        end
+
+        it 'a self-closing svg and an svg left by HTML do not leave the document in svg' do
+          body = render('<svg/><p>x</p><script>var d = {{ rows | json }};</script>', 'rows' => [1])
+          expect(body).to end_with('<script>var d = [1];</script>')
+
+          body = render('<svg><p>x</p><script>var d = {{ rows | json }};</script>', 'rows' => [1])
+          expect(body).to end_with('<script>var d = [1];</script>')
+        end
+
+        it 'a branch that fixes the scheme before a value' do
+          body = render('<a href="{% if p %}https://a{% else %}/x{% endif %}/issues/{{ slug }}">', 'p' => true,
+                                                                                                'slug' => 'abc')
+
+          expect(body).to eq('<a href="https://a/issues/abc">')
         end
       end
     end

@@ -54,9 +54,11 @@ without these parameters looks as before, apart from the first item below.
   changed. A template that printed data as JavaScript code (`var x = {{ value }};`) now gets
   an empty value there, a custom-field number included (it is a string); write
   `{{ value | json }}`. `href="tel:{{ phone }}"` (and `sms:`, `ftp:`, …) now gives `tel:#`. A
-  value in a tag or attribute name may only hold letters, digits, `_` and `-`. After markup the
-  plugin cannot follow (an `<svg>` holding a `<script>`, a `| raw` value that leaves a tag
-  open), every later value prints empty, except numbers.
+  value in a tag or attribute name may only hold letters, digits, `_` and `-`, and may not name
+  an event handler, an address attribute or an element such as `script`. Each value is decided
+  on the finished page, as the browser reads it. After a construct that reading does not model
+  (an `<svg>` holding a `<script>`, `<plaintext>`, an end tag with attributes), every later value
+  prints empty, except numbers.
 - **Security, breaking: everything a template prints is HTML-escaped (2026-12-12).** A ticket
   subject, description, note, custom field value, project or user name containing markup was
   printed as markup, and a subject with an `onerror` handler ran in the report of everyone who

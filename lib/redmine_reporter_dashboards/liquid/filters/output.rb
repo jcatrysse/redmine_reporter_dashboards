@@ -38,7 +38,7 @@ module RedmineReporterDashboards
         # A SAFE input (a capture, an escaped value) is turned back into its text first: the
         # JSON carries what the reader would see, not `&amp;`.
         def json(input)
-          ScriptJson.wrap(Escaping.json(Escaping.to_data(OutputEscaping.text_of(input))))
+          ScriptJson.wrap(Escaping.json(Escaping.to_data(OutputEscaping.text_of(input, @context))))
         end
 
         # A scalar as the CONTENTS of a JavaScript string literal — no quotes, because
@@ -48,7 +48,7 @@ module RedmineReporterDashboards
         # (`Escaping::JS_ESCAPES`), so outside a script the HTML escaping changes nothing and
         # inside an `onclick="…"` it decodes to the same JavaScript.
         def js(input)
-          ScriptString.wrap(Escaping.js(OutputEscaping.text_of(input)))
+          ScriptString.wrap(Escaping.js(OutputEscaping.text_of(input, @context)))
         end
       end
     end

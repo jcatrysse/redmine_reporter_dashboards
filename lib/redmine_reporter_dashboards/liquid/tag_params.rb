@@ -126,7 +126,7 @@ module RedmineReporterDashboards
           # A SAFE value (a capture, an escaped string) is turned back into its text: a tag
           # treats parameters as text and escapes them itself, and `title: c` must not show
           # `&amp;` (escape by default, independent review B3).
-          resolved = OutputEscaping.text_of(context[value.to_s])
+          resolved = OutputEscaping.text_of(context[value.to_s], context)
           resolved.nil? ? value.to_s : resolved.to_s
         end
 

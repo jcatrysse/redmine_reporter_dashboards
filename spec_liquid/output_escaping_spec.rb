@@ -301,7 +301,13 @@ module RedmineReporterDashboards
           source = '{% capture c %}<a href="/x">y</a>{% endcapture %}' \
                    '<p title="{{ c }} <script> "></p><div title="{{ v | json }}"></div>'
 
-          expect(render(source, 'v' => breakout)).not_to include(%(\\" onmouseover))
+          # Read as the browser reads it (resolver, 2026-12-12): the capture's own quote ends
+          # the title, its `<script>` then really opens a script, and everything after it is
+          # script TEXT up to a `</script>` that never comes. No element, no handler.
+          body = render(source, 'v' => breakout)
+          script_at = body.index('<script>')
+          expect(script_at).to be < body.index('onmouseover')
+          expect(body[script_at..]).not_to include('</script')
         end
 
         {

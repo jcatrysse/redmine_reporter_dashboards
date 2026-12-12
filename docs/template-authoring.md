@@ -89,15 +89,15 @@ What is printed as it is:
 | Tags: `{% chart %}`, `{% mermaid %}`, … | Their own markup |
 | Numbers, dates, `true`/`false`, nothing | Nothing to escape |
 
-`| json` is printed raw only where the plugin can tell, from your template's own text, that
-it is inside a `<script>` or `<style>`. After something it cannot follow (a `<script>` opened
-or closed inside an `{% if %}` branch, `<svg>`, `<iframe>`, `<noscript>`, an end tag with
-attributes, a `| raw` value that leaves a comment or tag open), every later `| json` is
-HTML-escaped: the data block then fails visibly instead of the page becoming unsafe. Open and
-close a data block's `<script>` in the same place, outside any `{% if %}`. `| json` inside a
-`{% capture %}` is always escaped, because the capture can be printed anywhere: to keep JSON
-for a script, write `{% assign data = rows | json %}` and print `{{ data }}` inside the
-`<script>`.
+**How it is decided.** Each value is decided after the whole report has been produced, by
+reading the finished page the way the browser will: what came before it (your text, loops,
+branches, other values, captures) is exactly what the browser reads too. So `| json` prints
+as JSON wherever it really lands inside a `<script>`, including from a `{% capture %}` printed
+there. A few constructs the reading does not model stop it: an `<svg>` or `<math>` holding a
+`<script>`, `<style>` or `<foreignObject>`, a `<![CDATA[` inside `<svg>`, `<plaintext>`, an end
+tag with attributes (`</p class="x">`), and `<!--` followed by `<script` inside a script. After
+one of those, every later value prints empty (numbers excepted) and the report says so: the
+page fails visibly instead of becoming unsafe.
 
 **`| escape` is now optional.** A value that is already escaped stays escaped once through
 `strip`, `upcase`, `downcase`, `capitalize`, `truncate`, `truncatewords` and `newline_to_br`,
@@ -139,7 +139,7 @@ drawn, and leaves a line in the report's diagnostics when it changed something:
 | An event handler (`onclick="…"`), and `<script>` | Inside a `'…'` or `"…"` string: the value, escaped for JavaScript. As code: only `\| json`, and numbers. Anything else, or `\| json` inside a `"…"` string, is left out. |
 | `srcdoc` | Nothing: its value is a whole page. |
 | A tag or attribute name (`<a data-{{ x }}="…">`) | Only letters, digits, `_` and `-`; anything else is left out. |
-| After markup the plugin cannot follow (`<svg>` with a `<script>` in it, a `\| raw` value that leaves a tag open, a branch that opens a tag) | Nothing but numbers, for the rest of the report. |
+| After a construct the reading does not model (see above) | Nothing but numbers, for the rest of the report. |
 | An unquoted attribute (`class={{ x }}`) | The value with spaces, quotes, `=`, `<`, `>` and backticks encoded, so it stays one value. Quote your attributes anyway. |
 
 The address is judged as a whole, the way the browser will read it: what the template wrote

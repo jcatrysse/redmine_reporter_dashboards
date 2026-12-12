@@ -253,7 +253,14 @@ module RedmineReporterDashboards
         context = build_context(assigns, registers, budget, render_context)
         context.add_filters(Array(filters)) unless Array(filters).empty?
 
-        body = template.render(context)
+        # PASS 2 of contextual escaping: every output was printed as a token, and is decided
+        # here, reading the finished document the way a browser will (`OutputEscaping`).
+        body = OutputResolver.new(context).resolve(template.render(context))
+        # Liquid's own output count saw tokens, not values: the class's limit is applied to the
+        # document the reader gets.
+        if policy.render_length_limit && body.length > policy.render_length_limit
+          raise ::Liquid::MemoryError, 'Memory limits exceeded'
+        end
         assert_clean!(body)
         Document.new(body: body, duration_ms: (monotonic_ms - started).round,
                      output_class: policy.output_class)
@@ -308,8 +315,12 @@ module RedmineReporterDashboards
         return if self.class.escaping_verified?
 
         probe = parse('{{ x }}')
-        out = probe.is_a?(Failure) ? nil : probe.render!({ 'x' => '<' })
-        raise ::Liquid::Error, "output escaping is not in effect on Liquid #{::Liquid::VERSION}" unless out == '&lt;'
+        context = ::Liquid::Context.new([{ 'x' => '<' }], {}, {}, true)
+        printed = probe.is_a?(Failure) ? nil : probe.render!(context)
+        # Both passes must have happened: pass 1 printed a token, not the value; pass 2 made it
+        # `&lt;`.
+        resolved = printed && printed != '<' ? OutputResolver.new(context).resolve(printed) : nil
+        raise ::Liquid::Error, "output escaping is not in effect on Liquid #{::Liquid::VERSION}" unless resolved == '&lt;'
 
         self.class.escaping_verified!
       end
