@@ -115,22 +115,33 @@ module RedmineReporterDashboards
     #
     # What that does and does not open, each point tested in `spec/report_frame_spec.rb`:
     #
-    #   * ONE DIRECTORY ON THE HOST THAT SERVED THE PAGE. A source with a path ending in `/`
-    #     matches that directory only. `ReporterDashboards::FontsController` serves four fixed
-    #     files there and answers 404 to everything else, and NEVER redirects — CSP ignores the
-    #     path after a redirect, so a redirect would quietly widen this to the whole host.
+    #   * ONE DIRECTORY. A source with a path ending in `/` matches that directory (and,
+    #     per CSP, anything below it, with any query string). `ReporterDashboards::FontsController`
+    #     serves four fixed files there and answers 404 to everything else, and NEVER
+    #     redirects — CSP ignores the path after a redirect, so a redirect would quietly widen
+    #     this to the whole host.
     #   * FONTS ONLY. No `'self'` (an opaque origin's self is nothing), no `connect-src`, no
-    #     `default-src` change: a template still cannot fetch, post or load script or images
-    #     from anywhere. A font request is a CORS GET with `Origin: null` and no cookies, to a
-    #     handler that reads no session — so it can carry nothing out that the template's
-    #     author could not already send (INV-9: authoring is a code-execution privilege).
+    #     `default-src` change: a template still cannot fetch, post or load script or images.
+    #     A font request is a CORS GET with `Origin: null` and no cookies, to a handler that
+    #     reads no session.
+    #   * ONE RESIDUAL, ACCEPTED AND STATED RATHER THAN DENIED (independent review of build
+    #     2): before this the frame had no network egress at all. Now template JavaScript can
+    #     ask for `<dir>/x?<anything>` through `new FontFace(...)`, which puts that string in
+    #     this host's access log and in any proxy log in front of it. It reaches whoever
+    #     reads those logs, not the template's author, and the author already holds a
+    #     code-execution privilege on this server (INV-9). Jan's decision 2c accepts a
+    #     `font-src`; this is its cost.
     #   * THE ORIGIN COMES FROM THE REQUEST, NOT `Setting.host_name`, which can disagree with
-    #     the real host behind a proxy — and then every font would be refused. And because the
-    #     request's Host header is the CLIENT's, it is VALIDATED before it reaches the policy:
-    #     a value that is not a plain `http(s)://host[:port]` (and a script name that is not a
-    #     plain path) gives no `font-src` at all, so the frame keeps the fixed policy and the
-    #     text falls back to the next face in the stack. Fail closed, never a widened policy.
-    #
+    #     the real host behind a proxy — and then every font would be refused. The request's
+    #     origin is the CLIENT's word, though: Rack takes `Host`, `X-Forwarded-Host` and
+    #     `X-Forwarded-Proto` from anybody. So it is used in ONE place, the policy, and only
+    #     after validation (a value that is not a plain `http(s)://name[:port]`, or a script
+    #     name that is not a plain path, gives no `font-src` at all). The `@font-face` rules
+    #     do NOT carry it: their `src` is a PATH, which a `srcdoc` document resolves against
+    #     the page it is really on. A forged origin can therefore only make the policy name
+    #     a host the fonts are not fetched from — the browser refuses them and the text falls
+    #     back. Fail closed: it can never point the frame at another host's font file.
+
     # The sandbox is untouched: still `allow-scripts` alone, still no `allow-same-origin`.
     FONT_PATH = '/reporter_dashboards/fonts'
 
@@ -144,10 +155,13 @@ module RedmineReporterDashboards
       'NotoSans-BoldItalic.woff2' => [700, 'italic']
     }.freeze
 
-    # `scheme://host[:port]`, a DNS name or a bracketed IPv6 literal, nothing else: no
-    # whitespace, no `;`, no quote, no path. Each of those would let a forged Host header
-    # write a second directive or a second source into the policy.
-    FONT_ORIGIN = %r{\Ahttps?://(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?\z}.freeze
+    # `scheme://name[:port]`, a DNS name or an IPv4 address, nothing else: no whitespace, no
+    # `;`, no quote, no path. Each of those would let a forged Host header write a second
+    # directive or a second source into the policy. NO IPv6 LITERAL: CSP's host-source
+    # grammar has no brackets, and Chrome ignores such a source and then blocks the font
+    # (measured by the independent review of build 2), so an IPv6-literal install gets no
+    # `font-src` and no `@font-face` rather than a console error per reader.
+    FONT_ORIGIN = %r{\Ahttps?://[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*(?::[0-9]{1,5})?\z}.freeze
 
     # Redmine under a sub-URI (`/redmine`), or nothing. A `.` or `..` segment is refused: the
     # browser would normalise it away and the directory named would not be the one checked.
@@ -340,14 +354,16 @@ module RedmineReporterDashboards
       end
 
       # The four `@font-face` rules for Redmine's Noto Sans, pointing into the directory the
-      # policy allows. Nothing when there is no valid source: a face whose file the policy
-      # refuses is a failed request in the console for every reader, for nothing. The `<style>`
-      # element itself is built by `ReportStylesheet`, the one place that emits one for a
-      # report document (`spec/report_document_spec.rb` holds that).
+      # policy allows — by PATH, without the origin (see `FONT_PATH`, the third point). Nothing
+      # when there is no valid source: a face whose file the policy refuses is a failed
+      # request in the console for every reader, for nothing. The `<style>` element itself is
+      # built by `ReportStylesheet`, the one place that emits one for a report document
+      # (`spec/report_document_spec.rb` holds that).
       def font_faces(source)
         return '' unless valid_font_source?(source)
 
-        ReportStylesheet.font_face_element(source, FONT_FACES)
+        directory = source.delete_prefix(source[%r{\Ahttps?://[^/]*}])
+        ReportStylesheet.font_face_element(directory, FONT_FACES)
       end
 
       private

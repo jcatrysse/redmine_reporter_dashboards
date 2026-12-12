@@ -106,28 +106,34 @@ class ReporterDashboardsAuthoringSystemTest < ReporterDashboardsSystemTestCase
 
   # --- the chart form, which is the only JavaScript the authoring chrome loads --------------
 
-  # `chart_form.js` REVEALS ITS OWN FIELDSET — it ships with `hidden` so the feature is absent
-  # rather than broken when the script does not run. That design is invisible to every other
-  # kind of test: a controller test sees the markup and cannot tell that a browser would keep
-  # it hidden, and a static read of the view sees `hidden` and cannot tell that it is removed.
-  def test_the_chart_form_is_revealed_by_its_script
+  # `chart_form.js` REVEALS THE OPENER ("Insert a chart" above the editor) - the form itself is a
+  # core modal and stays hidden until the opener is pressed. That design is invisible to every
+  # other kind of test: a controller test sees the markup and cannot tell that a browser would
+  # keep it hidden, and a static read of the view sees `hidden` and cannot tell it is removed.
+  def test_the_chart_form_opens_from_a_link_the_script_reveals
     visit edit_project_reporter_template_path(@project, @template)
 
-    assert_selector '#reporter-chart-form', visible: true,
-                    text: '', wait: Capybara.default_max_wait_time
+    assert_selector '#reporter-chart-open', visible: true, wait: Capybara.default_max_wait_time
+    assert_no_selector '#reporter-chart-form', visible: true
+
+    find('#reporter-chart-open').click
+
+    assert_selector '.ui-dialog #reporter-chart-form', visible: true
   end
 
   def test_the_chart_form_writes_one_line_of_liquid_into_the_editor
     visit edit_project_reporter_template_path(@project, @template)
     fill_in_editor('')
 
+    find('#reporter-chart-open').click
     within '#reporter-chart-form' do
       fill_in 'rrd-chart-id', with: 'c1'
       fill_in 'rrd-chart-from', with: 'by_status'
-      find('button, input[type=button], input[type=submit]', match: :first).click
+      find('#rrd-chart-insert').click
     end
 
     assert_match(/\{%\s*chart\s+id:\s*c1,\s*from:\s*by_status/, editor.value)
+    assert_no_selector '#reporter-chart-form', visible: true
   end
 
   private

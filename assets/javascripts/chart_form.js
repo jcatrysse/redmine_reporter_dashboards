@@ -12,12 +12,14 @@
  * single arrow function — a difference that is invisible until it is fatal. One dialect for
  * the directory; `spec/chart_form_js_spec.rb` parses this file the way T-35's does.
  *
- * --- IT REVEALS ITS OWN FIELDSET, WHICH IS THE JS-OFF ANSWER ---
+ * --- IT REVEALS ITS OWN OPENER, WHICH IS THE JS-OFF ANSWER ---
  *
- * The fieldset ships with `hidden`. With no JavaScript the feature is ABSENT rather than a
- * button that does nothing, because a dead control tells an author the plugin is broken
- * instead of telling them a convenience is unavailable. The editor itself is a plain
- * `<textarea>` and needs none of this.
+ * The "Insert a chart" link above the editor and the form it opens both ship with `hidden`.
+ * This script reveals the LINK; the form is shown by core's `showModal` when the link is
+ * pressed. With no JavaScript the feature is ABSENT rather than a button that does nothing,
+ * because a dead control tells an author the plugin is broken instead of telling them a
+ * convenience is unavailable. The editor itself is a plain `<textarea>` and needs none of
+ * this.
  */
 (function () {
   'use strict';
@@ -116,20 +118,60 @@
     if (target) { target.textContent = tag(); }
   }
 
+  // THE FORM IS A CORE MODAL (UX review 2026-12, item 8). `showModal` / `hideModal` are
+  // Redmine's own and are on `window` on every page, so the dialog looks and behaves like the
+  // ones an author already knows. Where they are absent (a page that did not load core's
+  // script) the form simply appears in the page instead: the feature degrades to a form in
+  // the flow rather than to nothing.
+  function modalApi(name) {
+    return (typeof window !== 'undefined' && typeof window[name] === 'function') ? window[name] : null;
+  }
+
+  function openForm(form) {
+    var show = modalApi('showModal');
+
+    // `showModal` returns early on an element that is already visible, so with core's modal
+    // the `hidden` attribute is left for it to override; only the fallback removes it.
+    if (show) {
+      show(FORM, '560px');
+    } else {
+      form.removeAttribute('hidden');
+    }
+  }
+
+  function closeForm(button) {
+    var hide = modalApi('hideModal');
+
+    if (hide) { hide(button); }
+  }
+
   function boot() {
     var form = document.getElementById(FORM);
     var textarea = document.getElementById(TEXTAREA);
     var button = document.getElementById('rrd-chart-insert');
+    var opener = document.getElementById('reporter-chart-open');
+    var wrapper;
     var i;
     var el;
 
     // NO TEXTAREA, NO FORM. This script is loaded by the editor's layout and would otherwise
-    // reveal a fieldset on a page with nothing to insert into.
-    if (!form || !textarea || !button) { return; }
+    // reveal a control on a page with nothing to insert into.
+    if (!form || !textarea || !button || !opener) { return; }
 
-    form.removeAttribute('hidden');
+    // WHAT IS REVEALED IS THE OPENER, not the form: the form stays hidden until it is opened,
+    // because it is a dialog and not a box in the page. With no JavaScript neither appears.
+    opener.removeAttribute('hidden');
+    wrapper = document.getElementById('reporter-chart-open-wrapper');
+    if (wrapper) { wrapper.removeAttribute('hidden'); }
+    opener.onclick = function () {
+      openForm(form);
+      return false;
+    };
 
     button.onclick = function () {
+      // CLOSE FIRST, THEN INSERT: closing a dialog hands focus back to whatever had it before
+      // it opened (the opener), and `insert` is what puts the author back in the editor.
+      closeForm(button);
       insert(textarea, tag());
       return false;
     };

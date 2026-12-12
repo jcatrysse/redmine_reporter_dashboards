@@ -92,4 +92,7 @@
 {% comment %} A table long enough to cross a page keeps its header on every page, and a
    `.rrd-card` is never split down the middle. Neither needs anything from you — the report
    stylesheet does both, in the HTML preview and in the PDF. {% endcomment %}
-<p class="rrd-muted">Counted in SQL over the issues this report's reader may see.</p>
+{% comment %} `user` is the person this document is rendered FOR, which in a scheduled mail or
+   a share link is not necessarily whoever opens it, so the sentence names them rather than
+   saying "you". {% endcomment %}
+<p class="rrd-muted">Only issues {{ user.name }} can see are counted.</p>

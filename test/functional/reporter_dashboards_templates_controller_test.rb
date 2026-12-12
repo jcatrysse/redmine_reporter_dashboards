@@ -659,6 +659,24 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_select 'input[name=?]', 'template[role_ids][]'
   end
 
+  # ITEM 8: "Visible" IS CORE'S SAVED-QUERY FORM - private, public, then "to these roles only:" with
+  # the roles indented under it (`label.block.role-visibility`), in that order. The roles are
+  # enabled by a script only while that option is chosen.
+  def test_the_visibility_picker_has_cores_order_and_indented_roles
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :manage_public_reporter_dashboards_templates)
+
+    get :new, params: { project_id: @project.identifier }
+
+    assert_select 'p#reporter-template-visibility input[name=?]', 'template[visibility]' do |radios|
+      assert_equal [Template::VISIBILITY_PRIVATE, Template::VISIBILITY_PUBLIC,
+                    Template::VISIBILITY_ROLES].map(&:to_s), radios.map { |r| r['value'] }
+    end
+    assert_select 'p#reporter-template-visibility label.block', text: /#{l(:label_visibility_roles)}:/
+    assert_select 'p#reporter-template-visibility label.block.role-visibility input[type=checkbox]',
+                  minimum: 1
+  end
+
   def test_an_invalid_create_re_renders_the_form_with_the_errors
     grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates)
 

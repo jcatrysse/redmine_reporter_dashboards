@@ -32,17 +32,21 @@
   the editor sets it, and a body of `nil` analyses to an empty finding list rather than to
   a missing panel.
 %>
-<div class="box" id="reporter-template-lint">
-  <h3><%= l(:label_reporter_template_lint) %></h3>
+<%# THE CLEAN STATE IS ONE GREY LINE, NOT A BOX (UX review 2026-12, item 8). Core's own idiom
+    for a quiet fact is `em.info`; a heading and a frame around "nothing to report" made the
+    one state every correct template is in the loudest thing on the page. The line is still
+    said out loud, because an empty panel is indistinguishable from one that did not run, and
+    the author has just been told this template executes server-side code. The rake command
+    that used to sit under it is gone: authors are not administrators, and the same findings
+    are on this page (D4 in `technical-spec.md` records the change). %>
+<% if analysis.findings.empty? %>
+  <div id="reporter-template-lint">
+    <p id="reporter-template-lint-clean"><em class="info"><%= l(:text_reporter_template_lint_clean) %></em></p>
+  </div>
+<% else %>
+  <div class="box" id="reporter-template-lint">
+    <h3><%= l(:label_reporter_template_lint) %></h3>
 
-  <% if analysis.findings.empty? %>
-    <%# THE CLEAN STATE IS SAID OUT LOUD. An empty panel is indistinguishable from a panel
-        that failed to run, and the author has just been told this template executes
-        server-side code — "nothing found" is the sentence they are looking for. %>
-    <p class="nodata" id="reporter-template-lint-clean">
-      <%= l(:text_reporter_template_lint_clean) %>
-    </p>
-  <% else %>
     <p><%= reporter_lint_summary(analysis) %></p>
 
     <table class="list">
@@ -86,10 +90,5 @@
         <%= l(:text_reporter_template_lint_more, count: reporter_lint_undisplayed(analysis)) %>
       </p>
     <% end %>
-  <% end %>
-
-  <%# WHERE THE SAME ANSWER COMES FROM ON A SERVER. FR-71's clause is that the panel and
-      the rake task are one linter, and naming the task here is how an operator finds the
-      other half — `test/functional/…_lint_parity_test.rb` is what keeps the two identical. %>
-  <p><em class="info"><%= l(:text_reporter_template_lint_rake) %></em></p>
-</div>
+  </div>
+<% end %>

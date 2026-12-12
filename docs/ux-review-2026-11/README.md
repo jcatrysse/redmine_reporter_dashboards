@@ -98,7 +98,7 @@ These are not plain UX calls: each one reverses a recorded decision or a spec co
 | D1 | Templates and Schedules live under Project settings, one entry point per page | Curator decision 2026-08-21 (`init.rb:136-152`, `settings_tab.rb:7-11`) | Moves them to the project menu item's tab bar; Settings tab removed (choice 1c) |
 | D2 | The Settings tab is the way in for roles without the dashboard permission, and for projects with Reports on and Dashboards off | `settings_tab.rb:44-49`, `permissions.rb:122-164` (`settings_tab: true` maps `projects#settings`) | Needs a replacement entry point, see 1 "Access" |
 | D3 | INV-9: the authoring permission labels say they run code, plus a warning on the permissions screen | `technical-spec.md:580-581`, `:1146` | Labels shortened but keep "(runs code)"; see 6 |
-| D4 | A clean lint result is shown, and the rake task is named on the page | `test/functional/reporter_dashboards_lint_panel_test.rb:267-285` | Clean state kept as one grey line "No linter findings."; the rake command is dropped (test :281-285 changes) |
+| D4 | A clean lint result is shown, and the rake task is named on the page | `test/functional/reporter_dashboards_lint_panel_test.rb:267-285` | Clean state kept as one grey line "No linter findings."; the rake command is dropped (test :281-285 changes). **Built 2026-12-12 (build 3); `technical-spec.md` §9b.1 amended.** |
 
 ### Corrections to the brief (measured on this branch)
 

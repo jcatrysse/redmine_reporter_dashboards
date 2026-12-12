@@ -15,10 +15,15 @@ module ReporterDashboards
     # core's words — which are already translated into every locale Redmine ships, so this
     # plugin adds no key and can never drift from the saved-query form an administrator
     # already knows.
+    #
+    # THE ORDER IS CORE'S TOO (UX review 2026-12, item 8): private, public, then "to these
+    # roles only" with its role list under it — `app/views/queries/_form.html.erb`. The roles
+    # entry carries core's trailing colon, because the checkboxes under it are its
+    # continuation rather than a separate control.
     def reporter_template_visibility_options
       [[l(:label_visibility_private), RedmineReporterDashboards::Template::VISIBILITY_PRIVATE],
-       [l(:label_visibility_roles), RedmineReporterDashboards::Template::VISIBILITY_ROLES],
-       [l(:label_visibility_public), RedmineReporterDashboards::Template::VISIBILITY_PUBLIC]]
+       [l(:label_visibility_public), RedmineReporterDashboards::Template::VISIBILITY_PUBLIC],
+       ["#{l(:label_visibility_roles)}:", RedmineReporterDashboards::Template::VISIBILITY_ROLES]]
     end
 
     def reporter_template_visibility_label(template)

@@ -13,13 +13,17 @@
   is no hidden field, nothing is stored, and the template the author saves is the template
   they can read.
 
-  --- IT IS HIDDEN UNTIL THE SCRIPT ARRIVES, WHICH IS THE JS-OFF ANSWER ---
+  --- IT IS A MODAL, OPENED FROM A LINK THAT THE SCRIPT REVEALS ---
+
+  UX review 2026-12, item 8: the form used to be a box at the bottom of the page, below the
+  lint panel and far from the cursor. It is now a core modal (`showModal`, with this `h3.title`
+  as the dialog title), opened by the "Insert a chart" link above the editor.
 
   The editor is a plain `<textarea>` and works with JavaScript off BY CONSTRUCTION (there is
   no enhanced version to fall back from — `[OQ-M]` closed the CodeMirror path). This form
-  cannot be: inserting text at a caret is what a script does. So the fieldset ships with
-  `hidden` and `chart_form.js` removes it — meaning that with no JavaScript the feature is
-  ABSENT rather than a button that does nothing. A dead control is worse than a missing one:
+  cannot be: inserting text at a caret is what a script does. So the form AND its opener ship
+  with `hidden` and `chart_form.js` reveals the opener — meaning that with no JavaScript the
+  feature is ABSENT rather than a button that does nothing. A dead control is worse than a missing one:
   it tells the author the plugin is broken rather than that this convenience is unavailable.
 
   The syntax it writes is documented in the README either way, so nothing here is the only
@@ -34,8 +38,8 @@
   real" failure this whole clause exists to avoid. The note below says where the switch is
   instead. Reported rather than quietly dropped (CLAUDE.md §11.3).
 %>
-<div class="box" id="reporter-chart-form" hidden>
-  <h3><%= l(:label_reporter_chart_form) %></h3>
+<div id="reporter-chart-form" hidden>
+  <h3 class="title"><%= l(:label_reporter_chart_form) %></h3>
   <p><em class="info"><%= l(:text_reporter_chart_form_info) %></em></p>
 
   <%#

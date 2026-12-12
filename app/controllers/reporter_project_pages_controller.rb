@@ -75,6 +75,8 @@ class ReporterProjectPagesController < ApplicationController
                              @tab.block_rows.flatten.include?(@block) &&
                              report_block_permitted?(@block)
 
+    # The actor is named here, once, and handed to the view (INV-1).
+    @actor = User.current
     respond_to do |format|
       format.js
     end

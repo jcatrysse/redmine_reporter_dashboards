@@ -41,16 +41,27 @@ changed, by the added font family. The existing PDF specs (`report_document_spec
 `x-content-type-options: nosniff`; an unlisted name is `404`.
 
 **Noto Sans really loads in the sandboxed frame**: `document.fonts.check('12px "Noto Sans"')`
-and a `loaded` FontFace inside every report frame on the three tabs, no console error
-(`falsifier-in-frame.txt`).
+and `loaded` FontFaces inside every report frame on the three tabs, no console error
+(`falsifier-in-frame.txt`, `verify-fixes.txt`).
 
-**The shared-layout claim with Noto Sans** (the falsifier's 2% tolerance, measured inside the
-real frames, `falsifier-in-frame.txt`): at the authored 640 px width the largest deviation is
-the left edge, 1.87%. The same frames with the family removed again (Chart.js default, the old
-behaviour, `falsifier-in-frame-default-face.txt`): 2.10%. Noto moves the left edge by at most
-0.7 points, in both directions. **Pre-existing, not from this build:** the "Created and closed
-per month" line chart (legend plus x-axis title) has its bottom edge 5.72% off the layout with
-either face, and a chart drawn narrower than its authored width (a 418 px widget) is up to 9.7%
-off on the left with either face. The spec's own falsifier
-(`spec/charts/shared_layout_falsifier_spec.rb`) uses one bar chart at 640 px and does not see
-either case.
+**The shared-layout claim with Noto Sans**, measured inside the real frames
+(`falsify-in-frame.mjs`; `STRIP=1` removes the family again, i.e. Chart.js's default face, which
+is what the screen drew before this build; each line records `chart_family`). At the authored
+640 px width the plot area is **identical with both faces** (`falsifier-in-frame.txt` and
+`falsifier-in-frame-default-face.txt` agree to the hundredth): the axis is pinned, only the
+glyphs change. **Pre-existing, not from this build, and over the falsifier's 2% tolerance with
+either face:** the left edge of "Time by activity" (2.10%), the bottom edge of the "Created and
+closed per month" line chart (5.72%, a legend plus an x-axis title), and any chart drawn
+narrower than its authored width (a 418 px widget, up to 9.7% on the left). The spec's own
+falsifier (`spec/charts/shared_layout_falsifier_spec.rb`) draws one bar chart at 640 px and
+sees none of these. Reported, not fixed here.
+
+## The independent review's findings, fixed and verified (`verify-fixes.mjs`, `verify-fixes.txt`)
+
+1. **Cold font cache.** Chart.js painted the canvas before Noto Sans arrived and never redrew.
+   `chart_boot.js` now redraws once the screen face has loaded (readiness bounded at 3 s).
+   With the font route delayed 1.5 s the canvas is now pixel-identical to a warm-cache render.
+2. **The origin is the client's word** (Rack trusts `X-Forwarded-Host`). The `@font-face`
+   rules now use a PATH, resolved against the page's real origin; the request origin goes into
+   the policy only, so a forged one can only make the fonts fail, never point them elsewhere.
+3. **IPv6 literal**: CSP has no syntax for it; such an install now gets no `font-src`.

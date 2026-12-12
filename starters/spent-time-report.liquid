@@ -102,3 +102,7 @@
     </tbody>
   </table>
 </div>
+
+{% comment %} Named rather than "you": `user` is who the document is rendered for, which in a
+   scheduled mail is not whoever opens it. {% endcomment %}
+<p class="rrd-muted">Only time entries {{ user.name }} can see are counted.</p>

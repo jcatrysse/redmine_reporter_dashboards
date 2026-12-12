@@ -26,9 +26,11 @@ class ReporterDashboardsFontsControllerTest < Redmine::ControllerTest
     assert_nil response.headers['Access-Control-Allow-Origin']
   end
 
-  # The path on disk comes from the CONSTANT. `send_file` is handed the list's own string,
-  # inside core's font directory, whatever the parameter looked like.
-  def test_the_file_sent_is_built_from_the_list_not_the_parameter
+  # A listed name is served from core's font directory and nowhere else. (Equal strings
+  # either way, so this does not tell "built from the list" from "built from a checked
+  # parameter"; the traversal and near-miss 404s in the integration test are what bound the
+  # parameter. Renamed after the independent review said so.)
+  def test_a_listed_file_is_served_from_cores_font_directory
     get :show, params: { file: +'NotoSans-Italic.woff2' }
 
     assert_response :success

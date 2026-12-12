@@ -1027,7 +1027,26 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     assert_equal '0', frame['frameborder']
     assert_equal 'allow-scripts', frame['sandbox']
     assert_includes frame['srcdoc'], 'font-src http://test.host/reporter_dashboards/fonts/"'
-    assert_includes frame['srcdoc'], 'src:url("http://test.host/reporter_dashboards/fonts/NotoSans-Regular.woff2")'
+    assert_includes frame['srcdoc'], 'src:url("/reporter_dashboards/fonts/NotoSans-Regular.woff2")'
+  end
+
+  # THE ORIGIN IS THE CLIENT'S WORD. Rack takes X-Forwarded-Host and X-Forwarded-Proto from
+  # anybody, so a forged one reaches `request.base_url`. It may only reach the POLICY, where
+  # it can make the browser refuse the fonts; the `@font-face` rules are paths, so the frame
+  # can never be pointed at another host's font file (independent review of build 2).
+  def test_a_forged_forwarded_host_cannot_point_the_fonts_at_another_host
+    configure_report_widget(rrd_template)
+    @request.env['HTTP_X_FORWARDED_HOST'] = 'evil.example:8443'
+    @request.env['HTTP_X_FORWARDED_PROTO'] = 'https'
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    srcdoc = css_select('#reporter-block-report_by_issues iframe').first['srcdoc']
+    urls = srcdoc.scan(/src:url\("([^"]*)"\)/).flatten
+    assert_equal 4, urls.length
+    urls.each { |url| assert url.start_with?('/reporter_dashboards/fonts/'), url }
+    assert_equal 1, srcdoc.scan('evil.example').length, 'only the policy may carry it'
   end
 
   private

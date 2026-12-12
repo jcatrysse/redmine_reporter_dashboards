@@ -150,14 +150,15 @@ module RedmineReporterDashboards
       # UX decision 2c — Redmine's Noto Sans for the screen face above. NOT memoised and NOT
       # in `screen_css`: the URL is the request's own host, so it differs per request, and a
       # `url(` in the shared stylesheet is what the asset scanner would try to resolve. The
-      # frame adds it at display time, after resolution, and only with a `source` it has
-      # validated (`ReportFrame.font_faces`); `faces` is its `FONT_FACES` table. The family
+      # frame adds it at display time, after resolution, and only with a `directory` it has
+      # validated (`ReportFrame.font_faces`): a PATH on the page's own origin, never a host.
+      # `faces` is its `FONT_FACES` table. The family
       # name is the one `SCREEN_FONT_FAMILY` asks for first, and `font-display: swap` shows
       # the fallback face at once rather than invisible text while the file arrives.
-      def font_face_element(source, faces)
+      def font_face_element(directory, faces)
         rules = faces.map do |file, (weight, style)|
           %(@font-face{font-family:"Noto Sans";font-style:#{style};font-weight:#{weight};) +
-            %(font-display:swap;src:url("#{source}#{file}") format("woff2");})
+            %(font-display:swap;src:url("#{directory}#{file}") format("woff2");})
         end
         "<style>\n#{rules.join("\n")}\n</style>\n"
       end

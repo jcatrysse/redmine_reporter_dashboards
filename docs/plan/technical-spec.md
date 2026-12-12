@@ -1676,6 +1676,14 @@ Findings are `{line, column, severity, code, message}`; the editor gutter marks 
 plain `<textarea>` if JS is unavailable, and the lint panel still works because linting is
 server-side.
 
+> **Amended 2026-12-12 (UX review item 8, Jan's decision; this reverses ux-review decision D4).** The
+> page no longer names `rake reporter_dashboards:lint_templates`: authors are not administrators.
+> The parity stands (one linter, two surfaces, held by the lint-parity test) and the rake task is
+> unchanged; only the sentence on the page is gone. A clean result is one grey `em.info` line,
+> "No linter findings.", with no box and no heading. Findings keep the boxed table. The editor is
+> a monospace `<textarea>` about 520px high; "Insert a chart" is a button above it that opens
+> the chart form as a core modal.
+
 **2. The drop reference — generated from the declarations, so it cannot drift.** FR-20 already
 requires every drop to expose *only its declared surface*. That declaration is therefore a
 machine-readable API description, and the reference sidebar is **rendered from it at runtime**: every
