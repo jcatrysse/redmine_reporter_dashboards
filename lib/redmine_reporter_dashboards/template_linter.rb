@@ -285,6 +285,26 @@ module RedmineReporterDashboards
                         'length. Ask the name: `issue.status.name | size`. Measured, ' \
                         '§Findings E-8'),
 
+      # BUILD C. The third idiom of the same family as the two above, and the one a survey
+      # of real templates found: `{% if closed_statuses contains issue.status %}`. Liquid's
+      # `contains` asks an Array whether it INCLUDES the right operand (or a String whether
+      # it contains that substring), and the right operand here is a reference DROP — never
+      # equal to a name string or an id, never a String — so the comparison is false for every
+      # issue, silently, and the template counts everything as "not in the list".
+      #
+      # Scoped to the accessors that ARE references and to a right operand that STOPS there:
+      # `contains issue.status.name` and `contains issue.status_id` are the correct spellings
+      # and must not match, which is what the negative lookahead on `.` and `[` is for.
+      Rule.new(id: 'liquid.contains_reference', severity: :error, scope: :liquid,
+               pattern: /\bcontains\s+issue\s*\.\s*
+                         (?:status|tracker|priority|category|version|target_version|project|
+                            author|assignee|parent)\b(?!\s*[.\[])/xi,
+               message: '`contains` compares with the object itself, and a reference drop ' \
+                        '(`issue.status`, `issue.tracker`, …) is never equal to a name or an ' \
+                        'id — this is false for every issue. Write the comparison on what the ' \
+                        'list holds: `closed_names contains issue.status.name`, or ids with ' \
+                        '`closed_ids contains issue.status_id`'),
+
       # §3.2: "A template calling it gets a parse-time lint warning and a render-time
       # Degradation(:unbounded_collection)." This is the parse-time half; the drop layer
       # ships the other.
@@ -427,10 +447,109 @@ module RedmineReporterDashboards
                         'off and let the plugin decide from the data')
     ].freeze
 
+    # BUILD C — THREE RULES THAT ASK THE RUNTIME, NOT A PATTERN.
+    #
+    # A survey of production templates found real faults the pattern rules could not see,
+    # each of which breaks at render time and none of which a regexp can decide, because the
+    # answer lives in the code that will render the template:
+    #
+    #   liquid.parse_error       the template does not parse in STRICT mode, so the render
+    #                            returns a syntax Failure and no document at all
+    #   liquid.unknown_filter    `| nl2br`: strict filters make an unknown filter an error, and
+    #                            the whole report fails for the sake of one line break
+    #   liquid.unknown_accessor  `issue.assigned_to`: not on the drop, so it renders as an
+    #                            empty string and every figure built on it is silently wrong
+    #
+    # Their facts come from `Knowledge` (below), which asks Liquid and the drop reference
+    # rather than keeping a second list that could drift. Where the runtime cannot answer —
+    # the DB-less specs load a stub Liquid — the rule says nothing instead of guessing.
+    PARSE_ERROR_RULE =
+      Rule.new(id: 'liquid.parse_error', severity: :error, scope: :body, pattern: nil,
+               message: 'the template does not parse in strict mode, which is how it is ' \
+                        'rendered: the render stops with a syntax failure and produces no ' \
+                        'document. Use the line and the parser message shown to correct the ' \
+                        'construct').freeze
+    UNKNOWN_FILTER_RULE =
+      Rule.new(id: 'liquid.unknown_filter', severity: :error, scope: :liquid, pattern: nil,
+               message: 'a filter that neither Liquid nor this plugin provides. Filters are ' \
+                        'strict, so the render fails here instead of printing something ' \
+                        "else. Use a filter from the template guide's filter list, or write the " \
+                        'transformation another way').freeze
+    UNKNOWN_ACCESSOR_RULE =
+      Rule.new(id: 'liquid.unknown_accessor', severity: :error, scope: :liquid, pattern: nil,
+               message: 'an accessor the drop does not have. It renders as an empty value, ' \
+                        'without an error, so whatever is computed from it is silently ' \
+                        "wrong. Use the drop reference (the editor's sidebar) to find the accessor that exists").freeze
+    RUNTIME_RULES = [PARSE_ERROR_RULE, UNKNOWN_FILTER_RULE, UNKNOWN_ACCESSOR_RULE].freeze
+
     PATTERN_RULES = (CHARTJS_RULES + HANDSHAKE_RULES + ENGINE_RULES +
                      LIQUID_IDIOM_RULES + REMOVED_FILTER_RULES +
                      DEPRECATED_SURFACE_RULES + CHART_ACCESSIBILITY_RULES).freeze
-    RULES         = (PATTERN_RULES + [SCRIPT_INTERPOLATION_RULE]).freeze
+    RULES         = (PATTERN_RULES + [SCRIPT_INTERPOLATION_RULE] + RUNTIME_RULES).freeze
+
+    # The drop variables whose accessors are checked. Only the names a template means one
+    # thing by: `version`, `user` or `field` are loop variables for all sorts of things, and
+    # one false "unknown accessor" costs more credibility than a miss costs work. A variable
+    # a template REBINDS (`{% assign issue = … %}`, `{% capture issue %}`) is skipped for that
+    # template, because from there on nobody can say what it holds.
+    CHECKED_DROP_VARIABLES = %w[issue issues project time_entry time_entries].freeze
+
+    # What authors typed instead, to what they meant. Not exhaustive and not meant to be:
+    # the rest are suggested by spelling (`DidYouMean`), and a name with no near neighbour is
+    # reported without a suggestion rather than with a wrong one.
+    FILTER_ALIASES = {
+      'nl2br' => 'newline_to_br', 'br' => 'newline_to_br', 'strip_tags' => 'strip_html',
+      'length' => 'size', 'count' => 'size', 'to_json' => 'json', 'tojson' => 'json',
+      'upper' => 'upcase', 'uppercase' => 'upcase', 'lower' => 'downcase',
+      'lowercase' => 'downcase', 'trim' => 'strip', 'capitalise' => 'capitalize',
+      'date_format' => 'date', 'format_date' => 'date', 'raw' => 'escape'
+    }.freeze
+
+    ACCESSOR_ALIASES = {
+      'assigned_to' => 'assignee', 'assigned' => 'assignee', 'assigned_user' => 'assignee',
+      'fixed_version' => 'version', 'target' => 'version', 'name' => 'subject',
+      'title' => 'subject', 'created_at' => 'created_on', 'updated_at' => 'updated_on',
+      'closed_at' => 'closed_on', 'due' => 'due_date', 'start' => 'start_date',
+      'percent_done' => 'done_ratio', 'progress' => 'done_ratio', 'estimated' => 'estimated_hours',
+      'spent' => 'spent_hours', 'is_closed' => 'closed?', 'is_private' => 'is_private?'
+    }.freeze
+
+    # What the runtime can answer, gathered once per `analyse` call (a module singleton is
+    # shared by every worker thread, so nothing here is memoised on it).
+    #
+    #   filter?      is this name a filter the renderer will accept?  nil when unknowable
+    #   accessors    { variable => [accessor names] } for CHECKED_DROP_VARIABLES, or nil
+    #   syntax_check ->(body) { nil | [line, message] }, or nil when no parser is loaded
+    #
+    # A field that is nil switches its rule off. The specs inject their own.
+    # The filter names the renderer accepts. `include?` also asks the strainer class, which is
+    # where a filter another plugin registered globally lives, when Liquid exposes one.
+    class FilterSet
+      def initialize(names, strainer)
+        @names    = names.to_set
+        @strainer = strainer
+      end
+
+      def include?(name)
+        @names.include?(name.to_s) || (@strainer ? @strainer.invokable?(name.to_s) : false)
+      end
+
+      def names
+        @names.to_a
+      end
+    end
+
+    Knowledge = Struct.new(:filters, :accessors, :syntax_check, keyword_init: true) do
+      def filter?(name)
+        return nil if filters.nil?
+
+        filters.include?(name.to_s)
+      end
+
+      def accessors_of(variable)
+        accessors && accessors[variable.to_s]
+      end
+    end
 
     # The filters that make an interpolation safe inside <script>.
     # `jsonify` is the vendor gem's spelling. It escapes correctly, so it is not an
@@ -539,14 +658,14 @@ module RedmineReporterDashboards
       # passed as arguments rather than memoised in an ivar: this is a module, its
       # singleton is shared by every Puma thread, and a memo on it would be a race
       # between two authors' templates.
-      def analyse(body)
+      def analyse(body, knowledge: runtime_knowledge)
         text, truncated = bound(body.to_s)
         text = scannable(text)
         scripts = script_regions(text)
         liquid  = liquid_regions_with_offsets(text)
 
         Analysis.new(
-          findings: findings_for(text, truncated, scripts, liquid),
+          findings: findings_for(text, truncated, scripts, liquid, knowledge),
           usage: usage_for(liquid),
           charts: charts_for(text),
           lines: text.count("\n") + 1,
@@ -620,9 +739,10 @@ module RedmineReporterDashboards
       # Findings
       # ----------------------------------------------------------------
 
-      def findings_for(text, truncated, scripts, liquid)
+      def findings_for(text, truncated, scripts, liquid, knowledge)
         found = PATTERN_RULES.flat_map { |rule| pattern_findings(text, scripts, liquid, rule) }
         found += script_interpolation_findings(text, scripts)
+        found += runtime_findings(text, liquid, knowledge, truncated)
         found << truncation_finding(text) if truncated
         collapse(found).sort_by { |finding| [finding.line, finding.rule] }
       end
@@ -703,6 +823,190 @@ module RedmineReporterDashboards
                     line: head.count("\n") + 1,
                     column: decode(line_head).length + 1,
                     excerpt: excerpt_at(text, offset), message: message)
+      end
+
+      # ----------------------------------------------------------------
+      # Rules that ask the runtime (build C)
+      # ----------------------------------------------------------------
+
+      def runtime_knowledge
+        Knowledge.new(filters: runtime_filters, accessors: runtime_accessors,
+                      syntax_check: runtime_syntax_check)
+      end
+
+      # Every name the renderer will accept as a filter: Liquid's own, this plugin's owned
+      # modules (added per render, `Filters.modules`) and whatever another plugin registered
+      # globally, which Liquid answers through the strainer class. nil — not an empty set —
+      # when Liquid is not the real gem or one of the modules is not loaded, because an empty
+      # set would call every filter in the template unknown.
+      def runtime_filters
+        return nil unless defined?(::Liquid::StandardFilters) &&
+                          ::Liquid::StandardFilters.respond_to?(:public_instance_methods)
+        return nil unless defined?(::Liquid::Context) && ::Liquid::Context.method_defined?(:strainer)
+
+        modules = RedmineReporterDashboards::Liquid::Filters.modules
+        names = ([::Liquid::StandardFilters] + modules).flat_map { |mod| mod.public_instance_methods.map(&:to_s) }
+        strainer = ::Liquid::Context.new.strainer.class
+        FilterSet.new(names, strainer.respond_to?(:invokable?) ? strainer : nil)
+      end
+
+      # `{ 'issue' => [names…], … }` from the drop reference — the same declaration the editor's
+      # sidebar prints and `script/gates/drop_reference_parity.sh` holds equal to the runtime.
+      def runtime_accessors
+        return nil unless defined?(::Liquid::Drop) && ::Liquid::Drop.respond_to?(:invokable_methods)
+
+        require_relative 'liquid/drop_reference'
+        RedmineReporterDashboards::Liquid::DropReference.sections.each_with_object({}) do |section, out|
+          next unless CHECKED_DROP_VARIABLES.include?(section.variable)
+
+          out[section.variable] = section.accessors.map(&:name)
+        end
+      end
+
+      # One parser, the renderer's: `TemplateRenderer#syntax_failure` goes through `parse`,
+      # the single parse site (`script/gates/single_parse.sh`), under the policy a report is
+      # rendered with. Needs the real gem and the plugin's tags registered, i.e. a booted app.
+      def runtime_syntax_check
+        return nil unless defined?(::Liquid::Template) && ::Liquid::Template.respond_to?(:parse)
+
+        require_relative 'liquid/template_renderer'
+        renderer = RedmineReporterDashboards::Liquid::TemplateRenderer.new(
+          policy: RedmineReporterDashboards::Liquid::ExecutionPolicy.preview
+        )
+        lambda do |body|
+          failure = renderer.syntax_failure(body)
+          failure && [failure.line, failure.detail.to_s]
+        rescue ::Liquid::Error => e
+          # `parse` rescues only SyntaxError; Liquid raises StackLevelError ("Nesting too deep")
+          # for a pathologically nested body, and that must be a finding, not a 500 on the
+          # page the author needs in order to fix it.
+          [nil, e.message.to_s]
+        end
+      end
+
+      def runtime_findings(text, liquid, knowledge, truncated)
+        found = []
+        found += parse_findings(text, knowledge) unless truncated
+        found += filter_findings(text, liquid, knowledge)
+        found + accessor_findings(text, liquid, knowledge)
+      end
+
+      # A `bound`-truncated body would fail at the cut and report a syntax error the author
+      # did not write, so the parse is skipped for it; the truncation finding says why.
+      def parse_findings(text, knowledge)
+        check = knowledge.syntax_check
+        return [] if check.nil?
+
+        line, detail = check.call(decode(text))
+        return [] if detail.nil?
+
+        rule   = PARSE_ERROR_RULE
+        line   = line.to_i.positive? ? line.to_i : 1
+        offset = line_offset(text, line)
+        message = "#{rule.message}: #{detail.sub(/\ALiquid syntax error(?: \(line \d+\))?: /, '')}"
+        [finding(rule.id, rule.severity, text, offset, message)]
+      end
+
+      # Byte offset of the first character of line `n` (1-based), clamped to the text.
+      def line_offset(text, number)
+        offset = 0
+        (number - 1).times do
+          newline = text.index("\n", offset)
+          break if newline.nil?
+
+          offset = newline + 1
+        end
+        offset
+      end
+
+      # Filters live in `{{ … }}` and in the tags that take an expression (`assign`, `echo`).
+      # String literals are blanked first, so a `|` inside "a|b" is not a filter and a quoted
+      # word is not a name. The filter name is the identifier after each remaining `|`.
+      def filter_findings(text, liquid, knowledge)
+        return [] if knowledge.filters.nil?
+
+        rule = UNKNOWN_FILTER_RULE
+        liquid.flat_map do |region_offset, region|
+          next [] unless region.start_with?('{{') || region.match?(/\A\{%-?\s*(?:assign|echo)\b/)
+
+          masked = mask_strings(region)
+          each_match(masked, /\|\s*([A-Za-z_][A-Za-z0-9_]*)/).filter_map do |match|
+            name = decode(match[1])
+            next if knowledge.filter?(name) ||
+                    RedmineReporterDashboards::Liquid::Filters::LINTABLE_REMOVED.include?(name)
+
+            finding(rule.id, rule.severity, text, region_offset + match.begin(1),
+                    "`| #{name}` is not a filter this plugin or Liquid provides. Filters are " \
+                    "strict, so the render fails at this line.#{suggestion(name, FILTER_ALIASES, knowledge.filters)}")
+          end
+        end
+      end
+
+      # `issue.assigned_to`, `time_entry.hourz`: the first accessor after a known variable.
+      def accessor_findings(text, liquid, knowledge)
+        return [] if knowledge.accessors.nil?
+
+        rule     = UNKNOWN_ACCESSOR_RULE
+        rebound  = rebound_variables(liquid)
+        variables = CHECKED_DROP_VARIABLES - rebound
+        return [] if variables.empty?
+
+        pattern = /(?<![\w.\-])(#{variables.join('|')})\s*\.\s*([A-Za-z_][A-Za-z0-9_]*\??)/
+        liquid.flat_map do |region_offset, region|
+          each_match(mask_strings(region), pattern).filter_map do |match|
+            variable = decode(match[1])
+            name     = decode(match[2])
+            known    = knowledge.accessors_of(variable)
+            next if known.nil? || known.include?(name)
+
+            finding(rule.id, rule.severity, text, region_offset + match.begin(2),
+                    "`#{variable}.#{name}` is not an accessor of the #{variable} drop: it renders " \
+                    "as empty, with no error, and whatever is computed from it is wrong." \
+                    "#{suggestion(name, ACCESSOR_ALIASES, known, prefix: "#{variable}.")}")
+          end
+        end
+      end
+
+      # Variables the template assigns or captures itself. After `{% assign issue = … %}`
+      # nobody can say what `issue` is, so its accessors are not checked.
+      def rebound_variables(liquid)
+        names = liquid.flat_map do |_offset, region|
+          source = decode(region)
+          found  = source.scan(/\b(?:assign|capture|increment|decrement)\s+([A-Za-z_][A-Za-z0-9_]*)/).flatten
+          # `{% for issue in buckets %}` rebinds `issue`; `{% for issue in issues %}` is the
+          # ordinary loop the drop is for, so only a collection that is not its plural does.
+          source.scan(/\b(?:for|tablerow)\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+([^\s%}]+)/) do |var, collection|
+            found << var unless collection.match?(/(?:\A|\.)#{Regexp.escape(var)}s\z/)
+          end
+          # `{% render 'x', issue: foo %}` passes a variable of that name into the snippet.
+          found.concat(source.scan(/\brender\b[^%}]*?[,\s]([A-Za-z_][A-Za-z0-9_]*)\s*:/).flatten)
+          found
+        end
+        names.reject(&:empty?).uniq
+      end
+
+      # The region with every quoted string blanked to spaces of the same length, so offsets
+      # into it are offsets into the original. A string never closed is blanked to its end.
+      def mask_strings(region)
+        region.gsub(/"[^"]*"?|'[^']*'?/) { |quoted| ' ' * quoted.length }
+      end
+
+      # " Use `newline_to_br`." / " Did you mean `issue.assignee`?" / "".
+      def suggestion(name, aliases, pool, prefix: '')
+        pool = pool.respond_to?(:names) ? pool.names : pool.to_a
+        if (target = aliases[name]) && pool.include?(target)
+          " Use `#{prefix}#{target}`."
+        elsif (guess = spelling_suggestion(name, pool))
+          " Did you mean `#{prefix}#{guess}`?"
+        else
+          ''
+        end
+      end
+
+      def spelling_suggestion(name, pool)
+        return nil unless defined?(::DidYouMean::SpellChecker)
+
+        ::DidYouMean::SpellChecker.new(dictionary: pool.map(&:to_s)).correct(name).first
       end
 
       # ----------------------------------------------------------------

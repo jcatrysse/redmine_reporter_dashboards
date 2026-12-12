@@ -7,6 +7,7 @@ require_relative 'aggregation/drill_through'
 # declares its own namespace properly (`RedmineReporterDashboards::Aggregation::…`) rather
 # than the legacy `SqlAggregation`, because nothing freezes it.
 require_relative 'aggregation/time_entry_aggregator'
+require_relative 'aggregation/period_labels'
 
 module RedmineReporterDashboards
   # The namespace assignment T-08 asks for, and nothing else.

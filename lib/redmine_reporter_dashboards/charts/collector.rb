@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative 'chart_layout'
 require_relative 'chart_spec'
 
 module RedmineReporterDashboards
@@ -129,13 +130,35 @@ module RedmineReporterDashboards
           )
         end
 
-        return unless spec.truncated_series
+        if spec.truncated_series
+          @degradations << degradation(
+            :chart_series_truncated,
+            "only the first #{ChartSpec::MAX_SERIES} series were drawn",
+            'id' => spec.id
+          )
+        end
 
-        @degradations << degradation(
-          :chart_series_truncated,
-          "only the first #{ChartSpec::MAX_SERIES} series were drawn",
-          'id' => spec.id
-        )
+        note_option_degradations(spec)
+      end
+
+      # THE OPTIONS AN AUTHOR GAVE THAT WERE NOT, OR NOT FULLY, APPLIED (B1-B6).
+      #
+      # Two sources, one list. `spec.notes` are the options `ChartSpec` dropped — a colour that
+      # is not a hex code, a second axis on a horizontal chart. The layout's are the ones only
+      # a layout can know: a `y_max` below the data, a `height: auto` held at its bound, a
+      # centre text that does not fit its hole. The layout is built here, once, only to ask
+      # it; it is deterministic and cheap, and the alternative was an option silently not
+      # honoured, which is the failure INV-4 exists to forbid.
+      #
+      # The layout's older codes (`chart_label_truncated`, `chart_palette_wrapped`) travel
+      # the same road and are, as a side effect, published for the first time.
+      def note_option_degradations(spec)
+        spec.notes.each do |entry|
+          @degradations << degradation(entry[:code], entry[:detail], entry[:data])
+        end
+        ChartLayout.for(spec).degradations.each do |entry|
+          @degradations << degradation(entry[:code], entry[:detail], entry[:data].merge('id' => spec.id))
+        end
       end
 
       # A plain Hash, not a `Liquid::Diagnostics::Degradation` and not a

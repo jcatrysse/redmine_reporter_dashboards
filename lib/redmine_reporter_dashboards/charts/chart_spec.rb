@@ -48,6 +48,26 @@ module RedmineReporterDashboards
       DEFAULT_WIDTH = 640
       DEFAULT_HEIGHT = 360
 
+      # `height: auto` (B4) is resolved by `ChartLayout` from the category count. The spec
+      # only records that it was asked for and carries DEFAULT_HEIGHT as the height every
+      # other reader sees, so nothing that predates `auto` can meet a non-Integer.
+      AUTO = 'auto'
+
+      LEGEND_POSITIONS = %i[top bottom right].freeze
+      KINDS = %i[bar line].freeze
+      AXES = %i[y y2].freeze
+      RAMPS = %i[sequential].freeze
+      CUMULATIVE_UNITS = %i[count percent].freeze
+
+      # A doughnut's centre holds a number or a short word, not a paragraph. Bounded because
+      # it is author text that both renderers draw inside a circle.
+      MAX_CENTER_TEXT = 40
+
+      # An axis maximum outside these is not a chart: 1e300 prints 300-digit ticks and 1e-300
+      # rounds every tick to 0.
+      MIN_AXIS_MAX = 1e-6
+      MAX_AXIS_MAX = 1e12
+
       # A DOM id, and it ends up in an attribute selector and in JSON. Restricted rather
       # than escaped: an id is authored, short, and there is no legitimate reason for one
       # to contain a quote. Escaping would work; refusing is simpler to prove.
@@ -61,13 +81,30 @@ module RedmineReporterDashboards
       # "no data" and "zero" are different findings, and a line chart draws a gap for one
       # and a point on the axis for the other.
       class Series
-        attr_reader :label, :values, :color
+        attr_reader :label, :values, :color, :kind, :axis, :negated
 
-        def initialize(label:, values:, color: nil)
+        # `kind` and `axis` (B2): which mark this series is drawn with and which value axis
+        # it reads. nil kind means "whatever the chart's type draws", which `ChartSpec`
+        # resolves before anything is frozen, so a drawn series always has both.
+        # `negated` (B5): `values` are ALREADY negated, and the flag is what tells a tick, a
+        # tooltip and a `<title>` to print the magnitude. Carried so a renderer never has to
+        # guess which side of a diverging chart a number was authored on.
+        def initialize(label:, values:, color: nil, kind: nil, axis: :y, negated: false)
           @label = label.to_s
           @values = Array(values).map { |value| value.nil? ? nil : Float(value) }.freeze
           @color = color&.to_s
+          @kind = kind&.to_sym
+          @axis = (axis || :y).to_sym
+          @negated = negated ? true : false
           freeze
+        end
+
+        def line?
+          kind == :line
+        end
+
+        def y2?
+          axis == :y2
         end
 
         def max
@@ -78,22 +115,51 @@ module RedmineReporterDashboards
           values.compact.min
         end
 
+        # The number a reader is shown for one of this series' values.
+        def shown(value)
+          return value if value.nil?
+
+          negated ? value.abs : value
+        end
+
+        def with(**changes)
+          self.class.new(label: label, values: values, color: color, kind: kind, axis: axis,
+                         negated: negated, **changes)
+        end
+
         def to_h
-          { 'label' => label, 'values' => values, 'color' => color }
+          { 'label' => label, 'values' => values, 'color' => color,
+            'kind' => kind&.to_s, 'axis' => axis.to_s, 'negated' => negated }
         end
       end
 
       attr_reader :id, :type, :orientation, :categories, :series, :title, :x_title,
                   :y_title, :width, :height, :drill_urls, :legend, :unsupported_type,
-                  :truncated_categories, :truncated_series
+                  :truncated_categories, :truncated_series, :y2_title, :y_max, :y2_max,
+                  :legend_position, :center_text, :ramp, :category_colors, :notes
 
       # `unsupported_type` is carried rather than raised. A template asking for a radar
       # chart gets a Chart.js radar chart and a recorded degradation; refusing would turn
       # one unfamiliar type into a failed report.
+      #
+      # THE OPTIONS BELOW `legend:` ARE ALL OPTIONAL AND ALL VALIDATED HERE (B1-B6), not in
+      # the tag: a spec built by anything else (an importer, a spec) meets the same rules.
+      # An option that cannot apply — `center_text` on a bar, a second axis on a horizontal
+      # chart, a colour that is not a hex code — is DROPPED and recorded in `notes`, which the
+      # collector turns into a degradation. Never stored, never half-applied, and never an
+      # exception: one bad option must not cost the reader the chart (INV-4).
+      #
+      # `colors`  { list: [hex-or-nil, …], named: { 'Name' => hex }, ramp: :sequential }
+      # `line`, `y2`, `negate`, `cumulative`   arrays of SERIES names
       def initialize(id:, type:, categories:, series:, orientation: :vertical,
                      title: nil, x_title: nil, y_title: nil,
                      width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT,
-                     drill_urls: nil, legend: nil)
+                     drill_urls: nil, legend: nil,
+                     colors: nil, line: nil, y2: nil, negate: nil, cumulative: nil,
+                     cumulative_as: nil, cumulative_labels: nil,
+                     y_max: nil, y2_max: nil, y2_title: nil, legend_position: nil,
+                     center_text: nil)
+        @notes = []
         @id = validate_id(id)
         @type, @unsupported_type = resolve_type(type)
         @orientation = ORIENTATIONS.include?(orientation.to_s.to_sym) ? orientation.to_s.to_sym : :vertical
@@ -104,15 +170,29 @@ module RedmineReporterDashboards
 
         all_series = Array(series)
         @truncated_series = all_series.length > MAX_SERIES
-        @series = all_series.first(MAX_SERIES).map { |one| normalise_series(one) }.freeze
+        built = all_series.first(MAX_SERIES).map { |one| normalise_series(one) }
+        built = add_cumulative(built, names(cumulative), cumulative_as, cumulative_labels)
+        built = apply_kinds_and_axes(built, names(line), names(y2))
+        built = apply_negation(built, names(negate))
+        @truncated_series ||= built.length > MAX_SERIES
+        @series = built.first(MAX_SERIES).freeze
 
         @title = presence(title)
         @x_title = presence(x_title)
         @y_title = presence(y_title)
+        @y2_title = y2? ? presence(y2_title) : nil
         @width = clamp_size(width, DEFAULT_WIDTH)
-        @height = clamp_size(height, DEFAULT_HEIGHT)
+        @auto_height = height.to_s.strip.downcase == AUTO
+        @height = @auto_height ? DEFAULT_HEIGHT : clamp_size(height, DEFAULT_HEIGHT)
         @drill_urls = normalise_drill(drill_urls)
-        @legend = legend.nil? ? default_legend : !!legend
+        @y_max = positive_number(y_max, 'y_max')
+        @y2_max = y2? ? positive_number(y2_max, 'y2_max') : nil
+        note('y2_max', 'y2_max has no effect: no series is on the second axis') if @y2_max.nil? && !y2? && !y2_max.to_s.empty?
+        @legend_position = resolve_legend_position(legend_position)
+        @center_text = resolve_center_text(center_text)
+        @series = resolve_colors(colors)
+        @legend = resolve_legend(legend)
+        @notes.freeze
         freeze
       end
 
@@ -121,6 +201,31 @@ module RedmineReporterDashboards
       # an essential capability for this document.
       def supported?
         unsupported_type.nil?
+      end
+
+      # B4. The height the author asked for was `auto`; the layout resolves it.
+      def auto_height?
+        @auto_height
+      end
+
+      # B2. A second value axis exists only when a line series was put on it.
+      def y2?
+        series.any?(&:y2?)
+      end
+
+      # B2. Bars and lines in one chart.
+      def mixed?
+        series.map(&:kind).uniq.length > 1
+      end
+
+      # B1. THE COLOUR AXIS: categories or series? A pie colours its slices; a single-series
+      # bar chart colours its bars when the author gave colours (or a ramp) for them, since
+      # "Open, Blocked, Done" in one colour each is what that chart is for. Everything else
+      # colours series. Decided here, once, so both renderers and the legend agree.
+      def per_category?
+        return true if family == :pie
+
+        per_category_candidate? && (!ramp.nil? || category_colors.any?)
       end
 
       def family
@@ -164,7 +269,10 @@ module RedmineReporterDashboards
         { 'id' => id, 'type' => type.to_s, 'orientation' => orientation.to_s,
           'categories' => categories, 'series' => series.map(&:to_h),
           'title' => title, 'x_title' => x_title, 'y_title' => y_title,
-          'width' => width, 'height' => height, 'legend' => legend }
+          'width' => width, 'height' => auto_height? ? AUTO : height, 'legend' => legend,
+          'y_max' => y_max, 'y2_max' => y2_max, 'y2_title' => y2_title,
+          'legend_position' => legend_position&.to_s, 'center_text' => center_text,
+          'ramp' => ramp&.to_s, 'category_colors' => category_colors }
       end
 
       private
@@ -180,8 +288,263 @@ module RedmineReporterDashboards
       def default_legend
         return @categories.length > 1 if family == :pie
         return false if @type == :progress
+        return false if per_category?
 
         @series.length > 1
+      end
+
+      # ONE CODE, `chart_option_ignored`, told apart by DATA. `Diagnostics` counts two
+      # degradations as one when their code and data match and keeps the first one's prose, so
+      # a note whose data is only the chart id would swallow every later one: an author with
+      # three wrong options would be told about the first. `option` names the parameter and
+      # `value` the thing it was given (cut short), so each distinct problem is its own line.
+      def note(option, detail, value = nil)
+        data = { 'id' => id, 'option' => option.to_s }
+        data['value'] = value.to_s[0, 40] unless value.nil?
+        @notes << { code: :chart_option_ignored, detail: detail, data: data.freeze }.freeze
+      end
+
+      def names(value)
+        Array(value).map { |name| name.to_s.strip }.reject(&:empty?).uniq
+      end
+
+      # A single-series bar chart is the one place a colour list can mean "one colour per
+      # bar" — see `per_category?`.
+      def per_category_candidate?
+        %i[bar stacked_bar].include?(type) && series.length == 1 && series.first.kind == :bar
+      end
+
+      # --- B2 --------------------------------------------------------------------------
+      #
+      # Mixed kinds and a second axis are drawn on a VERTICAL cartesian chart only. A bar
+      # chart on its side with a line across it has no reading convention and Chart.js and
+      # the SVG would each invent one, so the options are dropped with a note instead. The
+      # same goes for the pie and progress families, which have no axes to put a series on.
+      def combinable?
+        orientation == :vertical && !%i[pie doughnut progress].include?(type)
+      end
+
+      def refuse_combination(option)
+        note(option,
+             "#{option} was ignored: bars with lines, a second axis and running totals are " \
+             'drawn on vertical bar and line charts only')
+      end
+
+      def default_kind
+        type == :line ? :line : :bar
+      end
+
+      # `cumulative: Name` APPENDS a line series holding the running total of `Name`, and
+      # leaves `Name` where it is — a Pareto chart is the counts AND their running share.
+      # A missing period carries the total forward (a curve does not dip because a week had
+      # no data); periods before the first value stay empty. As a percentage the total is the
+      # sum of the source, and the line goes on the second axis, because a percentage cannot
+      # share an axis with the counts it is a share of.
+      def add_cumulative(list, wanted, unit, labels)
+        return list if wanted.empty?
+
+        unit = unit.to_s.strip.empty? ? :count : unit.to_s.strip.downcase.to_sym
+        unless CUMULATIVE_UNITS.include?(unit)
+          note('cumulative_as', "cumulative_as: #{unit.to_s[0, 20].inspect} is not count or percent; using count", unit)
+          unit = :count
+        end
+        unless combinable?
+          refuse_combination('cumulative')
+          return list
+        end
+
+        labels = labels.respond_to?(:to_h) ? labels.to_h.transform_keys(&:to_s) : {}
+        derived = wanted.filter_map do |name|
+          source = list.find { |one| one.label == name }
+          if source.nil?
+            note('cumulative', "cumulative: no series is named #{name[0, 40].inspect}", name)
+            next
+          end
+
+          cumulative_series(source, unit, labels[name])
+        end
+        list + derived
+      end
+
+      def cumulative_series(source, unit, label)
+        running = 0.0
+        started = false
+        totals = source.values.map do |value|
+          unless value.nil?
+            running += value
+            started = true
+          end
+          started ? running : nil
+        end
+        total = running
+        if unit == :percent
+          if total.zero?
+            note('cumulative_as', "cumulative_as: percent of #{source.label[0, 40].inspect} has no total to divide by", source.label)
+            totals = totals.map { nil }
+          else
+            totals = totals.map { |value| value.nil? ? nil : (value / total * 100).round(2) }
+          end
+        end
+        fallback = unit == :percent ? "Cumulative #{source.label} (%)" : "Cumulative #{source.label}"
+        Series.new(label: presence(label) || fallback, values: totals, kind: :line,
+                   axis: unit == :percent ? :y2 : :y)
+      end
+
+      def apply_kinds_and_axes(list, line_names, y2_names)
+        unknown = (line_names + y2_names).uniq - list.map(&:label)
+        unknown.each { |name| note('line/y2', "line:/y2: no series is named #{name[0, 40].inspect}", name) }
+        refuse_combination('line/y2') if !combinable? && (line_names + y2_names).any? { |name| list.any? { |one| one.label == name } }
+
+        list.map do |one|
+          if !combinable?
+            next one.with(kind: default_kind, axis: :y)
+          end
+
+          kind = one.kind == :line || line_names.include?(one.label) ? :line : default_kind
+          axis = one.y2? || y2_names.include?(one.label) ? :y2 : :y
+          if axis == :y2 && kind != :line
+            note('y2', "y2: #{one.label[0, 40].inspect} is a bar series — only lines go on the second axis", one.label)
+            axis = :y
+          end
+          one.with(kind: kind, axis: axis)
+        end
+      end
+
+      # --- B5 ----------------------------------------------------------------------------
+      def apply_negation(list, wanted)
+        (wanted - list.map(&:label)).each do |name|
+          note('negate', "negate: no series is named #{name[0, 40].inspect}", name)
+        end
+        list.map do |one|
+          next one unless wanted.include?(one.label)
+
+          one.with(values: one.values.map { |value| value.nil? || value.zero? ? value : -value },
+                   negated: true)
+        end
+      end
+
+      # B6. An axis bound is a positive number or it is not applied.
+      def positive_number(value, name)
+        return nil if value.nil? || value.to_s.strip.empty?
+
+        number = begin
+          Float(value)
+        rescue ArgumentError, TypeError
+          nil
+        end
+        return number if number && number.finite? && number >= MIN_AXIS_MAX && number <= MAX_AXIS_MAX
+
+        note(name, "#{name}: #{value.to_s[0, 20].inspect} is not a number between #{MIN_AXIS_MAX} and #{MAX_AXIS_MAX.to_i}", value)
+        nil
+      end
+
+      def resolve_legend_position(value)
+        return nil if value.nil? || value.to_s.strip.empty?
+
+        candidate = value.to_s.strip.downcase.to_sym
+        return candidate if LEGEND_POSITIONS.include?(candidate)
+
+        note('legend_position',
+             "legend_position: #{value.to_s[0, 20].inspect} is not one of #{LEGEND_POSITIONS.join(', ')}", value)
+        nil
+      end
+
+      def resolve_center_text(value)
+        text = presence(value.to_s.gsub(/[[:cntrl:]]/, ' ').strip)
+        return nil if text.nil?
+
+        unless type == :doughnut
+          note('center_text', 'center_text was ignored: only a doughnut has a centre')
+          return nil
+        end
+        return text if text.length <= MAX_CENTER_TEXT
+
+        note('center_text', "center_text was cut to #{MAX_CENTER_TEXT} characters")
+        text[0, MAX_CENTER_TEXT]
+      end
+
+      # --- B1 ----------------------------------------------------------------------------
+      #
+      # EXPLICIT BEATS RAMP BEATS PALETTE. Everything the author wrote is validated through
+      # `Palette.normalize_hex`; what does not parse is dropped with a note, never defaulted
+      # to black (the `hex_color` filter's rule for the same reason). Names are matched
+      # exactly, after trimming, against series labels — and, where the colours are per
+      # category, against category labels.
+      def resolve_colors(colors)
+        @ramp = nil
+        @category_colors = Array.new(categories.length).freeze
+        return series if colors.nil? || colors.empty?
+
+        @ramp = resolve_ramp(colors[:ramp] || colors['ramp'])
+        list = Array(colors[:list] || colors['list']).map { |value| checked_hex(value) }
+        named = (colors[:named] || colors['named'] || {}).each_with_object({}) do |(name, value), out|
+          hex = checked_hex(value)
+          out[name.to_s.strip] = hex if hex
+        end
+
+        by_category = family == :pie || per_category_candidate?
+        category_colors = Array.new(categories.length)
+        series_colors = Array.new(series.length)
+
+        # ONE colour for a one-series bar chart means that series, not "the first bar".
+        positional_to_series = per_category_candidate? && family != :pie && list.compact.length == 1 && @ramp.nil?
+        target = by_category && !positional_to_series ? category_colors : series_colors
+        list.each_with_index { |hex, index| target[index] = hex if hex && index < target.length }
+        if list.length > target.length
+          note('colors', "colors: #{list.length} colours for #{target.length} items; the extra ones were ignored", list.length)
+        end
+
+        named.each do |name, hex|
+          matched = false
+          if by_category
+            categories.each_index.select { |index| categories[index] == name }.each do |index|
+              category_colors[index] = hex
+              matched = true
+            end
+          end
+          if !matched && family != :pie
+            series.each_index.select { |index| series[index].label == name }.each do |index|
+              series_colors[index] = hex
+              matched = true
+            end
+          end
+          note('colors', "colors: #{name[0, 40].inspect} matches no series or category", name) unless matched
+        end
+
+        @category_colors = category_colors.freeze
+        series.each_with_index.map do |one, index|
+          series_colors[index] ? one.with(color: series_colors[index]) : one
+        end.freeze
+      end
+
+      def checked_hex(value)
+        return nil if value.nil? || value.to_s.strip.empty?
+
+        hex = Palette.normalize_hex(value)
+        note('colors', "colors: #{value.to_s[0, 20].inspect} is not a #rgb or #rrggbb colour", value) if hex.nil?
+        hex
+      end
+
+      def resolve_ramp(value)
+        return nil if value.nil? || value.to_s.strip.empty?
+
+        candidate = value.to_s.strip.downcase.to_sym
+        return candidate if RAMPS.include?(candidate)
+
+        note('ramp', "ramp: #{value.to_s[0, 20].inspect} is not one of #{RAMPS.join(', ')}", value)
+        nil
+      end
+
+      # A legend on a per-category bar chart would label ONE series, and the categories are
+      # already named on the axis — so it is off, and a request for it is noted, not obeyed.
+      def resolve_legend(value)
+        return default_legend if value.nil?
+        if value && per_category? && family != :pie
+          note('legend', 'legend was ignored: the bars are coloured per category and labelled on the axis')
+          return false
+        end
+
+        !!value
       end
 
       def validate_id(value)
@@ -212,7 +575,7 @@ module RedmineReporterDashboards
 
       def symbolize(hash)
         hash.each_with_object({}) { |(key, value), out| out[key.to_sym] = value }
-             .slice(:label, :values, :color)
+             .slice(:label, :values, :color, :kind, :axis)
       end
 
       # `drill_urls[series_index][category_index]`, aligned with `series` and
