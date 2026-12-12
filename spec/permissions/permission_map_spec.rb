@@ -394,7 +394,7 @@ module RedmineReporterDashboards
 
       it 'sees every controller in the plugin' do
         expect(ControllerSource.all.map(&:name))
-          .to eq(%w[reporter_dashboards/mail reporter_dashboards/schedules
+          .to eq(%w[reporter_dashboards/fonts reporter_dashboards/mail reporter_dashboards/schedules
                     reporter_dashboards/share_links reporter_dashboards/shares
                     reporter_dashboards/templates
                     reporter_preflight reporter_project_pages reporter_project_tabs
@@ -894,8 +894,11 @@ module RedmineReporterDashboards
              { reporter_project_pages: [:show, :report_pdf] },
              { read: true }],
             [:manage_reporter_project_page,
+             # `:report_settings` — UX decision 4 (2026-12-12): the unconfigured report
+             # widget's settings form, now fetched on click. A new action under the SAME
+             # permission, which is what keeps it an editor's surface.
              { reporter_project_pages: [:update_page, :add_block, :remove_block,
-                                       :move_block] },
+                                       :move_block, :report_settings] },
              {}],
             [:manage_reporter_project_tabs,
              { reporter_project_tabs: [:create, :update, :destroy, :order],

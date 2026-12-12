@@ -1,0 +1,8 @@
+<%# UX decision 4 — the first click puts the form in the widget and shows it; a later click
+    only shows or hides what is already there, as core's own Options toggle does. %>
+var rrdSettings = $('#<%= escape_javascript "#{@block}-settings" %>');
+if (rrdSettings.children().length) {
+  rrdSettings.toggle();
+} else {
+  rrdSettings.html('<%= escape_javascript reporter_report_settings_form(@block, @tab, @project, User.current) %>').show();
+}

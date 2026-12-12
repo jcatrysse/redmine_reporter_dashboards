@@ -11,6 +11,8 @@ post 'projects/:project_id/reporter/add_block', to: 'reporter_project_pages#add_
 delete 'projects/:project_id/reporter/remove_block', to: 'reporter_project_pages#remove_block', as: 'remove_reporter_project_block'
 patch 'projects/:project_id/reporter/move_block', to: 'reporter_project_pages#move_block', as: 'move_reporter_project_block'
 get 'projects/:project_id/reporter/report_pdf', to: 'reporter_project_pages#report_pdf', as: 'report_pdf_reporter_project_page'
+# UX decision 4: an unconfigured report widget's settings form, fetched on click (XHR, JS).
+get 'projects/:project_id/reporter/report_settings', to: 'reporter_project_pages#report_settings', as: 'report_settings_reporter_project_page'
 
 post 'projects/:project_id/reporter/tabs', to: 'reporter_project_tabs#create', as: 'create_reporter_project_tab'
 match 'projects/:project_id/reporter/tabs/:id', to: 'reporter_project_tabs#update', via: :patch, as: 'update_reporter_project_tab'
@@ -136,3 +138,11 @@ get 'projects/:project_id/reporter/templates/:template_id/shares/new', to: 'repo
 post 'projects/:project_id/reporter/templates/:template_id/shares', to: 'reporter_dashboards/share_links#create'
 post 'projects/:project_id/reporter/templates/:template_id/shares/:id/revoke', to: 'reporter_dashboards/share_links#revoke', as: 'revoke_project_reporter_template_share_link'
 delete 'projects/:project_id/reporter/templates/:template_id/shares', to: 'reporter_dashboards/share_links#revoke_all', as: 'revoke_all_project_reporter_template_share_links'
+
+# UX decision 2c — Redmine's own Noto Sans for the sandboxed report frame. Public, GET only,
+# a fixed list of four files (`ReporterDashboards::FontsController::FILES`), never a
+# redirect. The frame's CSP names this directory and nothing else in `font-src`
+# (`RedmineReporterDashboards::ReportFrame::FONT_PATH` is the same string; a test holds the
+# two together). `format: false` so `.woff2` stays part of the file name instead of being
+# read as a response format; the constraint lets the dot through and stops at a slash.
+get 'reporter_dashboards/fonts/:file', to: 'reporter_dashboards/fonts#show', as: 'reporter_dashboards_font', format: false, constraints: { file: /[^\/]+/ }

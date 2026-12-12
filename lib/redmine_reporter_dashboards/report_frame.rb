@@ -104,6 +104,55 @@ module RedmineReporterDashboards
       "default-src 'none'; img-src data:; style-src 'unsafe-inline' data:; " \
       "script-src 'unsafe-inline' data:; worker-src 'none'; child-src 'none'"
 
+    # --- `font-src`, PER REQUEST, AND ONLY FOR ONE DIRECTORY — UX decision 2c ------------
+    #
+    # Jan, 2026-12-12: the report on screen is set in Redmine's own Noto Sans. The constant
+    # above stays exactly as it was and is still the whole policy whenever there is no
+    # request to build from (a DB-less caller, a document built outside a page). With a
+    # request, ONE directive is appended:
+    #
+    #     font-src <request.base_url><request.script_name>/reporter_dashboards/fonts/
+    #
+    # What that does and does not open, each point tested in `spec/report_frame_spec.rb`:
+    #
+    #   * ONE DIRECTORY ON THE HOST THAT SERVED THE PAGE. A source with a path ending in `/`
+    #     matches that directory only. `ReporterDashboards::FontsController` serves four fixed
+    #     files there and answers 404 to everything else, and NEVER redirects — CSP ignores the
+    #     path after a redirect, so a redirect would quietly widen this to the whole host.
+    #   * FONTS ONLY. No `'self'` (an opaque origin's self is nothing), no `connect-src`, no
+    #     `default-src` change: a template still cannot fetch, post or load script or images
+    #     from anywhere. A font request is a CORS GET with `Origin: null` and no cookies, to a
+    #     handler that reads no session — so it can carry nothing out that the template's
+    #     author could not already send (INV-9: authoring is a code-execution privilege).
+    #   * THE ORIGIN COMES FROM THE REQUEST, NOT `Setting.host_name`, which can disagree with
+    #     the real host behind a proxy — and then every font would be refused. And because the
+    #     request's Host header is the CLIENT's, it is VALIDATED before it reaches the policy:
+    #     a value that is not a plain `http(s)://host[:port]` (and a script name that is not a
+    #     plain path) gives no `font-src` at all, so the frame keeps the fixed policy and the
+    #     text falls back to the next face in the stack. Fail closed, never a widened policy.
+    #
+    # The sandbox is untouched: still `allow-scripts` alone, still no `allow-same-origin`.
+    FONT_PATH = '/reporter_dashboards/fonts'
+
+    # The files `FontsController` serves, with the `@font-face` each one answers. The
+    # controller's fixed list IS this hash's keys, so the CSS here can never name a file the
+    # route refuses.
+    FONT_FACES = {
+      'NotoSans-Regular.woff2' => [400, 'normal'],
+      'NotoSans-Bold.woff2' => [700, 'normal'],
+      'NotoSans-Italic.woff2' => [400, 'italic'],
+      'NotoSans-BoldItalic.woff2' => [700, 'italic']
+    }.freeze
+
+    # `scheme://host[:port]`, a DNS name or a bracketed IPv6 literal, nothing else: no
+    # whitespace, no `;`, no quote, no path. Each of those would let a forged Host header
+    # write a second directive or a second source into the policy.
+    FONT_ORIGIN = %r{\Ahttps?://(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?\z}.freeze
+
+    # Redmine under a sub-URI (`/redmine`), or nothing. A `.` or `..` segment is refused: the
+    # browser would normalise it away and the directory named would not be the one checked.
+    FONT_SCRIPT_NAME = %r{\A(?:/(?!\.{1,2}(?:/|\z))[A-Za-z0-9._~-]+)*\z}.freeze
+
     # THE TWO SURFACES, SAID ONCE — T-38.
     #
     # These used to be string literals at three call sites (the helper's default and two
@@ -134,6 +183,10 @@ module RedmineReporterDashboards
     # another name.
     PAGE_CHROME = 'reporter-report-frame'
     WIDGET_CHROME = 'reporter-report-frame reporter-report-frame--widget'
+    # UX decision 8 (Jan, 2026-12-12): the template's own page shows the report "as in the
+    # widget" — no `.box` around it and no resize grip — while keeping the page's taller
+    # floor. The preview keeps `PAGE_CHROME`: it is an editor's tool inside its own boxes.
+    BARE_PAGE_CHROME = 'reporter-report-frame reporter-report-frame--bare'
 
     # T-44 — THE FRAME MEASURES ITSELF, AND THE COMMENT THAT SAID IT COULD NOT WAS
     # REASONING FROM THE WRONG MECHANISM (§Findings M-5).
@@ -214,10 +267,19 @@ module RedmineReporterDashboards
     class << self
       # The frame element. `title:` is supplied by the caller so each surface can name it
       # in its own words while the security tokens stay here.
-      def frame(body, title:, css_class: PAGE_CHROME)
+      #
+      # `request:` is the page request, used for ONE thing: the font directory's origin (see
+      # `FONT_PATH`). Without it the frame is exactly what it was before decision 2c.
+      #
+      # `frameborder="0"` IS THE FRAME'S EDGE GOING AWAY (UX decision 2b): the browser's
+      # default `2px inset` border was the dark inner frame inside every report box. An
+      # attribute on the element rather than a rule in the chrome stylesheet, because that
+      # stylesheet declares no border (`chrome_no_design_tokens.sh`) and must not start.
+      def frame(body, title:, css_class: PAGE_CHROME, request: nil)
         view.content_tag(:iframe, '',
-                         srcdoc: document(body),
+                         srcdoc: document(body, request: request),
                          sandbox: SANDBOX,
+                         frameborder: '0',
                          class: css_class,
                          title: title)
       end
@@ -238,18 +300,67 @@ module RedmineReporterDashboards
       # assembler both bindings share: a PDF has no parent to post to, and inlining a
       # no-op script into every page of every export would be bytes for nothing. The
       # frame is the surface that has a parent, so the frame is where it belongs.
-      def document(body)
-        ReportDocument.wrap(body, head: csp_meta + AUTO_HEIGHT_SCRIPT)
+      #
+      # The SCREEN stylesheet (UX decisions 2d/2e) is chosen here for the same reason the
+      # height script is: the frame is the screen surface. The PDF binding keeps the print one.
+      def document(body, request: nil)
+        source = font_source(request)
+        ReportDocument.wrap(body,
+                            head: csp_meta(source) + font_faces(source) + AUTO_HEIGHT_SCRIPT,
+                            stylesheet: ReportStylesheet.screen_style_element)
+      end
+
+      # The whole policy for one frame: the fixed one, plus `font-src` for the font directory
+      # when there is a valid one. `source` is re-checked here rather than trusted, because
+      # this is the method that writes it into a security policy.
+      def policy(source = nil)
+        return CONTENT_SECURITY_POLICY unless valid_font_source?(source)
+
+        "#{CONTENT_SECURITY_POLICY}; font-src #{source}"
       end
 
       # The policy, as the element that carries it. One method so the string appears
       # once and the `document` above reads as what it is: a policy plus a body.
-      def csp_meta
+      def csp_meta(source = nil)
         %(<meta http-equiv="Content-Security-Policy" ) +
-          %(content="#{CONTENT_SECURITY_POLICY}">\n)
+          %(content="#{policy(source)}">\n)
+      end
+
+      # `<base_url><script_name>/reporter_dashboards/fonts/` for this request, or nil when
+      # there is no request or either half is not plainly a URL part (see `FONT_ORIGIN`).
+      # Duck-typed on the two readers so a DB-less spec can pass a Struct.
+      def font_source(request)
+        return nil unless request.respond_to?(:base_url) && request.respond_to?(:script_name)
+
+        origin = request.base_url.to_s
+        script = request.script_name.to_s.chomp('/')
+        return nil unless FONT_ORIGIN.match?(origin) && FONT_SCRIPT_NAME.match?(script)
+
+        "#{origin}#{script}#{FONT_PATH}/"
+      end
+
+      # The four `@font-face` rules for Redmine's Noto Sans, pointing into the directory the
+      # policy allows. Nothing when there is no valid source: a face whose file the policy
+      # refuses is a failed request in the console for every reader, for nothing. The `<style>`
+      # element itself is built by `ReportStylesheet`, the one place that emits one for a
+      # report document (`spec/report_document_spec.rb` holds that).
+      def font_faces(source)
+        return '' unless valid_font_source?(source)
+
+        ReportStylesheet.font_face_element(source, FONT_FACES)
       end
 
       private
+
+      # The shape `font_source` builds and nothing else, so a value that did not come from it
+      # cannot reach the policy or the CSS.
+      def valid_font_source?(source)
+        return false unless source.is_a?(String) && source.end_with?("#{FONT_PATH}/")
+
+        prefix = source.delete_suffix("#{FONT_PATH}/")
+        origin = prefix[%r{\Ahttps?://[^/]*}].to_s
+        FONT_ORIGIN.match?(origin) && FONT_SCRIPT_NAME.match?(prefix.delete_prefix(origin))
+      end
 
       # `ActionController::Base.helpers` rather than a passed-in view context: the callers
       # are a helper (which has one) and a my-page partial (whose view context cannot see

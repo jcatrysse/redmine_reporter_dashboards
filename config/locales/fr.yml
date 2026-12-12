@@ -19,6 +19,8 @@ fr:
   label_reporter_widget_report_by_issues: "Rapport sur les demandes"
   label_reporter_widget_report_by_spent_time: "Rapport sur le temps passé"
   text_reporter_widget_no_templates: "Il n'existe encore aucun modèle de rapport que ce widget puisse utiliser. Les modèles de rapport combinés se créent sous Rapports, et le module Rapports doit être activé sur ce projet."
+  text_reporter_widget_not_set_up: "Pas encore configuré."
+  text_reporter_widget_not_set_up_editor: "Pas encore configuré. Choisissez un modèle de rapport dans Options."
   label_move_left: Déplacer vers la gauche
   label_move_right: Déplacer vers la droite
   label_move_up: Déplacer vers le haut
@@ -318,7 +320,7 @@ fr:
   text_reporter_degradation_aggregation_measure_unknown: "%{measure} n'est pas une mesure possible pour un rapport sur le temps passé."
   text_reporter_degradation_aggregation_dimension_unavailable: "Regrouper par %{group_by} exige que chaque saisie soit liée à sa demande, ce que seule une requête de temps passé enregistrée fournit. Choisissez-en une pour ce rapport."
   text_reporter_degradation_aggregation_sort_unsupported: "Le tri par %{sort} n'est pas disponible pour le temps passé : les groupes sont donc ordonnés par taille."
-  text_reporter_degradation_aggregation_axis_truncated: "%{group_by} a trop de valeurs pour être affiché : %{kept} sont listées et %{folded} ont été regroupées."
+  text_reporter_degradation_aggregation_axis_truncated: "Par %{group_by} : %{kept} affichés, %{folded} de plus sous « (other) »."
   text_reporter_degradation_aggregation_params_unsupported: "%{params} ne peut pas être utilisé dans un rapport sur le temps passé. Le reste de l'agrégation a été calculé."
   text_reporter_degradation_aggregation_query_id_unresolved: "Aucune requête enregistrée n'a été trouvée pour query_id: %{query_id} : rien n'a donc été compté. Rappelez-vous qu'une valeur entre guillemets est du texte littéral — écrivez-la sans guillemets pour lire une variable."
   text_reporter_degradation_aggregation_source_unsupported: "La source de données de ce rapport (%{source}) ne peut pas être résumée par %{tag}."

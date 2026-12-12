@@ -109,27 +109,29 @@
       which a report page is not. The branch was dead and the sentence would have been
       wrong if it ever fired. %>
   <% if @outcome.sections.length > 1 %>
-    <p class="warning">
+    <%# An explanation of what the page shows, not a warning: grey, decision 3. %>
+    <em class="info">
       <%= l(reporter_source_key(:text_reporter_template_per_record_html, @template.source),
              count: @outcome.sections.length) %>
-    </p>
+    </em>
   <% end %>
 
   <% if @outcome.sections.empty? %>
     <%# A per-record template over a scope that matched nothing. An empty page with no
         sentence on it reads as a broken report; this says which of the two it is. %>
-    <p class="nodata"><%= l(reporter_source_key(:text_reporter_template_no_issues,
-                                                  @template.source)) %></p>
+    <em class="info"><%= l(reporter_source_key(:text_reporter_template_no_issues,
+                                                 @template.source)) %></em>
   <% end %>
 
-  <%# T-38: the frame's own border and background are gone (chrome declares no colour),
-      so the native container draws its edge. `box` on a DIV and not on the iframe —
-      Redmine puts it on containers everywhere, and `.box`'s padding against the frame's
-      `width: 100%` would overflow a replaced element by 22px. `preview.html.erb` already
-      had this wrapper; the widget surfaces are inside `.mypage-box`, which is the same
-      container under another name. %>
+  <%# UX decision 8 (Jan, 2026-12-12): the report sits on the page the way it sits in a
+      dashboard widget — no `.box` around it, no border on the frame (`frameborder="0"`,
+      decision 2b), no resize grip (`BARE_PAGE_CHROME`), in the screen stylesheet (2e). It
+      used to be a T-38 `box` around a framed iframe, a box in a box. The preview keeps its
+      boxes: there the HTML and the PDF result are two sections of one editor page and the
+      box is what separates them. %>
   <% @outcome.sections.each do |section| %>
-    <div class="box"><%= reporter_report_frame(section) %></div>
+    <%= reporter_report_frame(section,
+                              css_class: RedmineReporterDashboards::ReportFrame::BARE_PAGE_CHROME) %>
   <% end %>
 <% end %>
 

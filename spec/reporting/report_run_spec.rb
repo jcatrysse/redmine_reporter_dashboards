@@ -1222,15 +1222,22 @@ RSpec.describe RedmineReporterDashboards::Reporting::ReportRun do
       expect(seen.first.body).to include('<h1>Report</h1>')
     end
 
-    # THE SAME OBJECT the HTML binding gets, not an equal string. This is the whole of
-    # "one stylesheet": `ReportDocument` is the only assembler and `ReportStylesheet` is
-    # the only source, so a second copy could not exist without failing here.
-    it 'carries the same stylesheet the HTML binding inlines' do
+    # ONE SOURCE, TWO VARIANTS — and this example used to say "the same stylesheet". UX
+    # decision 2d (Jan, 2026-12-12) reversed that: on screen the report takes Redmine's face,
+    # colours and table look, on paper it keeps the print design. What is still asserted is
+    # what "one stylesheet" was protecting: the PDF gets the print element, the frame gets
+    # the screen element, and the screen variant is the print rules with one block appended,
+    # so a print rule cannot drift away from the screen without failing here.
+    it 'carries the print stylesheet, and the HTML binding the screen variant built on it' do
       _outcome, seen = drew_pdf('<h1>Report</h1>')
+      frame = ::RedmineReporterDashboards::ReportFrame.document('<h1>Report</h1>')
 
       expect(seen.first.body).to include(sheet.style_element)
-      expect(::RedmineReporterDashboards::ReportFrame.document('<h1>Report</h1>'))
-        .to include(sheet.style_element)
+      expect(seen.first.body).not_to include(sheet.screen_css)
+      expect(frame).to include(sheet.screen_style_element)
+      expect(frame).not_to include(sheet.style_element)
+      expect(sheet.screen_css.sub(/\A[^\n]*\n/, ''))
+        .to start_with(sheet.css.sub(/\A[^\n]*\n/, ''))
     end
 
     # NO CSP ON THE PDF PATH. There is no browser to enforce one, `default-src 'none'`

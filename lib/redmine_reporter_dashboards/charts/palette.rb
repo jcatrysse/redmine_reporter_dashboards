@@ -74,6 +74,21 @@ module RedmineReporterDashboards
       MUTED_TEXT = '#666666'
       BACKGROUND = '#FFFFFF'
 
+      # REDMINE'S OWN COLOURS, FOR THE REPORT ON SCREEN ONLY — UX decision 2e (Jan,
+      # 2026-12-12). A report inside a dashboard box should read like the page around it, so
+      # `ReportStylesheet.screen_css` takes core 7.0's text, heading, link and `table.list`
+      # colours. They are the Open Color values core names in `open-color.css`, written out
+      # because the frame is an opaque origin and cannot read the parent's custom properties.
+      # The PDF and the charts keep the colours above: print is its own design (decision 2d),
+      # and a chart's colours are shared by its HTML and SVG twins.
+      SCREEN_TEXT = '#212529'       # --oc-gray-9, core `body`
+      SCREEN_HEADING = '#495057'    # --oc-gray-7, core `#content h1 … h6`
+      SCREEN_MUTED = '#868E96'      # --oc-gray-6, core `em.info`
+      SCREEN_LINK = '#1864AB'       # --oc-blue-9, core `a`
+      SCREEN_LINK_HOVER = '#C92A2A' # --oc-red-9, core `a:hover`
+      SCREEN_TABLE_HEAD = '#E9ECEF' # --oc-gray-2, core `table.list th`
+      SCREEN_RULE = '#CED4DA'       # --oc-gray-4, core `table.list` rules
+
       # Cycles. A chart with more series than colours repeats rather than running out —
       # and `ChartLayout` records a `series_palette_wrapped` degradation when it does, so
       # the reader is told that two identically-coloured series are two series (INV-4).

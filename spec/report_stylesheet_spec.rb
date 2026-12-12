@@ -372,4 +372,93 @@ RSpec.describe RedmineReporterDashboards::ReportStylesheet do
     match = text.match(pattern)
     match && match[1]
   end
+
+  # ------------------------------------------------------------------------------------
+  # UX decisions 2b, 2c, 2d and 2e (Jan, 2026-12-12) — the SCREEN variant. The print
+  # stylesheet above is what the PDF keeps; everything below is about what only the frame
+  # gets, and that the two are still one source.
+  # ------------------------------------------------------------------------------------
+  describe 'the screen variant' do
+    let(:screen) { described_class.screen_css.gsub(%r{/\*.*?\*/}m, '') }
+
+    def screen_palette
+      [pal::SCREEN_TEXT, pal::SCREEN_HEADING, pal::SCREEN_MUTED, pal::SCREEN_LINK,
+       pal::SCREEN_LINK_HOVER, pal::SCREEN_TABLE_HEAD, pal::SCREEN_RULE].map(&:downcase)
+    end
+
+    it 'is the print rules plus one appended block, so the two cannot drift apart' do
+      print_rules = described_class.css.sub(/\A[^\n]*\n/, '')
+      screen_rules = described_class.screen_css.sub(/\A[^\n]*\n/, '')
+
+      expect(screen_rules).to start_with(print_rules)
+      expect(screen_rules.length).to be > print_rules.length
+    end
+
+    it 'leaves the print stylesheet without any screen colour or face' do
+      screen_palette.each { |colour| expect(css.downcase).not_to include(colour) }
+      expect(css).not_to include('Noto Sans')
+    end
+
+    it 'sets Redmine\'s face, with the system face and not Arial as the fallback' do
+      expect(described_class::SCREEN_FONT_FAMILY).to eq('"Noto Sans", system-ui, sans-serif')
+      expect(described_class::SCREEN_FONT_FAMILY).to be(chart_layout::SCREEN_FONT_FAMILY)
+      expect(screen).to include("body { font-family: #{described_class::SCREEN_FONT_FAMILY};")
+    end
+
+    it 'keeps the print face shared with the SVG renderer, untouched' do
+      expect(described_class::FONT_FAMILY).to eq('Helvetica, Arial, sans-serif')
+      expect(svg_renderer::FONT_FAMILY).to eq('Helvetica, Arial, sans-serif')
+    end
+
+    it 'takes Redmine\'s colours from the palette, and only colours the palette defines' do
+      used = screen.scan(/#\h{3,8}\b/).map(&:downcase).uniq
+      allowed = (screen_palette + [pal::AXIS, pal::GRID, pal::TEXT, pal::MUTED_TEXT,
+                                   pal::BACKGROUND, pal::LINK].map(&:downcase))
+
+      expect(used - allowed).to be_empty
+      expect(pal::SCREEN_TEXT).to eq('#212529')
+      expect(pal::SCREEN_LINK).to eq('#1864AB')
+      expect(screen).to include("color: #{pal::SCREEN_TEXT}")
+    end
+
+    it 'draws links without an underline, until hovered, like core' do
+      expect(screen).to include("a { color: #{pal::SCREEN_LINK}; text-decoration: none; }")
+      expect(screen).to match(/a:hover, a:active \{[^}]*text-decoration: underline;/)
+    end
+
+    it 'gives tables core\'s table.list head and rules' do
+      expect(screen).to match(/th \{[^}]*background: #{pal::SCREEN_TABLE_HEAD};/)
+      expect(screen).to match(/th \{[^}]*border-bottom: 2px solid #{pal::SCREEN_RULE};/)
+    end
+
+    it 'takes the border off .rrd-card on screen only' do
+      expect(screen).to include('.rrd-card { border: 0; padding: 0; }')
+      expect(css).not_to include('.rrd-card { border: 0')
+      expect(css).to match(/\.rrd-card \{[^}]*border: 1px solid/)
+    end
+
+    # A template's own `<style>` comes later in the document, so it wins at equal
+    # specificity. That only holds while this block stays at element/class specificity.
+    it 'uses no selector a template\'s own <style> could not override' do
+      selectors = screen.split(described_class.css.sub(/\A[^\n]*\n/, '').strip).last.to_s
+                        .scan(/^([^{}\n]+)\{/).flatten.map(&:strip)
+      expect(selectors).not_to be_empty
+      selectors.join(',').split(',').map(&:strip).each do |selector|
+        expect(selector).not_to include(' '), "#{selector} is a descendant selector"
+        expect(selector).not_to match(/[#\[]|!important/), selector
+      end
+      expect(described_class.screen_css).not_to include('!important')
+    end
+
+    it 'still adds no asset reference, and cannot be closed early' do
+      expect(described_class.screen_css).not_to match(/url\s*\(/)
+      expect(described_class.screen_css).not_to include('</style')
+    end
+
+    it 'is built once and bounded like the print one' do
+      expect(described_class.screen_css).to be(described_class.screen_css)
+      expect(described_class.screen_style_element).to be(described_class.screen_style_element)
+      expect(described_class.screen_style_element.bytesize).to be < 5 * 1024
+    end
+  end
 end

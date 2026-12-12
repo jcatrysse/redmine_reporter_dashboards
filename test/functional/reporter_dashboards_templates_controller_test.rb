@@ -319,6 +319,36 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_select 'iframe[sandbox=?]', 'allow-scripts'
   end
 
+  # UX decision 8 (Jan, 2026-12-12): the template page shows the report as the widget does —
+  # no `.box` around the frame, no border on it, no resize grip — in the screen stylesheet,
+  # with `font-src` for this request's font directory only.
+  def test_the_report_page_shows_the_frame_bare_in_the_screen_stylesheet
+    template = create_template(content: '<p>hello</p>')
+    grant(:view_reporter_dashboards_reports)
+
+    get :show, params: { project_id: @project.identifier, id: template.id }
+
+    assert_response :success
+    assert_select '.box iframe.reporter-report-frame', 0
+    frame = css_select('iframe.reporter-report-frame--bare').first
+    assert frame, 'the report frame must carry the bare page class'
+    assert_equal '0', frame['frameborder']
+    assert_includes frame['srcdoc'], RedmineReporterDashboards::ReportStylesheet.screen_css
+    assert_includes frame['srcdoc'], 'font-src http://test.host/reporter_dashboards/fonts/"'
+  end
+
+  # Decision 3 on the same page: the empty per-record state explains, it does not alarm.
+  def test_an_empty_per_record_page_is_a_grey_line_not_a_nodata_box
+    template = create_template(output: 'per_record')
+    grant(:view_reporter_dashboards_reports)
+    Issue.where(project_id: @project.id).destroy_all
+
+    get :show, params: { project_id: @project.identifier, id: template.id }
+
+    assert_select 'em.info', text: l(:text_reporter_template_no_issues)
+    assert_select 'p.nodata', 0
+  end
+
   # THE ONE TOKEN THAT MATTERS. `allow-same-origin` turns the sandbox back into the
   # viewer's origin and the whole mechanism into a decoration, so it is asserted by name
   # rather than by asserting the attribute's exact value somewhere else.

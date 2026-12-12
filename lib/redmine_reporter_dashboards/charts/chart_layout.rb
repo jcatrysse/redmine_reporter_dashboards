@@ -77,6 +77,13 @@ module RedmineReporterDashboards
       LEGEND_FONT = 11
       LABEL_FONT = 11
 
+      # The face on SCREEN — UX decision 2c. Redmine 7's own Noto Sans, which the report frame
+      # loads from `ReporterDashboards::FontsController`; when that file cannot load, the
+      # reader's system face rather than Arial. The PDF keeps `SvgRenderer::FONT_FAMILY`
+      # (decision 2d), so this is read by the screen stylesheet and by the Chart.js emitter
+      # on its `:html` output, and by nothing that prints.
+      SCREEN_FONT_FAMILY = '"Noto Sans", system-ui, sans-serif'
+
       # See the class comment. 0.55 em per character is the usual working figure for a
       # humanist sans at text sizes; it is wrong for `iii` and wrong for `WWW`, equally
       # wrong on both paths, and that is what it is for.
