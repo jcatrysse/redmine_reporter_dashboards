@@ -66,7 +66,7 @@ FIELDS = <<~LIQUID
   <table>
     <tr><th>Issue</th><th>Owner</th><th>Kind</th><th>Release</th></tr>
     {% for issue in issues limit: 6 %}
-    <tr><td>#{{ issue.id }}</td><td>[{{ issue | custom_field: "Owner" }}]</td><td>[{{ issue | custom_field: "Kind" }}]</td><td>{{ issue.target_version.name }}</td></tr>
+    <tr><td>\#{{ issue.id }}</td><td>[{{ issue | custom_field: "Owner" }}]</td><td>[{{ issue | custom_field: "Kind" }}]</td><td>{{ issue.target_version.name }}</td></tr>
     {% endfor %}
   </table>
   {% assign by_owner = issues | group_by_custom_field: "Owner" %}
