@@ -23,7 +23,7 @@ warning app/views/my/blocks/_report_by_spent_time.erb 2 My-page spent-time repor
 warning app/views/reporter_project_pages/_report.html.erb 2 Dashboard report widget: S-14, the reader's role shows only some of the hours counted (a visibility disclosure); and the report could not be produced, with the correlation id to quote (build 2)
 warning app/views/reporter_dashboards/widgets/_my_report.html.erb 2 My-page report widget: the same S-14 visibility disclosure and the same failed-report line as the dashboard widget (build 2)
 warning app/views/reporter_dashboards/templates/show.html.erb 1 S-14 on the template page: the reader's role shows only some of the hours counted (build 2)
+warning app/views/reporter_dashboards/templates/_lint.html.erb 1 Linter panel bounded at 100 rows: a list that stops short must not be read as every finding, the same wrong reading as the 100-row audit (build 3)
 warning app/views/reporter_dashboards/templates/preview.html.erb 2 Preview: never silently truncated (shown of total, INV-4 / section 9b.2), and the S-14 visibility disclosure (build 2)
 
 # --- transitional: owned by the other two builds, converted there --------------------------------
-pending app/views/reporter_dashboards/templates/_lint.html.erb 1 Build 3 (template pages) converts it
