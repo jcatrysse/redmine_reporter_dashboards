@@ -78,6 +78,27 @@ LINT_BODY = <<~LIQUID
   {% if issues.size > 1 %}many{% endfor %}
 LIQUID
 
+KPI_BODY = <<~LIQUID
+  {% sql_aggregate group_by: open_closed, drill: true, assign_to: oc %}
+  {% sql_aggregate group_by: period, period: quarter, periods: 4, date_field: closed,
+     split_by: on_time, label_format: "Q%q %Y", assign_to: kpi %}
+  {% sql_aggregate period: month, periods: 6, net: true, label_format: "%b %Y", assign_to: flow %}
+  <h2>Open and closed</h2>
+  <table>
+    {% for b in oc.buckets %}<tr><td>{% if b.url %}<a href="{{ b.url }}">{{ b.label }}</a>{% else %}{{ b.label }}{% endif %}</td><td>{{ b.count }}</td></tr>{% endfor %}
+  </table>
+  <h2>Closed per quarter, on time or late</h2>
+  <table>
+    <tr><th>Quarter</th>{% for s in kpi.series %}<th>{{ s }}</th>{% endfor %}</tr>
+    {% for r in kpi.rows %}<tr><td>{{ r.label }}</td>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+  </table>
+  <h2>{{ flow.net_label }}</h2>
+  <table>
+    {% for l in flow.labels %}<tr><td>{{ l }}</td><td>{{ flow.net[forloop.index0] }}</td></tr>{% endfor %}
+  </table>
+LIQUID
+
+demo_template('Build C: open, on time, quarter', project, manager, KPI_BODY)
 demo_template('Build C: period labels', project, manager, PERIOD_BODY)
 demo_template('Build C: lint demo', project, manager, LINT_BODY)
 puts "seeded: #{Issue.where(project_id: project.id).where('subject LIKE ?', 'Demo issue%').count} demo issues"
