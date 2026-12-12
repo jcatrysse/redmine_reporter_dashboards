@@ -1,0 +1,14 @@
+<h1>{{ title | escape }}</h1>
+<table class="list">
+  {% for row in rows %}
+  <tr class="{% cycle "odd", "even" %}">
+    <td title="{{ row.subject | escape }}">{{ row.subject | escape }}</td>
+    <td>{{ row.status | h }}</td>
+    <td>{{ row.notes | escape_once }}</td>
+    <td class="hours">{{ row.hours }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% capture total %}{{ rows | map: "hours" | sum }}{% endcapture %}
+<p>Total: {{ total }} h, {{ rows | size }} rows</p>
+<script type="application/json" id="hours">{{ rows | map: "hours" | json }}</script>

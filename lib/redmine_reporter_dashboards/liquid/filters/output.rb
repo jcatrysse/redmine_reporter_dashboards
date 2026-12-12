@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'escaping'
+require_relative '../output_escaping'
 
 module RedmineReporterDashboards
   module Liquid
@@ -30,14 +31,24 @@ module RedmineReporterDashboards
       module Output
         # A whole value as a JSON literal: quoted if it is a string, bracketed if it is
         # an array, and safe inside a `<script>` either way.
+        #
+        # ESCAPE BY DEFAULT: the result is `ScriptSafe` — printed as it is inside `<script>` and
+        # `<style>`, where an entity is not decoded and `&quot;` would break the JSON, and
+        # HTML-escaped anywhere else, so in an attribute its quotes cannot end the value.
+        # A SAFE input (a capture, an escaped value) is turned back into its text first: the
+        # JSON carries what the reader would see, not `&amp;`.
         def json(input)
-          Escaping.json(Escaping.to_data(input))
+          ScriptSafe.wrap(Escaping.json(Escaping.to_data(OutputEscaping.text_of(input))))
         end
 
         # A scalar as the CONTENTS of a JavaScript string literal — no quotes, because
         # the template's own quotes surround it.
+        #
+        # `ScriptSafe`, as `json`. Its output holds no quote, `<`, `>` or `&`
+        # (`Escaping::JS_ESCAPES`), so outside a script the HTML escaping changes nothing and
+        # inside an `onclick="…"` it decodes to the same JavaScript.
         def js(input)
-          Escaping.js(input)
+          ScriptSafe.wrap(Escaping.js(OutputEscaping.text_of(input)))
         end
       end
     end

@@ -1,8 +1,9 @@
 # Files allowed to call `raw(`, with the reason for each. Gate: script/gates/no_html_safe.sh.
 #
 # T-27's Accept: caps this at TWO files, and the gate enforces the cap rather than
-# describing it. The list is EMPTY today, which is the strongest state it can be in:
-# nothing in app/ or lib/ calls `raw(` at all.
+# describing it. It was EMPTY until 2026-12-12; the one entry below is not Rails' `raw`
+# helper but the Liquid `| raw` filter that escape by default introduced, which is the same
+# INV-9 opt-out seen from a template and therefore belongs under this gate.
 #
 # An entry here is a decision taken in review, with its reason written on the line, not
 # a way to make the gate green. And the gate refuses a STALE entry: a path that calls no
@@ -10,3 +11,4 @@
 # silently permits something tomorrow.
 #
 # Format: <path><TAB or spaces><reason>
+lib/redmine_reporter_dashboards/liquid/filters/markup.rb	the Liquid `| raw` filter (escape by default, curator decision 2026-12-12): the ONE explicit way for a template author to print markup the template wrote itself. It marks a value SafeHtml; it does not call Rails' raw helper and marks nothing html_safe. Applying it to ticket data is flagged by the linter rule html.raw_on_data

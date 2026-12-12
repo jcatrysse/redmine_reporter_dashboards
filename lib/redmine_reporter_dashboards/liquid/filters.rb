@@ -33,10 +33,11 @@ module RedmineReporterDashboards
     # re-adds as a convenience, and the reason would not be in the diff.
     module Filters
       # In registration order, which is also override order: a later module wins. The
-      # only overlap with `Liquid::StandardFilters` is `sum`, and `Aggregates` explains
-      # why it is deliberate.
+      # overlaps with `Liquid::StandardFilters` are `sum`, which `Aggregates` explains, and
+      # `escape`, `h` and `escape_once`, which `Markup` shadows only to mark their result safe
+      # (escape by default, 2026-12-12).
       def self.modules
-        [Output, Aggregates, Formatting, Colors, Grouping, CustomFields].freeze
+        [Output, Aggregates, Formatting, Colors, Grouping, CustomFields, Markup].freeze
       end
 
       # What a template can call that this plugin implements. Grouped the way §3.6 groups
@@ -44,6 +45,24 @@ module RedmineReporterDashboards
       OWNED = {
         'json' => 'FR-19. JSON plus script-context escaping; the mandatory one',
         'js' => 'FR-19. The scalar form, for a value inside a JS string literal',
+        'raw' => 'escape by default (2026-12-12): the one explicit way to print markup the ' \
+                 'template wrote itself; the linter warns when it is applied to ticket data',
+        'escape' => "Liquid's own, shadowed only to mark the result safe so that output " \
+                    'escaping does not escape it twice',
+        'h' => "Liquid's alias of `escape`, shadowed for the same reason",
+        'escape_once' => "Liquid's own, shadowed for the same reason",
+        'strip' => "Liquid's own; keeps a safe value safe (escape by default)",
+        'lstrip' => "Liquid's own; keeps a safe value safe",
+        'rstrip' => "Liquid's own; keeps a safe value safe",
+        'strip_newlines' => "Liquid's own; keeps a safe value safe",
+        'upcase' => "Liquid's own; keeps a safe value safe",
+        'downcase' => "Liquid's own; keeps a safe value safe",
+        'capitalize' => "Liquid's own; keeps a safe value safe",
+        'truncate' => "Liquid's own; keeps a safe value safe, escaping a data ellipsis",
+        'truncatewords' => "Liquid's own; keeps a safe value safe, escaping a data ellipsis",
+        'newline_to_br' => "Liquid's own, made safe: escapes plain text before adding <br />",
+        'append' => "Liquid's own; with a safe side, escapes the other and stays safe",
+        'prepend' => "Liquid's own; with a safe side, escapes the other and stays safe",
         'avg' => 'mean over a property, non-numbers dropped rather than counted as zero',
         'median' => 'the middle value — what an age or a duration actually wants',
         'min' => 'smallest numeric value of a property',
@@ -212,3 +231,4 @@ require_relative 'filters/formatting'
 require_relative 'filters/colors'
 require_relative 'filters/grouping'
 require_relative 'filters/custom_fields'
+require_relative 'filters/markup'

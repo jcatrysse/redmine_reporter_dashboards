@@ -2,6 +2,8 @@
 
 require 'cgi'
 
+require_relative '../output_escaping'
+
 require_relative 'record_drop'
 require_relative 'attachment_drop'
 require_relative 'custom_field_value_drop'
@@ -441,8 +443,11 @@ module RedmineReporterDashboards
         # issue titled `</a><script>…` would otherwise be an injection into every report
         # that prints a link (INV-9, FR-19). The escaping is here rather than left to the
         # template because a template author cannot escape markup this method produced.
+        #
+        # SafeHtml (escape by default, 2026-12-12): both parts are escaped here, so the output
+        # pass prints the element as markup rather than escaping it a second time.
         def link
-          %(<a href="#{CGI.escapeHTML(url)}">#{CGI.escapeHTML(to_s)}</a>)
+          SafeHtml.wrap(%(<a href="#{CGI.escapeHTML(url)}">#{CGI.escapeHTML(to_s)}</a>))
         end
 
         # `#42 Subject`, which is how Redmine itself names an issue.

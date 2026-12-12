@@ -148,6 +148,19 @@ module RedmineReporterDashboards
                          reject remove remove_first remove_last replace replace_first replace_last
                          reverse round rstrip size slice sort sort_natural split squish strip
                          strip_html strip_newlines sum times truncate truncatewords uniq upcase
+                         url_decode url_encode where].freeze,
+          # Reviewed 2026-12-12 (escape-by-default session): `gem install liquid -v '~> 5.0'`,
+          # which is what CI's real-Liquid step runs, now resolves to 5.14.1 and the step was
+          # red on that alone. The same 61 filters as 5.14.0; 5.14.1's History.md lists two
+          # error-reporting fixes (a blank tag's error text hidden in strict2 again, and
+          # SyntaxError instead of ArgumentError for invalid bytes) and no new surface.
+          '5.14.1' => %w[abs append at_least at_most base64_decode base64_encode
+                         base64_url_safe_decode base64_url_safe_encode capitalize ceil compact concat
+                         date default divided_by downcase escape escape_once find find_index first
+                         floor h has join last lstrip map minus modulo newline_to_br plus prepend
+                         reject remove remove_first remove_last replace replace_first replace_last
+                         reverse round rstrip size slice sort sort_natural split squish strip
+                         strip_html strip_newlines sum times truncate truncatewords uniq upcase
                          url_decode url_encode where].freeze
         }.freeze
 
@@ -202,15 +215,28 @@ module RedmineReporterDashboards
         #
         # Anything else appearing here would be an accidental shadowing of a core filter,
         # which is why the assertion is an equality rather than an `include`.
+        #
+        # CHANGED 2026-12-12 (escape by default): `escape`, `escape_once` and `h` are shadowed on
+        # both majors now, by `Filters::Markup`, which calls Liquid's own (`super`) and only
+        # marks the result safe so the output pass does not escape it twice. That is a
+        # deliberate shadowing with the same bytes, which the escape-by-default golden asserts;
+        # the equality below still fails on any OTHER accidental overlap.
+        # Extended the same day after the independent review (B1, B2, B4): the string filters
+        # that keep a safe value safe, and `newline_to_br`, `append`, `prepend`, which escape
+        # their plain side. Each still calls Liquid's own for the work (`filters/markup.rb`).
+        ESCAPING_SHADOWS = %w[append capitalize downcase escape escape_once h lstrip newline_to_br
+                              prepend rstrip strip strip_newlines truncate truncatewords
+                              upcase].freeze
+
         it 'shadows Liquid only where it has to, and the set depends on the major' do
           overlap = Filters.registered_names & actual
 
           if actual.include?('sum')
-            expect(overlap).to eq(['sum']),
-                               "expected to shadow only `sum` on Liquid #{::Liquid::VERSION}"
+            expect(overlap).to eq((ESCAPING_SHADOWS + ['sum']).sort),
+                               "expected to shadow only `sum` and the escaping filters on Liquid #{::Liquid::VERSION}"
           else
-            expect(overlap).to eq([]),
-                               "Liquid #{::Liquid::VERSION} has no `sum`, so nothing should be shadowed"
+            expect(overlap).to eq(ESCAPING_SHADOWS),
+                               "Liquid #{::Liquid::VERSION} has no `sum`, so only the escaping filters should be shadowed"
           end
         end
 

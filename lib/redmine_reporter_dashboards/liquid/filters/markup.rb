@@ -1,0 +1,120 @@
+# frozen_string_literal: true
+
+require 'cgi'
+
+require_relative '../output_escaping'
+
+module RedmineReporterDashboards
+  module Liquid
+    module Filters
+      # ESCAPE BY DEFAULT (2026-12-12): every `{{ }}` is HTML-escaped unless its value is
+      # `SafeHtml`. This module is the template's side of that rule.
+      #
+      # `escape`, `h` and `escape_once` SHADOW Liquid's own, and only to mark their result:
+      # the bytes are Liquid's (`super`). A template that already escaped renders exactly as
+      # before instead of escaping twice — `spec_liquid/fixtures/escape_by_default/` holds a
+      # golden rendered on a96e0a8 and the spec compares byte for byte. The three
+      # are now optional and harmless.
+      #
+      # `raw` is the ONE explicit way to print markup held in a variable. The name follows
+      # LiquidJS, the Liquid port that has escape-by-default (`outputEscape` with a `raw`
+      # filter to opt out), and Twig and Rails, which spell the same opt-out `raw`; Jekyll and
+      # Shopify Liquid do not escape by default and so have no such filter. Liquid's
+      # `{% raw %}` TAG is unrelated (it stops parsing) and the two do not collide: one is a
+      # tag name, the other a filter name. There is deliberately no switch that turns
+      # escaping off for a whole template or installation; that would recreate the defect.
+      # The linter warns when `raw` is applied to anything but markup the template itself
+      # wrote (`TemplateLinter`, rule `html.raw_on_data`).
+      #
+      # --- STRING FILTERS ON A SAFE VALUE (independent review, B1/B2/B4) ---
+      #
+      # `{{ s | escape | truncate: 50 }}` is a common shape, and a filter rebuilds its string,
+      # which is plain text again and would be escaped a second time. So the filters below keep
+      # a SAFE input safe, under one rule each that cannot create markup out of data:
+      #
+      #   escape, h                   a safe input is returned as it is (Rails' html_escape)
+      #   strip lstrip rstrip         remove whitespace only
+      #   strip_newlines              likewise
+      #   upcase downcase capitalize  change letter case; `&AMP;` `&LT;` `&GT;` `&QUOT;` are
+      #                               entities as well
+      #   truncate truncatewords      shorten; a data ellipsis argument is escaped first
+      #   newline_to_br               ESCAPES a plain input first, then adds `<br />`, so
+      #                               `{{ issue.description | newline_to_br }}` is safe
+      #                               without `raw`
+      #   append prepend              safe when either side is safe: the other side is
+      #                               escaped first (Rails' safe_join)
+      #
+      # `replace`, `remove`, `slice` and the rest return plain text, deliberately:
+      # `| replace: "&lt;", "<"` on an escaped value would turn data back into markup.
+      module Markup
+        # An Array is marked element by element, so Liquid still prints the elements
+        # rather than the array's inspect form.
+        def raw(input)
+          return input.map { |item| raw(item) } if input.is_a?(Array)
+
+          SafeHtml.wrap(input)
+        end
+
+        def escape(input)
+          return input if input.is_a?(SafeHtml)
+
+          SafeHtml.wrap(super)
+        end
+
+        def h(input)
+          return input if input.is_a?(SafeHtml)
+
+          SafeHtml.wrap(super)
+        end
+
+        def escape_once(input)
+          SafeHtml.wrap(super)
+        end
+
+        %i[strip lstrip rstrip strip_newlines upcase downcase capitalize].each do |name|
+          define_method(name) do |input|
+            input.is_a?(SafeHtml) ? SafeHtml.wrap(super(input)) : super(input)
+          end
+        end
+
+        def truncate(input, *args)
+          return super unless input.is_a?(SafeHtml)
+
+          args[1] = Markup.html(args[1]) if args.length > 1
+          SafeHtml.wrap(super(input, *args))
+        end
+
+        def truncatewords(input, *args)
+          return super unless input.is_a?(SafeHtml)
+
+          args[1] = Markup.html(args[1]) if args.length > 1
+          SafeHtml.wrap(super(input, *args))
+        end
+
+        def newline_to_br(input)
+          return super if input.nil?
+
+          SafeHtml.wrap(super(Markup.html(input)))
+        end
+
+        def append(input, string)
+          return super unless input.is_a?(SafeHtml) || string.is_a?(SafeHtml)
+
+          SafeHtml.wrap(Markup.html(input) + Markup.html(string))
+        end
+
+        def prepend(input, string)
+          return super unless input.is_a?(SafeHtml) || string.is_a?(SafeHtml)
+
+          SafeHtml.wrap(Markup.html(string) + Markup.html(input))
+        end
+
+        # Not a filter: a module method, so the strainer never sees it (see `formatting.rb`
+        # on why a filter module carries no private helpers).
+        def self.html(value)
+          value.is_a?(SafeHtml) ? value.to_s : CGI.escapeHTML(value.to_s)
+        end
+      end
+    end
+  end
+end

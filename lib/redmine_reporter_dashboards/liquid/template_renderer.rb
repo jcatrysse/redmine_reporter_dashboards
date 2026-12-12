@@ -2,6 +2,7 @@
 
 require_relative 'execution_policy'
 require_relative 'filters'
+require_relative 'output_escaping'
 require_relative 'render_context'
 
 module RedmineReporterDashboards
@@ -112,6 +113,15 @@ module RedmineReporterDashboards
         end
       end
 
+      # A file system that has no files. `read_template_file` raising `FileSystemError` is how
+      # Liquid's own BlankFileSystem refuses, so the failure is the one an author already gets.
+      class NoPartials
+        def read_template_file(_template_path, *_rest)
+          raise ::Liquid::FileSystemError, 'this plugin does not render partials (include/render)'
+        end
+      end
+      NO_PARTIALS = NoPartials.new.freeze
+
       attr_reader :policy
 
       # `logger` is a constructor port, not `Rails.logger` — mechanism E5, the same
@@ -220,6 +230,7 @@ module RedmineReporterDashboards
         budget = policy.budget
         started = monotonic_ms
 
+        verify_escaping!
         template = parse(source)
         return template if template.is_a?(Failure)
 
@@ -271,7 +282,13 @@ module RedmineReporterDashboards
         # `line_numbers: true`, because without it a Liquid 5 syntax error carries NO line:
         # the `line: e.line_number` below was always nil, and the sentence above promising
         # "line 12 has an unclosed tag" could not be said.
-        ::Liquid::Template.parse(source.to_s, error_mode: policy.error_mode, line_numbers: true)
+        #
+        # ESCAPE BY DEFAULT is applied HERE, to the parsed tree, so that no render path can
+        # reach a template that was not marked: `OutputEscaping` explains the seam and why it is
+        # not `Context#global_filter`.
+        OutputEscaping.mark!(
+          ::Liquid::Template.parse(source.to_s, error_mode: policy.error_mode, line_numbers: true)
+        )
       rescue ::Liquid::SyntaxError => e
         # An authoring mistake, and it is worth its own code: a syntax error is fixed by
         # the person editing the template, and telling them "the render failed" when the
@@ -280,6 +297,31 @@ module RedmineReporterDashboards
                     message: 'this template has a syntax error and was not rendered',
                     detail: e.message,
                     line: e.respond_to?(:line_number) ? e.line_number : nil)
+      end
+
+      # THE CANARY, once per process. A template printing `<` must come out as `&lt;`. If a
+      # Liquid build ever renders output nodes another way (liquid-c's compiled VM, a future
+      # major), the marking in `parse` would silently stop applying; this turns that into a
+      # failed render, every time, instead of a document with ticket markup in it. Remembered
+      # only once it passes. Through `parse`, so the single parse site stays single.
+      def verify_escaping!
+        return if self.class.escaping_verified?
+
+        probe = parse('{{ x }}')
+        out = probe.is_a?(Failure) ? nil : probe.render!({ 'x' => '<' })
+        raise ::Liquid::Error, "output escaping is not in effect on Liquid #{::Liquid::VERSION}" unless out == '&lt;'
+
+        self.class.escaping_verified!
+      end
+
+      class << self
+        def escaping_verified?
+          @escaping_verified == true
+        end
+
+        def escaping_verified!
+          @escaping_verified = true
+        end
       end
 
       # Positional, because that is the signature Liquid 4 and Liquid 5 share. The
@@ -292,6 +334,11 @@ module RedmineReporterDashboards
         # Unconditional, for the same reason: `render` refuses anything that is not a
         # RenderContext before this is reached.
         all_registers[RenderContext::REGISTER_KEY] = render_context
+        # NO PARTIALS. `{% include %}` and `{% render %}` parse their partial inside Liquid, at
+        # render time, past the escaping pass in `parse`. Liquid's default file system refuses
+        # already, but that default is process-wide (`Template.file_system` on 4,
+        # `Environment.default` on 5) and another plugin may set it; the register wins on both.
+        all_registers[:file_system] = NO_PARTIALS
 
         ::Liquid::Context.new(
           [stringify(assigns)],

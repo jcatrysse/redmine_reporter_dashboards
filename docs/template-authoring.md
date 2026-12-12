@@ -5,6 +5,7 @@ document that the plugin renders against a project's issues or time entries, as 
 and as a PDF.
 
 - [The shape of a template](#the-shape-of-a-template)
+- [Escaping](#escaping)
 - [`{% sql_aggregate %}` — counting in SQL](#-sql_aggregate---counting-in-sql)
 - [Drill-through URLs](#drill-through-urls)
 - [Links, dialogs and refresh from a report](#links-dialogs-and-refresh-from-a-report)
@@ -67,6 +68,73 @@ regardless of how many issues match — and hand you the result as a Liquid vari
 
 Rule of thumb: **numbers about issues → aggregation tag. Text about each issue → a loop.**
 
+## Escaping
+
+**Everything you print with `{{ }}` is HTML-escaped.** A subject, a note, a custom field value,
+a project or user name is shown as the text that was typed, so `<b>` in a subject appears as
+`<b>` on the page and never becomes markup. This is not a setting and cannot be switched off:
+anyone who can write in a ticket can put markup in it, and the report is opened by someone else.
+
+What is printed as it is:
+
+| Printed without escaping | Why |
+|---|---|
+| The text of the template itself | You wrote it |
+| `{% capture %}` results | Built from your markup; the values inside were escaped when they were printed |
+| `\| escape`, `\| h`, `\| escape_once` | Already escaped, so not escaped twice |
+| `\| json`, `\| js` inside `<script>` or `<style>` | Escaped for a script by their own rules. Anywhere else they are HTML-escaped as well, which in an attribute decodes back to the same JSON |
+| `\| wiki`, `\| textile`, `\| textilize` | HTML from Redmine's own formatter, which sanitises it as the issue page does |
+| `\| newline_to_br` | Escapes the text first, then adds the `<br />` |
+| `issue.link` | An `<a>` built by the plugin, with the subject escaped |
+| Tags: `{% chart %}`, `{% mermaid %}`, … | Their own markup |
+| Numbers, dates, `true`/`false`, nothing | Nothing to escape |
+
+**`| escape` is now optional.** A value that is already escaped stays escaped once through
+`strip`, `upcase`, `downcase`, `capitalize`, `truncate`, `truncatewords` and `newline_to_br`,
+so `{{ issue.subject | escape | truncate: 40 }}` renders as before. Other filters (`replace`,
+`slice`, `split`, …) return plain text, which is escaped when printed.
+
+**`| raw` prints markup you wrote and keep in a variable:**
+
+```liquid
+{% assign badge = "<span class=\"badge\">new</span>" %}
+{{ badge | raw }}
+```
+
+Use it only on your own markup. On data it reopens exactly the hole escaping closes, and the
+editor warns (`html.raw_on_data`). To mix markup with data, capture the markup and print the
+data inside it, or append data to captured markup (the data is escaped, the markup is kept):
+
+```liquid
+{% capture row %}<td class="subject">{{ issue.subject }}</td>{% endcapture %}
+{{ row }}
+{% capture open %}<b>{% endcapture %}{{ open | append: issue.subject | append: "</b>" }}
+```
+
+A captured value is escaped text: `{{ row | size }}` counts `&amp;` as five characters and
+`{% if row == "R&D" %}` compares with `R&amp;D`. Compare the original value instead.
+`| json`, `| js` and tag parameters (`{% chart title: row %}`) take the text back, so they are
+not affected. `{{ list | join: "<br>" }}` prints the `<br>` as text; use a `{% for %}` loop.
+
+**Attributes.** In a quoted attribute, `{{ }}` is right as it is: quotes are escaped too. Two
+places where it is not, and the editor flags both:
+
+- **an event handler** (`onclick="go('{{ x }}')"`): the browser undoes HTML escaping before the
+  handler runs. Use `'{{ x | js }}'` or `{{ x | json }}` there (`html.handler_interpolation`,
+  an error), or better, add the listener from a `<script>`;
+- **an unquoted attribute** (`class={{ x }}`): a space in the value starts a new attribute.
+  Always quote (`html.unquoted_attribute`).
+
+**Links from data.** Escaping does not change where a link goes. A field that holds a typed
+address (a helpdesk contact's website, a link custom field) can hold `javascript:…`, and
+`<a href="{{ … }}">` would then run it when clicked. Print such a field as text, or only link
+it when it starts with `http`:
+
+```liquid
+{% assign scheme = contact.website | slice: 0, 8 | downcase %}
+{% if scheme == "https://" or scheme contains "http://" %}<a href="{{ contact.website }}">{{ contact.website }}</a>{% else %}{{ contact.website }}{% endif %}
+```
+
 ### Escaping inside `<script>`
 
 If you put a Liquid value inside a `<script>` block, pass it through `json`:
@@ -75,8 +143,9 @@ If you put a Liquid value inside a `<script>` block, pass it through `json`:
 <script type="application/json" id="data">{{ by_status.buckets | json }}</script>
 ```
 
-Without it, a value containing a quote or a backslash breaks the token and kills the whole
-script block — the chart silently disappears. The lint panel flags this.
+Without it the value is HTML-escaped, which is wrong inside a script (the browser does not
+decode `&quot;` there), and a backslash still breaks the token and kills the whole script
+block — the chart silently disappears. The lint panel flags this.
 
 You rarely need to: `{% chart %}` emits its own data block.
 

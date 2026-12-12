@@ -200,6 +200,22 @@ class ReporterDashboardsScheduledDeliveryTest < ActiveSupport::TestCase
     assert_not_include "COUNT=[#{issues}]", body
   end
 
+  # ESCAPE BY DEFAULT (2026-12-12), the scheduled delivery path. RED on a96e0a8.
+  include EscapeByDefaultPayload
+
+  def test_escape_by_default_in_a_scheduled_delivery
+    add_recipient(@recipient)
+    plant_escape_payload
+    @template.update_columns(content: EscapeByDefaultPayload::TEMPLATE)
+
+    BodyRecordingEngine.reset!
+    result = deliver(engine: BodyRecordingEngine)
+
+    assert result.ok?, "the render failed: #{result.error}"
+    assert_equal 1, BodyRecordingEngine.bodies.length
+    assert_payload_is_text(BodyRecordingEngine.bodies.first, 'scheduled delivery')
+  end
+
   # AND THE ISSUE PATH IS UNCHANGED. Without this the fix could be routing everything to
   # time entries and the example above would still pass.
   def test_a_scheduled_issue_report_still_counts_issues

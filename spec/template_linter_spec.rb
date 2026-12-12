@@ -1127,6 +1127,119 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
     end
   end
 
+  # ESCAPE BY DEFAULT (curator decision 2026-12-12). Output is escaped unless marked safe, and
+  # these are the two places a template can still undo it.
+  describe 'html.raw_on_data' do
+    def raw_rules(body)
+      described_class.lint(body).select { |f| f.rule == 'html.raw_on_data' }
+    end
+
+    it 'warns when raw is applied to an issue field' do
+      found = raw_rules('<p>{{ issue.subject | raw }}</p>')
+
+      expect(found.map(&:severity)).to eq([:warning])
+      expect(found.first.message).to include('`issue`')
+    end
+
+    it 'warns for project, user and custom-field values, and for a for-loop variable' do
+      body = "{{ project.name | raw }}\n{{ user.name | raw }}\n" \
+             "{{ issue.custom_field_value[\"Dept\"] | raw }}\n" \
+             "{% for row in rows %}{{ row.label | raw }}{% endfor %}"
+
+      expect(raw_rules(body).map(&:line)).to eq([1, 2, 3, 4])
+    end
+
+    it 'warns when data is appended to literal markup before raw' do
+      expect(raw_rules('{{ "<b>" | append: issue.subject | raw }}').length).to eq(1)
+    end
+
+    it 'warns for a variable assigned from data, and for echo and assign carrying raw' do
+      body = "{% assign s = issue.subject %}{{ s | raw }}\n" \
+             "{% echo issue.subject | raw %}\n{% assign t = issue.subject | raw %}"
+
+      expect(raw_rules(body).map(&:line)).to eq([1, 2, 3])
+    end
+
+    it 'is quiet for a literal, a captured variable and a variable assigned from literals' do
+      body = "{{ \"<hr>\" | raw }}\n" \
+             "{% capture row %}<td>{{ issue.subject }}</td>{% endcapture %}{{ row | strip | raw }}\n" \
+             "{% assign open = \"<b>\" %}{% assign both = open | append: \"</b>\" %}{{ both | raw }}"
+
+      expect(raw_rules(body)).to eq([])
+    end
+
+    it 'treats a variable bound once from markup and once from data as data' do
+      body = '{% capture x %}<i></i>{% endcapture %}{% assign x = issue.subject %}{{ x | raw }}'
+
+      expect(raw_rules(body).length).to eq(1)
+    end
+
+    it 'does not confuse a filter or keyword name with a variable' do
+      expect(raw_rules('{% assign b = "<b>" %}{{ b | replace: "b", "i" | raw }}')).to eq([])
+    end
+  end
+
+  # `| json` in an attribute is no longer a finding: outside <script> it is HTML-escaped and
+  # decodes back to the JSON (independent review E1 was fixed in the engine, not the linter).
+  it 'says nothing about | json in a double-quoted attribute any more' do
+    rules = described_class.lint('<div data-x="{{ rows | json }}"></div>').map(&:rule)
+
+    expect(rules.grep(/\Ahtml\./)).to eq([])
+  end
+
+  describe 'html.handler_interpolation' do
+    def handler_rules(body)
+      described_class.lint(body).select { |f| f.rule == 'html.handler_interpolation' }
+    end
+
+    it 'is an error for a plain value in an event handler, either quote' do
+      body = %(<b onclick="f('{{ issue.subject }}')">x</b>\n<b onmouseover='g("{{ v }}")'>y</b>)
+
+      expect(handler_rules(body).map { |f| [f.line, f.severity] }).to eq([[1, :error], [2, :error]])
+    end
+
+    it 'is quiet with js or json, and in an ordinary attribute' do
+      body = %(<b onclick="f('{{ s | js }}', {{ s | json }})">x</b><b title="{{ s }}">y</b>)
+
+      expect(handler_rules(body)).to eq([])
+    end
+  end
+
+  describe 'html.unquoted_attribute' do
+    def unquoted_rules(body)
+      described_class.lint(body).select { |f| f.rule == 'html.unquoted_attribute' }
+    end
+
+    it 'warns for a value after = with no quote' do
+      expect(unquoted_rules('<td class={{ row.css }}>x</td>').map(&:severity)).to eq([:warning])
+    end
+
+    it 'is quiet for quoted attributes, for text and for a tag comparison' do
+      body = %(<td class="{{ a }}" title='{{ b }}'>{{ c }}</td><p>x = {{ d }}</p>{% if a == b %}{% endif %})
+
+      expect(unquoted_rules(body)).to eq([])
+    end
+  end
+
+  describe 'html.raw_on_data inside {% liquid %} and with assign_to:' do
+    def raw_rules(body)
+      described_class.lint(body).select { |f| f.rule == 'html.raw_on_data' }
+    end
+
+    it 'finds echo and assign lines carrying raw inside a liquid tag, on their own line' do
+      body = "{% liquid\n  echo issue.subject | raw\n  assign t = issue.subject | raw\n%}"
+
+      expect(raw_rules(body).map(&:line)).to eq([2, 3])
+    end
+
+    it 'treats a variable a tag fills with assign_to: as data, even if also captured' do
+      body = '{% capture stats %}{% endcapture %}' \
+             '{% sql_aggregate from: issues, group_by: status, assign_to: stats %}{{ stats | raw }}'
+
+      expect(raw_rules(body).length).to eq(1)
+    end
+  end
+
   describe 'ordering' do
     it 'returns findings in line order, then rule order, so output is stable' do
       body = "[page]\n#{script("xAxes: []\nwindow.status = 'x';")}\n[topage]"

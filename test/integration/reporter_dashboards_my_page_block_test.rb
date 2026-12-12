@@ -182,6 +182,21 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
   #   * Every script in the block is a `src` under this plugin's own asset path, so "the
   #     only scripts here are ours" is stated rather than left to the count.
   #   * The template's `<script>` still appears only inside the srcdoc ATTRIBUTE.
+  # ESCAPE BY DEFAULT (2026-12-12), the My page block path. RED on a96e0a8.
+  include EscapeByDefaultPayload
+
+  def test_escape_by_default_in_the_my_page_block
+    plant_escape_payload
+    configure_block(my_page_template(name: 'Escape', content: EscapeByDefaultPayload::TEMPLATE))
+
+    get '/my/page'
+
+    assert_response :success
+    frame = css_select("#block-#{BLOCK} iframe").first
+    assert frame, 'the block must render its frame'
+    assert_payload_is_text(frame['srcdoc'], 'My page')
+  end
+
   def test_a_script_in_a_template_does_not_become_markup_in_my_page
     configure_block(my_page_template(content: '<script>alert(1)</script>'))
 
