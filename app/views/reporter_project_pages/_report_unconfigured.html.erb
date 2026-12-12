@@ -19,7 +19,8 @@
   <div class="contextual">
     <%= link_to reporter_dashboard_icon('settings', l(:label_options)),
                 report_settings_reporter_project_page_path(project, tab: tab.id, block: block),
-                remote: true, class: 'icon-only icon-settings', title: l(:label_options) %>
+                remote: true, class: 'icon-only icon-settings reporter-report-options',
+                title: l(:label_options) %>
   </div>
 <% end %>
 

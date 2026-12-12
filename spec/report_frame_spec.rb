@@ -103,9 +103,10 @@ RSpec.describe RedmineReporterDashboards::ReportFrame do
       expect(source).to eq('http://10.0.0.5:3000/redmine/reporter_dashboards/fonts/')
     end
 
-    it 'accepts a bracketed IPv6 literal' do
-      expect(described_class.font_source(request_for('http://[::1]:3000')))
-        .to eq('http://[::1]:3000/reporter_dashboards/fonts/')
+    # CSP's host-source grammar has no brackets: Chrome ignores such a source and then blocks
+    # the font. So an IPv6 literal gives no font-src and no @font-face (independent review).
+    it 'gives no font source for a bracketed IPv6 literal, which CSP cannot express' do
+      expect(described_class.font_source(request_for('http://[::1]:3000'))).to be_nil
     end
 
     it 'changes nothing else in the policy' do
@@ -166,14 +167,18 @@ RSpec.describe RedmineReporterDashboards::ReportFrame do
       end
     end
 
-    it 'declares the four faces, each from the allowed directory, under the family the screen stylesheet asks for' do
-      source = described_class.font_source(request_for('https://redmine.example.com'))
+    it 'declares the four faces by PATH, under the family the screen stylesheet asks for' do
+      source = described_class.font_source(request_for('https://redmine.example.com', '/rm'))
       faces = described_class.font_faces(source)
 
       expect(faces.scan('@font-face').length).to eq(4)
       described_class::FONT_FACES.each_key do |file|
-        expect(faces).to include(%(src:url("#{source}#{file}") format("woff2")))
+        expect(faces).to include(%(src:url("/rm/reporter_dashboards/fonts/#{file}") format("woff2")))
       end
+      # The origin is the client's word and goes into the policy only: a forged one must not
+      # be able to point the frame at another host's font file.
+      expect(faces).not_to include('redmine.example.com')
+      expect(faces).not_to include('http')
       expect(faces.scan('font-family:"Noto Sans"').length).to eq(4)
       expect(faces).to include('font-display:swap')
       expect(faces.scan('</style>').length).to eq(1)

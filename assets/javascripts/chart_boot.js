@@ -86,6 +86,47 @@
     });
   }
 
+  // UX DECISION 2c (2026-12-12) — THE SCREEN FACE ARRIVES AFTER THE FIRST PAINT, so the
+  // chart is drawn again once it has. On screen the emitter names Redmine's Noto Sans in
+  // every font object; the frame loads it from the plugin's font route, and on a cold cache
+  // that file comes in after Chart.js has already painted the canvas in the fallback face.
+  // A canvas is never re-rendered by the browser on a font swap the way text is, so without
+  // this the chart stays in system-ui while the text around it turns into Noto Sans (found
+  // by the independent review of build 2, measured with the font route delayed 1.5 s).
+  //
+  // Bounded: readiness is released after FONT_WAIT_MS whatever happens, and a face that
+  // never loads (no @font-face, a refused request) resolves at once with nothing to wait
+  // for. The redraw still happens if the file arrives after the bound. Print output names
+  // no family, so a PDF engine never reaches the wait.
+  var FONT_WAIT_MS = 3000;
+
+  function screenFamily(node) {
+    if (!node || typeof node !== 'object') { return null; }
+    if (node.font && typeof node.font === 'object' && typeof node.font.family === 'string') {
+      return node.font.family;
+    }
+    var keys = Object.keys(node);
+    for (var index = 0; index < keys.length; index += 1) {
+      var found = screenFamily(node[keys[index]]);
+      if (found) { return found; }
+    }
+    return null;
+  }
+
+  function afterFace(config, chart, done) {
+    var family = config.output === 'html' ? screenFamily(config.options) : null;
+    var fonts = global.document && global.document.fonts;
+    if (!family || !fonts || typeof fonts.load !== 'function') { done(); return; }
+
+    var released = false;
+    function release() { if (!released) { released = true; done(); } }
+    global.setTimeout(release, FONT_WAIT_MS);
+    fonts.load('12px ' + family).then(function () {
+      try { chart.update('none'); } catch (e) { /* the first paint stands */ }
+      release();
+    }, release);
+  }
+
   function build(node) {
     var rd = readiness();
     var config = parseConfig(node);
@@ -105,7 +146,7 @@
         options: config.options
       });
       attachDrill(chart, canvas, config.drill);
-      rd.end();
+      afterFace(config, chart, function () { rd.end(); });
     } catch (e) {
       rd.fail('chart_draw_failed');
     }

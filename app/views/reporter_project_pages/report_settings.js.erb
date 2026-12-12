@@ -4,5 +4,5 @@ var rrdSettings = $('#<%= escape_javascript "#{@block}-settings" %>');
 if (rrdSettings.children().length) {
   rrdSettings.toggle();
 } else {
-  rrdSettings.html('<%= escape_javascript reporter_report_settings_form(@block, @tab, @project, User.current) %>').show();
+  rrdSettings.html('<%= escape_javascript reporter_report_settings_form(@block, @tab, @project, @actor) %>').show();
 }

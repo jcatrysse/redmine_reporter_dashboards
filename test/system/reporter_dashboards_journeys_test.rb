@@ -98,7 +98,7 @@ class ReporterDashboardsJourneysSystemTest < ReporterDashboardsSystemTestCase
     assert_selector '#reporter-block-report_by_issues em.info'
     assert_no_selector '#report_by_issues-settings form', visible: :all
     find('#reporter-block-report_by_issues a.icon-settings').click
-    assert_selector '#report_by_issues-settings form', visible: true
+    assert_selector '#report_by_issues-settings form', count: 1, visible: true
     find('#reporter-block-report_by_issues a.icon-settings').click
     assert_no_selector '#report_by_issues-settings', visible: true
     find('#reporter-block-report_by_issues a.icon-settings').click
