@@ -92,3 +92,26 @@ an example in `spec_liquid/output_escaping_spec.rb` that failed on the code befo
 | system (Chrome 158, chromedriver 158, unprivileged user) | 26 runs, 0 failures |
 | spec_liquid, Liquid 4.0.4 and 5.14.1 | 515 / 0 (1 pending on 4: no echo tag) on both |
 | script/gates/*.sh (CVE scripts and release.sh not run) | 17 of 17 rc=0 |
+
+## Output policy (S1–S3, 2026-12-12, after "ook automatisch dichtzetten")
+
+Escaping does not change where a link goes or what a handler runs, so these were measured with
+a click, same listener, same browser.
+
+| | On `138969b` | After |
+|---|---|---|
+| A ticket subject `');location='…/?d='+…;//` in `onclick="console.log('{{ issue.subject }}')"`, clicked | the listener received `GET /?d=log` ([log](onclick-before-listener.txt), [shot](onclick-before.png)) | nothing ([log](onclick-after-listener.txt), [shot](onclick-after.png)); the value is JS-escaped inside the string |
+| A ticket subject `javascript:location='…'` in `href="{{ issue.subject }}"`, clicked | nothing ([log](javascript-url-before-listener.txt)) | nothing; the href is `#` ([shot](javascript-url-after.png)) |
+
+**The `javascript:` row did not reach the listener even before.** Measured in Chromium 158 with
+Playwright on a bare page: a clicked `javascript:` link inside an iframe with
+`sandbox="allow-scripts"` (no `allow-same-origin`) does not run, with or without the frame's
+CSP; the same link without the sandbox does. So on screen in Chromium the address from the
+ticket was not executable. The engine refuses it anyway (other browsers are not measured here),
+and the browser test is red on 138969b through its href assertion. One consequence for the
+authoring guide's link table: its row "`href="javascript:…"` runs your script in the report" is
+not what Chromium 158 does in this frame; reported, not changed here.
+
+`spec_liquid/output_policy_spec.rb`: 44 examples, 29 failed on 138969b (every hostile case);
+the 15 that passed there are the ones that must keep working (https, mailto, relative,
+`| json` in code, `| js` in a string, numbers, `| raw`, author literals).
