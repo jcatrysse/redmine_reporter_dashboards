@@ -178,6 +178,8 @@ en:
   label_reporter_chart_form_y: "Values from"
   label_reporter_chart_form_series: "Series name"
   label_reporter_chart_form_title: "Title"
+  label_reporter_chart_cumulative: "Cumulative %{name}"
+  label_reporter_chart_cumulative_percent: "Cumulative %{name} (%)"
   label_reporter_report_failed_template: "This template could not be rendered"
   label_reporter_report_failed_engine: "The render engine could not produce this document"
   label_reporter_report_failed_assets: "This report was not produced: a file it refers to could not be included"

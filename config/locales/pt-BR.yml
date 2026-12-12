@@ -178,6 +178,8 @@ pt-BR:
   label_reporter_chart_form_y: "Valores de"
   label_reporter_chart_form_series: "Nome da série"
   label_reporter_chart_form_title: "Título"
+  label_reporter_chart_cumulative: "%{name} acumulado"
+  label_reporter_chart_cumulative_percent: "%{name} acumulado (%)"
   label_reporter_report_failed_template: "Não foi possível renderizar este modelo"
   label_reporter_report_failed_engine: "O motor de renderização não conseguiu produzir este documento"
   label_reporter_report_failed_assets: "Este relatório não foi produzido: não foi possível incluir um arquivo ao qual ele faz referência"

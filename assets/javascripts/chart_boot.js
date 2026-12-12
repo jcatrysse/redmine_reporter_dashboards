@@ -68,6 +68,57 @@
     };
   }
 
+  // B5 — A TOOLTIP THAT PRINTS A MAGNITUDE. A negated series hangs below the baseline so a
+  // diverging chart can be drawn, and its numbers are negative inside the chart. The ticks
+  // are strings the server already printed as magnitudes; a tooltip is built by Chart.js
+  // from the raw value, so the one place left to say "3, not -3" is a callback — which JSON
+  // cannot carry. Only the datasets the server named are touched. The number is formatted
+  // like `ChartLayout#format_tick`: integers bare, otherwise two decimals with one trailing
+  // zero dropped, so a tooltip and a tick read the same.
+  function magnitude(value) {
+    var n = Math.abs(Number(value));
+    if (!isFinite(n)) { return String(value); }
+    return n === Math.floor(n) ? String(n) : String(parseFloat(n.toFixed(2)));
+  }
+
+  function pinTooltips(options, negated) {
+    if (!options || !negated || !negated.length) { return; }
+    options.plugins = options.plugins || {};
+    options.plugins.tooltip = options.plugins.tooltip || {};
+    options.plugins.tooltip.callbacks = {
+      label: function (item) {
+        var name = item.dataset && item.dataset.label ? item.dataset.label + ': ' : '';
+        if (negated.indexOf(item.datasetIndex) === -1) { return name + item.formattedValue; }
+        var raw = item.parsed && typeof item.parsed === 'object'
+          ? (item.chart.options.indexAxis === 'y' ? item.parsed.x : item.parsed.y)
+          : item.parsed;
+        return name + magnitude(raw);
+      }
+    };
+  }
+
+  // B6 — THE DOUGHNUT'S CENTRE TEXT. Chart.js has no option for it; an inline plugin draws
+  // it after the chart. The text arrived as JSON data and goes to `fillText`, which draws a
+  // string and interprets nothing. The size, colour and face are the server's, so the SVG
+  // twin (same size, same fit) and this agree.
+  function centerTextPlugin(spec) {
+    return {
+      id: 'rrdCenterText',
+      afterDraw: function (chart) {
+        var area = chart.chartArea;
+        if (!area || typeof spec.text !== 'string') { return; }
+        var ctx = chart.ctx;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = typeof spec.color === 'string' ? spec.color : '#333333';
+        ctx.font = 'bold ' + Number(spec.size) + 'px ' + (typeof spec.family === 'string' ? spec.family : 'sans-serif');
+        ctx.fillText(spec.text, (area.left + area.right) / 2, (area.top + area.bottom) / 2);
+        ctx.restore();
+      }
+    };
+  }
+
   // Drill-through. `getElementsAtEventForMode` is the Chart.js 4 spelling of the
   // `getElementAtEvent` the old examples call — the rename is one of the six items in
   // §6's 2→4 work package, and doing it here means no template carries it.
@@ -138,12 +189,15 @@
     if (!global.Chart) { rd.fail('chart_library_missing'); return; }
 
     pinScale(config.options, config.axis);
+    if (config.axis) { pinScale(config.options, config.axis.secondary); }
+    pinTooltips(config.options, config.negated);
 
     try {
       var chart = new global.Chart(canvas, {
         type: config.type,
         data: config.data,
-        options: config.options
+        options: config.options,
+        plugins: config.center_text ? [centerTextPlugin(config.center_text)] : []
       });
       attachDrill(chart, canvas, config.drill);
       afterFace(config, chart, function () { rd.end(); });

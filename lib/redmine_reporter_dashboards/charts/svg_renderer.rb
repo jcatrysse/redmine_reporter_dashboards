@@ -81,7 +81,10 @@ module RedmineReporterDashboards
         when :pie then pie_body
         when :progress then progress_body
         when :line then axes_body { line_series }
-        else axes_body { bar_series }
+        else axes_body do
+          bar_series
+          line_series
+        end
         end
       end
 
@@ -94,14 +97,14 @@ module RedmineReporterDashboards
       # several hundred unlabelled path elements.
       def open_root
         @out << tag('svg', 'xmlns' => NS, 'xmlns:xlink' => XLINK_NS,
-                           'width' => spec.width, 'height' => spec.height,
-                           'viewBox' => "0 0 #{spec.width} #{spec.height}",
+                           'width' => spec.width, 'height' => layout.height,
+                           'viewBox' => "0 0 #{spec.width} #{layout.height}",
                            'role' => 'img',
                            'aria-labelledby' => "#{dom_id(:title)} #{dom_id(:desc)}",
                            'font-family' => FONT_FAMILY,
                            'class' => 'rrd-chart')
         @out << element('rect', 'x' => 0, 'y' => 0, 'width' => spec.width,
-                                'height' => spec.height, 'fill' => Palette::BACKGROUND)
+                                'height' => layout.height, 'fill' => Palette::BACKGROUND)
       end
 
       # FR-76's first clause. The `<desc>` is where the numbers go — a reader who cannot
@@ -121,7 +124,7 @@ module RedmineReporterDashboards
         parts = ["#{spec.family} chart"]
         parts << "#{spec.categories.length} categories: #{spec.categories.join(', ')}"
         spec.series.each do |series|
-          numbers = series.values.map { |value| value.nil? ? '—' : layout.format_tick(value) }
+          numbers = series.values.map { |value| value.nil? ? '—' : layout.format_tick(series.shown(value)) }
           parts << "#{series.label}: #{numbers.join(', ')}"
         end
         parts.join('. ')
@@ -141,7 +144,7 @@ module RedmineReporterDashboards
       def empty_state
         @out << text_node('text', 'No data',
                           'x' => (spec.width / 2.0).round(2),
-                          'y' => (spec.height / 2.0).round(2),
+                          'y' => (layout.height / 2.0).round(2),
                           'text-anchor' => 'middle',
                           'font-size' => ChartLayout::LABEL_FONT,
                           'fill' => Palette::MUTED_TEXT)
@@ -157,7 +160,26 @@ module RedmineReporterDashboards
         axis_lines
         category_labels
         tick_labels
+        secondary_axis
         axis_titles
+      end
+
+      # B2. The second value axis: a line down the right edge of the plot, its tick labels
+      # outside it. No grid — a second set of gridlines at other heights reads as noise, and
+      # the first axis's grid is the one the bars are measured against.
+      def secondary_axis
+        return if layout.scale2.nil?
+
+        @out << element('line', 'x1' => layout.plot.right, 'y1' => layout.plot.y,
+                                'x2' => layout.plot.right, 'y2' => layout.plot.bottom,
+                                'stroke' => Palette::AXIS, 'stroke-width' => 1)
+        layout.scale2.ticks.each do |tick|
+          @out << text_node('text', layout.tick_label(tick, :y2),
+                            'x' => (layout.plot.right + ChartLayout::TICK_LENGTH + ChartLayout::TICK_GAP).round(2),
+                            'y' => (layout.value_to_px(tick, :y2) + (ChartLayout::TICK_FONT / 3.0)).round(2),
+                            'text-anchor' => 'start',
+                            'font-size' => ChartLayout::TICK_FONT, 'fill' => Palette::MUTED_TEXT)
+        end
       end
 
       def grid_lines
@@ -200,7 +222,7 @@ module RedmineReporterDashboards
       def tick_labels
         layout.scale.ticks.each do |tick|
           position = layout.value_to_px(tick)
-          label = layout.format_tick(tick)
+          label = layout.tick_label(tick)
           @out << if spec.horizontal?
                     text_node('text', label,
                               'x' => position,
@@ -243,19 +265,28 @@ module RedmineReporterDashboards
         if spec.x_title
           @out << text_node('text', spec.x_title,
                             'x' => (layout.plot.x + (layout.plot.width / 2.0)).round(2),
-                            'y' => (spec.height - ChartLayout::PADDING -
-                                    (spec.legend ? layout.legend_height : 0)).round(2),
+                            'y' => (layout.height - ChartLayout::PADDING -
+                                    (spec.legend && layout.legend_position == :bottom ? layout.legend_height : 0)).round(2),
                             'text-anchor' => 'middle',
                             'font-size' => ChartLayout::AXIS_TITLE_FONT, 'fill' => Palette::TEXT)
         end
-        return if spec.y_title.nil?
-
         centre = (layout.plot.y + (layout.plot.height / 2.0)).round(2)
-        @out << text_node('text', spec.y_title,
-                          'x' => ChartLayout::PADDING,
-                          'y' => centre,
+        if spec.y_title
+          @out << text_node('text', spec.y_title,
+                            'x' => ChartLayout::PADDING,
+                            'y' => centre,
+                            'text-anchor' => 'middle',
+                            'transform' => "rotate(-90 #{ChartLayout::PADDING} #{centre})",
+                            'font-size' => ChartLayout::AXIS_TITLE_FONT, 'fill' => Palette::TEXT)
+        end
+        return if spec.y2_title.nil? || layout.scale2.nil?
+
+        # Reading top to bottom, which is the way Chart.js turns a right-hand axis title.
+        edge = layout.y2_title_x
+        @out << text_node('text', spec.y2_title,
+                          'x' => edge, 'y' => centre,
                           'text-anchor' => 'middle',
-                          'transform' => "rotate(-90 #{ChartLayout::PADDING} #{centre})",
+                          'transform' => "rotate(90 #{edge} #{centre})",
                           'font-size' => ChartLayout::AXIS_TITLE_FONT, 'fill' => Palette::TEXT)
       end
 
@@ -271,6 +302,8 @@ module RedmineReporterDashboards
             end
           else
             spec.series.each_index do |series_index|
+              next if spec.series[series_index].line?
+
               value = spec.series[series_index].values[category_index]
               next if value.nil?
 
@@ -298,8 +331,8 @@ module RedmineReporterDashboards
 
         wrap_drill(series_index, category_index) do
           @out << element('rect',
-                          attrs.merge('fill' => layout.color(series_index),
-                                      'stroke' => layout.stroke(series_index),
+                          attrs.merge('fill' => layout.point_color(series_index, category_index),
+                                      'stroke' => layout.point_stroke(series_index, category_index),
                                       'stroke-width' => 1,
                                       'data-rd-series' => series_index,
                                       'data-rd-category' => category_index),
@@ -315,6 +348,8 @@ module RedmineReporterDashboards
       # month with no data draws a trend that was never measured.
       def line_series
         spec.series.each_with_index do |series, series_index|
+          next unless series.line?
+
           segments(series).each do |points|
             next if points.length < 2
 
@@ -330,8 +365,8 @@ module RedmineReporterDashboards
 
             wrap_drill(series_index, category_index) do
               @out << element('circle',
-                              { 'cx' => point_x(category_index, value),
-                                'cy' => point_y(category_index, value),
+                              { 'cx' => point_x(category_index, value, series),
+                                'cy' => point_y(category_index, value, series),
                                 'r' => 3,
                                 'fill' => layout.color(series_index),
                                 'stroke' => layout.stroke(series_index),
@@ -349,15 +384,15 @@ module RedmineReporterDashboards
               .chunk_while { |(a, _), (b, _)| !a.nil? && !b.nil? }
               .map { |chunk| chunk.reject { |value, _| value.nil? } }
               .reject(&:empty?)
-              .map { |chunk| chunk.map { |value, index| [point_x(index, value), point_y(index, value)] } }
+              .map { |chunk| chunk.map { |value, index| [point_x(index, value, series), point_y(index, value, series)] } }
       end
 
-      def point_x(category_index, value)
-        spec.horizontal? ? layout.value_to_px(value) : layout.band(category_index).center
+      def point_x(category_index, value, series)
+        spec.horizontal? ? layout.value_to_px(value, series.axis) : layout.band(category_index).center
       end
 
-      def point_y(category_index, value)
-        spec.horizontal? ? layout.band(category_index).center : layout.value_to_px(value)
+      def point_y(category_index, value, series)
+        spec.horizontal? ? layout.band(category_index).center : layout.value_to_px(value, series.axis)
       end
 
       # ------------------------------------------------------------------
@@ -377,6 +412,21 @@ module RedmineReporterDashboards
                             text_node('title', slice_title(index, to - from)))
           end
         end
+        emit_center_text
+      end
+
+      # B6. Drawn after the slices so it sits on top of the hole. `text_node` escapes it like
+      # every other piece of author text; there is no path from the value to markup.
+      def emit_center_text
+        centre = layout.center
+        return if centre.nil?
+
+        @out << text_node('text', centre['text'],
+                          'x' => centre['x'],
+                          'y' => (centre['y'] + (centre['size'] * 0.35)).round(2),
+                          'text-anchor' => 'middle',
+                          'font-size' => centre['size'], 'font-weight' => 'bold',
+                          'fill' => Palette::TEXT)
       end
 
       # A full circle cannot be an arc — start and end coincide and the path collapses
@@ -458,17 +508,13 @@ module RedmineReporterDashboards
         box = layout.legend_box
         return if box.nil?
 
-        entries = spec.family == :pie ? spec.categories : spec.series.map(&:label)
+        return vertical_legend(box) if layout.legend_position == :right
+
         cursor = box.x
         baseline = (box.y + ChartLayout::LEGEND_FONT).round(2)
 
-        entries.each_with_index do |label, index|
-          @out << element('rect', 'x' => cursor.round(2),
-                                  'y' => (baseline - ChartLayout::LEGEND_SWATCH).round(2),
-                                  'width' => ChartLayout::LEGEND_SWATCH,
-                                  'height' => ChartLayout::LEGEND_SWATCH,
-                                  'fill' => layout.color(index),
-                                  'stroke' => layout.stroke(index), 'stroke-width' => 1)
+        layout.legend_entries.each do |label, fill, stroke|
+          legend_swatch(cursor, baseline, fill, stroke)
           @out << text_node('text', label,
                             'x' => (cursor + ChartLayout::LEGEND_SWATCH + ChartLayout::LEGEND_GAP)
                                      .round(2),
@@ -477,6 +523,37 @@ module RedmineReporterDashboards
           cursor += ChartLayout::LEGEND_SWATCH + ChartLayout::LEGEND_GAP +
                     layout.text_width(label, ChartLayout::LEGEND_FONT) + ChartLayout::LEGEND_ITEM_GAP
         end
+      end
+
+      def legend_swatch(cursor, baseline, fill, stroke)
+        @out << element('rect', 'x' => cursor.round(2),
+                                'y' => (baseline - ChartLayout::LEGEND_SWATCH).round(2),
+                                'width' => ChartLayout::LEGEND_SWATCH,
+                                'height' => ChartLayout::LEGEND_SWATCH,
+                                'fill' => fill, 'stroke' => stroke, 'stroke-width' => 1)
+      end
+
+      # A legend beside the chart is a column. What does not fit is summarised in its last
+      # row, and the layout has already recorded that it happened.
+      def vertical_legend(box)
+        entries = layout.legend_entries
+        overflow = layout.legend_overflow
+        shown = overflow.positive? ? entries.first(layout.legend_rows - 1) : entries
+
+        shown.each_with_index do |(label, fill, stroke), row|
+          baseline = (box.y + (row * layout.legend_height) + ChartLayout::LEGEND_FONT).round(2)
+          legend_swatch(box.x, baseline, fill, stroke)
+          @out << text_node('text', label,
+                            'x' => (box.x + ChartLayout::LEGEND_SWATCH + ChartLayout::LEGEND_GAP).round(2),
+                            'y' => baseline,
+                            'font-size' => ChartLayout::LEGEND_FONT, 'fill' => Palette::TEXT)
+        end
+        return unless overflow.positive?
+
+        baseline = (box.y + (shown.length * layout.legend_height) + ChartLayout::LEGEND_FONT).round(2)
+        @out << text_node('text', "+#{overflow + 1}",
+                          'x' => box.x.round(2), 'y' => baseline,
+                          'font-size' => ChartLayout::LEGEND_FONT, 'fill' => Palette::MUTED_TEXT)
       end
 
       # ------------------------------------------------------------------
@@ -500,7 +577,7 @@ module RedmineReporterDashboards
         series = spec.series[series_index]
         value = series&.values&.[](category_index)
         category = spec.categories[category_index]
-        number = value.nil? ? 'no data' : layout.format_tick(value)
+        number = value.nil? ? 'no data' : layout.format_tick(series.shown(value))
         return "#{category}: #{number}" if spec.series.length <= 1
 
         "#{series.label} — #{category}: #{number}"

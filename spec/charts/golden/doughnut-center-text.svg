@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="360" viewBox="0 0 640 360" role="img" aria-labelledby="rrd-chart-done-title rrd-chart-done-desc" font-family="Helvetica, Arial, sans-serif" class="rrd-chart">
+<rect x="0" y="0" width="640" height="360" fill="#FFFFFF"/>
+<title id="rrd-chart-done-title">Done</title>
+<desc id="rrd-chart-done-desc">pie chart. 2 categories: Done, Open. Share: 68, 32</desc>
+<text x="12" y="26" font-size="14" font-weight="bold" fill="#333333">Done</text>
+<path d="M 292.5 31.0 A 158.5 158.5 0 1 1 149.08 256.99 L 213.62 226.62 A 87.18 87.18 0 1 0 292.5 102.32 Z" fill="#0072B2" stroke="#FFFFFF" stroke-width="1" data-rd-category="0"><title>Done: 68 (68.0%)</title></path>
+<path d="M 149.08 256.99 A 158.5 158.5 0 0 1 292.5 31.0 L 292.5 102.32 A 87.18 87.18 0 0 0 213.62 226.62 Z" fill="#E69F00" stroke="#FFFFFF" stroke-width="1" data-rd-category="1"><title>Open: 32 (32.0%)</title></path>
+<text x="292.5" y="197.2" text-anchor="middle" font-size="22" font-weight="bold" fill="#333333">68%</text>
+<rect x="573" y="32" width="10" height="10" fill="#0072B2" stroke="#005280" stroke-width="1"/>
+<text x="589" y="42" font-size="11" fill="#333333">Done</text>
+<rect x="573" y="53" width="10" height="10" fill="#E69F00" stroke="#A67200" stroke-width="1"/>
+<text x="589" y="63" font-size="11" fill="#333333">Open</text>
+</svg>

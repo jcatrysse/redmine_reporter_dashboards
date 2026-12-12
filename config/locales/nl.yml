@@ -178,6 +178,8 @@ nl:
   label_reporter_chart_form_y: "Waarden uit"
   label_reporter_chart_form_series: "Naam van de reeks"
   label_reporter_chart_form_title: "Titel"
+  label_reporter_chart_cumulative: "%{name} cumulatief"
+  label_reporter_chart_cumulative_percent: "%{name} cumulatief (%)"
   label_reporter_report_failed_template: "Dit sjabloon kon niet worden gerenderd"
   label_reporter_report_failed_engine: "De render-engine kon dit document niet produceren"
   label_reporter_report_failed_assets: "Dit rapport is niet geproduceerd: een bestand waarnaar het verwijst kon niet worden opgenomen"

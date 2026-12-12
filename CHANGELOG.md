@@ -10,6 +10,28 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Chart options
+
+`{% chart %}` can now draw what the production templates needed. All of it is optional; a chart
+without these parameters looks as before, apart from the first item below.
+
+- **Colours:** `colors:` (a list by position, or `name=#hex` pairs by series or category) and
+  `ramp: sequential` for ordered buckets. Single-series bar and pie/doughnut charts colour per
+  category.
+- **Bars with lines:** `line:`, a second axis (`y2:`, `y2_title:`, `y2_max:`) and `cumulative:`
+  with `cumulative_as: percent` for a Pareto line.
+- **Charts from a `{% version_rollup %}` list** (`x:`, `y:`) **and from flags stages.**
+- **`height: auto`**, and `width:` / `height:` from a variable.
+- **`negate:`** for a diverging bar chart; ticks and tooltips show magnitudes.
+- **`y_max:`, `legend_position:`, `center_text:`** (doughnut).
+- Options that cannot apply are dropped and reported as `chart_option_ignored` instead of being
+  drawn. Two older layout notes (`chart_label_truncated`, `chart_palette_wrapped`) are now
+  reported too; they were computed and then lost.
+- Changed: a pie or doughnut's legend is now drawn beside the chart in the PDF (it used to be a
+  row laid over the top of the pie), and on screen it sits at the right as the layout says
+  rather than below. The chart's legend box and axis titles on screen now take exactly the room
+  the PDF layout gives them, which brings the two outputs closer together.
+
 ### Upgrading
 
 - **Breaking: a quoted value in a report tag now means that text and nothing else.** Before,

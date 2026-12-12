@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="360" viewBox="0 0 640 360" role="img" aria-labelledby="rrd-chart-health-title rrd-chart-health-desc" font-family="Helvetica, Arial, sans-serif" class="rrd-chart">
+<rect x="0" y="0" width="640" height="360" fill="#FFFFFF"/>
+<title id="rrd-chart-health-title">Open items by health</title>
+<desc id="rrd-chart-health-desc">bar chart. 3 categories: Good, Warn, Bad. Items: 41, 17, 6</desc>
+<text x="12" y="26" font-size="14" font-weight="bold" fill="#333333">Open items by health</text>
+<line x1="33" y1="325.0" x2="628" y2="325.0" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="33" y1="266.2" x2="628" y2="266.2" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="33" y1="207.4" x2="628" y2="207.4" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="33" y1="148.6" x2="628" y2="148.6" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="33" y1="89.8" x2="628" y2="89.8" stroke="#DDDDDD" stroke-width="1"/>
+<line x1="33" y1="31.0" x2="628" y2="31.0" stroke="#DDDDDD" stroke-width="1"/>
+<rect x="56.8" y="83.92" width="150.73" height="241.08" fill="#2E7D32" stroke="#215A24" stroke-width="1" data-rd-series="0" data-rd-category="0"><title>Good: 41</title></rect>
+<rect x="255.13" y="225.04" width="150.73" height="99.96" fill="#F9A825" stroke="#B3791B" stroke-width="1" data-rd-series="0" data-rd-category="1"><title>Warn: 17</title></rect>
+<rect x="453.47" y="289.72" width="150.73" height="35.28" fill="#C62828" stroke="#8F1D1D" stroke-width="1" data-rd-series="0" data-rd-category="2"><title>Bad: 6</title></rect>
+<line x1="33" y1="325.0" x2="628" y2="325.0" stroke="#767676" stroke-width="1"/>
+<line x1="33" y1="31" x2="33" y2="325" stroke="#767676" stroke-width="1"/>
+<text x="132.17" y="340" text-anchor="middle" font-size="11" fill="#333333">Good</text>
+<text x="330.5" y="340" text-anchor="middle" font-size="11" fill="#333333">Warn</text>
+<text x="528.84" y="340" text-anchor="middle" font-size="11" fill="#333333">Bad</text>
+<text x="25" y="328.67" text-anchor="end" font-size="11" fill="#666666">0</text>
+<text x="25" y="269.87" text-anchor="end" font-size="11" fill="#666666">10</text>
+<text x="25" y="211.07" text-anchor="end" font-size="11" fill="#666666">20</text>
+<text x="25" y="152.27" text-anchor="end" font-size="11" fill="#666666">30</text>
+<text x="25" y="93.47" text-anchor="end" font-size="11" fill="#666666">40</text>
+<text x="25" y="34.67" text-anchor="end" font-size="11" fill="#666666">50</text>
+</svg>

@@ -116,6 +116,44 @@ module RedmineReporterDashboards
         end
       end
 
+      # EXPLICIT COLOURS (B1). `{% chart colors: … %}` is author text, so it is validated here
+      # and nowhere else: `#rgb` or `#rrggbb`, with or without the `#`, the rule
+      # `Liquid::Filters::Support.hex_color` applies — the chart layer names neither Liquid
+      # layer nor render layer (F-13), so the rule is restated rather than required, and
+      # `spec/charts/explicit_colors_spec.rb` asserts the two agree on a table of inputs.
+      # Returns the normalised `#rrggbb` (upper case, like SERIES) or nil. Nothing else ever
+      # reaches an attribute, a style or a JSON colour.
+      HEX = /\A#?(\h{3}|\h{6})\z/.freeze
+
+      def normalize_hex(value)
+        match = HEX.match(value.to_s.strip)
+        return nil if match.nil?
+
+        digits = match[1].upcase
+        digits = digits.chars.map { |char| char * 2 }.join if digits.length == 3
+        "##{digits}"
+      end
+
+      # A sequential ramp for ORDERED buckets (age bands, priorities): light to dark blue,
+      # so "older" reads as "darker" with no legend needed. Two anchors taken from the
+      # Okabe-Ito blue family and interpolated in RGB — a lightness ramp of one hue is the
+      # one colour scale that stays ordered in greyscale. One bucket gets the dark end.
+      SEQUENTIAL_FROM = '#DCEBF7'
+      SEQUENTIAL_TO = '#0B3C6E'
+
+      def sequential(count)
+        return [] if count <= 0
+        return [SEQUENTIAL_TO] if count == 1
+
+        low = rgb(SEQUENTIAL_FROM)
+        high = rgb(SEQUENTIAL_TO)
+        (0...count).map do |index|
+          fraction = index.fdiv(count - 1)
+          channels = low.zip(high).map { |from, to| (from + ((to - from) * fraction)).round }
+          format('#%02X%02X%02X', *channels)
+        end
+      end
+
       # A darker companion for the fill, computed rather than tabulated so a palette
       # entry cannot acquire a stroke that does not match it. 0.72 is dark enough to
       # separate two adjacent fills and light enough not to read as the axis.
