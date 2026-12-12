@@ -759,7 +759,11 @@ module RedmineReporterDashboards
       # strips braces and the slot separator from them, so a project called `{{page}}` is
       # text.
       def furniture_values
-        { 'project' => report_project&.name.to_s, 'template' => template.name.to_s }
+        # The project name only when THIS actor may see that project (INV-1): the PDF is
+        # mailed and shared, and a visible query or template does not imply a visible project.
+        project = report_project
+        visible = project && project.respond_to?(:visible?) && project.visible?(actor)
+        { 'project' => visible ? project.name.to_s : '', 'template' => template.name.to_s }
       end
 
       # `margins` is "top,right,bottom,left" in millimetres, validated by the model's

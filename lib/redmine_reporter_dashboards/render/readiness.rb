@@ -43,8 +43,14 @@ module RedmineReporterDashboards
       # answer EXPRESSION, ATTRIBUTE or STATUS, so asking it to is a guaranteed timeout.
       SHELL_SCRIPT = 'chart_shell.js'
 
+      # The ELEMENT, not the name: prose, an issue description or an HTML comment that merely
+      # mentions `chart_shell.js` must not make a document that never defines `window.__rd`
+      # wait (Chromium: a 10 s stall; wkhtmltopdf: a `--window-status` that never arrives).
+      SHELL_ELEMENT = %r{<script\b[^>]*\bsrc\s*=\s*["'][^"']*/#{Regexp.escape(SHELL_SCRIPT)}(?:\?[^"']*)?["']}i.freeze
+      HTML_COMMENT = /<!--.*?-->/m.freeze
+
       def self.shell_referenced?(body)
-        body.to_s.include?(SHELL_SCRIPT)
+        body.to_s.gsub(HTML_COMMENT, '').match?(SHELL_ELEMENT)
       end
 
       attr_reader :timeout_ms, :client_timeout_ms, :poll_interval_ms, :strict

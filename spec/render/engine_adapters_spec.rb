@@ -233,6 +233,17 @@ module RedmineReporterDashboards
             expect(line).not_to include('pageNumber'), 'that is the Chromium spelling'
           end
 
+          # wkhtmltopdf substitutes `[webpage]` and friends in ANY text; a literal bracket
+          # (typed, or inside a project name) must reach the page as text.
+          it 'does not let literal brackets become wkhtmltopdf tokens' do
+            furniture = PageFurniture.new(left: 'Ref [webpage] [date]', right: '{{page}}')
+            line = argv(footer: furniture).join(' ')
+
+            expect(line).not_to include('[webpage]')
+            expect(line).not_to include('[date]')
+            expect(line).to include('[page]')
+          end
+
           it 'reads the document from stdin and writes the PDF to a file' do
             expect(argv.last(2)).to eq(['-', '/tmp/out.pdf'])
           end

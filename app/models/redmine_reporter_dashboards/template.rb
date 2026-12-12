@@ -522,7 +522,8 @@ module RedmineReporterDashboards
 
     def furniture_from(text, values)
       RedmineReporterDashboards::Render::PageFurniture.parse(text, values: values)
-    rescue ArgumentError
+    rescue ArgumentError => e
+      Rails.logger.warn("[template] #{id}: page furniture ignored, #{e.message}") if defined?(Rails) && Rails.logger
       nil
     end
 

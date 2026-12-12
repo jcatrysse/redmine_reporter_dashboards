@@ -148,6 +148,7 @@ module RedmineReporterDashboards
             expect(described_class.parse(nil)).to be_nil
             expect(described_class.parse('')).to be_nil
             expect(described_class.parse("  \n ")).to be_nil
+            expect(described_class.parse(' | | ')).to be_nil
           end
 
           it 'centres one text, splits two into left and right, and three into all slots' do

@@ -917,7 +917,7 @@ RSpec.describe RedmineReporterDashboards::Reporting::ReportRun do
     end
 
     it 'carries the footer and header text, resolving {{template}} and {{project}}' do
-      project = double('Project', name: 'Harbour')
+      project = double('Project', name: 'Harbour', visible?: true)
       seen = request_seen_for({ page_header: '{{project}} | {{template}}',
                                 page_footer: 'Page {{page}} of {{pages}}', project: project })
 
@@ -943,6 +943,14 @@ RSpec.describe RedmineReporterDashboards::Reporting::ReportRun do
       expect(outcome.degradations.map { |d| d.capability.to_sym }).not_to include(:header)
     end
 
+    it 'prints no project name the actor cannot see (INV-1)' do
+      project = double('Project', name: 'Secret', visible?: false)
+      seen = request_seen_for({ page_footer: '{{project}} | Page {{page}}', project: project })
+
+      expect(seen.footer.left).to eq('')
+      expect(seen.footer.right).to eq('Page {{page}}')
+    end
+
     it 'sends no furniture for a template that sets none' do
       seen = request_seen_for({ page_header: nil, page_footer: '  ' })
 
@@ -952,7 +960,7 @@ RSpec.describe RedmineReporterDashboards::Reporting::ReportRun do
     end
 
     it 'cannot be turned into a token or a slot by a project called {{page}} | x' do
-      project = double('Project', name: '{{page}} | x')
+      project = double('Project', name: '{{page}} | x', visible?: true)
       seen = request_seen_for({ page_footer: '{{project}} | Page {{page}}', project: project })
 
       expect(seen.footer.left).to eq('page x')
@@ -974,6 +982,12 @@ RSpec.describe RedmineReporterDashboards::Reporting::ReportRun do
       expect(seen.readiness).to be_a(RedmineReporterDashboards::Render::Readiness)
       expect(seen.readiness.timeout_ms).to eq(RedmineReporterDashboards::Render::Readiness::DEFAULT_TIMEOUT_MS)
       expect(seen.readiness).not_to be_strict
+    end
+
+    it 'is not fooled by prose or a comment that only mentions the shell' do
+      ['<p>needs chart_shell.js</p>', '<!-- <script src="/x/chart_shell.js"></script> -->'].each do |body|
+        expect(request_seen_for({}, body: body).readiness).to be_nil
+      end
     end
 
     it 'does not ask for it on a document with nothing to wait for, which would wait out the timeout' do

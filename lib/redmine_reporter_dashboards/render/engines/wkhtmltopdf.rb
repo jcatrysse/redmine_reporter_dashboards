@@ -456,8 +456,12 @@ module RedmineReporterDashboards
             (furniture.separator ? ["--#{which}-line"] : [])
         end
 
+        # wkhtmltopdf reads `[page]`, `[webpage]`, `[date]`, `[section]`... in ANY header or
+        # footer text. Literal brackets (a footer someone typed, a project called `A [page]`)
+        # are therefore turned into the full-width forms, so only OUR tokens, compiled below,
+        # are ever substituted and the same text prints the same on every engine.
         def compile_tokens(text)
-          text.gsub(PageFurniture::TOKEN_PATTERN) do
+          text.tr('[]', '［］').gsub(PageFurniture::TOKEN_PATTERN) do
             case Regexp.last_match(1)
             when 'page' then '[page]'
             when 'pages' then '[topage]'

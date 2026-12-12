@@ -68,6 +68,8 @@ module RedmineReporterDashboards
         end
 
         resolved = parts.map { |part| resolve(part, values) }
+        return nil if resolved.all?(&:empty?)
+
         slots = case resolved.length
                 when 1 then { center: resolved[0] }
                 when 2 then { left: resolved[0], right: resolved[1] }
