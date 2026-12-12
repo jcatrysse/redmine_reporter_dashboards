@@ -47,6 +47,7 @@ class ReporterDashboardsLinkBridgeSystemTest < ReporterDashboardsSystemTestCase
     @settings = { host_name: "#{server.host}:#{server.port}", protocol: 'http' }
     @saved = @settings.keys.index_with { |name| Setting.send(name) }
     @settings.each { |name, value| Setting.send("#{name}=", value) }
+    grant_issue_description_where_it_exists
 
     @template = Template.create!(project: @project, author: @author, name: 'Links', source: 'issues',
                                  output: 'combined', content: CONTENT,
@@ -55,7 +56,25 @@ class ReporterDashboardsLinkBridgeSystemTest < ReporterDashboardsSystemTestCase
     within_report { assert_selector '#count' }
   end
 
+  # The dialog shows what Redmine answers for `/issues/1`. With `redmine_view_issue_description`
+  # installed that plugin answers 403 to a role without its permission, and no fixture role has
+  # it, so the dialog showed "403" and the test, which assumes plain Redmine, failed. Grant it
+  # where the permission exists and put it back afterwards; on plain Redmine this does nothing.
+  # What the test proves is unchanged: the dialog holds the issue page, not a refusal.
+  def grant_issue_description_where_it_exists
+    @granted_roles = []
+    return unless Redmine::AccessControl.permission(:view_issue_description)
+
+    [Role.find(1), Role.find(2), Role.anonymous, Role.non_member].each do |role|
+      next if role.has_permission?(:view_issue_description)
+
+      role.add_permission!(:view_issue_description)
+      @granted_roles << role
+    end
+  end
+
   def teardown
+    @granted_roles&.each { |role| role.remove_permission!(:view_issue_description) }
     @saved&.each { |name, value| Setting.send("#{name}=", value) }
     super
   end

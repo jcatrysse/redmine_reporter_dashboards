@@ -56,10 +56,11 @@ RSpec.describe 'the report frame link bridge' do
 
   # `root:` is the frame's `data-rrd-root` (nil: absent). `setup` runs before the messages,
   # `messages` is a JS array whose entries are messages, or `{ advance: ms }`.
-  def parent(messages, root: '/', setup: '', refresh: nil, opened: 'window')
+  def parent(messages, root: '/', setup: '', refresh: nil, opened: 'window', key: 'template-7:combined')
     attributes = { 'data-rrd-refused' => 'Not opened:' }
     attributes['data-rrd-root'] = root if root
     attributes['data-rrd-refresh'] = refresh if refresh
+    attributes['data-rrd-key'] = key if key
 
     node(<<~JS)
       var listeners = {};
@@ -122,12 +123,22 @@ RSpec.describe 'the report frame link bridge' do
         innerHeight: 1000,
         XMLHttpRequest: FakeXHR,
         DOMParser: function () {
+          // The fetched page: one fake frame per `data-srcdoc="..."` and optional
+          // `data-key="..."` pair, in order.
           this.parseFromString = function (html) {
-            var match = /data-srcdoc="([^"]*)"/.exec(html);
-            var parsed = match ? { getAttribute: function () { return match[1]; } } : null;
-            var scope = { querySelectorAll: function () { return parsed ? [parsed] : []; } };
-            return { getElementById: function (id) { return id === 'reporter-block-report_by_issues' ? scope : null; },
-                     querySelectorAll: scope.querySelectorAll };
+            var found = [];
+            var pattern = /<i( data-key="([^"]*)")? data-srcdoc="([^"]*)"/g;
+            var match;
+            while ((match = pattern.exec(html))) {
+              found.push((function (key, srcdoc) {
+                return { getAttribute: function (n) { return n === 'data-rrd-key' ? (key === undefined ? null : key) : srcdoc; } };
+              })(match[2], match[3]));
+            }
+            var plain = /data-srcdoc="([^"]*)"/.exec(html);
+            if (!found.length && plain) {
+              found.push({ getAttribute: function (n) { return n === 'data-rrd-key' ? 'template-7:combined' : plain[1]; } });
+            }
+            return { querySelectorAll: function () { return found; } };
           };
         },
         showModal: function (id, width, title) { out.modal.push(['show', id, width]); modal.visible = true; }
@@ -500,6 +511,86 @@ RSpec.describe 'the report frame link bridge' do
 
     expect(out['srcdoc']).to eq('<p>old</p>')
     expect(out['warns'].join).to include('no longer on the page')
+  end
+
+  # REVIEW (a96e0a8, part 1): a frame is found again by the identity the server put on it,
+  # never by its position. Three sections, the first stops matching: the page now holds only
+  # the second and third, and a position match would give the second one's document to the
+  # first frame.
+  def refreshed_page(html)
+    "[{ source: F, data: { rrdRefresh: true } }, { run: function () { var x = out.xhr[0]; x.status = 200; " \
+      "x.responseText = #{JSON.generate(html)}; x.onload(); } }]"
+  end
+
+  it 'takes the document of the frame with the same identity, wherever it now sits' do
+    page = '<i data-key="template-7:Issue-2" data-srcdoc="two"></i><i data-key="template-7:combined" data-srcdoc="new"></i>'
+    out = parent(refreshed_page(page), refresh: 'page')
+
+    expect(out['srcdoc']).to eq('new')
+  end
+
+  it 'refuses to hand another section its document when this one is gone' do
+    page = '<i data-key="template-7:Issue-2" data-srcdoc="two"></i><i data-key="template-7:Issue-3" data-srcdoc="three"></i>'
+    out = parent(refreshed_page(page), refresh: 'page', key: 'template-7:Issue-1')
+
+    expect(out['srcdoc']).to eq('<p>old</p>')
+    expect(out['warns'].join).to include('no longer on the page')
+  end
+
+  it 'refuses when two frames of the fetched page claim the identity' do
+    page = '<i data-key="template-7:combined" data-srcdoc="a"></i><i data-key="template-7:combined" data-srcdoc="b"></i>'
+    out = parent(refreshed_page(page), refresh: 'page')
+
+    expect(out['srcdoc']).to eq('<p>old</p>')
+  end
+
+  it 'refuses, without asking the server, a frame that carries no identity' do
+    out = parent('[{ source: F, data: { rrdRefresh: true } }]', refresh: 'page', key: nil)
+
+    expect(out['xhr']).to be_empty
+    expect(out['srcdoc']).to eq('<p>old</p>')
+    expect(out['warns'].join).to include('no identity')
+  end
+
+  it 'refuses when two frames of this page share the identity' do
+    setup = 'var twin = element("iframe"); twin.attributes = { "data-rrd-key": "template-7:combined" }; ' \
+            'global.document.querySelectorAll = function () { return [frame, twin]; };'
+    out = parent('[{ source: F, data: { rrdRefresh: true } }]', refresh: 'page', setup: setup)
+
+    expect(out['xhr']).to be_empty
+    expect(out['warns'].join).to include('not the only one')
+  end
+
+  # REVIEW (a96e0a8, part 1): a refreshed document starts from a clean layout state. The
+  # lifetime write ceiling belongs to one document; the page's refresh budget (fifty) is what
+  # bounds a template that refreshes in a loop.
+  it 'lets the refreshed document resize again after the old one used its writes' do
+    exhaust = 'frame.rrdHeight = { history: ["1px", "2px"], flips: 0, stopped: true, writes: 600, timer: null, pending: 9 };'
+    page = '<i data-key="template-7:combined" data-srcdoc="new"></i>'
+    out = parent("[#{refreshed_page(page).delete_prefix('[').delete_suffix(']')}, " \
+                 '{ run: function () { out.state = JSON.parse(JSON.stringify(frame.rrdHeight)); } }]',
+                 refresh: 'page', setup: exhaust)
+
+    expect(out['state']).to include('stopped' => false, 'writes' => 0, 'flips' => 0, 'history' => [], 'pending' => nil)
+  end
+
+  it 'keeps a lifetime write ceiling that a refresh does not reset' do
+    spent = 'frame.rrdHeight = { history: [], flips: 0, stopped: false, writes: 0, lifetime: 3000, timer: null, pending: null };'
+    page = '<i data-key="template-7:combined" data-srcdoc="new"></i>'
+    out = parent("[#{refreshed_page(page).delete_prefix('[').delete_suffix(']')}, " \
+                 '{ source: F, data: { rrdFrameHeight: 500 } }, ' \
+                 '{ run: function () { out.state = JSON.parse(JSON.stringify(frame.rrdHeight)); } }]',
+                 refresh: 'page', setup: spent)
+
+    expect(out['state']).to include('stopped' => true, 'writes' => 0)
+  end
+
+  it 'keeps the page-wide refresh limit when the height state is reset' do
+    exhaust = 'frame.rrdHeight = { history: [], flips: 0, stopped: true, writes: 600, timer: null, pending: null };'
+    paced = Array.new(60) { '{ advance: 6000 }, { source: F, data: { rrdRefresh: true } }' }.join(',')
+    out = parent("[#{paced}]", setup: exhaust)
+
+    expect(out['warns'].count { |w| w.include?('50 already') }).to eq(10)
   end
 
   it 'changes nothing on an error answer' do

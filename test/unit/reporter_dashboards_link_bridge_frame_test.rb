@@ -38,6 +38,39 @@ class ReporterDashboardsLinkBridgeFrameTest < ActiveSupport::TestCase
     assert_not_includes element(refresh: 'page'), 'data-rrd-refresh'
   end
 
+  # REVIEW (a96e0a8): a frame is found again by what it shows, not where it sits.
+  Section = Struct.new(:job)
+  Job = Struct.new(:record)
+  Template = Struct.new(:id)
+  Record = Struct.new(:id)
+
+  def test_the_identity_names_the_template_and_the_record_of_the_section
+    combined = Section.new(Job.new(nil))
+    one = Section.new(Job.new(Record.new(12)))
+
+    assert_equal 'template-7:combined', Frame.identity(Template.new(7), combined)
+    assert_equal 'template-7:ReporterDashboardsLinkBridgeFrameTest::Record-12', Frame.identity(Template.new(7), one)
+    assert_not_equal Frame.identity(Template.new(7), one), Frame.identity(Template.new(8), one)
+  end
+
+  def test_the_identity_is_an_escaped_attribute_and_absent_without_one
+    assert_includes element(identity: 'template-7:combined'), 'data-rrd-key="template-7:combined"'
+    assert_includes element(identity: 'a"<b'), 'data-rrd-key="a&quot;&lt;b"'
+    assert_not_includes element, 'data-rrd-key'
+  end
+
+  def test_every_refreshable_construction_site_passes_an_identity
+    root = File.expand_path('../..', __dir__)
+    my_report = File.read(File.join(root, 'app/views/reporter_dashboards/widgets/_my_report.html.erb'))
+    helper = File.read(File.join(root, 'app/helpers/reporter_dashboards/templates_helper.rb'))
+
+    assert_includes my_report, 'ReportFrame.identity(widget.template, section)'
+    assert_includes helper, 'ReportFrame.identity(template, section)'
+    %w[app/views/reporter_dashboards/templates/show.html.erb app/views/reporter_project_pages/_report.html.erb].each do |view|
+      assert_match(/refresh: :page, template: /, File.read(File.join(root, view)), view)
+    end
+  end
+
   def test_the_refusal_sentence_is_escaped_as_an_attribute
     html = element(refused: 'Not opened: <x> & "y"')
 

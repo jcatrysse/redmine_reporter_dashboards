@@ -2513,6 +2513,16 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
       before do
         allow(fv).to receive(:hidden_projects).and_return(hidden_map)
         allow(fv).to receive(:apply_filter_rule) { |sc, _q, hid, *_| [sc, hid] }
+        # THE SCOPE RESTRICTION ITSELF IS OBSERVED (review a96e0a8, part 6): a stand-in that
+        # returns a marker, so a test can tell that the aggregator got the scope WITHOUT the
+        # hiding projects, and which projects those were. Without it, removing the restriction
+        # would leave both diagnostics-only assertions green.
+        @without_calls = []
+        calls = @without_calls
+        allow(fv).to receive(:without_projects) do |sc, ids, **_|
+          calls << ids
+          [:scope_without, ids, sc]
+        end
       end
 
       def run(markup)
@@ -2531,6 +2541,8 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
 
         expect(codes(ctx)).to eq(['aggregation_hidden_filter'])
         expect(args[:hidden]).to eq('assigned_to_id' => [3])
+        expect(@without_calls).to eq([[3, 5]])
+        expect(_scope.first(2)).to eq([:scope_without, [3, 5]]) # what the aggregator received
       end
 
       it 'does the same when the period is the split axis' do
@@ -2538,6 +2550,8 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
 
         expect(codes(ctx)).to eq(['aggregation_hidden_filter'])
         expect(args[:hidden]).to eq('assigned_to_id' => [3])
+        expect(@without_calls).to eq([[3, 5]])
+        expect(_scope.first(2)).to eq([:scope_without, [3, 5]])
       end
 
       it 'does nothing for a period over created, which reads no hidden field' do
@@ -2545,6 +2559,8 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
 
         expect(codes(ctx)).to eq([])
         expect(args[:hidden]).to eq(hidden_map)
+        expect(@without_calls).to eq([]) # no project is left out
+        expect(_scope).not_to be_an(Array) # the aggregator got the actor's own scope, untouched
       end
     end
 

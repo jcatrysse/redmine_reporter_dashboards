@@ -10,6 +10,16 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Fixes after the second cross-review
+
+- **Report refresh** finds its frame again by what it shows (the template and the record),
+  not by its position on the page, and refuses, with a console note, when that cannot be
+  decided. A refreshed report also starts with a clean height budget.
+- **Charts:** a line of constant value with `y_max:` equal to it gets a real axis; a stacked
+  chart whose series are all lines no longer adds the lines together in the browser.
+- **Wording:** language-review corrections in nine locales (cumulative labels, page header
+  help, one list label).
+
 ### Chart options
 
 `{% chart %}` can now draw what the production templates needed. All of it is optional; a chart

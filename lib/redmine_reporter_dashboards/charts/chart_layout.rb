@@ -413,6 +413,10 @@ module RedmineReporterDashboards
         return degenerate_scale(low, explicit) if (high - low).abs < Float::EPSILON && explicit.nil?
 
         high = explicit if explicit
+        # A fixed top that equals a CONSTANT series (a line of 5, 5 with `y_max: 5`) leaves no
+        # span; the axis then runs from zero to the maximum, as the unbounded constant case
+        # does (`degenerate_scale`). `y_max` is positive, so zero is below it.
+        low = 0 if explicit && (high - low).abs < Float::EPSILON
         raw = (high - low) / TARGET_TICKS.to_f
         step = explicit ? step_dividing(low, explicit, raw) : nice_step(raw)
         min = (low / step).floor * step
