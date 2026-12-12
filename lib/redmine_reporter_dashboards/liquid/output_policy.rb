@@ -64,6 +64,11 @@ module RedmineReporterDashboards
       def place(obj, html, suffix, context)
         return refuse(context, 'a place this report cannot read safely') if html.tainted?
         return name(obj, html, suffix, context) if html.naming?
+        # After `</` + letters inside raw text or RCDATA, a value could complete the element's own
+        # end tag (`<textarea>a</{{ k }}>`, review round 3, K2). Refused.
+        if %i[rawtext rcdata].include?(html.state) && html.raw_tail.match?(%r{</[A-Za-z]*\z})
+          return refuse(context, "</#{html.element}")
+        end
         return raw_text(obj, html, context) if html.raw_text?
         return text_context(obj) unless html.in_value?
 

@@ -497,6 +497,65 @@ module RedmineReporterDashboards
           expect(body).to eq('<a href="https://a/issues/abc">')
         end
       end
+
+      # ----------------------------------------------------------------
+      # Round 3 of the review (on 6b712e5): the token channel itself.
+      # ----------------------------------------------------------------
+
+      describe 'round 3' do
+        def forged(id)
+          "\uE000#{id}\uE001"
+        end
+
+        it 'K1: a field holding a token for its own output neither recurses nor raises' do
+          expect(render('<p>{{ s }}</p>|{{ s | json }}|<a href="{{ s }}">', 's' => forged(0)))
+            .to eq('<p>0</p>|&quot;0&quot;|<a href="0">') # the token characters dropped, the digit is text
+        end
+
+        it 'K1: fields that name each other do not expand' do
+          big = forged(1) * 300
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          body = render('{{ a }}{{ b }}{{ c }}{{ d }}', 'a' => big, 'b' => forged(2) * 300,
+                                                         'c' => forged(3) * 300, 'd' => 'x' * 100)
+
+          expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 5
+          expect(body).to eq(('1' * 300) + ('2' * 300) + ('3' * 300) + ('x' * 100))
+        end
+
+        it 'K1: a field cannot copy another output (the author\'s raw markup)' do
+          body = render('{% assign m = "<b>x</b>" %}{{ m | raw }}{{ s }}', 's' => forged(0))
+
+          expect(body).to eq('<b>x</b>0')
+        end
+
+        it 'K2: a value cannot complete an end tag in RCDATA or raw text' do
+          body = render('<textarea>a</{{ k }}><img src=x onerror={{ v }}>', 'k' => 'textarea', 'v' => 'alert(1)')
+          expect(body).not_to include('</textarea')
+
+          body = render('<style>a</{{ k }}><img src=x onerror={{ v }}>', 'k' => 'style', 'v' => 'alert(1)')
+          expect(body).not_to include('</style')
+        end
+
+        it 'L1: a string completes a tag name' do
+          expect(render('<h{{ level }}>t</h{{ level }}>', 'level' => '2')).to eq('<h2>t</h2>')
+        end
+
+        it 'a capture keeps its values through strip, newline_to_br and append' do
+          body = render('{% capture c %} <b>{{ x }}</b> {% endcapture %}{{ c | strip }}|' \
+                        '{{ c | newline_to_br | append: y }}', 'x' => '<i>', 'y' => '<u>')
+
+          expect(body).to eq('<b>&lt;i&gt;</b>| <b>&lt;i&gt;</b> &lt;u&gt;')
+        end
+
+        it 'the length limit holds while resolving' do
+          widget = TemplateRenderer.new(policy: ExecutionPolicy.widget)
+          result = widget.render('{% capture c %}{{ x }}{% endcapture %}{% for i in (1..30) %}{{ c }}{% endfor %}',
+                                 render_context: context, assigns: { 'x' => 'y' * 100_000 })
+
+          expect(result).to be_failure
+          expect(result.code).to eq(:resource_limit)
+        end
+      end
     end
   end
 end

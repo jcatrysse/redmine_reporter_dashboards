@@ -25,6 +25,12 @@ module RedmineReporterDashboards
       end
     end
 
+    # A `{% capture %}` result: template text plus the TOKENS of the outputs inside it. The one
+    # kind of value whose tokens are live (resolved where the capture is printed, read as text by
+    # `text_of`). Every other value has the token characters stripped on its way in, so ticket
+    # data cannot forge a token (independent review, round 3, K1).
+    class SafeCapture < SafeHtml; end
+
     # What `| raw` returns: markup the AUTHOR asked to print as it is. Safe like any SafeHtml,
     # and additionally exempt from the attribute policy (`OutputPolicy`): an explicit `raw` in
     # an `href` or an unquoted attribute is the author's decision, as the escape itself is.
@@ -32,10 +38,14 @@ module RedmineReporterDashboards
       def self.wrap(value)
         return nil if value.nil?
         return value if value.is_a?(RawHtml)
+        return RawCapture.new(value.to_s).freeze if value.is_a?(SafeCapture)
 
-        new(value.to_s).freeze
+        new(OutputEscaping.strip_private(value.to_s)).freeze
       end
     end
+
+    # `| raw` of a capture: still the author's markup, and its tokens stay live.
+    class RawCapture < RawHtml; end
 
     # The output of `| json` and `| js`: text escaped for a SCRIPT, which is not the same as
     # escaped for HTML. Printed as it is inside `<script>`/`<style>` (where the browser decodes
@@ -116,28 +126,45 @@ module RedmineReporterDashboards
       end
 
       def escape(text)
-        SafeHtml.new(CGI.escapeHTML(text.to_s)).freeze
+        SafeHtml.new(CGI.escapeHTML(strip_private(text.to_s))).freeze
+      end
+
+      def strip_private(text)
+        text.include?(TOKEN_OPEN) || text.include?(TOKEN_CLOSE) ? text.gsub(PRIVATE, '') : text
+      end
+
+      # Whose tokens are live: a capture, raw or not.
+      def live_tokens?(obj)
+        obj.is_a?(SafeCapture) || obj.is_a?(RawCapture)
       end
 
       # A value as TEXT. A safe value (escaped, a capture) is unescaped, and tokens inside it are
       # replaced by the text of the value they stand for (looked up in `context`'s registers;
       # without a context they are dropped), so `| json`, `| js` and tag parameters see what the
       # reader would read, never `&amp;` or a token.
-      def text_of(obj, context = nil)
+      #
+      # Only a capture's tokens are looked up; anywhere else the token characters are data and are
+      # dropped. `seen` stops a capture that (through a forged token) names itself.
+      MAX_DEPTH = 32
+
+      def text_of(obj, context = nil, seen = {})
         return obj unless obj.is_a?(String)
+        return strip_private(CGI.unescapeHTML(obj.to_s)) if obj.is_a?(SafeHtml) && !live_tokens?(obj)
+        return strip_private(obj.to_s) unless obj.is_a?(SafeHtml)
 
         # A Liquid context, or anything else a caller hands `TagParams.resolve` (a Hash in its
         # specs): only a context has registers, and only a render made tokens.
         outputs = context.respond_to?(:registers) ? context.registers[REGISTER_OUTPUTS] : nil
-        lookup = lambda do |match|
-          value = outputs && outputs[match[/\d+/].to_i]
-          value.nil? ? '' : plain_text(value, context)
+        expanded = obj.to_s.gsub(TOKEN) do
+          id = Regexp.last_match(1).to_i
+          value = outputs && outputs[id]
+          if value.nil? || seen[id] || seen.size >= MAX_DEPTH
+            ''
+          else
+            CGI.escapeHTML(plain_text(value, context, seen.merge(id => true)))
+          end
         end
-        if obj.is_a?(SafeHtml)
-          CGI.unescapeHTML(obj.to_s.gsub(TOKEN) { CGI.escapeHTML(lookup.call(Regexp.last_match(0))) })
-        else
-          obj.to_s.gsub(TOKEN) { lookup.call(Regexp.last_match(0)) }
-        end
+        strip_private(CGI.unescapeHTML(expanded))
       end
 
       # The string Liquid itself would print. Liquid 5 routes this through `Utils.to_s`
@@ -161,15 +188,15 @@ module RedmineReporterDashboards
       end
 
       # A value's text, private characters removed. An Array is one value.
-      def plain_text(obj, context = nil)
+      def plain_text(obj, context = nil, seen = {})
         text =
           case obj
-          when Array then obj.flatten.compact.map { |item| plain_text(item, context) }.join
-          when String then text_of(obj, context).to_s
+          when Array then obj.flatten.compact.map { |item| plain_text(item, context, seen) }.join
+          when String then text_of(obj, context, seen).to_s
           when nil then ''
           else stringify(obj)
           end
-        text.gsub(PRIVATE, '')
+        strip_private(text)
       end
 
       # Finds the output nodes. A node is a String (literal text), a Variable (output), a tag, a
@@ -234,7 +261,7 @@ module RedmineReporterDashboards
         name = node.instance_variable_get(:@to)
         scope = context.scopes.last
         current = scope[name]
-        scope[name] = SafeHtml.wrap(current) if current.is_a?(String)
+        scope[name] = SafeCapture.new(current.to_s).freeze if current.is_a?(String) && !current.is_a?(SafeCapture)
       end
 
       module TokenOutput

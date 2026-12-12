@@ -16,15 +16,27 @@ module RedmineReporterDashboards
     # A token may occur more than once (a capture printed twice): each occurrence is decided
     # where it lands, so a copy can never be more than what is safe there. A token the render did
     # not issue prints nothing; a stray private character is dropped.
+    #
+    # BOUNDED (independent review, round 3, K1: ticket data forged tokens and made resolution
+    # recurse into itself or expand exponentially, 147 s and 2.6 GB from 2 800 characters).
+    # Token characters are stripped from all data on the way in, so only a capture's tokens are
+    # live; an id is never expanded inside itself; depth is capped; and the output length limit
+    # is applied WHILE resolving, raising `Liquid::MemoryError` as soon as it is passed.
     class OutputResolver
       # The literal text after a token, up to the next token and at most 4096 characters: enough
       # to finish a name or an attribute value.
-      SUFFIX = /[^]{0,4096}/.freeze
+      SUFFIX = /[^\uE000]{0,4096}/.freeze
 
-      def initialize(context)
+      MAX_DEPTH = 32
+
+      def initialize(context, limit: nil)
         @context = context
+        @limit = limit
+        @active = {}
+        @depth = 0
         @html = HtmlContext.new
         @out = +''
+        @count = 0 # characters written; `@out.length` is O(n) on a multi-byte String
       end
 
       # The table is read HERE, not in `initialize`: `OutputResolver.new(context).resolve(
@@ -62,15 +74,27 @@ module RedmineReporterDashboards
         return if text.empty?
 
         @out << text
+        @count += text.length
+        if @limit && @count > @limit
+          raise ::Liquid::MemoryError, 'Memory limits exceeded'
+        end
+
         @html.feed(text)
       end
 
       def output(id, suffix)
-        return if id >= @outputs.length
+        return if id >= @outputs.length || @active[id] || @depth >= MAX_DEPTH
 
         printed = OutputPolicy.decide(@outputs[id], @html, suffix, @context)
-        if printed.is_a?(SafeHtml)
-          process(printed.to_s)
+        if OutputEscaping.live_tokens?(printed)
+          @active[id] = true
+          @depth += 1
+          begin
+            process(printed.to_s)
+          ensure
+            @depth -= 1
+            @active.delete(id)
+          end
         else
           literal(printed.to_s)
         end

@@ -92,6 +92,12 @@ module RedmineReporterDashboards
         @value.gsub(/&(?:#\d+;|#[xX]\h+;|amp;|lt;|gt;|quot;|apos;)/, '').include?('&')
       end
 
+      # The last characters of the current raw-text/RCDATA element's content: a value printed
+      # right after `</` + letters there could complete the element's end tag (review K2).
+      def raw_tail
+        @raw_tail.to_s
+      end
+
       # Where the current <script>'s JavaScript stands (`JsLexer#state`).
       def script_state
         @js.state
@@ -125,7 +131,7 @@ module RedmineReporterDashboards
         when :lt_slash then after_lt_slash(text, i)
         when :end_name then end_name(text[i], i)
         when :end_tag then end_tag(text, i)
-        else tag(text[i], i)
+        else tag_char(text[i], i)
         end
       end
 
@@ -213,6 +219,7 @@ module RedmineReporterDashboards
                                                    !text[at + closing.length].match?(%r{[\s/>]})
         segment = text[i...(at || text.length)]
         read_script(segment) if @element == 'script'
+        @raw_tail = ((@raw_tail || '') + segment)[-16..] || ((@raw_tail || '') + segment)
         return text.length if at.nil?
 
         # `</script` at the very end of a piece: the next piece (a value) decides whether it is
@@ -264,7 +271,7 @@ module RedmineReporterDashboards
         at + marker.length
       end
 
-      def tag(char, i)
+      def tag_char(char, i)
         closing_slash = false
         case @state
         when :tag_open
@@ -338,12 +345,14 @@ module RedmineReporterDashboards
         elsif RAW_TEXT.include?(@tag)
           @state = :rawtext
           @element = @tag
+          @raw_tail = +''
           @js = JsLexer.new
           @script_tail = +''
           @script_comment = false
         elsif RCDATA.include?(@tag)
           @state = :rcdata
           @element = @tag
+          @raw_tail = +''
         else
           @state = :data
           @element = nil

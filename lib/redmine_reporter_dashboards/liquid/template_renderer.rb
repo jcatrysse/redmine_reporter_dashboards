@@ -255,7 +255,8 @@ module RedmineReporterDashboards
 
         # PASS 2 of contextual escaping: every output was printed as a token, and is decided
         # here, reading the finished document the way a browser will (`OutputEscaping`).
-        body = OutputResolver.new(context).resolve(template.render(context))
+        body = OutputResolver.new(context, limit: policy.render_length_limit)
+                             .resolve(template.render(context))
         # Liquid's own output count saw tokens, not values: the class's limit is applied to the
         # document the reader gets.
         if policy.render_length_limit && body.length > policy.render_length_limit
