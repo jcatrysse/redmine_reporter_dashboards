@@ -1107,7 +1107,7 @@ jobs:
   # Non-test gates. A green suite says nothing about any of these.
   # ------------------------------------------------------------------
   gates:
-    name: Gates (no_secrets, zero_reporter, no_thread_local, layer_purity, compat_size, vendor_integrity, no_html_safe, single_parse, migration_reversibility, gotenberg_accepted_cves)
+    name: Gates (no_secrets, zero_reporter, no_thread_local, layer_purity, compat_size, vendor_integrity, no_html_safe, notice_classes, single_parse, migration_reversibility, gotenberg_accepted_cves)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -1204,6 +1204,16 @@ jobs:
         run: |
           ./script/gates/no_html_safe_selftest.sh
           ./script/gates/no_html_safe.sh
+
+      # The notice rule (curator decision 2026-12-12): `p.nodata` only for `l(:label_no_data)`,
+      # `p.warning` for what the reader must know or act on (each one allowlisted with its
+      # reason), everything else `em.info`. THE SELF-TEST RUNS FIRST, as for its neighbours.
+      # `notice_classes.allowlist` lists, as `pending`, the files another parallel build still
+      # has to convert; the final check runs with `NOTICE_CLASSES_PENDING=forbid`.
+      - name: notice_classes
+        run: |
+          ./script/gates/notice_classes_selftest.sh
+          ./script/gates/notice_classes.sh
 
       # T-43, §Findings M-4 — no ERB tag inside an ERB comment. THE SELF-TEST RUNS FIRST,
       # for the reason its neighbours give: a gate nobody has seen say no might not be able

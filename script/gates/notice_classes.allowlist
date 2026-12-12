@@ -1,0 +1,31 @@
+# Notices that keep a yellow box, with the reason for each. Gate: script/gates/notice_classes.sh
+#
+# Format: <kind> <path> <count> <reason>    (kind: warning | nodata | pending)
+#
+# The rule (curator decision 2026-12-12): p.nodata only for l(:label_no_data), p.warning for
+# what the reader must know or act on, everything else em.info. Every line here is a decision
+# taken in review. The count is exact: a second warning in the same file is a second decision.
+#
+# `pending` lines are TRANSITIONAL. They list views that another parallel build owns and has
+# not converted yet; each build deletes its own lines. The list must end with none, and
+# `NOTICE_CLASSES_PENDING=forbid ./script/gates/notice_classes.sh` is the check that says so.
+
+# --- real warnings: the reader must know, or act ---------------------------------------------
+warning app/views/reporter_dashboards/schedules/_list.html.erb 1 FR-44: the scheduler has never run, is overdue, or cannot be checked, so reports are not arriving. Shown to everyone who can open the page (decision 3b)
+warning app/views/reporter_dashboards/mail/index.html.erb 1 A sent-reports audit that stops at 100 rows must not be read as complete, which is the one wrong reading an audit has to prevent
+warning app/views/reporter_dashboards/mail/new.html.erb 1 The administrator switched ad-hoc mail off (rate limit 0): the reader cannot send, and has to know why
+warning app/views/reporter_dashboards/share_links/new.html.erb 1 Whoever holds the URL sees the report, whether the link is public or not; true of every link on the form
+warning app/views/reporter_preflight/show.html.erb 1 No render engine is registered, so no report can be produced at all
+warning app/views/settings/_reporter_dashboards.html.erb 8 Settings that did not take effect or need action: unreadable engine catalogue, no engine registered, a service engine chosen, and refused or collapsed values in the asset, engine and mail settings
+
+# --- transitional: owned by the other two builds, converted there --------------------------------
+pending app/helpers/reporter_project_pages_helper.rb 1 Build 2 (report widget) converts it
+pending app/views/my/blocks/_report_by_issues.erb 1 Build 2 (report widget) converts it
+pending app/views/my/blocks/_report_by_spent_time.erb 1 Build 2 (report widget) converts it
+pending app/views/reporter_dashboards/widgets/_my_report.html.erb 1 Build 2 (report widget) converts it
+pending app/views/reporter_dashboards/widgets/_my_report_settings.html.erb 1 Build 2 (report widget) converts it
+pending app/views/reporter_project_pages/_report.html.erb 1 Build 2 (report widget) converts it
+pending app/views/reporter_project_pages/_report_settings.html.erb 1 Build 2 (report widget) converts it
+pending app/views/reporter_dashboards/templates/_lint.html.erb 1 Build 3 (template pages) converts it
+pending app/views/reporter_dashboards/templates/preview.html.erb 1 Build 3 (template pages) converts it
+pending app/views/reporter_dashboards/templates/show.html.erb 1 Build 3 (template pages) converts it
