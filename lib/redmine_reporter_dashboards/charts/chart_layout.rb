@@ -787,7 +787,10 @@ module RedmineReporterDashboards
         hidden = []
         if rows.length > LEGEND_MAX_ROWS
           rows, hidden = cap_legend_rows(rows, room)
-          rows.last << more_item(hidden)
+          marker = more_item(hidden)
+          # A marker wider than a row (a long translation) is cut like any other label.
+          marker.text = fit_legend_text(marker.text, room - (2 * LEGEND_PACK_PADDING) - legend_chrome)
+          rows.last << marker
         end
         LegendPlan.new(rows.map(&:freeze).freeze, hidden.freeze).freeze
       end
@@ -829,7 +832,9 @@ module RedmineReporterDashboards
         loop do
           marker_width = legend_item_width(more_item(hidden.map(&:full)))
           used = last.sum { |item| legend_item_width(item) + LEGEND_PACK_PADDING }
-          break if last.length <= 1 || used + marker_width + (2 * LEGEND_PACK_PADDING) <= room
+          # The last real entry may go too, leaving a row of the marker alone: an entry cut to
+          # nearly a whole row cannot share it with a "+N".
+          break if last.empty? || used + marker_width + (2 * LEGEND_PACK_PADDING) <= room
 
           hidden.unshift(last.pop)
         end

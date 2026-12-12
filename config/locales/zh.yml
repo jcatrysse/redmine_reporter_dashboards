@@ -184,7 +184,7 @@ zh:
   label_reporter_chart_cumulative_percent: "%{name}累计（%）"
   label_reporter_chart_series_created: "已创建"
   label_reporter_chart_series_closed: "已关闭"
-  label_reporter_chart_series_open_at_end: "期末未关闭的"
+  label_reporter_chart_series_open_at_end: "期末未关闭"
   label_reporter_chart_legend_more: "+%{count}"
   label_reporter_chart_legend_more_title: "另有 %{count} 项：%{names}"
   label_reporter_report_failed_template: "无法渲染此模板"

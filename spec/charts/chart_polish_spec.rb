@@ -237,6 +237,24 @@ RSpec.describe 'chart polish' do
       expect(marker.full).to eq("#{hidden.length} more: #{hidden.join(', ')}")
     end
 
+    it 'moves a nearly full-width last entry into the "+N" instead of pushing the marker off the chart' do
+      width = 300
+      room = width - (2 * Polish::ChartLayout::PADDING)
+      short = (1..3).flat_map { |row| ["R#{row}a #{'x' * 40}", "R#{row}b #{'x' * 40}"] }
+      huge = 'H' * 200
+      names = short + [huge] + (1..6).map { |index| "tail #{index}" }
+      spec = build(type: :doughnut, categories: names, series: [{ label: 'n', values: names.each_index.map { |i| i + 1 } }],
+                   legend_position: :bottom, width: width)
+      layout = layout_of(spec)
+
+      layout.legend_plan.rows.each do |row|
+        used = row.sum { |item| layout.legend_item_width(item) + Polish::ChartLayout::LEGEND_PACK_PADDING }
+        expect(used + Polish::ChartLayout::LEGEND_PACK_PADDING).to be <= room + 0.01, row.map(&:text).inspect
+      end
+      expect(layout.legend_plan.hidden).to include(huge)
+      expect(layout.legend_plan.rows.last.last.marker).to be(true)
+    end
+
     it 'uses the reader\'s wording for the marker and its tooltip' do
       names = (1..40).map { |index| "Category number #{index}" }
       spec = build(type: :doughnut, categories: names, series: [{ label: 'n', values: names.each_index.map { |i| i + 1 } }],
