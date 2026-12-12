@@ -158,13 +158,13 @@ module RedmineReporterDashboards
 
         mark_tag(node, html)
         if node.is_a?(::Liquid::Raw)
-          body = node.instance_variable_get(:@body).to_s
-          html.reset! if body.match?(%r{</?(?:script|style)}i)
+          html.taint! unless HtmlContext.neutral?(node.instance_variable_get(:@body))
           return html.feed('x')
         end
 
         bodies = bodies_of(node)
         if bodies.empty?
+          html.taint! unless known_tag?(node)
           html.feed('x')
         elsif node.is_a?(::Liquid::Capture)
           bodies.each { |body| walk(body, HtmlContext.new.tap(&:never_raw!)) }
@@ -189,6 +189,37 @@ module RedmineReporterDashboards
         return children.map(&:nodelist) if children.all? { |child| child.is_a?(::Liquid::BlockBody) }
 
         [children]
+      end
+
+      # Tags whose output is known not to move the HTML state: Liquid's own (they print nothing,
+      # a number or a value marked here) and this plugin's (complete elements or nothing). Any
+      # other plugin's tag prints markup nobody here has read, which taints.
+      KNOWN_TAG_NAMESPACES = %w[Liquid:: RedmineReporterDashboards:: SqlAggregation::
+                                VersionMapping::].freeze
+
+      def known_tag?(node)
+        name = node.class.name.to_s
+        KNOWN_TAG_NAMESPACES.any? { |prefix| name.start_with?(prefix) }
+      end
+
+      # RENDER-TIME TAINT. A safe value (`| raw`, a capture, `| wiki`, `issue.link`) is printed
+      # as markup the parse-time reading never saw; it stood there as one placeholder. If that
+      # markup is not complete on its own (`{{ "<!--" | raw }}`, a captured `<xmp>`), the rest of
+      # this render no longer counts as inside a script. Kept in the render's registers, so it
+      # is per render, and set in document order because output is.
+      REGISTER_TAINT = :rrd_html_tainted
+
+      def note_markup(obj, context)
+        values = obj.is_a?(Array) ? obj.flatten : [obj]
+        return unless values.any? do |item|
+          item.is_a?(SafeHtml) && item.include?('<') && !HtmlContext.neutral?(item)
+        end
+
+        context.registers[REGISTER_TAINT] = true
+      end
+
+      def raw_text_now?(raw_text, context)
+        raw_text && !context.registers[REGISTER_TAINT]
       end
 
       def comment?(node)
@@ -246,7 +277,10 @@ module RedmineReporterDashboards
 
       module EscapedOutput
         def render(context)
-          OutputEscaping.value(super, raw_text: @rrd_raw_text == true)
+          raw_text = OutputEscaping.raw_text_now?(@rrd_raw_text == true, context)
+          OutputEscaping.value(super, raw_text: raw_text).tap do |printed|
+            OutputEscaping.note_markup(printed, context) unless raw_text
+          end
         end
       end
 
@@ -257,7 +291,10 @@ module RedmineReporterDashboards
         end
 
         def evaluate(context)
-          OutputEscaping.value(context.evaluate(@inner), raw_text: @raw_text)
+          raw_text = OutputEscaping.raw_text_now?(@raw_text, context)
+          OutputEscaping.value(context.evaluate(@inner), raw_text: raw_text).tap do |printed|
+            OutputEscaping.note_markup(printed, context) unless raw_text
+          end
         end
       end
 

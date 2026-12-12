@@ -18,6 +18,18 @@ module RedmineReporterDashboards
     class HtmlContext
       RAW_TEXT = %w[script style].freeze
       RCDATA   = %w[textarea title].freeze
+      # Elements whose content a browser parses some other way than this tokenizer models:
+      # the other raw-text elements, and SVG/MathML, where `<script>` does not switch the
+      # tokenizer (independent review, third pass). Meeting one TAINTS the rest of the document.
+      TAINTING = %w[xmp iframe noembed noframes noscript plaintext svg math].freeze
+
+      # True when `text`, read on its own from plain text, ends in plain text again and met
+      # nothing tainting: a complete piece of markup (`<a href="…">x</a>`, a formatter's output)
+      # that cannot change where the text around it stands.
+      def self.neutral?(text)
+        context = new.feed(text)
+        context.state == :data && !context.tainted?
+      end
 
       attr_reader :state, :element, :attribute
 
@@ -37,7 +49,20 @@ module RedmineReporterDashboards
       # Inside a `<script>` or `<style>` element's content (not in its tag). Always false once
       # `never_raw!` was called — a capture body, which is printed somewhere else.
       def raw_text?
-        @state == :rawtext && !@never_raw
+        @state == :rawtext && !@never_raw && !@tainted
+      end
+
+      # THE FAIL-CLOSED SWITCH. Once the reading has met something it cannot model (see
+      # TAINTING, `reset!`, an end tag with attributes, markup it was not shown), it can no
+      # longer promise where the browser is, so nothing after that point counts as inside a
+      # script. A data block after such a construct is escaped and breaks visibly; the other
+      # direction would be an injection. Copies inherit it, and it never clears.
+      def taint!
+        @tainted = true
+      end
+
+      def tainted?
+        @tainted == true
       end
 
       def never_raw!
@@ -59,12 +84,13 @@ module RedmineReporterDashboards
 
       # A comparable snapshot, for "did this block change where we are?".
       def signature
-        [@state, @element, @attribute]
+        [@state, @element, @attribute, tainted?]
       end
 
       # Leave whatever we were in for plain text: the fail-closed answer when the walk cannot
       # know (a branch that changed the state, a raw body that names a script tag).
       def reset!
+        taint!
         @state = :data
         @element = nil
         @attribute = +''
@@ -88,9 +114,10 @@ module RedmineReporterDashboards
       def step(text, i, n)
         case @state
         when :data then data(text, i)
-        when :rawtext, :rcdata then raw(text, i)
-        when :comment then until_after(text, i, '-->')
-        when :bogus, :end_tag then until_after(text, i, '>')
+        when :rawtext, :rcdata then text_run(text, i)
+        when :comment then comment(text, i)
+        when :bogus then until_after(text, i, '>')
+        when :end_tag then end_tag(text, i)
         else tag(text[i], i)
         end
       end
@@ -101,6 +128,11 @@ module RedmineReporterDashboards
 
         rest = text[(at + 1), 3].to_s
         if rest.start_with?('!--')
+          # `<!-->` and `<!--->` are complete (empty) comments to a browser.
+          after = text[(at + 4), 2].to_s
+          return at + 5 if after.start_with?('>')
+          return at + 6 if after == '->'
+
           @state = :comment
           at + 4
         elsif rest.start_with?('!', '?')
@@ -118,7 +150,7 @@ module RedmineReporterDashboards
         end
       end
 
-      def raw(text, i)
+      def text_run(text, i)
         closing = "</#{@element}"
         at = text.downcase.index(closing, i)
         return text.length if at.nil?
@@ -129,6 +161,28 @@ module RedmineReporterDashboards
         @state = :end_tag
         @element = nil
         at + closing.length
+      end
+
+      # A comment ends at `-->` and, to a browser, also at `--!>`.
+      def comment(text, i)
+        ends = ['-->', '--!>'].filter_map { |marker| (at = text.index(marker, i)) && [at, marker] }
+        return text.length if ends.empty?
+
+        at, marker = ends.min_by(&:first)
+        @state = :data
+        at + marker.length
+      end
+
+      # An end tag's name runs to whitespace, `/` or `>`. Anything after the name is attributes,
+      # which a browser reads (quoted `>` included) and this tokenizer does not: taint.
+      def end_tag(text, i)
+        at = text.index('>', i)
+        segment = text[i...(at || text.length)]
+        taint! if segment.match?(%r{[\s/][^\s/]})
+        return text.length if at.nil?
+
+        @state = :data
+        at + 1
       end
 
       def until_after(text, i, marker)
@@ -189,6 +243,7 @@ module RedmineReporterDashboards
 
       def finish_tag
         @attribute = +''
+        taint! if TAINTING.include?(@tag)
         if RAW_TEXT.include?(@tag)
           @state = :rawtext
           @element = @tag

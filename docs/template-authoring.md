@@ -89,6 +89,13 @@ What is printed as it is:
 | Tags: `{% chart %}`, `{% mermaid %}`, … | Their own markup |
 | Numbers, dates, `true`/`false`, nothing | Nothing to escape |
 
+`| json` is printed raw only where the plugin can tell, from your template's own text, that
+it is inside a `<script>` or `<style>`. After something it cannot follow (a `<script>` opened
+or closed inside an `{% if %}` branch, `<svg>`, `<iframe>`, `<noscript>`, an end tag with
+attributes, a `| raw` value that leaves a comment or tag open), every later `| json` is
+HTML-escaped: the data block then fails visibly instead of the page becoming unsafe. Open and
+close a data block's `<script>` in the same place, outside any `{% if %}`.
+
 **`| escape` is now optional.** A value that is already escaped stays escaped once through
 `strip`, `upcase`, `downcase`, `capitalize`, `truncate`, `truncatewords` and `newline_to_br`,
 so `{{ issue.subject | escape | truncate: 40 }}` shows the same text as before (`truncate` now

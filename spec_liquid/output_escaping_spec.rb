@@ -268,6 +268,42 @@ module RedmineReporterDashboards
           end
         end
 
+        # Third pass: what the tokenizer cannot model taints the rest of the document, and
+        # markup it never read (a raw body, a safe value) is checked for being complete.
+        {
+          'an end tag with attributes' => '</p title="><script>">',
+          'noscript' => '<noscript><script></noscript>',
+          'xmp' => '<xmp><script></xmp>',
+          'iframe content' => '<iframe><script></iframe>',
+          'noembed' => '<noembed><script></noembed>',
+          'noframes' => '<noframes><style></noframes>',
+          'svg' => '<svg><script>',
+          'a branch reset inside a comment' => '<!-- {% if f %}-->{% endif %} <script> -->',
+          'a branch reset inside an attribute' => '<p title="{% if f %}"{% endif %} <script> ">',
+          'a raw body opening a comment' => '{% raw %}<!--{% endraw %} <script> -->',
+          'a safe value opening a comment' => '{{ "<!--" | raw }} <script> -->',
+          'a printed capture opening xmp' => '{% capture o %}<xmp>{% endcapture %}{{ o }}<script></xmp>'
+        }.each do |label, prefix|
+          it "is not fooled by #{label} (third pass)" do
+            body = render("#{prefix}<div title=\"{{ v | json }}\"></div>", 'v' => breakout, 'f' => false)
+
+            expect(body).not_to include(%(\\" onmouseover)), body
+          end
+        end
+
+        {
+          'after an empty comment' => '<!-->',
+          'after a comment closed with --!>' => '<!-- x --!>',
+          'after an ordinary comment' => '<!-- header -->',
+          'after issue-style links and a capture' => '{% capture c %}<p>x</p>{% endcapture %}{{ c }}<a href="/i">i</a>'
+        }.each do |label, prefix|
+          it "still prints raw in a real data block #{label}" do
+            body = render("#{prefix}<script>{{ rows | json }}</script>", 'rows' => ['a"b'])
+
+            expect(body).to end_with('<script>["a\\"b"]</script>')
+          end
+        end
+
         it 'still prints raw inside a script whose opening tag carries Liquid' do
           body = render('<script type="application/json" id="d-{{ id }}">{{ rows | json }}</script>',
                         'id' => 7, 'rows' => [1, 'a"b'])
