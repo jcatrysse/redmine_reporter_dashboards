@@ -112,6 +112,16 @@ Open now: {{ stats.open_now }} — total: {{ stats.total }}
 end of each period. A template cannot compute this itself; a running total of
 `created - closed` is wrong for every issue that already existed when the window opened.
 
+`net: true` adds `net` (created minus closed, per period, aligned with `labels`) and `net_label`
+(its name in the report's language). It is derived from the two series above, so it has their
+scope and visibility and costs no query. It has no drill-through URL — created minus closed is a
+number, not a set of issues. Chart it with the chart options below:
+
+```liquid
+{% sql_aggregate period: month, periods: 12, net: true, assign_to: flow %}
+{% chart id: net, from: flow, y: "created,closed,net", line: net, y_title: "Issues" %}
+```
+
 Two caveats on `open_at_end`:
 
 - **A reopened issue counts as open until its last closing.** Redmine records only the most
@@ -188,6 +198,7 @@ a typo cannot take down a dashboard or a PDF export.
 | `limit` | `0` | Keep the top N; the rest collapses into one `Other` row |
 | `other_label` | `Other` | Label of the collapsed row |
 | `empty_label` | `(none)` | Label of the no-value row |
+| `net` | `false` | `true` adds a `net` series (created minus closed) to the time series |
 | `label_format` | – | How period labels read, e.g. `"%b %Y"` — see *Period labels* |
 | `age_buckets` | `30;60;90;180` | Ascending day boundaries, max 24 |
 | `age_field` | `created` | `created`, `updated` or `due` |

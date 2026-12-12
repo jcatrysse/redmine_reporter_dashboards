@@ -622,7 +622,7 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
     # AN ARGUMENT THE TIME-ENTRY PATH CANNOT HONOUR IS NAMED, not dropped. An independent
     # review measured `drill: true` and `split_by:` vanishing in silence — no `bucket.url`, no
     # crosstab, nothing on the page — against a README that promised drill-through.
-    %w[split_by period periods drill age_buckets of fields label_format].each do |param|
+    %w[split_by period periods drill age_buckets of fields label_format net].each do |param|
       it "degrades visibly on #{param}, which it cannot use" do
         ctx = owned_context(:time_entries)
         allow(RedmineReporterDashboards::Aggregation::TimeEntryAggregator)
@@ -2501,6 +2501,42 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
 
       expect(ctx.scopes.last['stats']['labels']).to eq(['Jan 2026', 'Feb 2026'])
       expect(ctx.scopes.last['stats']['created']).to eq([1, 2])
+    end
+
+    describe 'net: true (C7)' do
+      let(:series) do
+        { 'labels' => %w[2026-01 2026-02 2026-03], 'created' => [5, 2, 0], 'closed' => [3, 4, 0],
+          'total' => 7, 'period' => 'month', 'periods' => 3 }
+      end
+
+      before { allow(SqlAggregation::QueryAggregator).to receive(:aggregate).and_return(series) }
+
+      it 'adds created minus closed per period, aligned with labels, and its label' do
+        ctx = owned_context
+        build_tag('period: month, periods: 3, net: true, assign_to: stats').render(ctx)
+
+        stats = ctx.scopes.last['stats']
+        expect(stats['net']).to eq([2, -2, 0])
+        expect(stats['net'].length).to eq(stats['labels'].length)
+        expect(stats['net_label']).to eq('Net (created minus closed)')
+        expect(stats['created']).to eq([5, 2, 0])
+      end
+
+      it 'adds nothing without the parameter, or with a false one' do
+        %w[period:\ month net:\ false].each do |markup|
+          ctx = owned_context
+          build_tag("#{markup}, assign_to: stats").render(ctx)
+
+          expect(ctx.scopes.last['stats']).not_to have_key('net')
+        end
+      end
+
+      it 'is not drillable: no url key appears for it' do
+        ctx = owned_context
+        build_tag('period: month, net: true, assign_to: stats').render(ctx)
+
+        expect(ctx.scopes.last['stats'].keys.grep(/url/)).to eq([])
+      end
     end
 
     it 'puts a refused format on the page and leaves the labels as they were' do

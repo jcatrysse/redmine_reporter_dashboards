@@ -334,6 +334,7 @@ hu:
   text_reporter_degradation_aggregation_label_format_invalid: "A(z) \"%{pattern}\" label_format nem engedélyezett, ezért az időszakcímkék változatlanok maradtak. Használható direktívák: %Y %y %G %m %B %b %d %e %V %q, valamint legfeljebb 40 karakternyi egyszerű szöveg."
   text_reporter_degradation_aggregation_label_format_ineffective: "A(z) \"%{pattern}\" label_format nem lett alkalmazva: időszaktengelyre van szükség, és minden időszaknak saját címkét kell kapnia. A címkék változatlanok maradtak."
   label_reporter_aggregation_hidden: "Rejtett"
+  label_reporter_aggregation_net: "Nettó (létrehozott mínusz lezárt)"
   text_reporter_degradation_legacy_engine: "A wkhtmltopdf rajzolta, egy eltávolításra szánt kompatibilitási motor; a modern CSS nem támogatott."
   text_reporter_degradation_asset_structural_fallback: "Egy fájl alternatív formában lett beágyazva, mert a közvetlen beágyazás megváltoztatta volna a dokumentum jelentését."
   text_reporter_degradation_asset_srcset_collapsed: "A több képméret közül csak az első lett felhasználva: egy nyomtatott oldalnak egyetlen felbontása van."

@@ -334,6 +334,7 @@ de:
   text_reporter_degradation_aggregation_label_format_invalid: "label_format \"%{pattern}\" ist nicht erlaubt, deshalb bleiben die Zeitraumbezeichnungen unverändert. Erlaubt sind die Platzhalter %Y %y %G %m %B %b %d %e %V %q und einfacher Text mit höchstens 40 Zeichen."
   text_reporter_degradation_aggregation_label_format_ineffective: "label_format \"%{pattern}\" wurde nicht angewendet: Es braucht eine Zeitraumachse, und jeder Zeitraum muss eine eigene Bezeichnung erhalten. Die Bezeichnungen bleiben unverändert."
   label_reporter_aggregation_hidden: "Versteckt"
+  label_reporter_aggregation_net: "Netto (erstellt minus geschlossen)"
   text_reporter_degradation_legacy_engine: "Mit wkhtmltopdf gezeichnet, einer Kompatibilitäts-Engine, die entfernt werden soll; modernes CSS wird nicht unterstützt."
   text_reporter_degradation_asset_structural_fallback: "Eine Datei wurde in alternativer Form eingebettet, weil eine direkte Einbettung die Bedeutung des Dokuments verändert hätte."
   text_reporter_degradation_asset_srcset_collapsed: "Von mehreren Bildgrößen wurde nur die erste verwendet: eine gedruckte Seite hat eine einzige Auflösung."

@@ -334,6 +334,7 @@ nl:
   text_reporter_degradation_aggregation_label_format_invalid: "label_format \"%{pattern}\" is niet toegestaan, dus de periodelabels zijn ongewijzigd gelaten. Gebruik de aanduidingen %Y %y %G %m %B %b %d %e %V %q en gewone tekst van maximaal 40 tekens."
   text_reporter_degradation_aggregation_label_format_ineffective: "label_format \"%{pattern}\" is niet toegepast: er is een periode-as nodig en elke periode moet een eigen label krijgen. De labels zijn ongewijzigd gelaten."
   label_reporter_aggregation_hidden: "Verborgen"
+  label_reporter_aggregation_net: "Saldo (aangemaakt min gesloten)"
   text_reporter_degradation_legacy_engine: "Getekend door wkhtmltopdf, een compatibiliteitsengine die zal worden verwijderd; moderne CSS wordt niet ondersteund."
   text_reporter_degradation_asset_structural_fallback: "Een bestand is in een alternatieve vorm ingebed, omdat het rechtstreeks inbedden de betekenis van het document zou hebben veranderd."
   text_reporter_degradation_asset_srcset_collapsed: "Slechts de eerste van meerdere afbeeldingsformaten is gebruikt: een afgedrukte pagina heeft één resolutie."

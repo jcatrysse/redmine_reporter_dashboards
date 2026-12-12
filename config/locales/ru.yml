@@ -334,6 +334,7 @@ ru:
   text_reporter_degradation_aggregation_label_format_invalid: "Значение label_format \"%{pattern}\" недопустимо, поэтому подписи периодов оставлены без изменений. Используйте директивы %Y %y %G %m %B %b %d %e %V %q и обычный текст не длиннее 40 символов."
   text_reporter_degradation_aggregation_label_format_ineffective: "Значение label_format \"%{pattern}\" не применено: нужна ось периодов, и у каждого периода должна быть своя подпись. Подписи оставлены без изменений."
   label_reporter_aggregation_hidden: "Скрыто"
+  label_reporter_aggregation_net: "Сальдо (создано минус закрыто)"
   text_reporter_degradation_legacy_engine: "Отрисовано wkhtmltopdf — механизмом совместимости, подлежащим удалению; современный CSS не поддерживается."
   text_reporter_degradation_asset_structural_fallback: "Файл встроен в альтернативной форме, поскольку прямое встраивание изменило бы смысл документа."
   text_reporter_degradation_asset_srcset_collapsed: "Из нескольких размеров изображения использован только первый: у печатной страницы одно разрешение."

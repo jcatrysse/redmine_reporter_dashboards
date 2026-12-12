@@ -271,6 +271,7 @@ module SqlAggregation
       'age_field' => 'age bucketing',
       'date_field' => 'date-field selection',
       'label_format' => 'period label formatting',
+      'net' => 'a derived net series',
       'user_label' => 'the user-label switch',
       'of' => 'a measured custom field',
       'fields' => 'the completeness field list',
@@ -313,18 +314,38 @@ module SqlAggregation
       period      = str_param(@raw_params['period'], context, default: 'month')
       raw_periods = @raw_params['periods'] || (@raw_params['months'] if period == 'month')
 
-      SqlAggregation::QueryAggregator.aggregate(
+      result = SqlAggregation::QueryAggregator.aggregate(
         scope,
         period:          period,
         periods:         int_param(raw_periods, context, default: nil),
         closed_statuses: closed_statuses(context)
       )
+      add_net_series(result, context)
+    end
+
+    # `net: true` (build C, C7): created minus closed per period, derived from the two series
+    # the aggregator already returned — so it has exactly their scope, visibility and window and
+    # costs no query. `net_label` is the series name in the render's language. Like the other
+    # time-series points it carries no drill URL: "created minus closed" is not a set of issues.
+    def add_net_series(result, context)
+      return result unless result.is_a?(Hash) && bool_param(@raw_params['net'], context)
+
+      created = result['created']
+      closed  = result['closed']
+      return result unless created.is_a?(Array) && closed.is_a?(Array)
+
+      result['net'] = created.each_with_index.map { |count, i| count.to_i - closed[i].to_i }
+      result['net_label'] = ::I18n.t(:label_reporter_aggregation_net, default: 'Net (created minus closed)')
+      result
     end
 
     def breakdown_result(scope, context, drill = false, hidden = {})
       unless @raw_params.key?('group_by')
         Rails.logger.warn('[sql_aggregate] split_by needs a group_by — skipping aggregation')
         return nil
+      end
+      if @raw_params.key?('net')
+        Rails.logger.warn('[sql_aggregate] net: only applies to the time series (no group_by) — ignored')
       end
 
       group_by = str_param(@raw_params['group_by'], context, default: 'status')
