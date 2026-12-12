@@ -338,7 +338,7 @@ pt-BR:
   label_reporter_aggregation_net: "Líquido (criadas menos fechadas)"
   label_reporter_aggregation_on_time: "No prazo"
   label_reporter_aggregation_late: "Atrasada"
-  label_reporter_aggregation_no_due_date: "Sem data de término"
+  label_reporter_aggregation_no_due_date: "Sem data de vencimento"
   label_reporter_aggregation_closed_unknown: "Fechada, data de fechamento desconhecida"
   text_reporter_degradation_legacy_engine: "Gerado pelo wkhtmltopdf, um motor de compatibilidade previsto para remoção; CSS moderno não é suportado."
   text_reporter_degradation_asset_structural_fallback: "Um arquivo foi incorporado de forma alternativa, porque incorporá-lo diretamente teria alterado o significado do documento."

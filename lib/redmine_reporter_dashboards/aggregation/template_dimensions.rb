@@ -28,10 +28,11 @@ module RedmineReporterDashboards
     #
     # --- THE STATUS JOIN ---
     #
-    # `joins(:status)` is an ASSOCIATION join, so ActiveRecord de-duplicates it against the
-    # `IssueQuery#base_scope` one (`joins(:status, :project)`) rather than naming
-    # `issue_statuses` twice. A raw `INNER JOIN` string would not be de-duplicated and the
-    # statement would fail with "table name specified more than once".
+    # `joins(:status)` is an ASSOCIATION join: ActiveRecord de-duplicates it against the
+    # `IssueQuery#base_scope` one (`joins(:status, :project)`), and aliases its own join when the
+    # scope already carries a hand-written join of `issue_statuses`, so either way the CASE below
+    # binds to a real `issue_statuses`. Measured on PostgreSQL against a scope with no status join,
+    # with one, with a LEFT join and with an aliased string join.
     #
     # --- THE MariaDB LIMITATION, STATED ONCE ---
     #
