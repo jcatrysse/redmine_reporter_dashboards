@@ -355,7 +355,7 @@ it:
   text_reporter_degradation_asset_image_dropped: "Non è stato possibile includere un'immagine, che è stata omessa dal documento (%{url})."
   text_reporter_degradation_url_refused: "Un indirizzo di collegamento o di file proveniente dai dati del report è stato sostituito con #, perché non iniziava con http, https o mailto (%{attribute})."
   text_reporter_degradation_output_refused: "Un valore proveniente dai dati del report è stato omesso in un punto in cui avrebbe potuto essere eseguito come codice (%{place})."
-  text_reporter_degradation_output_refused_script: "Un valore proveniente dai dati del report è stato omesso perché era scritto come codice JavaScript (%{place}). In quel punto passalo invece a | json e togli le parentesi scritte intorno."
+  text_reporter_degradation_output_refused_script: "Un valore proveniente dai dati del report è stato omesso perché era scritto come codice JavaScript (%{place}). In quel punto passalo invece a | json e togli le parentesi quadre scritte intorno."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Invia il report per e-mail"

@@ -355,7 +355,7 @@ en:
   text_reporter_degradation_asset_image_dropped: "An image could not be included and was left out of the document (%{url})."
   text_reporter_degradation_url_refused: "A link or file address from the report's data was replaced by #, because it did not start with http, https or mailto (%{attribute})."
   text_reporter_degradation_output_refused: "A value from the report's data was left out where it could have run as code (%{place})."
-  text_reporter_degradation_output_refused_script: "A value from the report's data was left out because it was written as JavaScript code (%{place}). Pass it through | json there instead, and remove any brackets written around it."
+  text_reporter_degradation_output_refused_script: "A value from the report's data was left out because it was written as JavaScript code (%{place}). Pass it through | json there instead, and remove any square brackets written around it."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Send report by e-mail"

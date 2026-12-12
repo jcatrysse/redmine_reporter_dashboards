@@ -457,9 +457,12 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
 
   def test_an_unresolvable_image_in_a_description_is_left_out_of_the_pdf_not_the_report
     with_settings text_formatting: 'textile' do
+      # `grant` first: it sets role 1's permissions outright, which would take back the
+      # `view_issue_description` that `plant_image_description` grants where that plugin is
+      # installed (coordinator's run with the GEOxyz plugins, 2026-12-12).
+      grant(:view_reporter_dashboards_reports)
       plant_image_description
       template = create_template(content: IMAGE_TEMPLATE)
-      grant(:view_reporter_dashboards_reports)
       RecordingEngine.bodies = []
 
       RedmineReporterDashboards::Render::Registry.isolated do
@@ -479,9 +482,9 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
 
   def test_an_unresolvable_image_is_named_on_the_report_page
     with_settings text_formatting: 'textile' do
+      grant(:view_reporter_dashboards_reports) # before planting, as above
       plant_image_description
       template = create_template(content: IMAGE_TEMPLATE)
-      grant(:view_reporter_dashboards_reports)
 
       get :show, params: { project_id: @project.identifier, id: template.id }
 

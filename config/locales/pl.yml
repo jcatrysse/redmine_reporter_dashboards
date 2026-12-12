@@ -355,7 +355,7 @@ pl:
   text_reporter_degradation_asset_image_dropped: "Nie udało się dołączyć obrazu i pominięto go w dokumencie (%{url})."
   text_reporter_degradation_url_refused: "Adres odnośnika lub pliku pochodzący z danych raportu zastąpiono znakiem #, ponieważ nie zaczynał się od http, https ani mailto (%{attribute})."
   text_reporter_degradation_output_refused: "Pominięto wartość z danych raportu w miejscu, w którym mogłaby zostać wykonana jako kod (%{place})."
-  text_reporter_degradation_output_refused_script: "Pominięto wartość z danych raportu, ponieważ była zapisana jako kod JavaScript (%{place}). W tym miejscu przepuść ją zamiast tego przez | json i usuń otaczające ją nawiasy."
+  text_reporter_degradation_output_refused_script: "Pominięto wartość z danych raportu, ponieważ była zapisana jako kod JavaScript (%{place}). W tym miejscu przepuść ją zamiast tego przez | json i usuń otaczające ją nawiasy kwadratowe."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Wyślij raport e-mailem"
