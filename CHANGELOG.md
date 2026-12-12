@@ -52,8 +52,9 @@ without these parameters looks as before, apart from the first item below.
   markup **on purpose** now shows that markup as text; print it with `| raw` if, and only if,
   the template wrote that markup itself. `{% capture %}` results, `| escape`, `| wiki`,
   `| textile`, `| newline_to_br` and `issue.link` print as markup, and a template that already
-  escaped renders as before (`escape` followed by `strip`, a case filter, `truncate` or
-  `newline_to_br` included). What else changes: `| json` and `| js` print as before inside
+  escaped shows the same text as before (`escape` followed by `strip`, a case filter,
+  `truncate` or `newline_to_br` included; `truncate` now counts visible characters). A case
+  filter or `truncate` applied to markup (a capture, `| wiki`) now shows it as text. What else changes: `| json` and `| js` print as before inside
   `<script>`/`<style>` and are HTML-escaped elsewhere (the same text on screen, and the same
   JSON once an attribute is decoded); `| js` writes quotes as `\u0027`/`\u0022` and `| json`
   writes `'` as `\u0027` (the same strings); `| newline_to_br` escapes the text before adding

@@ -33,11 +33,10 @@ module RedmineReporterDashboards
       # a SAFE input safe, under one rule each that cannot create markup out of data:
       #
       #   escape, h                   a safe input is returned as it is (Rails' html_escape)
-      #   strip lstrip rstrip         remove whitespace only
+      #   strip lstrip rstrip         remove whitespace only, so markup stays markup
       #   strip_newlines              likewise
-      #   upcase downcase capitalize  change letter case; `&AMP;` `&LT;` `&GT;` `&QUOT;` are
-      #                               entities as well
-      #   truncate truncatewords      shorten; a data ellipsis argument is escaped first
+      #   upcase downcase capitalize  work on the TEXT and return it escaped (markup becomes
+      #   truncate truncatewords      text: see below)
       #   newline_to_br               ESCAPES a plain input first, then adds `<br />`, so
       #                               `{{ issue.description | newline_to_br }}` is safe
       #                               without `raw`
@@ -71,24 +70,23 @@ module RedmineReporterDashboards
           SafeHtml.wrap(super)
         end
 
-        %i[strip lstrip rstrip strip_newlines upcase downcase capitalize].each do |name|
+        %i[strip lstrip rstrip strip_newlines].each do |name|
           define_method(name) do |input|
             input.is_a?(SafeHtml) ? SafeHtml.wrap(super(input)) : super(input)
           end
         end
 
-        def truncate(input, *args)
-          return super unless input.is_a?(SafeHtml)
+        # On a SAFE value these work on its TEXT and return escaped text, never markup. Case
+        # changes would rewrite tag names and URLs (`<A HREF="/ISSUES/1">`), and a cut inside
+        # author markup lets data become attributes: `{% capture c %}{{ s }} <a href="/x">go</a>
+        # {% endcapture %}{{ c | truncate: 39 }}` left `<a href="...` open for the next quote
+        # (independent review X2, second pass). Escaped text in, the same text out, escaped.
+        %i[upcase downcase capitalize truncate truncatewords].each do |name|
+          define_method(name) do |input, *args|
+            return super(input, *args) unless input.is_a?(SafeHtml)
 
-          args[1] = Markup.html(args[1]) if args.length > 1
-          SafeHtml.wrap(super(input, *args))
-        end
-
-        def truncatewords(input, *args)
-          return super unless input.is_a?(SafeHtml)
-
-          args[1] = Markup.html(args[1]) if args.length > 1
-          SafeHtml.wrap(super(input, *args))
+            OutputEscaping.escape(super(OutputEscaping.text_of(input), *args))
+          end
         end
 
         def newline_to_br(input)

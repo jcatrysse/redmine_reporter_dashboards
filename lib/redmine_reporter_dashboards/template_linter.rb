@@ -3,6 +3,8 @@
 require_relative 'liquid/html_scanner'
 require_relative 'liquid/filters'
 
+require_relative 'liquid/html_context'
+
 module RedmineReporterDashboards
   # Reads a stored template body and says two different things about it.
   #
@@ -901,7 +903,8 @@ module RedmineReporterDashboards
         statements(liquid).each do |_offset, statement|
           masked = mask_strings(statement)
           # A tag's `assign_to:` (sql_aggregate, version_rollup, …) binds DATA (review E5).
-          masked.scan(/\bassign_to\s*:\s*([A-Za-z_][A-Za-z0-9_]*)/) { |name,| bindings[name] << [:data] }
+          # Quoted or not: the name is read from the statement itself, not from the masked copy.
+          statement.scan(/\bassign_to\s*:\s*["']?([A-Za-z_][A-Za-z0-9_]*)/) { |name,| bindings[name] << [:data] }
           if (m = masked.match(/\A(?:\{%-?\s*)?capture\s+([A-Za-z_][A-Za-z0-9_]*)/))
             bindings[m[1]] << []
           elsif (m = masked.match(/\A(?:\{%-?\s*)?assign\s+([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)\z/m))
@@ -923,44 +926,44 @@ module RedmineReporterDashboards
         trusted
       end
 
-      # `{{ … }}` outside <script> whose position is inside a tag: the last `<` before it
-      # comes after the last `>`, with Liquid expressions earlier in the tag blanked so a `>`
-      # inside `{{ a > b }}` does not end it. Then the tag text from that `<` says the context:
+      # Where each `{{ … }}` / `{% echo %}` lands, read by the same tokenizer the renderer uses
+      # (`Liquid::HtmlContext`), fed the literal text between Liquid regions and one placeholder
+      # character per region. A regexp over the text before each expression missed
+      # `onclick="if (n > 0) f('{{ x }}')"`, `<b/onclick=…>` and `class=status-{{ x }}`
+      # (independent review, second pass); the tokenizer reads them as an HTML parser does.
       #
-      #   `on…="…` / `on…='…`, still open   html.handler_interpolation, unless `| js`/`| json`
-      #   `=` with no quote yet              html.unquoted_attribute
-      def attribute_context_findings(text, scripts, liquid)
-        in_script = scripts.map { |offset, body| (offset...(offset + body.length)) }
-
+      #   in an `on…` attribute value, quoted or not   html.handler_interpolation, unless the
+      #                                                 last filter is `js` or `json`
+      #   in an unquoted attribute value                html.unquoted_attribute
+      #
+      # Linear over the template, with the comment and raw spans skipped as everywhere else.
+      def attribute_context_findings(text, _scripts, liquid)
+        html = Liquid::HtmlContext.new
+        cursor = 0
         liquid.filter_map do |offset, region|
-          next unless region.start_with?('{{')
-          next if in_script.any? { |span| span.cover?(offset) }
-
-          head = tag_head(text, offset)
-          next if head.nil?
-
-          if head.match?(/\son[a-z]+\s*=\s*(?:"[^"]*|'[^']*)\z/i)
-            next if safe_interpolation?(region.sub(/\A\{\{-?/, '').sub(/-?\}\}\z/, ''))
-
-            rule = HANDLER_INTERPOLATION_RULE
-          elsif head.match?(/=\s*\z/)
-            rule = UNQUOTED_ATTRIBUTE_RULE
-          else
-            next
-          end
-          finding(rule.id, rule.severity, text, offset, rule.message)
+          html.feed(text[cursor...offset])
+          cursor = offset + region.length
+          found = attribute_finding(text, offset, region, html)
+          html.feed('x')
+          found
         end
       end
 
-      # The open tag's text up to `offset`, or nil when `offset` is not inside a tag.
-      def tag_head(text, offset)
-        head = text[[0, offset - 4096].max...offset].to_s
-        head = head.gsub(/\{\{.*?\}\}|\{%.*?%\}/m) { |liquid_text| ' ' * liquid_text.length }
-        lt = head.rindex('<')
-        return nil if lt.nil? || (head.rindex('>') || -1) > lt
-        return nil unless head[lt + 1].to_s.match?(/[A-Za-z]/)
+      def attribute_finding(text, offset, region, html)
+        output = region.start_with?('{{') || region.match?(/\A\{%-?\s*echo\b/)
+        return nil unless output && html.in_value?
 
-        head[lt..]
+        if html.attribute.start_with?('on')
+          expression = region.sub(/\A\{\{-?|\A\{%-?\s*echo\b/, '').sub(/-?[}%]\}\z/, '')
+          return nil if safe_interpolation?(expression)
+
+          rule = HANDLER_INTERPOLATION_RULE
+        elsif html.value_quote == :unquoted
+          rule = UNQUOTED_ATTRIBUTE_RULE
+        else
+          return nil
+        end
+        finding(rule.id, rule.severity, text, offset, rule.message)
       end
 
       def truncation_finding(text)

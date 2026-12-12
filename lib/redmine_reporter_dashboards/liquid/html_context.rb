@@ -1,0 +1,205 @@
+# frozen_string_literal: true
+
+module RedmineReporterDashboards
+  module Liquid
+    # Where in an HTML document the text read so far leaves us: in text, in a tag, in which
+    # attribute and how its value is quoted, in a comment, or inside a `<script>`/`<style>`
+    # (raw text) or `<textarea>`/`<title>` (RCDATA) element. A small HTML5-shaped tokenizer, fed
+    # piece by piece, because a template's literal text arrives in pieces between its `{{ }}`.
+    #
+    # TWO CALLERS, ONE ANSWER. `OutputEscaping` asks it whether a `| json` sits inside a real
+    # `<script>` (only there is it printed raw); `TemplateLinter` asks it whether a `{{ }}` sits
+    # in an event handler or an unquoted attribute value. A regexp answered the first question
+    # until the independent review of 2026-12-12 fooled it with `<script>` written in a comment,
+    # an attribute value, a `<textarea>` and an `<iframe srcdoc>` (finding X1), each of which
+    # made `| json` print raw outside a script. A tokenizer does not read those as tags.
+    #
+    # Pure Ruby, no Liquid: the linter's DB-less specs load it without the gem.
+    class HtmlContext
+      RAW_TEXT = %w[script style].freeze
+      RCDATA   = %w[textarea title].freeze
+
+      attr_reader :state, :element, :attribute
+
+      def initialize
+        @state = :data
+        @element = nil   # the raw-text/RCDATA element we are inside, or the tag being read
+        @attribute = +''
+        @tag = +''
+      end
+
+      def initialize_copy(other)
+        super
+        @attribute = other.attribute.dup
+        @tag = @tag.dup
+      end
+
+      # Inside a `<script>` or `<style>` element's content (not in its tag). Always false once
+      # `never_raw!` was called — a capture body, which is printed somewhere else.
+      def raw_text?
+        @state == :rawtext && !@never_raw
+      end
+
+      def never_raw!
+        @never_raw = true
+      end
+
+      # Inside an attribute VALUE, and how it is delimited: '"', "'", :unquoted, or nil.
+      def value_quote
+        case @state
+        when :value_dq then '"'
+        when :value_sq then "'"
+        when :value_unq, :before_value then :unquoted
+        end
+      end
+
+      def in_value?
+        !value_quote.nil?
+      end
+
+      # A comparable snapshot, for "did this block change where we are?".
+      def signature
+        [@state, @element, @attribute]
+      end
+
+      # Leave whatever we were in for plain text: the fail-closed answer when the walk cannot
+      # know (a branch that changed the state, a raw body that names a script tag).
+      def reset!
+        @state = :data
+        @element = nil
+        @attribute = +''
+        @tag = +''
+      end
+
+      def feed(text)
+        text = text.to_s
+        i = 0
+        n = text.length
+        while i < n
+          i = step(text, i, n)
+        end
+        self
+      end
+
+      private
+
+      # One transition from position `i`; returns the next position. Text runs are skipped
+      # with `index` rather than walked a character at a time.
+      def step(text, i, n)
+        case @state
+        when :data then data(text, i)
+        when :rawtext, :rcdata then raw(text, i)
+        when :comment then until_after(text, i, '-->')
+        when :bogus, :end_tag then until_after(text, i, '>')
+        else tag(text[i], i)
+        end
+      end
+
+      def data(text, i)
+        at = text.index('<', i)
+        return text.length if at.nil?
+
+        rest = text[(at + 1), 3].to_s
+        if rest.start_with?('!--')
+          @state = :comment
+          at + 4
+        elsif rest.start_with?('!', '?')
+          @state = :bogus
+          at + 1
+        elsif rest.start_with?('/') && rest[1].to_s.match?(/[A-Za-z]/)
+          @state = :end_tag
+          at + 2
+        elsif rest[0].to_s.match?(/[A-Za-z]/)
+          @state = :tag_open
+          @tag = +''
+          at + 1
+        else
+          at + 1
+        end
+      end
+
+      def raw(text, i)
+        closing = "</#{@element}"
+        at = text.downcase.index(closing, i)
+        return text.length if at.nil?
+
+        after = text[at + closing.length]
+        return at + closing.length if after && !after.match?(%r{[\s/>]})
+
+        @state = :end_tag
+        @element = nil
+        at + closing.length
+      end
+
+      def until_after(text, i, marker)
+        at = text.index(marker, i)
+        return text.length if at.nil?
+
+        @state = :data
+        at + marker.length
+      end
+
+      WS = /[ \t\n\r\f]/.freeze
+
+      # Inside a start tag, one character at a time.
+      def tag(char, i)
+        case @state
+        when :tag_open
+          if char.match?(/[A-Za-z0-9\-:]/) then @tag << char.downcase
+          elsif char == '>' then finish_tag
+          else @state = :tag
+          end
+        when :tag
+          if char == '>' then finish_tag
+          elsif !(char.match?(WS) || char == '/') then start_attribute(char)
+          end
+        when :attr_name
+          if char.match?(WS) then @state = :after_attr_name
+          elsif char == '/' then @state = :tag
+          elsif char == '=' then @state = :before_value
+          elsif char == '>' then finish_tag
+          else @attribute << char.downcase
+          end
+        when :after_attr_name
+          if char == '=' then @state = :before_value
+          elsif char == '>' then finish_tag
+          elsif char == '/' then @state = :tag
+          elsif !char.match?(WS) then start_attribute(char)
+          end
+        when :before_value
+          if char == '"' then @state = :value_dq
+          elsif char == "'" then @state = :value_sq
+          elsif char == '>' then finish_tag
+          elsif !char.match?(WS) then @state = :value_unq
+          end
+        when :value_dq then @state = :tag if char == '"'
+        when :value_sq then @state = :tag if char == "'"
+        when :value_unq
+          if char.match?(WS) then @state = :tag
+          elsif char == '>' then finish_tag
+          end
+        end
+        i + 1
+      end
+
+      def start_attribute(char)
+        @state = :attr_name
+        @attribute = +char.downcase
+      end
+
+      def finish_tag
+        @attribute = +''
+        if RAW_TEXT.include?(@tag)
+          @state = :rawtext
+          @element = @tag
+        elsif RCDATA.include?(@tag)
+          @state = :rcdata
+          @element = @tag
+        else
+          @state = :data
+          @element = nil
+        end
+      end
+    end
+  end
+end

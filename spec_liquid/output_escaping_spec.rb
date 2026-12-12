@@ -142,10 +142,27 @@ module RedmineReporterDashboards
         # escape it twice. The whitespace, case and length filters now keep it safe.
         it 'keeps an escaped value escaped once through strip, case and truncate' do
           body = render('{{ x | escape | upcase }}|{{ x | escape | strip }}|' \
-                        '{{ x | escape | truncate: 40 }}|{{ x | escape | truncatewords: 9 }}',
+                        '{{ x | escape | truncate: 40 }}|{{ x | escape | truncate: 6 }}',
                         'x' => ' <b> & c ')
 
-          expect(body).to eq(' &LT;B&GT; &AMP; C |&lt;b&gt; &amp; c| &lt;b&gt; &amp; c | &lt;b&gt; &amp; c ')
+          expect(body).to eq(' &lt;B&gt; &amp; C |&lt;b&gt; &amp; c| &lt;b&gt; &amp; c |' \
+                             ' &lt;b...')
+        end
+
+        # Second pass X2: a cut inside author markup let data become an attribute.
+        it 'truncates a captured value as text, so a cut cannot leave author markup open' do
+          body = render('{% capture c %}{{ s }} <a href="/x" class="k">go</a>{% endcapture %}' \
+                        '{{ c | truncate: 39 }}<span title="{{ s }}">z</span>',
+                        's' => 'onmouseover=alert(1) aaaaa')
+
+          expect(body).not_to include('<a href')
+          expect(body).to end_with('<span title="onmouseover=alert(1) aaaaa">z</span>')
+        end
+
+        it 'changes case on the text of markup, not on its tags and URLs' do
+          body = render('{% capture c %}<a href="/issues/1">x</a>{% endcapture %}{{ c | upcase }}')
+
+          expect(body).to eq('&lt;A HREF=&quot;/ISSUES/1&quot;&gt;X&lt;/A&gt;')
         end
 
         it 'escapes a data ellipsis given to truncate on a safe value' do
@@ -226,6 +243,36 @@ module RedmineReporterDashboards
 
             expect(body).to match(%r{\A(?:<script>1</script>)?<div title="[^"<>]*"></div>\z}), body
           end
+        end
+
+        # Independent review, second pass, X1: a regexp found `<script>` in text that is not a
+        # tag, and json then printed raw outside any script. Each of these must stay escaped.
+        {
+          'a comment' => '<!-- <script> -->',
+          'an attribute value' => '<abbr title="<script> tag">x</abbr>',
+          'a textarea' => '<textarea><script></textarea>',
+          'a title' => '<title>about <style></title>',
+          'an iframe srcdoc' => '<iframe srcdoc="<script>"></iframe>',
+          'a capture never printed' => '{% capture open %}<script>{% endcapture %}',
+          'an if branch not taken' => '{% if false %}<script>{% endif %}',
+          'a raw tag' => '{% raw %}<script>{% endraw %}',
+          'a closed script in a branch' => '<script>{% if true %}</script>{% endif %}'
+        }.each do |label, prefix|
+          it "is not fooled by <script> in #{label}" do
+            body = render("#{prefix}<div title=\"{{ v | json }}\"></div><b title={{ v | js }}>",
+                          'v' => breakout)
+            tail = body[body.index('<div title=')..]
+
+            expect(tail).to match(%r{\A<div title="[^"<>]*"></div><b title=[^ "'<>]*\s}), body
+            expect(tail).not_to include(%(\\" onmouseover))
+          end
+        end
+
+        it 'still prints raw inside a script whose opening tag carries Liquid' do
+          body = render('<script type="application/json" id="d-{{ id }}">{{ rows | json }}</script>',
+                        'id' => 7, 'rows' => [1, 'a"b'])
+
+          expect(body).to eq('<script type="application/json" id="d-7">[1,"a\\"b"]</script>')
         end
 
         it 'escaped in an attribute, it decodes back to the JSON' do

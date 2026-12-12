@@ -1198,6 +1198,13 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
       expect(handler_rules(body).map { |f| [f.line, f.severity] }).to eq([[1, :error], [2, :error]])
     end
 
+    it 'is found past a > inside the handler, after a slash, and for echo (second pass)' do
+      body = %(<b onclick="if (n > 0) f('{{ issue.subject }}')">x</b>\n) +
+             %(<b/onclick="f('{{ v }}')">y</b>\n<b onclick="f('{% echo v %}')">z</b>)
+
+      expect(handler_rules(body).map(&:line)).to eq([1, 2, 3])
+    end
+
     it 'is quiet with js or json, and in an ordinary attribute' do
       body = %(<b onclick="f('{{ s | js }}', {{ s | json }})">x</b><b title="{{ s }}">y</b>)
 
@@ -1212,6 +1219,12 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
 
     it 'warns for a value after = with no quote' do
       expect(unquoted_rules('<td class={{ row.css }}>x</td>').map(&:severity)).to eq([:warning])
+    end
+
+    it 'warns with a prefix before the value, after a quoted > and for echo (second pass)' do
+      body = %(<td class=status-{{ s }}>x</td>\n<td data-x="a>b" class={{ s }}>y</td>\n<td class={% echo s %}>z</td>)
+
+      expect(unquoted_rules(body).map(&:line)).to eq([1, 2, 3])
     end
 
     it 'is quiet for quoted attributes, for text and for a tag comparison' do
@@ -1230,6 +1243,13 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
       body = "{% liquid\n  echo issue.subject | raw\n  assign t = issue.subject | raw\n%}"
 
       expect(raw_rules(body).map(&:line)).to eq([2, 3])
+    end
+
+    it 'counts a quoted assign_to: name as data too (second pass)' do
+      body = '{% capture stats %}{% endcapture %}' \
+             '{% sql_aggregate from: issues, group_by: status, assign_to: "stats" %}{{ stats | raw }}'
+
+      expect(raw_rules(body).length).to eq(1)
     end
 
     it 'treats a variable a tag fills with assign_to: as data, even if also captured' do

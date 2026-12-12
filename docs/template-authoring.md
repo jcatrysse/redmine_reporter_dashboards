@@ -91,8 +91,11 @@ What is printed as it is:
 
 **`| escape` is now optional.** A value that is already escaped stays escaped once through
 `strip`, `upcase`, `downcase`, `capitalize`, `truncate`, `truncatewords` and `newline_to_br`,
-so `{{ issue.subject | escape | truncate: 40 }}` renders as before. Other filters (`replace`,
-`slice`, `split`, …) return plain text, which is escaped when printed.
+so `{{ issue.subject | escape | truncate: 40 }}` shows the same text as before (`truncate` now
+counts the characters you see, not the entities). `upcase`, `downcase`, `capitalize`,
+`truncate` and `truncatewords` work on text: applied to markup (a capture, `| wiki`) they show
+it as text, because cutting or changing the case of a tag is not safe. Other filters
+(`replace`, `slice`, `split`, …) return plain text, which is escaped when printed.
 
 **`| raw` prints markup you wrote and keep in a variable:**
 

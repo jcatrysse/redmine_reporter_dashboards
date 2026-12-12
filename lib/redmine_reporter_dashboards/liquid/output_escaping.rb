@@ -2,6 +2,8 @@
 
 require 'cgi'
 
+require_relative 'html_context'
+
 module RedmineReporterDashboards
   module Liquid
     # A String that is already HTML: escaped by the engine, produced by a filter whose output
@@ -116,85 +118,95 @@ module RedmineReporterDashboards
 
       # Walks the parsed template once. Returns the template.
       #
-      # THE WALK ALSO READS THE LITERAL TEXT, in source order, to know whether each output node
-      # sits inside a `<script>` or `<style>` element: `RawText` is fed every literal String the
-      # walk passes, and each output node is stamped with the state at that point. A tag body
-      # is walked in place, so `<script>{% for %}{{ x | json }}{% endfor %}</script>` is
-      # inside. Branches of an `if` are read one after the other, which is the order they
-      # appear in; a template that opens `<script>` in one branch and not in another is beyond
-      # what any static reading can decide, and errs to "outside" only when it last saw a close.
+      # THE WALK ALSO READS THE LITERAL TEXT, in source order, through `HtmlContext`, to know
+      # whether each output node sits inside a real `<script>` or `<style>` element: only there
+      # is a `ScriptSafe` value (`| json`, `| js`) printed raw. Every output node and tag is fed
+      # to the tokenizer as one placeholder character, so `<script id="d-{{ id }}">` is still
+      # a script tag. FAIL CLOSED wherever the reading cannot be sure, because the wrong answer
+      # in one direction is a broken JSON block and in the other an injection:
+      #
+      #   * each body of a block (`if` branches, a `for` body, `case` arms) is read from a COPY
+      #     of the state at the block; if any body ends somewhere else, the text after the
+      #     block is read as plain text (`reset!`), never as "still inside a script";
+      #   * a `{% capture %}` body is read as plain text from its start and never counts as
+      #     inside a script, because it is printed elsewhere; it does not change the outer state;
+      #   * a `{% raw %}`-shaped body (Liquid's raw, `{% mermaid %}`) is not markup to the walk;
+      #     if it names a script or style tag, the text after it is read as plain text;
+      #   * a comment's body is never output, so it is neither walked nor read.
       def mark!(template)
-        visit(template.root, RawText.new)
+        walk(template.root.nodelist, HtmlContext.new)
         template
       end
 
-      # A node is a String (literal text), a Variable (output), a tag, a block, or a
-      # BlockBody; the last three expose their children through `nodelist`. A tag that holds
-      # a Variable it does NOT print (`assign`) has no nodelist, so the walk never reaches it.
-      # A comment's body is never output, so it is neither walked nor read.
-      def visit(node, state)
+      def walk(nodes, html)
+        Array(nodes).each { |node| visit(node, html) }
+      end
+
+      def visit(node, html)
         case node
         when nil then nil
-        when String then state.feed(node)
-        when ::Liquid::Variable then mark_output(node, state)
-        else
-          return if comment?(node)
-
-          mark_tag(node, state)
-          children = node.respond_to?(:nodelist) ? node.nodelist : nil
-          Array(children).each { |child| visit(child, state) }
+        when String then html.feed(node)
+        when ::Liquid::Variable
+          mark_output(node, html)
+          html.feed('x')
+        else visit_tag(node, html)
         end
+      end
+
+      def visit_tag(node, html)
+        return if comment?(node)
+
+        mark_tag(node, html)
+        if node.is_a?(::Liquid::Raw)
+          body = node.instance_variable_get(:@body).to_s
+          html.reset! if body.match?(%r{</?(?:script|style)}i)
+          return html.feed('x')
+        end
+
+        bodies = bodies_of(node)
+        if bodies.empty?
+          html.feed('x')
+        elsif node.is_a?(::Liquid::Capture)
+          bodies.each { |body| walk(body, HtmlContext.new.tap(&:never_raw!)) }
+        else
+          before = html.signature
+          changed = bodies.map { |body| walk_copy(body, html) }.any? { |after| after != before }
+          changed ? html.reset! : html.feed('x')
+        end
+      end
+
+      def walk_copy(body, html)
+        copy = html.dup
+        walk(body, copy)
+        copy.signature
+      end
+
+      # A block's bodies: Liquid 4 and 5 answer `nodelist` with either the nodes of its one
+      # body (`Block`) or one `BlockBody` per branch (`If`, `For`, `Case`).
+      def bodies_of(node)
+        children = node.respond_to?(:nodelist) ? Array(node.nodelist) : []
+        return [] if children.empty?
+        return children.map(&:nodelist) if children.all? { |child| child.is_a?(::Liquid::BlockBody) }
+
+        [children]
       end
 
       def comment?(node)
         node.is_a?(::Liquid::Comment) || (defined?(::Liquid::Doc) && node.is_a?(::Liquid::Doc))
       end
 
-      def mark_output(variable, state)
+      def mark_output(variable, html)
         variable.extend(EscapedOutput)
-        variable.instance_variable_set(:@rrd_raw_text, state.inside?)
+        variable.instance_variable_set(:@rrd_raw_text, html.raw_text?)
       end
 
-      def mark_tag(node, state)
+      def mark_tag(node, html)
         if defined?(::Liquid::Echo) && node.is_a?(::Liquid::Echo)
-          mark_output(node.variable, state)
+          mark_output(node.variable, html)
         elsif node.is_a?(::Liquid::Cycle)
-          wrap_cycle(node, state)
+          wrap_cycle(node, html)
         elsif node.is_a?(::Liquid::Capture)
           node.extend(capture_module)
-        end
-      end
-
-      # Whether the literal text read so far leaves us inside a `<script>` or `<style>`
-      # element. Raw-text elements end only at their own end tag, which is what HTML does.
-      class RawText
-        OPEN = /<(script|style)\b[^>]*>/i
-
-        def initialize
-          @closing = nil
-        end
-
-        def inside?
-          !@closing.nil?
-        end
-
-        def feed(text)
-          rest = text.to_s
-          loop do
-            if @closing
-              at = rest.downcase.index("</#{@closing}")
-              return if at.nil?
-
-              @closing = nil
-              rest = rest[(at + 2)..]
-            else
-              match = OPEN.match(rest)
-              return if match.nil?
-
-              @closing = match[1].downcase
-              rest = rest[match.end(0)..]
-            end
-          end
         end
       end
 
@@ -208,7 +220,7 @@ module RedmineReporterDashboards
           raise ::Liquid::SyntaxError, 'cycle: cannot mark this Liquid version\'s cycle for escaping'
         end
 
-        raw_text = state.inside?
+        raw_text = state.raw_text?
         node.instance_variable_set(:@variables, entries.map do |entry|
           entry.respond_to?(:evaluate) ? EscapedExpression.new(entry, raw_text) : entry
         end)
