@@ -129,6 +129,8 @@ module RedmineReporterDashboards
                 'drill' => drill }
         negated = negated_datasets
         out['negated'] = negated if negated
+        summary = layout.legend_summary
+        out['legend'] = summary if summary
         centre = center_text
         out['center_text'] = centre if centre
         out
@@ -315,8 +317,12 @@ module RedmineReporterDashboards
       def legend_options
         options = { 'display' => spec.legend, 'position' => layout.legend_position.to_s,
                     'labels' => { 'font' => font(ChartLayout::LEGEND_FONT),
-                                  'boxWidth' => ChartLayout::LEGEND_SWATCH } }
-        options['maxHeight'] = layout.legend_height unless layout.legend_position == :right
+                                  'boxWidth' => ChartLayout::LEGEND_SWATCH,
+                                  'padding' => ChartLayout::LEGEND_PACK_PADDING } }
+        # E4: as tall as the rows the plan wrapped to — one row's height used to clip the second
+        # row of a legend that did not fit on one line, and five of seven entries were all a
+        # reader saw.
+        options['maxHeight'] = layout.legend_block_height unless layout.legend_position == :right
         options
       end
 

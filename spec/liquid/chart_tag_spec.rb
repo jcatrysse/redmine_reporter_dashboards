@@ -127,7 +127,9 @@ RSpec.describe RedmineReporterDashboards::Liquid::Tags::ChartTag do
                  'open_now' => [90, 93] }
       render('id: v1, from: stats, y: "created,closed"', context({ 'stats' => series }))
 
-      expect(render_context.charts['v1'].series.map(&:label)).to eq(%w[created closed])
+      expect(render_context.charts['v1'].series.map(&:key)).to eq(%w[created closed])
+      # E1: the legend names are the reader's words, not the aggregator's keys.
+      expect(render_context.charts['v1'].series.map(&:label)).to eq(%w[Created Closed])
     end
 
     it 'lets an author point at a different bucket key' do

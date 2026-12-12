@@ -227,8 +227,12 @@ RSpec.describe RedmineReporterDashboards::Liquid::Tags::ChartTag, 'options' do
       expect(recorded.y2_max).to eq(100.0)
     end
 
-    it 'treats series names as names, never as variables' do
-      render('id: c, from: stats, y: "created,closed", line: closed', { 'stats' => trend, 'closed' => 'created' })
+    # E2 changed the rule for these lists from "never a variable" to the one every other text
+    # parameter follows: QUOTED is literal text, BARE is a variable that falls back to its own
+    # spelling. The old example is kept with the quotes it now needs, and the new behaviour has its
+    # own examples in the E2 block below.
+    it 'keeps a QUOTED series name literal even when the template has a variable of that name' do
+      render('id: c, from: stats, y: "created,closed", line: "closed"', { 'stats' => trend, 'closed' => 'created' })
 
       expect(recorded.series.map(&:kind)).to eq(%i[bar line])
     end
@@ -236,7 +240,7 @@ RSpec.describe RedmineReporterDashboards::Liquid::Tags::ChartTag, 'options' do
     it 'adds a running total, as a percentage on the second axis' do
       render('id: c, from: stats, y: created, cumulative: created, cumulative_as: percent', { 'stats' => trend })
 
-      expect(recorded.series.map(&:label)).to eq(['created', 'Cumulative created (%)'])
+      expect(recorded.series.map(&:label)).to eq(['Created', 'Cumulative Created (%)'])
       expect(recorded.series.last.values.last).to eq(100.0)
       expect(recorded.series.last.axis).to eq(:y2)
     end
@@ -251,19 +255,21 @@ RSpec.describe RedmineReporterDashboards::Liquid::Tags::ChartTag, 'options' do
       render('id: c, from: stats, y: "created,closed", cumulative: "created,closed", cumulative_label: "Running"',
              { 'stats' => trend })
 
-      expect(recorded.series.map(&:label)).to eq(['created', 'closed', 'Cumulative created', 'Cumulative closed'])
+      expect(recorded.series.map(&:label)).to eq(['Created', 'Closed', 'Cumulative Created', 'Cumulative Closed'])
     end
 
     it 'uses the plugin\'s own wording through I18n when it is loaded, in the reader\'s language' do
       fake = Module.new do
-        def self.t(key, name:, default:)
-          "#{key}|#{name}|#{default}"
+        # `name:` is optional since E1: the series legends are looked up through I18n too, and
+        # those lookups carry only a key and a default.
+        def self.t(key, default:, name: nil)
+          name.nil? ? default : "#{key}|#{name}|#{default}"
         end
       end
       stub_const('I18n', fake)
       render('id: c, from: stats, y: created, cumulative: created', { 'stats' => trend })
 
-      expect(recorded.series.last.label).to eq('label_reporter_chart_cumulative|created|Cumulative created')
+      expect(recorded.series.last.label).to eq('label_reporter_chart_cumulative|Created|Cumulative Created')
     end
   end
 
