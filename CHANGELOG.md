@@ -44,6 +44,20 @@ without these parameters looks as before, apart from the first item below.
 
 ### Upgrading
 
+- **An image that cannot be included no longer fails the whole report (2026-12-12).** A remote
+  or relative image (for example in a ticket description printed with `| wiki`) made a PDF,
+  mail or share-link render fail with `asset_unresolved`, and the reader got an error instead
+  of the report. Such an image is now left out, and a notice under the report names its address.
+  A stylesheet or script that cannot be included still fails the render, alone or beside an
+  image.
+- **A value written as JavaScript code is still left out, with clearer help (2026-12-12).**
+  `var created = [{{ x.created | join: "," }}];` keeps printing an empty list. Write
+  `var created = {{ x.created | json }};`. The editor's lint message, the notice under the
+  report (which now names the line and the expression) and the migration survey all say so.
+  An address made of a value and the template's own text after it is judged as the browser
+  decodes the whole thing (`{{ prefix }}&#x73;cript:` is refused), and a comment, end tag or
+  JavaScript escape split by a value is read across it.
+
 - **Security: where a value lands decides what it may become (2026-12-12).** On top of
   escaping: a value printed into a link or file address (`href`, `src`, `action`, `srcset`, …)
   must be `http`, `https`, `mailto` or relative, otherwise it becomes `#`; in an event handler

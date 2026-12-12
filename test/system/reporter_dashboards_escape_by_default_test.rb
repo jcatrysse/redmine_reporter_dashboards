@@ -99,7 +99,9 @@ class ReporterDashboardsEscapeByDefaultSystemTest < ReporterDashboardsSystemTest
     # `src="data:,"` and not the coordinator's `src=x`: on this test install the asset resolver
     # refuses `x` and fails the whole render (`asset_unresolved`, measured on a96e0a8), so the
     # handler would never reach a browser. A `data:` image passes the resolver and the frame's
-    # `img-src data:`, fails to decode, and fires `onerror` — the measured navigation.
+    # `img-src data:`, fails to decode, and fires `onerror` — the measured navigation. (Since the
+    # decision of 2026-12-12 an unresolvable image no longer fails the render: its address becomes
+    # a transparent pixel, which decodes, so `src=x` would not fire `onerror` either.)
     payload = %(<img src="data:," onerror="#{exfil_to_listener}">)
     Issue.find(1).update_columns(subject: payload)
 
