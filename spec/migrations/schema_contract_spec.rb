@@ -182,8 +182,12 @@ RSpec.describe 'the migration schema contract (technical-spec.md §7)' do
         # `lock_version` and unique indexes to their table's own migration and this is
         # neither; rule 5 is the one that applies, and `Template#failure_document?` reads
         # it through `Compat.column_present?` for exactly that reason.
-        'reporter_dashboards_templates' => %w[failure_document output source source_digest
-                                              source_template_id visibility],
+        #
+        # `page_header` and `page_footer` are migration 011's two plain-text columns (build
+        # D2): the page furniture a template prints on every PDF page. Rule 5 again, read
+        # through `Template.page_furniture_supported?`.
+        'reporter_dashboards_templates' => %w[failure_document output page_footer page_header
+                                              source source_digest source_template_id visibility],
         'reporter_dashboards_schedules' => %w[author_id render_as_user_id],
         'reporter_dashboards_schedule_recipients' => %w[schedule_id]
       )

@@ -11,6 +11,8 @@ require_relative '../liquid/template_renderer'
 require_relative '../liquid/execution_policy'
 require_relative '../liquid/drops'
 require_relative '../render/batch_guard'
+require_relative '../render/readiness'
+require_relative '../render/page_furniture'
 require_relative '../render/asset_binding'
 require_relative '../render/document_request'
 require_relative '../render/engine_catalogue'
@@ -578,7 +580,7 @@ module RedmineReporterDashboards
             resolution: resolution,
             correlation_id: section.job.correlation_id,
             engine: engine.id,
-            **request_geometry
+            **request_options(section)
           )
           if bound.respond_to?(:failure?) && bound.failure?
             return BoundRequests.new(requests: requests, degradations: degradations,
@@ -710,12 +712,54 @@ module RedmineReporterDashboards
         []
       end
 
-      # The three geometry arguments, spelled once. `AssetBinding.apply` passes whatever
-      # it is given straight through to `DocumentRequest`, adding `body` and `assets`.
-      def request_geometry
+      # Everything a production `DocumentRequest` takes beyond body and assets: the three
+      # geometry arguments, the template's page header and footer, and the readiness wait.
+      # `AssetBinding.apply` passes whatever it is given straight through to
+      # `DocumentRequest`, adding `body` and `assets`.
+      def request_options(section)
+        header = template.page_header_furniture(furniture_values)
+        footer = template.page_footer_furniture(furniture_values)
         { page_size: template.page_size,
           orientation: template.orientation.to_sym,
-          margins_mm: margins }
+          margins_mm: margins,
+          header: header,
+          footer: footer,
+          required_capabilities: furniture_capabilities(header, footer),
+          readiness: readiness_for(section.body) }
+      end
+
+      # REQUIRED BUT NOT ESSENTIAL, which is how the capability system says "degrade, and
+      # say so": an engine that cannot print furniture still draws the report, and the
+      # outcome carries a degradation naming the missing capability (an ESSENTIAL one would
+      # refuse the whole report over a footer). All three shipped engines declare all
+      # three, so today this is the contract for the engine somebody adds next.
+      def furniture_capabilities(header, footer)
+        caps = []
+        caps << :header if header
+        caps << :footer if footer
+        caps << :page_furniture_tokens if [header, footer].compact.any? { |f| f.tokens_used.any? }
+        caps
+      end
+
+      # ASKED ONLY WHEN THE DOCUMENT CAN ANSWER. The wait polls `window.__rd.ready`, and
+      # only `chart_shell.js` defines `window.__rd` (it is emitted for every Chart.js chart
+      # and is what an author's own script references to opt in). A document without it
+      # would not be "not ready", it would be unanswerable: the engine would poll to the
+      # timeout, and every plain server-side report would take ten seconds longer and
+      # carry a `readiness_timeout` degradation. So the wait is requested exactly when the
+      # shell is there. Before this, production requests carried no readiness at all and a
+      # Chromium render printed whatever had drawn by `load`.
+      def readiness_for(body)
+        return nil unless ::RedmineReporterDashboards::Render::Readiness.shell_referenced?(body)
+
+        ::RedmineReporterDashboards::Render::Readiness.new
+      end
+
+      # The two page-furniture tokens that are facts about this run. `PageFurniture.parse`
+      # strips braces and the slot separator from them, so a project called `{{page}}` is
+      # text.
+      def furniture_values
+        { 'project' => report_project&.name.to_s, 'template' => template.name.to_s }
       end
 
       # `margins` is "top,right,bottom,left" in millimetres, validated by the model's

@@ -46,6 +46,18 @@
     <%= f.text_field :margins, size: 20, maxlength: 15 %>
     <em class="info"><%= l(:text_reporter_template_margins_info) %></em>
   </p>
+  <%# Migration 011's columns; not drawn on an install that has not run it (§7 rule 5), for
+      the reason the failure-document checkbox below gives. %>
+  <% if RedmineReporterDashboards::Template.page_furniture_supported? %>
+    <p>
+      <%= f.text_field :page_header, size: 60, maxlength: RedmineReporterDashboards::Template::MAX_STRING %>
+      <em class="info"><%= l(:text_reporter_template_page_header_info) %></em>
+    </p>
+    <p>
+      <%= f.text_field :page_footer, size: 60, maxlength: RedmineReporterDashboards::Template::MAX_STRING %>
+      <em class="info"><%= l(:text_reporter_template_page_footer_info) %></em>
+    </p>
+  <% end %>
   <p>
     <%= f.check_box :enabled %>
   </p>

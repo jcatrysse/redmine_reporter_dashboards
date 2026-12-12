@@ -494,7 +494,8 @@ class ReporterDashboardsBundleImportTest < ActiveSupport::TestCase
   # between the two exports and none of them is exercised by a Struct.
   def test_export_import_export_is_byte_identical_through_the_real_model
     create_template(name: 'Alpha', content: '<p>a</p>', page_size: 'A3')
-    create_template(name: 'Beta', content: "<p>Übersicht — 中文</p>", failure_document: true)
+    create_template(name: 'Beta', content: "<p>Übersicht — 中文</p>", failure_document: true,
+                    page_header: 'Form | {{template}}', page_footer: 'Page {{page}} of {{pages}}')
     at = '2025-12-29T10:30:20Z'
 
     first = Bundle.dump(Template.where(project_id: @project.id).order(:name, :id),
@@ -511,6 +512,10 @@ class ReporterDashboardsBundleImportTest < ActiveSupport::TestCase
                          exported_at: at, plugin_version: '0.5.0')
 
     assert_equal first, second, 'FR-57: export -> import -> export must be byte-identical'
+    # D2: identical bytes would also hold if BOTH exports dropped the furniture, so say it.
+    imported = Template.find_by!(project_id: receiving.id, name: 'Beta')
+    assert_equal 'Form | {{template}}', imported.page_header
+    assert_equal 'Page {{page}} of {{pages}}', imported.page_footer
   end
 
   # FR-57 ON THE BUNDLE THAT USED TO BREAK IT. The DB-less round trip cannot fail this way:

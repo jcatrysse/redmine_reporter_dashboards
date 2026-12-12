@@ -511,10 +511,73 @@ nobody can read.
 
 ### Other JavaScript libraries
 
-Nothing above is specific to Mermaid. Reference any library like any other asset — it is
-embedded in the document — and tell the renderer to wait for it with `window.__rd.begin()` and
-`window.__rd.end()` around your drawing code. Chart.js and Mermaid ship with the plugin
-because they are the common cases, not because they are the only ones supported.
+Nothing above is specific to Mermaid. Reference any library like any other asset, and it is
+embedded in the document. To make the PDF wait for your drawing code, load the readiness
+shell and wrap the drawing in `window.__rd.begin()` and `window.__rd.end()`:
+
+```html
+<script src="/plugin_assets/redmine_reporter_dashboards/javascripts/chart_shell.js"></script>
+<p id="out"></p>
+<script>
+  window.__rd.begin();                       // synchronously, while the page is still loading
+  setTimeout(function () {                   // your own, possibly late, drawing
+    document.getElementById('out').textContent = 'drawn';
+    window.__rd.end();                       // the PDF is printed after this
+  }, 1500);
+</script>
+```
+
+What the renderer does with it:
+
+- **A document that loads `chart_shell.js` is waited for**, up to 10 seconds. `{% chart %}`
+  loads the shell for you; with your own script you load it yourself, as above.
+- **A document that does not load it is printed as soon as the page has loaded.** There is no
+  fixed delay and nothing to wait for, so a plain report is not slowed down.
+- **Call `begin()` while the page is loading**, not from a timer. Once nothing is pending the
+  page counts as ready, and a `begin()` that arrives later reopens the wait only if the
+  renderer has not already printed.
+- **After 10 seconds the PDF is printed anyway**, with whatever has drawn so far, and the
+  report is marked as degraded. Call `window.__rd.fail('reason')` instead of `end()` when your
+  drawing gives up, so one broken chart does not hold the others.
+- Not every engine can run script. wkhtmltopdf cannot run modern JavaScript; see
+  `docs/engine-support-matrix.md`.
+
+## Page header and footer (PDF)
+
+The template form has two plain-text fields next to the margins, **Page header** and **Page
+footer**. They are printed on every page of the PDF, by the PDF engine, in the page margin.
+Use them for what has to be on every page of a formal document: a form title, a document
+number, "Page 1 of 2". Do not fake a footer with spacing in the template body; it drifts as
+soon as the content changes.
+
+| You write | You get |
+|---|---|
+| `Page {{page}} of {{pages}}` | one text, centred |
+| `Handover form \| {{date}}` | left and right |
+| `{{project}} \| {{template}} \| Page {{page}}` | left, centre and right |
+
+Separate the parts with `|`. One part is centred, two are left and right, three are left,
+centre and right. A fourth part is refused when you save. An empty part keeps its place, so
+`| Page {{page}}` puts the page number on the right and leaves the left empty.
+
+Tokens, in double braces: `{{page}}`, `{{pages}}`, `{{date}}` (the print date, in the
+engine's own format), `{{project}}` and `{{template}}` (the project and template names).
+Any other `{{...}}` is refused when you save, and the message lists the ones that work. The
+text is plain text: `<b>` prints as `<b>`, and a project called `{{page}}` prints as text,
+not as a page number.
+
+Things to know:
+
+- The furniture is printed **inside the page margin**. The default margins (15 mm top and
+  bottom) leave room for it; with a margin of 0 or a few millimetres it is cut off. Set the
+  margin to at least 12 mm on the side that carries text.
+- Both fields are at most 255 characters.
+- Both fields are part of the template bundle you export and import. A bundle written before
+  they existed imports as a template with no header and footer.
+- Output is PDF only; the on-screen report has no header or footer.
+- An engine that cannot print them still draws the report. The report is marked as degraded
+  and names the missing capability (`header`, `footer`), the way it does for any other
+  capability. All three shipped engines can print both.
 
 ## Reading issue data directly
 

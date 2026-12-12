@@ -24,7 +24,67 @@ module RedmineReporterDashboards
       DEFAULT_FONT_SIZE_PT = 9
       DEFAULT_HEIGHT_MM = 12
 
+      # The tokens a TEMPLATE'S header/footer text may use. Narrower than TOKENS on purpose:
+      # `page`/`pages`/`date` are spelled by the engine, `project`/`template` are resolved
+      # by `parse` below, and the rest (`title`, `time`, `datetime`, `plugin_version`,
+      # `engine`, `render_duration_ms`) have no resolver on the production path, so they
+      # would reach the reader as literal `{{engine}}`. Refusing them when the author
+      # saves is the only moment the author can still be told.
+      TEMPLATE_TOKENS = %w[page pages date project template].freeze
+
+      # `left | right` or `left | center | right`; no separator means one centred text.
+      SLOT_SEPARATOR = '|'
+      MAX_SLOTS = 3
+
       class UnknownToken < ArgumentError; end
+      class TooManySlots < ArgumentError; end
+
+      # A template's plain-text field as structured slots, or nil when it is blank.
+      #
+      #   "Page {{page}} of {{pages}}"          -> centre
+      #   "{{project}} | Page {{page}}"         -> left, right
+      #   "Confidential | {{template}} | {{date}}" -> left, centre, right
+      #
+      # `values` resolves the tokens that are facts about the render (`project`,
+      # `template`) BEFORE the request is built. A value is stripped of `{{`, `}}` and `|`
+      # so a project called "{{page}}" cannot become a token and cannot move a slot.
+      # RAISES UnknownToken / TooManySlots; the model turns both into a validation
+      # error, and `ReportRun` never sees them because only a valid text is saved.
+      def self.parse(text, values: {})
+        raw = text.to_s
+        return nil if raw.strip.empty?
+
+        parts = raw.split(SLOT_SEPARATOR, -1).map(&:strip)
+        if parts.length > MAX_SLOTS
+          raise TooManySlots, "a header or footer has at most #{MAX_SLOTS} parts " \
+                              "separated by #{SLOT_SEPARATOR}, got #{parts.length}"
+        end
+
+        stray = parts.join.scan(TOKEN_PATTERN).flatten.uniq - TEMPLATE_TOKENS
+        if stray.any?
+          raise UnknownToken,
+                "#{stray.map { |t| "{{#{t}}}" }.join(', ')} cannot be used here. " \
+                "Use: #{TEMPLATE_TOKENS.map { |t| "{{#{t}}}" }.join(' ')}"
+        end
+
+        resolved = parts.map { |part| resolve(part, values) }
+        slots = case resolved.length
+                when 1 then { center: resolved[0] }
+                when 2 then { left: resolved[0], right: resolved[1] }
+                else { left: resolved[0], center: resolved[1], right: resolved[2] }
+                end
+        new(**slots)
+      end
+
+      def self.resolve(part, values)
+        part.gsub(TOKEN_PATTERN) do
+          name = Regexp.last_match(1)
+          next Regexp.last_match(0) unless values.key?(name)
+
+          values[name].to_s.gsub(/\{\{|\}\}|#{Regexp.escape(SLOT_SEPARATOR)}/, ' ').gsub(/\s+/, ' ').strip
+        end
+      end
+      private_class_method :resolve
 
       attr_reader :left, :center, :right, :font_size_pt, :height_mm, :separator
 

@@ -386,6 +386,10 @@ module ReporterDashboards
       permitted = %i[name description content source output orientation page_size margins
                      enabled]
       permitted << :failure_document if Template.failure_document_supported?
+      # Two plain strings, parsed against a closed token set and length-capped by the model.
+      # They name no identity and select no engine; an install without migration 011 has no
+      # column, so they are not permitted there rather than raising on assignment.
+      permitted.push(:page_header, :page_footer) if Template.page_furniture_supported?
       params.require(:template).permit(*permitted)
     end
 

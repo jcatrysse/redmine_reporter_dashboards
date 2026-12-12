@@ -228,6 +228,45 @@ flowchart LR
 An engine that needs a service is never selected for you. If you want Gotenberg, deploy it,
 give the plugin its endpoint, and select it.
 
+### Page header and footer, and templates that draw late
+
+Two behaviours of the PDF path that a template author can now rely on:
+
+- **Page header and footer.** Each template has two plain-text fields, printed on every page
+  by the engine (`Page {{page}} of {{pages}}` and similar). They need migration 011, so run
+  `rake redmine:plugins:migrate NAME=redmine_reporter_dashboards RAILS_ENV=production` after
+  upgrading; until then the form does not show the fields and no template prints any.
+  They are printed inside the page margin, so a template with very small margins loses them.
+- **Waiting for a template's own JavaScript.** A document that loads the readiness shell
+  (every `{% chart %}` does, and a template author can load it too) is now printed only after
+  it says it has finished drawing, for at most 10 seconds. After that the PDF is printed with
+  what exists and carries a `readiness_timeout` degradation. A document without the shell is
+  printed as soon as it has loaded, exactly as before, so ordinary reports are no slower.
+  If reports with charts now take longer than they did, that is the wait doing its job; the
+  slow part is the chart, and the render log line `gave up waiting` names the page that
+  never finished.
+
+### The public font route
+
+`GET /reporter_dashboards/fonts/:file` serves the four Noto Sans `.woff2` files that Redmine 7
+itself ships in `app/assets/fonts/`, so that the on-screen report frame can be set in the same
+typeface as the rest of Redmine. Nothing is copied into the plugin.
+
+- **It is public.** There is no login, no session and no permission check, and that is
+  deliberate: the same bytes are already public under `/assets` on every Redmine, including
+  one that requires login, and the frame that asks for them is sandboxed and sends no
+  cookies.
+- **It answers `Access-Control-Allow-Origin: *`.** The report frame is a sandboxed `srcdoc`
+  iframe whose origin is opaque, so every font request it makes is a cross-origin request.
+  Redmine's own `/assets/*.woff2` carries no such header, which is why a route of its own
+  exists. The header is on these four files and on nothing else.
+- **It serves only a fixed list.** The file name in the URL is a key into that list; any other
+  name is a 404, and the path on disk never comes from the request.
+- **Cache:** `public, max-age=31536000` (one year), `X-Content-Type-Options: nosniff`.
+- **Behind a reverse proxy,** let this path through unchanged and do not add authentication
+  to it or strip the `Access-Control-Allow-Origin` header. If you do, the report still works;
+  the text falls back to the next font in the frame's font stack.
+
 ### Check that rendering actually works
 
 ```bash

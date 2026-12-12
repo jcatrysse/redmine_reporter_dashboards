@@ -194,6 +194,69 @@ class ReporterDashboardsTemplateTest < ActiveSupport::TestCase
     assert_equal 'reporter_dashboards_templates', Template.table_name
   end
 
+  # --- D2: page header and footer ---------------------------------------------------
+
+  def build(attrs = {})
+    Template.new({ project: @project, author_id: @author.id, name: 'x' }.merge(attrs))
+  end
+
+  def test_page_furniture_is_optional_and_blank_means_none
+    assert build.valid?
+    template = build(page_header: nil, page_footer: '  ')
+    assert template.valid?
+    assert_nil template.page_header_furniture
+    assert_nil template.page_footer_furniture
+  end
+
+  def test_page_furniture_is_held_to_the_string_limit_at_it_and_one_past_it
+    assert build(page_footer: 'x' * Template::MAX_STRING).valid?
+
+    template = build(page_footer: 'x' * (Template::MAX_STRING + 1))
+    assert_not template.valid?
+    assert_includes template.errors.attribute_names, :page_footer
+    assert_not build(page_header: 'x' * (Template::MAX_STRING + 1)).valid?
+  end
+
+  def test_page_furniture_refuses_a_token_it_cannot_resolve_and_a_fourth_part
+    %w[{{title}} {{engine}} {{pgae}}].each do |token|
+      template = build(page_footer: "x #{token}")
+      assert_not template.valid?, "#{token} must be refused"
+      assert_includes template.errors.attribute_names, :page_footer
+    end
+
+    assert_not build(page_header: 'a | b | c | d').valid?
+    assert build(page_header: 'a | b | c', page_footer: '{{page}} {{pages}} {{date}} {{project}} {{template}}').valid?
+  end
+
+  def test_page_furniture_is_read_as_structured_slots_with_project_and_template_resolved
+    template = build(name: 'Receipt', page_header: '{{project}} | {{template}}',
+                     page_footer: 'Page {{page}} of {{pages}}')
+
+    header = template.page_header_furniture('project' => 'Harbour', 'template' => 'Receipt')
+
+    assert_equal 'Harbour', header.left
+    assert_equal 'Receipt', header.right
+    assert_equal 'Page {{page}} of {{pages}}', template.page_footer_furniture.center
+  end
+
+  # §7 rule 5: a row whose text no longer parses (written around validation, or a token set
+  # narrowed later) prints no furniture; it does not take the report down.
+  def test_a_stored_text_that_no_longer_parses_prints_nothing_rather_than_raising
+    template = build(page_footer: 'ok')
+    template.page_footer = 'bad {{engine}}'
+
+    assert_nil template.page_footer_furniture
+  end
+
+  def test_an_install_without_migration_011_reads_no_furniture_and_validates
+    Template.stubs(:page_furniture_supported?).returns(false)
+    template = build
+
+    assert template.valid?
+    assert_nil template.page_header_or_nil
+    assert_nil template.page_footer_furniture
+  end
+
   def test_margins_accept_a_millimetre_quadruple_and_refuse_anything_else
     assert Template.new(project: @project, author_id: @author.id, name: 'x', margins: '20,15,20,15').valid?
     assert Template.new(project: @project, author_id: @author.id, name: 'x', margins: nil).valid?

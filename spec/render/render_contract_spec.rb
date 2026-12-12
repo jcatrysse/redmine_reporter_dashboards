@@ -141,6 +141,72 @@ module RedmineReporterDashboards
           expect(described_class::TOKENS)
             .to include('plugin_version', 'engine', 'render_duration_ms', 'datetime')
         end
+
+        # --- `.parse`: a template's plain-text field as slots (D2) ---------------
+        describe '.parse' do
+          it 'is nil for a blank text, so "no furniture" has one spelling' do
+            expect(described_class.parse(nil)).to be_nil
+            expect(described_class.parse('')).to be_nil
+            expect(described_class.parse("  \n ")).to be_nil
+          end
+
+          it 'centres one text, splits two into left and right, and three into all slots' do
+            one = described_class.parse('Page {{page}} of {{pages}}')
+            two = described_class.parse('Receipt | {{date}}')
+            three = described_class.parse('a | b | c')
+
+            expect(one.slots).to eq('left' => '', 'center' => 'Page {{page}} of {{pages}}', 'right' => '')
+            expect(two.slots).to eq('left' => 'Receipt', 'center' => '', 'right' => '{{date}}')
+            expect(three.slots).to eq('left' => 'a', 'center' => 'b', 'right' => 'c')
+          end
+
+          it 'keeps an empty part, so "| right" puts the text on the right' do
+            expect(described_class.parse(' | Page {{page}}').slots)
+              .to eq('left' => '', 'center' => '', 'right' => 'Page {{page}}')
+          end
+
+          it 'accepts exactly three parts and refuses a fourth' do
+            expect { described_class.parse('a | b | c') }.not_to raise_error
+            expect { described_class.parse('a | b | c | d') }
+              .to raise_error(described_class::TooManySlots, /at most 3/)
+          end
+
+          # `title` and `engine` are in the closed set but have no resolver on the
+          # production path; letting them through prints the braces on every page.
+          it 'refuses a token in the closed set that a template cannot resolve' do
+            %w[title engine time plugin_version render_duration_ms].each do |token|
+              expect { described_class.parse("x {{#{token}}}") }
+                .to raise_error(described_class::UnknownToken, /\{\{#{token}\}\}/)
+            end
+          end
+
+          it 'refuses a misspelt token, naming what is allowed' do
+            expect { described_class.parse('{{pgae}}') }
+              .to raise_error(described_class::UnknownToken, /\{\{page\}\}.*\{\{template\}\}/)
+          end
+
+          it 'resolves project and template and leaves page, pages and date for the engine' do
+            furniture = described_class.parse('{{project}} - {{template}} {{page}}/{{pages}} {{date}}',
+                                              values: { 'project' => 'Harbour', 'template' => 'Receipt' })
+
+            expect(furniture.center).to eq('Harbour - Receipt {{page}}/{{pages}} {{date}}')
+          end
+
+          it 'cannot be made into a token or a slot by the value it resolves' do
+            furniture = described_class.parse('{{project}} | x',
+                                              values: { 'project' => '{{page}} | }} y' })
+
+            expect(furniture.left).to eq('page y')
+            expect(furniture.right).to eq('x')
+            expect(furniture.tokens_used).to eq([])
+          end
+
+          # The writer-side escaping lives in the engine adapters; the field itself
+          # carries markup as text, never as markup.
+          it 'keeps markup as literal text' do
+            expect(described_class.parse('<b>x</b>').center).to eq('<b>x</b>')
+          end
+        end
       end
 
       # ----------------------------------------------------------------

@@ -24,9 +24,19 @@ module ExchangeSpecSupport
   # reads both columns through the model's DEGRADING readers (§7 rule 5), not off the row.
   FakeTemplate = Struct.new(:name, :description, :content, :source, :output, :orientation,
                             :page_size, :margins, :engine_hint, :enabled,
-                            :failure_document, keyword_init: true) do
+                            :failure_document, :page_header, :page_footer,
+                            keyword_init: true) do
     def engine_hint_or_nil
       engine_hint
+    end
+
+    # Migration 011's pair, read through the degrading readers like the two above.
+    def page_header_or_nil
+      page_header
+    end
+
+    def page_footer_or_nil
+      page_footer
     end
 
     def failure_document?
@@ -96,6 +106,30 @@ RSpec.describe RedmineReporterDashboards::Reporting::Exchange do
       expect(described_class.dump(round_tripped)).to eq(first)
     end
 
+    # D2. The round trip above passes whether or not the two fields are exported, because a
+    # field absent from BOTH exports is byte-identical (the way `failure_document` was lost
+    # once). So this one gives them VALUES and asserts they survive, and that they are in
+    # the file at all.
+    it 'carries a template\'s page header and footer through export -> import -> export' do
+      original = template(page_header: 'Handover | {{template}}', page_footer: 'Page {{page}} of {{pages}}')
+      first = described_class.dump(original)
+      imported = described_class.parse(first)
+
+      expect(JSON.parse(first)['template'])
+        .to include('page_header' => 'Handover | {{template}}',
+                    'page_footer' => 'Page {{page}} of {{pages}}')
+      expect(imported).to include('page_header' => 'Handover | {{template}}',
+                                  'page_footer' => 'Page {{page}} of {{pages}}')
+      expect(described_class.dump(template(imported.transform_keys(&:to_sym)))).to eq(first)
+    end
+
+    it 'reads a bundle written before the two fields existed as a template with no furniture' do
+      imported = described_class.parse('{"format_version":1,"template":{"name":"Old","content":"x"}}')
+
+      expect(imported).not_to have_key('page_header')
+      expect(imported).not_to have_key('page_footer')
+    end
+
     it 'ends with a newline, so the file is a well-formed text file' do
       expect(described_class.dump(template)).to end_with("\n")
     end
@@ -112,6 +146,8 @@ RSpec.describe RedmineReporterDashboards::Reporting::Exchange do
 
       expect { described_class.export(behind) }.not_to raise_error
       expect(described_class.export(behind)['template']['engine_hint']).to be_nil
+      expect(described_class.export(behind)['template'])
+        .to include('page_header' => nil, 'page_footer' => nil)
     end
   end
 

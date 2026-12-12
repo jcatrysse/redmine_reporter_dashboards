@@ -39,6 +39,14 @@ module RedmineReporterDashboards
       # engine's signal, and it is per-engine rather than global for that reason.
       WINDOW_STATUS_FLOOR_MS = 250
 
+      # The script that installs `window.__rd`. A document that does not load it cannot
+      # answer EXPRESSION, ATTRIBUTE or STATUS, so asking it to is a guaranteed timeout.
+      SHELL_SCRIPT = 'chart_shell.js'
+
+      def self.shell_referenced?(body)
+        body.to_s.include?(SHELL_SCRIPT)
+      end
+
       attr_reader :timeout_ms, :client_timeout_ms, :poll_interval_ms, :strict
 
       def initialize(timeout_ms: DEFAULT_TIMEOUT_MS,

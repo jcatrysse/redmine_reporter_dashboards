@@ -2409,6 +2409,61 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
                    response.body
   end
 
+  # ------------------------------------------------------------------ D2 / page header and footer
+
+  def test_the_form_offers_the_page_header_and_footer_next_to_the_margins
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates)
+
+    get :new, params: { project_id: @project.identifier }
+
+    assert_response :success
+    assert_select 'input[name=?][maxlength=?]', 'template[page_header]', '255'
+    assert_select 'input[name=?][maxlength=?]', 'template[page_footer]', '255'
+    assert_select 'p input[name=?] ~ em.info', 'template[page_footer]',
+                  text: l(:text_reporter_template_page_footer_info)
+  end
+
+  def test_the_page_header_and_footer_are_saved_on_create_and_on_update
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :edit_own_reporter_dashboards_templates)
+
+    post :create, params: { project_id: @project.identifier,
+                            template: template_params(page_header: 'Handover | {{template}}',
+                                                      page_footer: 'Page {{page}} of {{pages}}') }
+    template = Template.order(:id).last
+    assert_equal 'Handover | {{template}}', template.page_header
+    assert_equal 'Page {{page}} of {{pages}}', template.page_footer
+
+    patch :update, params: { project_id: @project.identifier, id: template.id,
+                             template: { page_footer: '' } }
+    assert_equal '', template.reload.page_footer.to_s
+    assert_equal 'Handover | {{template}}', template.page_header
+  end
+
+  def test_a_misspelt_token_is_refused_on_save_naming_the_allowed_ones
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates)
+
+    assert_no_difference 'Template.count' do
+      post :create, params: { project_id: @project.identifier,
+                              template: template_params(page_footer: 'Page {{pgae}}') }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select '#errorExplanation', text: /\{\{page\}\}/
+  end
+
+  def test_a_footer_over_the_column_limit_is_refused_rather_than_raising_on_mysql
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates)
+
+    assert_no_difference 'Template.count' do
+      post :create, params: { project_id: @project.identifier,
+                              template: template_params(page_footer: 'x' * 256) }
+    end
+
+    assert_response :unprocessable_entity
+    assert_select '#errorExplanation'
+  end
+
   # ------------------------------------------------------------------ T-31 / authoring
 
   def test_the_form_offers_both_sources

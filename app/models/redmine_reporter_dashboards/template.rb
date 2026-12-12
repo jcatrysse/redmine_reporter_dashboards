@@ -163,6 +163,11 @@ module RedmineReporterDashboards
     validates :orientation, inclusion: { in: ORIENTATIONS }
     validates :page_size, inclusion: { in: PAGE_SIZES }
     validates :margins, format: { with: MARGINS_FORMAT }, allow_blank: true
+    # Guarded, because the columns are migration 011's and a validation reads the attribute
+    # whether or not it exists (§7 rule 5).
+    validates :page_header, :page_footer, length: { maximum: MAX_STRING },
+                                          if: -> { self.class.page_furniture_supported? }
+    validate :page_furniture_parses, if: -> { self.class.page_furniture_supported? }
     validate :text_fits_its_column
     # Redmine's own rule for a roles-visible query (`app/models/query.rb:276-278`): a
     # visibility of ROLES with no roles named is not "visible to nobody", it is a form
@@ -486,7 +491,57 @@ module RedmineReporterDashboards
       self[:failure_document] ? true : false
     end
 
+    # Migration 011's two columns, read like `failure_document` (§7 rule 5): an install one
+    # minor behind has no column, and the answer there is nil, which is also "no furniture".
+    def self.page_furniture_supported?
+      RedmineReporterDashboards::Compat.column_present?(table_name, :page_header) &&
+        RedmineReporterDashboards::Compat.column_present?(table_name, :page_footer)
+    end
+
+    def page_header_or_nil
+      self.class.page_furniture_supported? ? self[:page_header] : nil
+    end
+
+    def page_footer_or_nil
+      self.class.page_furniture_supported? ? self[:page_footer] : nil
+    end
+
+    # The two texts as `PageFurniture` for a `DocumentRequest`, nil for "none". `values`
+    # resolves `{{project}}` and `{{template}}`. A text that no longer parses (a token set
+    # narrowed by a later release, a row written around validation) yields nil rather
+    # than raising: a missing footer is a degraded report, a 500 is no report.
+    def page_header_furniture(values = {})
+      furniture_from(page_header_or_nil, values)
+    end
+
+    def page_footer_furniture(values = {})
+      furniture_from(page_footer_or_nil, values)
+    end
+
     private
+
+    def furniture_from(text, values)
+      RedmineReporterDashboards::Render::PageFurniture.parse(text, values: values)
+    rescue ArgumentError
+      nil
+    end
+
+    def page_furniture_parses
+      { page_header: page_header, page_footer: page_footer }.each do |attribute, text|
+        next if text.to_s.length > MAX_STRING
+
+        begin
+          RedmineReporterDashboards::Render::PageFurniture.parse(text)
+        rescue RedmineReporterDashboards::Render::PageFurniture::TooManySlots
+          errors.add(attribute, l(:error_reporter_template_page_furniture_slots,
+                                  max: RedmineReporterDashboards::Render::PageFurniture::MAX_SLOTS))
+        rescue RedmineReporterDashboards::Render::PageFurniture::UnknownToken
+          tokens = RedmineReporterDashboards::Render::PageFurniture::TEMPLATE_TOKENS
+          errors.add(attribute, l(:error_reporter_template_page_furniture_token,
+                                  tokens: tokens.map { |t| "{{#{t}}}" }.join(' ')))
+        end
+      end
+    end
 
     # THE SAME CROSS-ENGINE RULE AS MAX_STRING, for the two `text` columns. No limit on
     # PostgreSQL; TEXT on MySQL and MariaDB, which holds 65 535 bytes. A longer template

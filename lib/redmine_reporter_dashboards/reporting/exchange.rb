@@ -60,8 +60,14 @@ module RedmineReporterDashboards
       # rather than an accident.
       EXPORTED_FIELDS = %w[
         name description content source output orientation page_size margins
-        engine_hint enabled failure_document
+        engine_hint enabled failure_document page_header page_footer
       ].freeze
+
+      # `page_header` and `page_footer` (migration 011) were added WITHOUT bumping this, as
+      # `failure_document` was: a bundle that lacks them imports with no furniture, which is
+      # what such a template always was, and an older install reading a newer bundle drops
+      # them visibly (`assignable` logs every dropped field). A bump would instead make every
+      # older install refuse every new bundle over two optional strings.
 
       # THE CLOSED TYPE MAP. `technical-spec.md` §7b.2 asks for
       # `{'issue' => …, 'issue_list' => …, 'time_entries' => …}`; the three class names
@@ -110,7 +116,9 @@ module RedmineReporterDashboards
         # round trip. FR-57's byte-identity still held, so no gate saw it; the independent
         # review did.
         DEGRADING_READERS = { 'engine_hint' => :engine_hint_or_nil,
-                              'failure_document' => :failure_document? }.freeze
+                              'failure_document' => :failure_document?,
+                              'page_header' => :page_header_or_nil,
+                              'page_footer' => :page_footer_or_nil }.freeze
 
         # A plain Hash. Not JSON, not YAML, not a string: T-23's `Accept:` says "export
         # is a plain Hash", and the reason is that the serialisation belongs to the

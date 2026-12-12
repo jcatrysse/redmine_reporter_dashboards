@@ -54,6 +54,17 @@ template that can cover spent time.
 - **`rake reporter_dashboards:render:preflight`** renders a real probe document through every
   engine and reads the result back out of the PDF. It catches "the container is healthy but
   every PDF silently loses its assets".
+- **Page header and footer per template.** Two plain-text fields on the template form,
+  printed on every PDF page by the engine: `Page {{page}} of {{pages}}`, a form title, the
+  date. They travel in exported bundles. Needs migration 011 (two nullable columns, reversible).
+- **A PDF waits for a template that draws with its own JavaScript.** A document that loads
+  the readiness shell (`{% chart %}` always does) is printed after it has finished drawing, at
+  most 10 seconds, instead of at page load. A document without it is printed immediately, as
+  before. Before this, such a PDF could be printed before it had drawn.
+- **A public font route for the report frame**, `GET /reporter_dashboards/fonts/:file`. It
+  serves four Noto Sans files that Redmine 7 already ships, with `Access-Control-Allow-Origin: *`
+  because the sandboxed frame has an opaque origin. No login, a fixed file list, cached for a
+  year. See the administrator guide if you run Redmine behind a proxy.
 - **Migration from `redmine_reporter` copies your templates across**, with a read-only survey
   first and a drift report afterwards.
 - **A permission model in the normal Redmine way**, plus a warning at start-up when another

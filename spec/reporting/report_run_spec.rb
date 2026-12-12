@@ -82,9 +82,19 @@ module ReportRunSpecSupport
   # through `engine_hint_or_nil` and never touches the attribute.
   FakeTemplateRecord = Struct.new(:id, :name, :content, :source, :output, :orientation,
                                   :page_size, :margins, :project, :engine_hint,
-                                  keyword_init: true) do
+                                  :page_header, :page_footer, keyword_init: true) do
     def engine_hint_or_nil
       engine_hint
+    end
+
+    # The model's two furniture readers, answered by the REAL parser so an example about
+    # what reaches the request exercises the same slot and token rules as production.
+    def page_header_furniture(values = {})
+      RedmineReporterDashboards::Render::PageFurniture.parse(page_header, values: values)
+    end
+
+    def page_footer_furniture(values = {})
+      RedmineReporterDashboards::Render::PageFurniture.parse(page_footer, values: values)
     end
   end
 
@@ -888,6 +898,88 @@ RSpec.describe RedmineReporterDashboards::Reporting::ReportRun do
 
       expect(seen.margins_mm)
         .to eq(RedmineReporterDashboards::Render::DocumentRequest::DEFAULT_MARGINS_MM)
+    end
+
+    # --- D2: the template's page header and footer reach the request ---------------
+    def request_seen_for(template_overrides = {}, body: nil, run_overrides: {})
+      seen = nil
+      ReportRunSpecSupport::FakeAdapter.behaviour = lambda do |request|
+        seen = request
+        RedmineReporterDashboards::Render::Success.new(
+          bytes: ReportRunSpecSupport::PDF_BYTES, engine: 'fake', engine_version: '1.0'
+        )
+      end
+      renderer = body ? ReportRunSpecSupport::CountingRenderer.new(body_for: ->(_) { body }) : ReportRunSpecSupport::CountingRenderer.new
+      run(**{ scope: ReportRunSpecSupport::FakeScope.new(1), engine: ReportRunSpecSupport::FakeAdapter,
+              renderer: renderer, template: template(template_overrides) }.merge(run_overrides))
+        .call(pdf: true)
+      seen
+    end
+
+    it 'carries the footer and header text, resolving {{template}} and {{project}}' do
+      project = double('Project', name: 'Harbour')
+      seen = request_seen_for({ page_header: '{{project}} | {{template}}',
+                                page_footer: 'Page {{page}} of {{pages}}', project: project })
+
+      expect(seen.footer.slots).to eq('left' => '', 'center' => 'Page {{page}} of {{pages}}', 'right' => '')
+      expect(seen.header.slots).to eq('left' => 'Harbour', 'center' => '', 'right' => 'T')
+    end
+
+    # The engine in this suite declares no capabilities, so it cannot print furniture: the
+    # report is still produced and the outcome says what is missing.
+    it 'reports a degradation, not a failure, on an engine that cannot print furniture' do
+      ReportRunSpecSupport::FakeAdapter.behaviour = lambda do |_request|
+        RedmineReporterDashboards::Render::Success.new(
+          bytes: ReportRunSpecSupport::PDF_BYTES, engine: 'fake', engine_version: '1.0'
+        )
+      end
+      outcome = run(scope: ReportRunSpecSupport::FakeScope.new(1),
+                    engine: ReportRunSpecSupport::FakeAdapter,
+                    template: template(page_footer: 'Page {{page}} of {{pages}}')).call(pdf: true)
+
+      expect(outcome).to be_ok
+      expect(outcome.degradations.map { |d| d.capability.to_sym })
+        .to include(:footer, :page_furniture_tokens)
+      expect(outcome.degradations.map { |d| d.capability.to_sym }).not_to include(:header)
+    end
+
+    it 'sends no furniture for a template that sets none' do
+      seen = request_seen_for({ page_header: nil, page_footer: '  ' })
+
+      expect(seen.header).to be_nil
+      expect(seen.footer).to be_nil
+      expect(seen).not_to be_page_furniture
+    end
+
+    it 'cannot be turned into a token or a slot by a project called {{page}} | x' do
+      project = double('Project', name: '{{page}} | x')
+      seen = request_seen_for({ page_footer: '{{project}} | Page {{page}}', project: project })
+
+      expect(seen.footer.left).to eq('page x')
+      expect(seen.footer.right).to eq('Page {{page}}')
+    end
+
+    # --- D1: the readiness wait is asked for only by a document that can answer -----
+    it 'asks for the readiness wait when the document loads the readiness shell' do
+      body = '<script src="/plugin_assets/redmine_reporter_dashboards/javascripts/chart_shell.js"></script>'
+      seen = request_seen_for(
+        {}, body: body,
+            run_overrides: { engine: ReportRunSpecSupport::InliningAdapter,
+                             asset_resolver: ReportRunSpecSupport.resolver(
+                               roots: RedmineReporterDashboards::Assets::BundledAssets.roots
+                             ) }
+      )
+
+      expect(seen).not_to be_nil
+      expect(seen.readiness).to be_a(RedmineReporterDashboards::Render::Readiness)
+      expect(seen.readiness.timeout_ms).to eq(RedmineReporterDashboards::Render::Readiness::DEFAULT_TIMEOUT_MS)
+      expect(seen.readiness).not_to be_strict
+    end
+
+    it 'does not ask for it on a document with nothing to wait for, which would wait out the timeout' do
+      seen = request_seen_for({}, body: '<p>plain server-side report</p>')
+
+      expect(seen.readiness).to be_nil
     end
   end
 

@@ -14,9 +14,18 @@ module BundleSpecSupport
   # columns through them (§7 rule 5) rather than off the row.
   FakeTemplate = Struct.new(:id, :name, :description, :content, :source, :output,
                             :orientation, :page_size, :margins, :engine_hint, :enabled,
-                            :failure_document, keyword_init: true) do
+                            :failure_document, :page_header, :page_footer,
+                            keyword_init: true) do
     def engine_hint_or_nil
       engine_hint
+    end
+
+    def page_header_or_nil
+      page_header
+    end
+
+    def page_footer_or_nil
+      page_footer
     end
 
     def failure_document?
@@ -105,6 +114,8 @@ RSpec.describe RedmineReporterDashboards::Reporting::Bundle do
 
       expect(payload['engine_hint']).to be_nil
       expect(payload['failure_document']).to be_nil
+      expect(payload['page_header']).to be_nil
+      expect(payload['page_footer']).to be_nil
     end
   end
 
