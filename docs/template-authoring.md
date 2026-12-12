@@ -7,6 +7,7 @@ and as a PDF.
 - [The shape of a template](#the-shape-of-a-template)
 - [`{% sql_aggregate %}` — counting in SQL](#-sql_aggregate---counting-in-sql)
 - [Drill-through URLs](#drill-through-urls)
+- [Links, dialogs and refresh from a report](#links-dialogs-and-refresh-from-a-report)
 - [Reporting on spent time](#reporting-on-spent-time)
 - [`{% version_rollup %}` — one row per version](#-version_rollup---one-row-per-version)
 - [`{% chart %}` — charts](#-chart---charts)
@@ -326,6 +327,113 @@ them with `{{ b.url }}`, no `escape` filter.
 | `.drill_degraded` | `true` when a URL had to drop its columns to fit the length limit |
 
 A chart picks these up automatically — `drill: true` on the aggregation is all you write.
+
+## Links, dialogs and refresh from a report
+
+On screen a report runs in a locked frame: it cannot open a page, a tab or a pop-up by
+itself. Redmine does it for the report, after checking the address. **Ordinary links need
+nothing from you**: write `<a href="…">` as in any page, and a drill-through bar or cell
+works without any code.
+
+| In the report | What the reader gets |
+|---|---|
+| `<a href="{{ b.url }}">` | The Redmine page, in the same tab |
+| `target="_blank"`, or Ctrl/⌘/Shift/middle click | A new tab |
+| `target="_top"`, `_self`, `_parent` | The same tab |
+| A chart bar, slice or point with `drill: true` | Its issue list, in a new tab |
+| `href="#section"` | Scrolls inside the report |
+| `href="mailto:…"` | The reader's mail program |
+| Any other address | Nothing opens. A yellow line under the report names the link |
+
+**What is opened:** pages of this Redmine only, on the same address, scheme and port the
+reader is using, and under Redmine's own path when it runs under one (`/redmine/…`), plus
+`mailto:`. Everything else is refused: other sites, `javascript:`, `data:`, addresses with
+a user name or password in them. A link opens only after the reader clicks or presses a
+key in the report, so a report cannot move the page away on its own. In PDF output links
+are ordinary links and none of this applies.
+
+**If a drill-through link is refused on your installation**, check *Administration →
+Settings → General → Host name and path* and *Protocol*: drill-through URLs are built from
+them, and they must match the address readers use.
+
+### Opening a page yourself
+
+From your own script, ask the page with `postMessage`. Always send an **absolute** URL;
+`{{ site.url }}` is the root to build it from.
+
+```liquid
+<button type="button" id="open-list">Open the list</button>
+<script>
+  document.getElementById('open-list').addEventListener('click', function () {
+    parent.postMessage({ rrdOpen: '{{ query.url }}', newTab: true }, '*');
+  });
+</script>
+```
+
+### A Redmine page in a dialog
+
+`rrdDialog` opens a Redmine page in Redmine's own dialog, without its menus. Close it with
+the × or Escape. One dialog at a time. When it closes, the report receives
+`{ rrdDialogClosed: true }`, which is the moment to refresh after an edit.
+
+```liquid
+{% for issue in issues %}
+  <a href="{{ issue.url }}" class="row-edit" data-url="{{ issue.url }}/edit">Edit #{{ issue.id }}</a>
+{% endfor %}
+<script>
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a.row-edit');
+    if (!link) { return; }
+    event.preventDefault();
+    parent.postMessage({ rrdDialog: link.getAttribute('data-url') }, '*');
+  });
+  window.addEventListener('message', function (event) {
+    if (event.data && event.data.rrdDialogClosed) {
+      parent.postMessage({ rrdRefresh: true }, '*');
+    }
+  });
+</script>
+```
+
+`event.preventDefault()` in your own handler keeps the link from also opening; a click you
+have handled is left alone.
+
+### Refreshing the report
+
+`{ rrdRefresh: true }` renders the report again, from the server, with fresh data. It
+needs no click, so a report can also refresh itself on a timer. Limits: one refresh at a
+time, then at most one every five seconds, fifty per page view. On the template's preview
+the document is run again from what was posted, because a preview has no address to ask.
+
+```liquid
+<script>
+  setInterval(function () { parent.postMessage({ rrdRefresh: true }, '*'); }, 60000);
+</script>
+```
+
+### Building links with `query` and `site`
+
+`query` is the saved query the report is built on, or empty when there is none or the
+reader may not see it. `site` is this Redmine. Use them instead of taking `.base_url` apart.
+
+```liquid
+{% if query %}
+  <a href="{{ query.url }}">{{ query.name }}</a>
+  {% for f in query.filters %}{{ f.field }} {{ f.operator }} {{ f.values | join: ", " }}<br>{% endfor %}
+  Sorted by {% for s in query.sort %}{{ s.field }} {{ s.direction }} {% endfor %}
+{% endif %}
+<a href="{{ site.url }}/projects/{{ project.identifier }}/roadmap">Roadmap</a>
+```
+
+A filter or sort on a field the reader may not see is left out of `query.filters` and
+`query.sort`. `query.url` opens the list with the query itself, so Redmine applies all of
+it for whoever clicks. See [the drop reference](drop-reference.md) for every accessor.
+
+### A report that changes height
+
+A list that grows and shrinks (sorting, filtering, dragging a column wider) is followed: the
+frame takes the report's height several times a second and settles on the last one. A
+report whose height keeps jumping between two values is stopped at its current height.
 
 ## Reporting on spent time
 

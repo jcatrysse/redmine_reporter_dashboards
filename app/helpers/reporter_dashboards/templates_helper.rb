@@ -220,13 +220,18 @@ module ReporterDashboards
     # `ReportFrame` (T-38) rather than literals here, so the two surfaces cannot drift.
     # The security tokens stay in `ReportFrame` where a caller cannot reach them — this
     # argument only ever reaches the `class` attribute.
+    #
+    # `refresh: :page` (build A) where a GET of this page renders the same frame again, so a
+    # report's `{ rrdRefresh: true }` can fetch its document anew; see `ReportFrame.frame`.
     def reporter_report_frame(section,
-                              css_class: ::RedmineReporterDashboards::ReportFrame::PAGE_CHROME)
-      # `request:` gives the frame its font directory's origin (UX decision 2c) and nothing
-      # else; see `ReportFrame::FONT_PATH`.
+                              css_class: ::RedmineReporterDashboards::ReportFrame::PAGE_CHROME,
+                              refresh: nil)
+      # `request:` gives the frame its font directory's origin (UX decision 2c) and Redmine's
+      # root path for the link bridge (build A); see `ReportFrame.frame`.
       ::RedmineReporterDashboards::ReportFrame.frame(
         section.body, title: l(:label_reporter_report_frame), css_class: css_class,
-                      request: request
+                      request: request, refresh: refresh,
+                      refused: l(:text_reporter_link_refused)
       )
     end
 

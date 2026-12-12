@@ -74,6 +74,25 @@
   //
   // The URL is opened, never evaluated. It arrived as JSON data and it goes into
   // `location`; there is no path from a report's data into code position.
+  //
+  // BUILD A — THE FRAME ASKS ITS PARENT, because it cannot open anything itself. On screen a
+  // chart lives in `sandbox="allow-scripts"` with no `allow-popups`, so the `window.open`
+  // this used to call was refused by the browser on every click ("allow-popups permission is
+  // not set") and every drill-through bar was dead. It now posts the same message the link
+  // bridge does (`ReportFrame::LINK_BRIDGE_SCRIPT`), with `newTab: true` because a new tab is
+  // what the old call meant, and the parent validates and opens it. Absolute first: the
+  // drill URLs are absolute already, and the browser's own resolution against the document
+  // makes sure of it. A document with no parent (opened on its own) keeps the old call.
+  function openDrill(url) {
+    var anchor = global.document.createElement('a');
+    anchor.href = url;
+    if (global.parent && global.parent !== global) {
+      global.parent.postMessage({ rrdOpen: anchor.href, newTab: true }, '*');
+    } else {
+      global.open(anchor.href, '_blank', 'noopener');
+    }
+  }
+
   function attachDrill(chart, canvas, drill) {
     if (!drill) { return; }
     canvas.style.cursor = 'pointer';
@@ -82,7 +101,7 @@
       if (!hits.length) { return; }
       var row = drill[hits[0].datasetIndex];
       var url = row && row[hits[0].index];
-      if (url) { global.open(url, '_blank', 'noopener'); }
+      if (url) { openDrill(url); }
     });
   }
 

@@ -71,7 +71,8 @@
     <%= RedmineReporterDashboards::ReportFrame.frame(
           section.body, title: l(:label_reporter_report_frame),
           css_class: RedmineReporterDashboards::ReportFrame::WIDGET_CHROME,
-          request: request) %>
+          request: request, refresh: :page,
+          refused: l(:text_reporter_link_refused)) %>
   <% end %>
 <% else %>
   <%# INV-5: the error is never the document. The headline and the correlation id, which is

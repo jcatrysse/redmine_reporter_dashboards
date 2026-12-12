@@ -203,4 +203,36 @@ RSpec.describe RedmineReporterDashboards::ReportFrame do
       expect(document).not_to include("#{RedmineReporterDashboards::ReportStylesheet.css}\n</style>")
     end
   end
+
+  # Build A — the link bridge's parent half reads attributes the SERVER writes on the
+  # element in the parent page; the element itself is asserted in
+  # `test/unit/reporter_dashboards_link_bridge_frame_test.rb`, where ActionView exists. What
+  # needs no view is here: the root it is built from, and where the script goes.
+  describe 'the link bridge' do
+    def request_at(script_name)
+      Struct.new(:base_url, :script_name).new('https://redmine.example.net', script_name)
+    end
+
+    it "derives Redmine's root path, with a trailing slash, from the request's script name" do
+      expect(described_class.site_root(request_at(''))).to eq('/')
+      expect(described_class.site_root(request_at('/redmine'))).to eq('/redmine/')
+      expect(described_class.site_root(request_at('/redmine/'))).to eq('/redmine/')
+      expect(described_class.site_root(request_at('/a/b-c_d.e~f'))).to eq('/a/b-c_d.e~f/')
+    end
+
+    # FAIL CLOSED: no root means the parent refuses every link, which is the safe answer
+    # to "where is Redmine?" when the frame cannot say.
+    it 'derives no root without a request, or from a script name that is not plainly a path' do
+      expect(described_class.site_root(nil)).to be_nil
+      ['/a b', '/x"y', '/..', '/redmine/../admin', 'redmine', '/re;dmine', "/r\nx",
+       '/r%2fx', '//evil.example'].each do |bad|
+        expect(described_class.site_root(request_at(bad))).to be_nil, bad
+      end
+    end
+
+    it 'puts the bridge script in the frame document and never in the PDF document' do
+      expect(described_class.document('<p>x</p>')).to include('rrdOpen')
+      expect(RedmineReporterDashboards::ReportDocument.wrap('<p>x</p>')).not_to include('rrdOpen')
+    end
+  end
 end

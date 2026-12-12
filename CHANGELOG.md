@@ -30,6 +30,16 @@ template that can cover spent time.
 
 ### Added
 
+- **Links work in a report on screen (build A, 2026-12-12).** A link, a drill-through bar or
+  cell and a `mailto:` in a report used to do nothing, or load the Redmine page inside the
+  small report box as a signed-out user. They now open the Redmine page in the same tab or a
+  new one, as the link asks. Only pages of this Redmine and `mailto:` are opened; anything
+  else is refused with a line under the report. A report can also open a Redmine page in a
+  dialog and refresh itself (`rrdDialog`, `rrdRefresh`), and templates get `query` (the saved
+  query: name, list URL, filters, sort) and `site` (this Redmine's root URL) to build links
+  with. See *Links, dialogs and refresh from a report* in `docs/template-authoring.md`. The
+  report frame's sandbox is unchanged.
+
 - **Report templates cover spent time.** Set a template's source to *Spent time* and the same
   tags report hours instead of issue counts, with eight dimensions from Redmine's own
   spent-time report.
