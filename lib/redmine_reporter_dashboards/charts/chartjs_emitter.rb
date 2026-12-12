@@ -228,11 +228,13 @@ module RedmineReporterDashboards
         # as bars while the SVG draws lines. The axis follows the series, mixed or not.
         out = out.merge('type' => 'line') unless spec.type == :line
         out = out.merge('yAxisID' => SECONDARY_AXIS) if series.y2?
+        # Its own stack on EVERY stacked chart, mixed or not: a stacked chart whose series
+        # are all lines is not `mixed?`, and its lines would otherwise share the default
+        # stack and be added together while the SVG draws them apart.
+        out = out.merge('stack' => "rrd-line-#{index}") if spec.stacked?
         return out unless spec.mixed?
 
-        out = out.merge('order' => 0)
-        out = out.merge('stack' => "rrd-line-#{index}") if spec.stacked?
-        out
+        out.merge('order' => 0)
       end
 
       # Which datasets hold negated values (B5): `chart_boot.js` prints their tooltips as

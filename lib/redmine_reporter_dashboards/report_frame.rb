@@ -414,11 +414,17 @@ module RedmineReporterDashboards
       #   data-rrd-refresh  `page` where a GET of the page the frame is on renders the same
       #                     frame again (a widget, the template's own page); absent on the
       #                     preview, which is a POST result with no URL to ask.
+      #   data-rrd-key      which report this is: the template and the record it shows (see
+      #                     `identity`). The parent finds the frame again in the refreshed page
+      #                     by it, and refuses the refresh unless exactly one frame has it.
       #   data-rrd-refused  the sentence shown under the frame when a link is refused, in the
       #                     reader's locale. Passed in like `title:`, because the callers are
       #                     views and hold `l`; without it a refusal is logged to the console
       #                     only.
-      def frame(body, title:, css_class: PAGE_CHROME, request: nil, refresh: nil, refused: nil)
+      # `identity:` is `identity(template, section)`; absent, the frame cannot be refreshed
+      # from the page (the parent has nothing to match on and refuses).
+      def frame(body, title:, css_class: PAGE_CHROME, request: nil, refresh: nil, refused: nil,
+                identity: nil)
         attributes = {
           srcdoc: document(body, request: request),
           sandbox: SANDBOX,
@@ -431,7 +437,17 @@ module RedmineReporterDashboards
         root = site_root(request)
         attributes[:data][:rrd_root] = root if root
         attributes[:data][:rrd_refresh] = 'page' if refresh == :page
+        attributes[:data][:rrd_key] = identity if identity.present?
         view.content_tag(:iframe, '', **attributes)
+      end
+
+      # What one frame shows, stable across requests: the template and the record of its
+      # section (`combined` for a report over many). Not its position, which moves when a
+      # record stops matching.
+      def identity(template, section)
+        record = section.job&.record
+        subject = record ? "#{record.class.name}-#{record.id}" : 'combined'
+        "template-#{template.id}:#{subject}"
       end
 
       # Redmine's path prefix with a trailing slash (`/` or `/redmine/`), or nil. The same

@@ -507,37 +507,58 @@
   // — the reader's own request, the same permissions, nothing new on the server — parse it
   // inert with DOMParser, find THIS frame in it, and take its `srcdoc`. Only the attribute is
   // copied: the element, its sandbox and its title stay the ones already on the page. A
-  // frame is found again by the id of its nearest ancestor that has one plus its position
-  // under it, so a page whose widgets moved since it loaded refreshes nothing rather than
-  // the wrong one. A preview has no URL (it is a POST result), so its document is run again
+  // frame is found again by the identity the server put on it (`data-rrd-key`), so a page
+  // whose reports changed since it loaded refreshes nothing rather than the wrong one. A preview has no URL (it is a POST result), so its document is run again
   // from the copy it has. Gated like a link (see `handleRefresh`), one at a time, at most one
   // per five seconds after a burst of two, fifty per page.
-  function frameKey(root, frame) {
-    var scope = frame.parentNode;
-    while (scope && scope.nodeType === 1 && !scope.id) { scope = scope.parentNode; }
-    var id = scope && scope.nodeType === 1 ? scope.id : null;
-    var frames = (id ? scope : root).querySelectorAll(FRAME_SELECTOR);
+  var KEY_ATTRIBUTE = 'data-rrd-key';
+
+  // The frames of `scope` that carry `key`: compared as attribute values, never put into a
+  // selector, so no key can change what is selected.
+  function framesWithKey(scope, key) {
+    var frames = scope.querySelectorAll(FRAME_SELECTOR);
+    var found = [];
     for (var index = 0; index < frames.length; index += 1) {
-      if (frames[index] === frame) { return { id: id, index: index }; }
+      if (frames[index].getAttribute(KEY_ATTRIBUTE) === key) { found.push(frames[index]); }
     }
-    return null;
+    return found;
   }
 
-  function frameByKey(doc, key) {
-    var scope = key.id ? doc.getElementById(key.id) : doc;
-    return scope ? scope.querySelectorAll(FRAME_SELECTOR)[key.index] || null : null;
-  }
-
-  function rerun(frame) {
+  // THE NEW DOCUMENT STARTS FROM A CLEAN LAYOUT STATE, and only that. The per-document height
+  // state (writes, history, flips, a pending value, the stopped flag) is reset; what bounds a
+  // template that asks for refresh in a loop is the page's refresh budget, which this does
+  // not touch: at most MAX_REFRESHES of these per page, so at most MAX_HEIGHT_WRITES for
+  // each of them. Without the reset a report that had used its writes legitimately stayed
+  // clipped after a refresh (independent review).
+  function resetDocumentState(frame) {
     var state = heightState(frame);
     state.stopped = false;
     state.flips = 0;
+    state.writes = 0;
+    state.history = [];
+    state.pending = null;
+    state.lastWriteAt = undefined;
+    if (frame.getAttribute(WRITES_ATTRIBUTE) !== null) { frame.setAttribute(WRITES_ATTRIBUTE, 0); }
+  }
+
+  function rerun(frame) {
+    resetDocumentState(frame);
     frame.setAttribute('srcdoc', frame.getAttribute('srcdoc') || '');
   }
 
+  // A frame is found again by the identity the SERVER put on it (`data-rrd-key`: the template
+  // and the record it shows), never by where it sits. Position cannot tell that the first of
+  // three per-issue sections stopped matching: the second moves up, and a position match hands
+  // its document to the first. Anything but exactly one frame with that key, here and in the
+  // fetched page, refuses the refresh; the reader reloads the page.
   function refreshFromPage(frame, state) {
-    var key = frameKey(document, frame);
-    if (!key || typeof window.DOMParser !== 'function') { rerun(frame); return; }
+    var key = frame.getAttribute(KEY_ATTRIBUTE);
+    if (!key) { warn('refresh refused: this report has no identity; reload the page', frame); return; }
+    if (framesWithKey(document, key).length !== 1) {
+      warn('refresh refused: this report is not the only one with its identity; reload the page', frame);
+      return;
+    }
+    if (typeof window.DOMParser !== 'function') { rerun(frame); return; }
 
     state.busy = true;
     var request = new window.XMLHttpRequest();
@@ -547,15 +568,13 @@
       state.busy = false;
       if (request.status !== 200) { warn('refresh failed: the page answered ' + request.status, frame); return; }
       var doc = new window.DOMParser().parseFromString(request.responseText, 'text/html');
-      var match = frameByKey(doc, key);
-      var srcdoc = match && match.getAttribute('srcdoc');
+      var matches = framesWithKey(doc, key);
+      var srcdoc = matches.length === 1 ? matches[0].getAttribute('srcdoc') : null;
       if (srcdoc === null || srcdoc === undefined) {
         warn('refresh failed: this report is no longer on the page; reload the page', frame);
         return;
       }
-      var height = heightState(frame);
-      height.stopped = false;
-      height.flips = 0;
+      resetDocumentState(frame);
       frame.setAttribute('srcdoc', srcdoc);
     };
     request.onerror = function () {

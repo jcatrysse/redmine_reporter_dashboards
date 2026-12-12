@@ -243,6 +243,25 @@ RSpec.describe 'chart options' do
       expect(stacks).to eq([nil, 'rrd-line-1', 'rrd-line-2'])
     end
 
+    # REVIEW (a96e0a8, part 3): not mixed, so the early return skipped the stack, and Chart.js
+    # added the two lines together on the stacked axis while the SVG drew them apart.
+    it 'gives every line its own stack when ALL series of a stacked chart are lines' do
+      spec = build(type: :stacked_bar, line: %w[A B],
+                   series: [{ label: 'A', values: [10, 10] }, { label: 'B', values: [20, 20] }],
+                   categories: %w[W01 W02])
+      datasets = payload_of(spec)['data']['datasets']
+
+      expect(spec.mixed?).to be(false)
+      expect(datasets.map { |dataset| dataset['stack'] }).to eq(%w[rrd-line-0 rrd-line-1])
+      expect(datasets.map { |dataset| dataset['type'] }).to eq(%w[line line])
+    end
+
+    it 'does not stack the lines of a chart that is not stacked' do
+      spec = build(type: :bar, line: %w[A B], series: [{ label: 'A', values: [1, 2, 3, 4] }, { label: 'B', values: [2, 2, 2, 2] }])
+
+      expect(payload_of(spec)['data']['datasets'].map { |dataset| dataset['stack'] }).to eq([nil, nil])
+    end
+
     it 'puts the lines first in both legends, which is the order Chart.js sorts them into' do
       expect(Charts::ChartLayout.for(mixed).legend_entries.map(&:first)).to eq(%w[Backlog Created Closed])
     end
@@ -529,6 +548,28 @@ RSpec.describe 'chart options' do
       expect(at.degradations).to be_empty
       expect(below.scale.max).to be >= 15
       expect(below.degradations.map { |d| d[:code] }).to eq([:chart_y_max_ignored])
+    end
+
+    # REVIEW (a96e0a8, part 3): a maximum equal to a CONSTANT line series skipped the
+    # degenerate-scale branch, left low == high, and built a zero-span axis.
+    it 'gives a constant line a real axis when the maximum equals its value' do
+      spec = build(type: :line, y_max: 5, categories: %w[W01 W02], series: [{ label: 'a', values: [5, 5] }])
+      scale = Charts::ChartLayout.for(spec).scale
+
+      expect(scale.min).to eq(0)
+      expect(scale.max).to eq(5)
+      expect(scale.step).to be > 0
+      expect(scale.ticks.first).to eq(0)
+      expect(scale.ticks.last).to eq(5)
+      expect { svg_of(spec) }.not_to raise_error
+    end
+
+    it 'keeps a constant line off the bottom edge when the maximum equals its value' do
+      spec = build(type: :line, y_max: 5, categories: %w[W01 W02], series: [{ label: 'a', values: [5, 5] }])
+      scale = Charts::ChartLayout.for(spec).scale
+
+      expect(scale.max).to eq(5) # the value is the TOP of the axis, not the bottom of a zero span
+      expect(scale.min).to be < 5
     end
 
     it 'bounds the second axis separately' do
