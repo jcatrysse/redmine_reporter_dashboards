@@ -352,6 +352,7 @@ ru:
   text_reporter_degradation_asset_nested_depth: "Таблица стилей импортировала другие глубже допустимого; самый глубокий импорт не был встроен."
   text_reporter_degradation_asset_inline_oversize: "Файл сверх порога встраивания всё равно был встроен, поскольку этот механизм отрисовки не может передавать файлы отдельно от документа."
   text_reporter_degradation_asset_document_cap: "Этот отчёт ссылается на большее число файлов, чем можно встроить в один документ; остальные не включены."
+  text_reporter_degradation_asset_image_dropped: "Изображение не удалось включить, и оно было пропущено в документе (%{url})."
   text_reporter_degradation_url_refused: "Адрес ссылки или файла из данных отчёта заменён на #, потому что он не начинается с http, https или mailto (%{attribute})."
   text_reporter_degradation_output_refused: "Значение из данных отчёта пропущено в месте, где оно могло бы выполниться как код (%{place})."
   text_reporter_degradation_output_refused_script: "Значение из данных отчёта пропущено, потому что оно было записано как код JavaScript (%{place}). Пропустите его в этом месте через | json и уберите квадратные скобки вокруг него."

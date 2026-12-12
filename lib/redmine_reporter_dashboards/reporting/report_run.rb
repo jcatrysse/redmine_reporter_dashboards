@@ -1043,7 +1043,9 @@ module RedmineReporterDashboards
 
         sections.each do |section|
           resolution = resolver.call(section.body)
-          if resolution.refused?
+          # `blocking?`, not `refused?`: an unresolvable image is left out and named, not a
+          # failure (decision of 2026-12-12; `Render::AssetBinding`).
+          if resolution.blocking?
             failure = ::RedmineReporterDashboards::Render::AssetBinding.apply(
               resolution: resolution, correlation_id: section.job.correlation_id
             )
@@ -1051,13 +1053,13 @@ module RedmineReporterDashboards
                                      failure: failure)
           end
 
-          spent += resolution.body.bytesize
+          spent += resolution.drawable_body.bytesize
           if spent > MAX_RUN_ASSET_BYTES
             return BoundRequests.new(requests: resolved, degradations: degradations,
                                      failure: run_budget_refusal(section, spent))
           end
 
-          resolved << Section.new(job: section.job, body: resolution.body,
+          resolved << Section.new(job: section.job, body: resolution.drawable_body,
                                   duration_ms: section.duration_ms, charts: section.charts)
           degradations.concat(
             ::RedmineReporterDashboards::Render::AssetBinding.degradations(resolution)

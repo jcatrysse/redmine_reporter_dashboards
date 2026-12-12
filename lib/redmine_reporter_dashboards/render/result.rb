@@ -76,11 +76,14 @@ module RedmineReporterDashboards
     # logged, surfaced in diagnostics AND stamped into the PDF metadata — a degradation
     # nobody can see afterwards is indistinguishable from a render that went fine.
     class Degradation
-      attr_reader :capability, :detail
+      attr_reader :capability, :detail, :data
 
-      def initialize(capability:, detail: nil)
+      # `data`: what the notice names (an asset degradation's address, say), read by
+      # `DegradationText` for the sentence's interpolation. Optional; empty for an engine's own.
+      def initialize(capability:, detail: nil, data: {})
         @capability = capability
         @detail = detail.to_s.freeze
+        @data = (data || {}).freeze
         freeze
       end
 

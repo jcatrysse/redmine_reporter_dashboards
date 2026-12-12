@@ -43,11 +43,16 @@ module RedmineReporterDashboards
         # own vocabulary and is passed through untouched — this method adds exactly two
         # things to it, `body` and `assets`, plus the capability requirement that carrying
         # request-borne bytes implies.
+        #
+        # ONLY UNRESOLVABLE IMAGES (coordinator decision, class A, 2026-12-12): the document is
+        # drawn without them, each replaced by a transparent pixel and named by
+        # `asset_image_dropped` (see `degradations`). A refused stylesheet or script still fails
+        # the render, alone or beside an image: half a stylesheet changes what the document is.
         def apply(resolution:, correlation_id:, engine: nil, **request_args)
-          return failure_for(resolution, correlation_id, engine) if resolution.refused?
+          return failure_for(resolution, correlation_id, engine) if resolution.blocking?
 
           DocumentRequest.new(
-            body: resolution.body,
+            body: resolution.drawable_body,
             assets: resolution.assets,
             correlation_id: correlation_id,
             **merge_capabilities(resolution, request_args)
@@ -59,9 +64,22 @@ module RedmineReporterDashboards
         # Hashes precisely so it does not have to name this class (see `assets.rb`), and
         # this is the one place that translation happens.
         def degradations(resolution)
-          resolution.degradations.map do |entry|
+          recorded = resolution.degradations.map do |entry|
             Degradation.new(capability: entry[:code] || entry['code'],
-                            detail: entry[:detail] || entry['detail'])
+                            detail: entry[:detail] || entry['detail'],
+                            data: entry[:data] || entry['data'] || {})
+          end
+          recorded + dropped_images(resolution)
+        end
+
+        # One per image left out, naming its address; the reason stays in the log and the
+        # diagnostics' detail, for an operator (see `message_for` on why it is not shown).
+        def dropped_images(resolution)
+          return [] unless resolution.images_only?
+
+          resolution.refusals.map(&:url).uniq.map do |url|
+            Degradation.new(capability: :asset_image_dropped, detail: "image left out: #{url}",
+                            data: { 'url' => url })
           end
         end
 

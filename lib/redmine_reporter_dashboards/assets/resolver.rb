@@ -72,6 +72,11 @@ module RedmineReporterDashboards
         asset_none: 'the document referenced nothing that had to be resolved'
       }.freeze
 
+      # What an unresolvable image's address becomes when the render leaves it out: a
+      # transparent 1x1 GIF, so the engine draws nothing, fetches nothing and shows no
+      # broken-image icon.
+      BLANK_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
       # DOCUMENT-LEVEL BOUNDS, and they are constants rather than settings for the same reason
       # the fetcher's timeouts are: each is a safety property, and a setting is a thing an
       # operator can be talked into raising. §5.1 caps a single asset (`asset_max_bytes`) and
@@ -133,7 +138,9 @@ module RedmineReporterDashboards
           end
 
           state.spend_reference
+          mark = state.refusal_mark
           resolve_one(reference, state)
+          mark_droppable_image(reference, state, mark)
         end
         if references.length > MAX_REFERENCES
           state.degrade(:asset_document_cap,
@@ -142,6 +149,7 @@ module RedmineReporterDashboards
 
         Resolution.new(
           body: splice(document, state.replacements),
+          droppable_body: state.fallbacks.empty? ? nil : splice(document, state.replacements + state.fallbacks),
           assets: state.assets.freeze,
           degradations: state.degradations,
           refusals: state.refusals,
@@ -254,6 +262,18 @@ module RedmineReporterDashboards
           @embedded_bytes += size
         end
 
+        def refusal_mark
+          @refusals.length
+        end
+
+        def fallbacks
+          @fallbacks ||= []
+        end
+
+        def fallback(span, text)
+          fallbacks << [span.first, span.last, text]
+        end
+
         def replace(span, text)
           @replacements << [span.first, span.last, text]
         end
@@ -281,6 +301,23 @@ module RedmineReporterDashboards
         def used(model)
           @models_used << model
         end
+      end
+
+      # AN IMAGE THAT CANNOT BE RESOLVED MAY BE LEFT OUT, NOT THE WHOLE REPORT (coordinator
+      # decision, class A, 2026-12-12; docs/DECISIONS-2026-12-12-escaping.md §5). The refusal is
+      # recorded exactly as before, with its reason; it is only MARKED droppable, and a second
+      # body with that image's address replaced by a transparent pixel is kept beside the first.
+      # Whether to use it is `Render::AssetBinding`'s decision, where a refusal becomes a
+      # Failure. Only an image in the document's own markup: a reference inside a stylesheet
+      # fails the stylesheet, and the reference cap is a size problem, not this one.
+      def mark_droppable_image(reference, state, mark)
+        return unless reference.usage == :image
+
+        added = state.refusals[mark..] || []
+        return if added.empty? || added.any?(&:cap_exceeded?)
+
+        added.each { |refusal| refusal.droppable = true }
+        state.fallback(reference.span, BLANK_IMAGE)
       end
 
       def resolve_one(reference, state)

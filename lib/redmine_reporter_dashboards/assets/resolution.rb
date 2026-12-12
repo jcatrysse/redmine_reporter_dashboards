@@ -40,8 +40,11 @@ module RedmineReporterDashboards
       # and resolving them individually would work. The reader needs "this report is too
       # big", which is a different sentence, a different code, and a different remedy.
       # Curator decision, 2026-08-10 (§Findings E-26 #4).
+      #
+      # `droppable`: an image in the document's own markup (not inside a stylesheet), which the
+      # render may leave out instead of failing (`Render::AssetBinding`, decision of 2026-12-12).
       Refusal = Struct.new(:url, :usage, :classification, :reason, :policy_caused,
-                           :cap_exceeded, keyword_init: true) do
+                           :cap_exceeded, :droppable, keyword_init: true) do
         # DEFAULTS TO FALSE, and that direction matters: a refusal nobody classified must
         # not claim the policy is at fault, because that is the answer that sends somebody
         # to open the network.
@@ -53,6 +56,10 @@ module RedmineReporterDashboards
           cap_exceeded ? true : false
         end
 
+        def droppable?
+          droppable && !cap_exceeded? ? true : false
+        end
+
         def to_h
           { 'url' => url, 'usage' => usage.to_s, 'classification' => classification.to_s,
             'reason' => reason, 'policy_caused' => policy_caused?,
@@ -60,11 +67,14 @@ module RedmineReporterDashboards
         end
       end
 
-      attr_reader :body, :assets, :degradations, :refusals, :models_used, :counts
+      attr_reader :body, :assets, :degradations, :refusals, :models_used, :counts, :droppable_body
 
+      # `droppable_body`: the body with every droppable image replaced by a transparent pixel, or
+      # nil when there is none. Used only when every refusal is droppable (`images_only?`).
       def initialize(body:, assets: {}, degradations: [], refusals: [], models_used: [],
-                     counts: {})
+                     counts: {}, droppable_body: nil)
         @body = body.to_s.freeze
+        @droppable_body = droppable_body&.to_s&.freeze
         @assets = assets.freeze
         @degradations = Array(degradations).freeze
         @refusals = Array(refusals).freeze
@@ -87,6 +97,21 @@ module RedmineReporterDashboards
 
       def degraded?
         !degradations.empty?
+      end
+
+      # Refused, but only images in the document's own markup: the render can leave them out.
+      def images_only?
+        refused? && !droppable_body.nil? && refusals.all?(&:droppable?)
+      end
+
+      # The body to draw: without the droppable images when only they were refused.
+      def drawable_body
+        images_only? ? droppable_body : body
+      end
+
+      # Refused in a way the render must fail on: anything but droppable images.
+      def blocking?
+        refused? && !images_only?
       end
 
       # Every refused URL, deduplicated, in the order they were met. This is what a

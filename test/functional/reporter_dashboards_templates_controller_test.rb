@@ -443,6 +443,71 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_payload_is_text(RecordingEngine.bodies.first, 'PDF')
   end
 
+  # AN UNRESOLVABLE IMAGE IS LEFT OUT, NOT THE WHOLE REPORT (coordinator decision, class A,
+  # 2026-12-12; measured as S5 in the escape-by-default build). A remote and a relative image
+  # in a ticket description printed through `| wiki` failed the whole PDF with HTTP 422 and
+  # `asset_unresolved`; the engine was never called. Red on the commit before.
+  IMAGE_DESCRIPTION = "Plan:\n\n!https://cdn.example.net/remote.png!\n\n!/files/relative.png!\n\nend"
+  IMAGE_TEMPLATE = '{% for issue in issues %}{% if issue.id == 1 %}{{ issue.description | wiki }}{% endif %}{% endfor %}'
+
+  def plant_image_description
+    grant_issue_description_where_it_exists
+    Issue.find(1).update_columns(description: IMAGE_DESCRIPTION)
+  end
+
+  def test_an_unresolvable_image_in_a_description_is_left_out_of_the_pdf_not_the_report
+    with_settings text_formatting: 'textile' do
+      plant_image_description
+      template = create_template(content: IMAGE_TEMPLATE)
+      grant(:view_reporter_dashboards_reports)
+      RecordingEngine.bodies = []
+
+      RedmineReporterDashboards::Render::Registry.isolated do
+        RedmineReporterDashboards::Render::Registry.register(:fake, RecordingEngine)
+        get :document, params: { project_id: @project.identifier, id: template.id }
+      end
+
+      assert_response :success
+      assert_equal 1, RecordingEngine.bodies.length, 'the engine draws the report'
+      body = RecordingEngine.bodies.first
+      assert_includes body, 'Plan:'
+      assert_includes body, RedmineReporterDashboards::Assets::Resolver::BLANK_IMAGE
+      refute_includes body, 'cdn.example.net'
+      refute_includes body, '/files/relative.png'
+    end
+  end
+
+  def test_an_unresolvable_image_is_named_on_the_report_page
+    with_settings text_formatting: 'textile' do
+      plant_image_description
+      template = create_template(content: IMAGE_TEMPLATE)
+      grant(:view_reporter_dashboards_reports)
+
+      get :show, params: { project_id: @project.identifier, id: template.id }
+
+      assert_response :success
+      notices = css_select('.reporter-degradations li').map(&:text)
+      assert_includes notices, 'An image could not be included and was left out of the document (https://cdn.example.net/remote.png).'
+      assert_includes notices, 'An image could not be included and was left out of the document (/files/relative.png).'
+      refute_includes response.body, 'asset_unresolved'
+    end
+  end
+
+  # A stylesheet is not content: half of one changes what the document is, so it still fails.
+  def test_an_unresolvable_stylesheet_still_fails_the_pdf
+    template = create_template(content: '<link rel="stylesheet" href="https://cdn.example.net/x.css"><p>x</p>')
+    grant(:view_reporter_dashboards_reports)
+    RecordingEngine.bodies = []
+
+    RedmineReporterDashboards::Render::Registry.isolated do
+      RedmineReporterDashboards::Render::Registry.register(:fake, RecordingEngine)
+      get :document, params: { project_id: @project.identifier, id: template.id }
+    end
+
+    assert_response 422
+    assert_empty RecordingEngine.bodies
+  end
+
   def test_the_preview_sandboxes_the_body_too
     grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates)
 

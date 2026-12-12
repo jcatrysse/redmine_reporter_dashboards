@@ -83,9 +83,10 @@ module RedmineReporterDashboards
         nil
       end
 
-      # A `Render::Degradation` carries no interpolation data and is not deduplicated, so it
-      # is one occurrence with no arguments. Answering that here keeps the two shapes out of
-      # `.for`, where a `respond_to?` per field would read as a puzzle.
+      # A `Render::Degradation` carries interpolation data only when an asset degradation passed
+      # some (`asset_image_dropped` names the address); an engine's own carries none. It is not
+      # deduplicated. Answering that here keeps the two shapes out of `.for`, where a
+      # `respond_to?` per field would read as a puzzle.
       def data_of(degradation)
         return {} unless degradation.respond_to?(:data)
 

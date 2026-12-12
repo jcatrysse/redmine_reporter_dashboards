@@ -1062,8 +1062,13 @@ RSpec.describe RedmineReporterDashboards::Reporting::ReportRun do
       # above would still fail — but only because of the `data:` assertion. This one proves
       # the same document is genuinely unresolvable without the root, so the pass above is
       # attributable to the root and not to something incidental.
+      # CHANGED 2026-12-12: an unresolvable IMAGE is now left out and named rather than failing
+      # the run (coordinator decision, docs/DECISIONS-2026-12-12-escaping.md §5; see 'an
+      # unresolvable image' below). What this example discriminates, a reference that maps to
+      # no file being refused rather than passed through, is asserted on a stylesheet, which
+      # still fails the run.
       it 'is REFUSED when it maps to no file, rather than passed through to the engine' do
-        html = '<p><img src="https://redmine.example/plugin_assets/x/logo.png"></p>'
+        html = '<link rel="stylesheet" href="https://redmine.example/plugin_assets/x/site.css">'
 
         outcome, seen = drew(
           renderer: body_renderer(html),
@@ -1076,8 +1081,11 @@ RSpec.describe RedmineReporterDashboards::Reporting::ReportRun do
       end
     end
 
+    # CHANGED 2026-12-12: the fixture was an <img>, which is now left out and named (see 'an
+    # unresolvable image' below). A refused stylesheet is still a typed failure that names the
+    # URL, which is what these examples are about.
     describe 'a third-party URL under the default :bundled policy' do
-      let(:html) { '<p><img src="https://cdn.example.net/tracker.png"></p>' }
+      let(:html) { '<link rel="stylesheet" href="https://cdn.example.net/tracker.css">' }
 
       it 'is a typed failure and NOT a blank image' do
         outcome, seen = drew(renderer: body_renderer(html),
@@ -1098,7 +1106,7 @@ RSpec.describe RedmineReporterDashboards::Reporting::ReportRun do
                           origin: ReportRunSpecSupport.origin
                         ))
 
-        expect(outcome.diagnostic.message).to include('https://cdn.example.net/tracker.png')
+        expect(outcome.diagnostic.message).to include('https://cdn.example.net/tracker.css')
       end
 
       # NO ENGINE RAN, so calling this an engine failure would send the reader to check a
@@ -1132,10 +1140,13 @@ RSpec.describe RedmineReporterDashboards::Reporting::ReportRun do
     # any constant. Same document, same resolver, same disk — a different ENGINE, and the
     # answer changes from an embedded image to a named refusal. That is only possible if
     # the engine's declared capabilities really do reach the resolver.
+    #
+    # CHANGED 2026-12-12: a stylesheet rather than an <img>, which is now left out instead of
+    # refused (decision §5). The claim is about the engine's capabilities reaching the resolver.
     it 'refuses the same document against an engine that declares no asset model' do
       Dir.mktmpdir do |dir|
-        File.binwrite(File.join(dir, 'logo.png'), ReportRunSpecSupport::PNG_BYTES)
-        html = '<p><img src="/plugin_assets/x/logo.png"></p>'
+        File.binwrite(File.join(dir, 'site.css'), 'p { color: #123456; }')
+        html = '<link rel="stylesheet" href="/plugin_assets/x/site.css">'
         resolver = ReportRunSpecSupport.resolver(roots: { '/plugin_assets/x' => dir },
                                                  origin: ReportRunSpecSupport.origin)
 
@@ -1147,6 +1158,47 @@ RSpec.describe RedmineReporterDashboards::Reporting::ReportRun do
         expect(refused).not_to be_ok
         expect(refused.diagnostic.code).to eq(:asset_unresolved)
         expect(seen).to be_empty
+      end
+    end
+
+    # AN UNRESOLVABLE IMAGE IS LEFT OUT, NOT THE WHOLE REPORT (coordinator decision, class A,
+    # 2026-12-12). Before, a remote or relative image in a ticket description printed through
+    # `| wiki` failed the whole PDF with `asset_unresolved`. Red on the commit before.
+    describe 'an unresolvable image' do
+      let(:resolver) { ReportRunSpecSupport.resolver(origin: ReportRunSpecSupport.origin) }
+
+      it 'is left out and named, and the document is drawn' do
+        html = '<p>before<img src="https://cdn.example.net/tracker.png">after<img src="/files/x.png"></p>'
+        outcome, seen = drew(renderer: body_renderer(html), asset_resolver: resolver)
+
+        expect(outcome).to be_ok
+        expect(seen.length).to eq(1)
+        expect(seen.first.body).to include('before', 'after', RedmineReporterDashboards::Assets::Resolver::BLANK_IMAGE)
+        expect(seen.first.body).not_to include('cdn.example.net', '/files/x.png')
+        dropped = outcome.degradations.select { |d| d.respond_to?(:capability) && d.capability == :asset_image_dropped }
+        expect(dropped.map { |d| d.data['url'] }).to contain_exactly('https://cdn.example.net/tracker.png', '/files/x.png')
+      end
+
+      it 'still fails the run when a stylesheet is refused beside it, naming both' do
+        html = '<link rel="stylesheet" href="https://cdn.example.net/a.css"><img src="https://cdn.example.net/b.png">'
+        outcome, seen = drew(renderer: body_renderer(html), asset_resolver: resolver)
+
+        expect(seen).to be_empty
+        expect(outcome.diagnostic.code).to eq(:asset_unresolved)
+        expect(outcome.diagnostic.message).to include('https://cdn.example.net/a.css', 'https://cdn.example.net/b.png')
+      end
+
+      it 'still fails the run inside a stylesheet' do
+        Dir.mktmpdir do |dir|
+          File.binwrite(File.join(dir, 'site.css'), 'p { background: url(https://cdn.example.net/bg.png); }')
+          html = '<link rel="stylesheet" href="/plugin_assets/x/site.css">'
+          outcome, seen = drew(renderer: body_renderer(html),
+                               asset_resolver: ReportRunSpecSupport.resolver(roots: { '/plugin_assets/x' => dir },
+                                                                             origin: ReportRunSpecSupport.origin))
+
+          expect(seen).to be_empty
+          expect(outcome.diagnostic.code).to eq(:asset_unresolved)
+        end
       end
     end
 
