@@ -255,7 +255,12 @@ module RedmineReporterDashboards
         when SafeHtml
           return capture_head(obj, context, limit) if live_tokens?(obj)
 
-          strip_private(CGI.unescapeHTML(String.new(obj)[0, limit * 10].to_s))[0, limit].to_s
+          markup = String.new(obj)
+          raw = markup[0, limit * 10].to_s
+          # A cut inside an unfinished entity (`&#` takes any number of zeros) would hide what it
+          # decodes to: then the whole value is read (review round 7).
+          raw = markup if raw.length < markup.length && raw.match?(OPEN_ENTITY_END)
+          strip_private(CGI.unescapeHTML(raw))[0, limit].to_s
         when String then strip_private(obj[0, limit].to_s)
         when Array
           head = +''
@@ -296,16 +301,33 @@ module RedmineReporterDashboards
       # on a name or an address needs its start, and expanding all of a large capture for each
       # one ran a widget render to 13 s (review round 6, F2). The escaped form is built to ten
       # times the limit (an entity is at most ten characters), then unescaped and cut.
+      #
+      # It falls back to the whole (memoised, deadline-checked) text when the head cannot be
+      # trusted or would cost more than the text: a cut inside an unfinished entity (`&#` takes
+      # any number of zeros, so `&#000…106;` hid a `j`), or more than HEAD_TOKENS outputs read
+      # without reaching the length (empty outputs add nothing) (review round 7).
+      HEAD_TOKENS = 1024
+      OPEN_ENTITY_END = /&#?[A-Za-z0-9]*\z/.freeze
+
       def capture_head(capture, context, limit)
+        context ||= capture.liquid_context
         memo = capture.memo
         return memo[:text][0, limit].to_s if memo.key?(:text)
 
-        table = output_texts(context || capture.liquid_context, :text)
+        markup = String.new(capture)
+        shared = capture_memo(context)&.[]([:text, markup])
+        return shared[0, limit].to_s if shared
+
+        table = output_texts(context, :text)
         want = limit * 10
         head = +''
         count = 0
-        scanner = StringScanner.new(String.new(capture))
+        tokens = 0
+        scanner = StringScanner.new(markup)
         until scanner.eos? || count >= want
+          tokens += 1
+          return capture_text(capture, :text, context)[0, limit].to_s if tokens > HEAD_TOKENS
+
           chunk = scanner.scan_until(TOKEN)
           if chunk.nil?
             piece = scanner.rest
@@ -317,7 +339,12 @@ module RedmineReporterDashboards
           head << piece
           count += piece.length
         end
-        strip_private(CGI.unescapeHTML(head[0, want].to_s))[0, limit].to_s
+        cut = head[0, want].to_s
+        if (cut.length < head.length || !scanner.eos?) && cut.match?(OPEN_ENTITY_END)
+          return capture_text(capture, :text, context)[0, limit].to_s
+        end
+
+        strip_private(CGI.unescapeHTML(cut))[0, limit].to_s
       end
 
       # Markup with tokens in it, as text of one kind. `table` nil: no render, tokens are dropped.

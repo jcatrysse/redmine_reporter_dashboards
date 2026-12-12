@@ -785,6 +785,37 @@ module RedmineReporterDashboards
           expect(result.body).to eq('<a =1>' * 300)
         end
       end
+
+      # Independent review, round 7 (on 1473fe7). Red there.
+      describe 'round 7' do
+        let(:zeros) { '0' * 21_000 }
+
+        it 'a long numeric entity cut at the head does not hide a scheme, in a capture' do
+          body = render("{% capture c %}&#" + zeros + "106;avascript:alert('{{ s }}'){% endcapture %}<a href=\"{{ c }}\">x</a>",
+                        's' => 'data')
+
+          expect(body).to eq('<a href="#">x</a>')
+        end
+
+        it 'nor in an escaped value' do
+          body = render('{% assign x = p | escape_once | append: s %}<a href="{{ x }}">x</a>',
+                        'p' => "&#" + zeros + "106;avascript:alert(1)", 's' => 'data')
+
+          expect(body).to eq('<a href="#">x</a>')
+        end
+
+        it 'names from a capture of many empty outputs are decided in time' do
+          source = '{% capture c %}{% for i in (1..30000) %}{{ e }}{% endfor %}{% endcapture %}' \
+                   '{% for i in (1..300) %}<a {{ c }}=1>{% endfor %}'
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          result = TemplateRenderer.new(policy: ExecutionPolicy.widget)
+                                   .render(source, render_context: context, assigns: { 'e' => '' })
+
+          expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 4
+          expect(result).to be_success
+          expect(result.body).to eq('<a =1>' * 300)
+        end
+      end
     end
   end
 end
