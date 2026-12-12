@@ -20,7 +20,7 @@ zh:
   label_reporter_widget_report_by_spent_time: "耗时报告"
   text_reporter_widget_no_templates: "目前还没有此小部件可以使用的报告模板。合并式报告模板在“报表”中创建，并且本项目需要启用“报表”模块。"
   text_reporter_widget_not_set_up: "尚未设置。"
-  text_reporter_widget_not_set_up_editor: "尚未设置。请在“选项”中选择报告模板。"
+  text_reporter_widget_not_set_up_editor: "尚未设置。请在“选项”中选择报表模板。"
   label_move_left: 向左移动
   label_move_right: 向右移动
   label_move_up: 向上移动
@@ -285,9 +285,9 @@ zh:
   button_reporter_schedule_test_send: "发送测试"
   notice_reporter_schedule_test_sent: "测试报表已发送至 %{mail}。"
   error_reporter_schedule_test_failed: "无法发送测试：%{message}"
-  text_reporter_schedule_ask_admin: "管理员可以检查计划任务。"
-  text_reporter_schedule_admin_check: "检查计划任务："
-  text_reporter_scheduler_undetermined: "无法确定计划任务是否在运行。"
+  text_reporter_schedule_ask_admin: "管理员可以检查任务调度器。"
+  text_reporter_schedule_admin_check: "检查任务调度器："
+  text_reporter_scheduler_undetermined: "无法确定任务调度器是否在运行。"
   text_reporter_scheduler_overdue: "有计划报表已逾期。"
   text_reporter_scheduler_never_ran: "尚未运行过任何计划报表。"
   text_reporter_schedule_never_run: "此计划从未运行过。"

@@ -122,15 +122,16 @@
   <%# BOTH `hidden`, AND THE STYLESHEET HAS A RULE FOR IT: core's `.icon` is `display: inline-flex`,
       which beats the browser's own `[hidden]`, so the attribute alone left a dead link on the
       page with JavaScript off. %>
-  <p class="contextual" id="reporter-chart-open-wrapper" hidden>
+  <p id="reporter-chart-open-wrapper" hidden>
     <%= link_to reporter_dashboard_icon('stats', l(:label_reporter_chart_form)), '#',
                 id: 'reporter-chart-open', class: 'icon icon-stats', hidden: true %>
   </p>
   <p>
     <%= f.text_area :content, rows: 26, cols: 100, class: 'wiki-edit' %>
   </p>
-  <%# INV-9 SAID IN THE PLACE THE PRIVILEGE IS EXERCISED. §4.1 labels the permission
-      "executes server-side code"; the roles screen is where an administrator grants it
-      and this is where an author uses it, and both should say the same thing. %>
+  <%# INV-9 SAID IN THE PLACE THE PRIVILEGE IS EXERCISED. The permission labels no longer carry
+      the warning (UX review decision 10, 2026-12-12); the full statement is on Render preflight,
+      which lists the roles holding an authoring permission, and this line is where an author
+      meets it while using the privilege. %>
   <p><em class="info"><%= l(:text_reporter_template_content_executes) %></em></p>
 </div>

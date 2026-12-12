@@ -17,7 +17,7 @@ const PASSWORD = process.env.RMP_ADMIN_PASSWORD || 'Redmine7Test!';
 const P = '/projects/e2e-project/reporter/templates';
 
 const browser = await chromium.launch({ args: ['--no-sandbox'] });
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: 'en-GB', timezoneId: 'Europe/Brussels' });
+const context = await browser.newContext({ viewport: { width: Number(process.env.VW || 1440), height: 900 }, deviceScaleFactor: 2, locale: 'en-GB', timezoneId: 'Europe/Brussels' });
 const page = await context.newPage();
 page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
 await page.goto(`${BASE}/login`);

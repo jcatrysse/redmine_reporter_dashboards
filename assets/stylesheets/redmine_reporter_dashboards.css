@@ -167,6 +167,9 @@
 /* `hidden` has to win over core's `.icon { display: inline-flex }`; the script removes it. */
 #reporter-chart-open[hidden],
 #reporter-chart-open-wrapper[hidden] { display: none; }
+/* Right-aligned in its own row, NOT `.contextual`: that floats, and a floated sibling shrinks the
+   editor's `.tabular p` (a block formatting context) to 290px beside it. */
+#reporter-chart-open-wrapper { text-align: right; }
 
 /* The editor: about 520px tall instead of twenty rows, so a starter's 80 to 100 lines are on
    screen at once. Height only - `resize: vertical` and the width are core's `wiki-edit`. */

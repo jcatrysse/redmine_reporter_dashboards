@@ -86,7 +86,7 @@ fr:
   label_reporter_asset_policy_external: "Externes — récupérer uniquement depuis les hôtes autorisés"
   text_reporter_asset_policy_info: "D'où viennent les images, feuilles de style et polices utilisées par un rapport. « Embarquées » les lit sur le disque, si bien que le moteur de rendu ne touche jamais le réseau. Un modèle ne peut pas le modifier."
   label_reporter_asset_allowlist: "Hôtes de ressources autorisés"
-  text_reporter_asset_allowlist_info: "Un nom d'hôte par ligne, sans schéma, port, chemin ni joker. Vide, toutes les politiques se comportent comme « Embarquées »."
+  text_reporter_asset_allowlist_info: "Un nom d'hôte par ligne, sans schéma, port, chemin ni joker. Si la liste est vide, toutes les politiques se comportent comme « Embarquées »."
   label_reporter_asset_inline_max_bytes: "Intégrer les ressources jusqu'à (octets)"
   text_reporter_asset_inline_max_bytes_info: "Les ressources plus volumineuses accompagnent le document au lieu d'y être intégrées. Un réglage de coût, pas une limite."
   label_reporter_asset_max_bytes: "Refuser les ressources au-delà de (octets)"

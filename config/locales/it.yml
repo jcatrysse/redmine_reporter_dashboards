@@ -20,7 +20,7 @@ it:
   label_reporter_widget_report_by_spent_time: "Report del tempo dedicato"
   text_reporter_widget_no_templates: "Non esiste ancora un modello di report utilizzabile da questo widget. I modelli di report combinati si creano in «Report» e questo progetto deve avere il modulo «Report» attivo."
   text_reporter_widget_not_set_up: "Non ancora configurato."
-  text_reporter_widget_not_set_up_editor: "Non ancora configurato. Scegli un modello di report in Opzioni."
+  text_reporter_widget_not_set_up_editor: "Non ancora configurato. Scegliere un modello di report in Opzioni."
   label_move_left: Sposta a sinistra
   label_move_right: Sposta a destra
   label_move_up: Sposta su
@@ -456,7 +456,7 @@ it:
   label_reporter_render_engine_assets: "Trasporto delle risorse"
   label_reporter_render_engine_deprecated: "deprecato"
   label_reporter_render_engine_unverified: "non verificato dall'esecuzione dei test"
-  text_reporter_render_engine_service_warning: "%{engine} richiede un servizio che questo plugin non avvia mai. Verificatelo in Amministrazione → %{preflight} prima di affidarvi a esso. Indirizzo e credenziali sono impostati nell'ambiente di Redmine, non in questa pagina."
+  text_reporter_render_engine_service_warning: "%{engine} richiede un servizio che questo plugin non avvia mai. Verificarlo in Amministrazione → %{preflight} prima di farvi affidamento. Indirizzo e credenziali sono impostati nell'ambiente di Redmine, non in questa pagina."
 
 # --- The project SETTINGS tab (curator decision 2026-08-21) ---
 # The tab LABEL names both surfaces it covers rather than reusing

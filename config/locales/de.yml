@@ -199,7 +199,7 @@ de:
   button_reporter_template_import: "Importieren"
   button_reporter_chart_form_insert: "Einfügen"
   text_reporter_template_output_info: "Ein PDF pro Ticket oder ein einziges PDF für die gesamte Menge."
-  text_reporter_template_source_info: "Welche Daten der Bericht abdeckt: Tickets oder Aufwände."
+  text_reporter_template_source_info: "Welche Daten der Bericht abdeckt: Tickets oder aufgewendete Zeit."
   text_reporter_template_margins_info: "Oben, rechts, unten, links in mm, zum Beispiel 20,15,20,15. Leer für den Standardwert."
   text_reporter_template_content_executes: "Eine Berichtsvorlage wird auf dem Server ausgeführt. Wer eine bearbeiten darf, kann Code mit den Rechten der Anwendung ausführen."
   text_reporter_template_visibility_private_only: "Nur wer \"Öffentliche Berichtsvorlagen verwalten\" besitzt, kann eine Vorlage weiter freigeben; diese bleibt daher nur für Sie sichtbar."

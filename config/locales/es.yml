@@ -86,7 +86,7 @@ es:
   label_reporter_asset_policy_external: "Externo \u2014 descargar solo desde equipos de la lista de permitidos"
   text_reporter_asset_policy_info: "De dónde se obtienen las imágenes, hojas de estilo y tipografías que usa un informe. «Incluidos» las lee del disco, de modo que el motor de renderizado nunca toca la red. Una plantilla no puede cambiarlo."
   label_reporter_asset_allowlist: "Lista de equipos permitidos para recursos"
-  text_reporter_asset_allowlist_info: "Un nombre de equipo por línea, sin esquema, puerto, ruta ni comodines. Vacía, todas las políticas se comportan como «Incluidos»."
+  text_reporter_asset_allowlist_info: "Un nombre de equipo por línea, sin esquema, puerto, ruta ni comodines. Si la lista está vacía, todas las políticas se comportan como «Incluidos»."
   label_reporter_asset_inline_max_bytes: "Incrustar recursos de hasta (bytes)"
   text_reporter_asset_inline_max_bytes_info: "Los recursos más grandes viajan junto al documento en lugar de incrustados. Es un ajuste de coste, no un límite."
   label_reporter_asset_max_bytes: "Rechazar recursos por encima de (bytes)"

@@ -1,3 +1,11 @@
+<%# THE CHROME STYLESHEET, which these two pages never loaded: `show` and `preview` link it and
+    `new` and `edit` did not, so the starter grid, the 520px editor and the `[hidden]` rule for
+    the chart opener had no effect here (found by the coordinator's review, 2026-12-12). `preview`
+    links it itself and renders the same editor, so it is not repeated in `_editor`. %>
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
+<% end %>
+
 <h2><%= l(:label_reporter_template_new) %></h2>
 
 <%#

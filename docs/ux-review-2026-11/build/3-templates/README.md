@@ -18,3 +18,7 @@ a frame of 1100px or more. The PDF keeps one card per row (`@media screen`).
 Starter thumbnails (`assets/images/starters/*.png`, `thumbnails.yml`) were redrawn with
 `rake reporter_dashboards:gallery:verify RRD_THUMBNAILS=1` on the chromium_cdp engine only; gotenberg
 and wkhtmltopdf are not available in this environment.
+
+Follow-up 2026-12-12: the New/Edit pages did not load the plugin stylesheet at all (only show and
+preview did), so the first "after" shots showed the old list. Fixed; the `8-*-after.png` shots are
+retaken in a 1100px window (`VW=1100 node capture.mjs after`).

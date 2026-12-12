@@ -199,7 +199,7 @@ pl:
   button_reporter_template_import: "Importuj"
   button_reporter_chart_form_insert: "Wstaw"
   text_reporter_template_output_info: "Jeden PDF na zagadnienie albo jeden PDF dla całego zbioru."
-  text_reporter_template_source_info: "Jakie dane obejmuje raport: zagadnienia lub spędzony czas."
+  text_reporter_template_source_info: "Jakie dane obejmuje raport: zagadnienia lub przepracowany czas."
   text_reporter_template_margins_info: "Górny, prawy, dolny, lewy w mm, na przykład 20,15,20,15. Puste oznacza wartość domyślną."
   text_reporter_template_content_executes: "Szablon raportu jest wykonywany na serwerze. Kto może go edytować, może uruchomić kod z uprawnieniami aplikacji."
   text_reporter_template_visibility_private_only: "Tylko osoba z uprawnieniem \"Zarządzanie publicznymi szablonami raportów\" może udostępnić szablon szerzej, więc ten pozostaje widoczny tylko dla Ciebie."
@@ -285,9 +285,9 @@ pl:
   button_reporter_schedule_test_send: "Wyślij test"
   notice_reporter_schedule_test_sent: "Raport testowy został wysłany na %{mail}."
   error_reporter_schedule_test_failed: "Nie udało się wysłać testu: %{message}"
-  text_reporter_schedule_ask_admin: "Harmonogram może sprawdzić administrator."
-  text_reporter_schedule_admin_check: "Sprawdź harmonogram:"
-  text_reporter_scheduler_undetermined: "Nie można ustalić, czy harmonogram jest uruchamiany."
+  text_reporter_schedule_ask_admin: "Administrator może sprawdzić mechanizm planowania."
+  text_reporter_schedule_admin_check: "Sprawdź mechanizm planowania:"
+  text_reporter_scheduler_undetermined: "Nie można ustalić, czy mechanizm planowania działa."
   text_reporter_scheduler_overdue: "Zaplanowane raporty są opóźnione."
   text_reporter_scheduler_never_ran: "Żaden zaplanowany raport nie został jeszcze uruchomiony."
   text_reporter_schedule_never_run: "Ten harmonogram nigdy się nie wykonał."
@@ -457,7 +457,7 @@ pl:
   label_reporter_render_engine_assets: "Przenoszenie zasobów"
   label_reporter_render_engine_deprecated: "przestarzały"
   label_reporter_render_engine_unverified: "niepotwierdzony przez przebieg testów"
-  text_reporter_render_engine_service_warning: "%{engine} wymaga usługi, której ta wtyczka nigdy nie uruchamia. Sprawdź ją w Administracja → %{preflight}, zanim na niej polegniesz. Adres i dane uwierzytelniające ustawia się w środowisku Redmine, nie na tej stronie."
+  text_reporter_render_engine_service_warning: "%{engine} wymaga usługi, której ta wtyczka nigdy nie uruchamia. Sprawdź ją w sekcji Administracja → %{preflight}, zanim zaczniesz na niej polegać. Adres i dane uwierzytelniające ustawia się w środowisku Redmine, nie na tej stronie."
 
 # --- The project SETTINGS tab (curator decision 2026-08-21) ---
 # The tab LABEL names both surfaces it covers rather than reusing

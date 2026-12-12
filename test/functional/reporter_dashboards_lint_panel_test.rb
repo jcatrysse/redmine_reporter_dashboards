@@ -369,6 +369,19 @@ class ReporterDashboardsLintPanelTest < ActionController::TestCase
     assert_select 'a#reporter-chart-open.icon-stats[hidden]', text: /#{l(:label_reporter_chart_form)}/
   end
 
+  # THE CHROME STYLESHEET IS LOADED ON NEW AND EDIT. It was linked by `show` and `preview` only, so
+  # the starter grid, the 520px editor and the chart opener's `[hidden]` rule did nothing on the
+  # two pages they were written for. RED BEFORE: with the two `content_for` blocks removed from
+  # new/edit the link is absent and both assertions fail.
+  def test_the_chrome_stylesheet_is_loaded_on_new_and_edit
+    get :new, params: { project_id: @project.identifier }
+    assert_select 'link[rel=stylesheet][href*=?]', 'redmine_reporter_dashboards'
+
+    template = create_template(content: CLEAN_BODY)
+    get :edit, params: { project_id: @project.identifier, id: template.id }
+    assert_select 'link[rel=stylesheet][href*=?]', 'redmine_reporter_dashboards'
+  end
+
   def test_the_chart_form_script_is_loaded_by_the_editor
     get :new, params: { project_id: @project.identifier }
 

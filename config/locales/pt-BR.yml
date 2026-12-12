@@ -442,7 +442,7 @@ pt-BR:
   label_reporter_render_engine_default: "Escolhido pelo plugin (%{engine})"
   label_reporter_render_engine_no_default: "Escolhido pelo plugin"
   text_reporter_render_engine_info: "Usado em todos os relatórios, a menos que um modelo indique o próprio mecanismo. Um mecanismo que precisa de um serviço nunca é escolhido automaticamente."
-  text_reporter_render_engine_comparison: "O que cada mecanismo precisa e o que não consegue fazer, gerado a partir de config/capabilities.yml:"
+  text_reporter_render_engine_comparison: "De que cada mecanismo precisa e o que não consegue fazer, gerado a partir de config/capabilities.yml:"
   text_reporter_render_engine_check: "Verificar se um mecanismo funciona:"
   label_reporter_render_engine_undescribed: "não descrito em config/capabilities.yml"
   text_reporter_render_engine_catalogue_unreadable: "Não foi possível ler config/capabilities.yml, então os mecanismos abaixo não estão descritos, nem se precisam de um serviço."
