@@ -141,6 +141,21 @@ RSpec.describe RedmineReporterDashboards::Liquid::Tags::ChartTag, 'polish' do
     end
   end
 
+  describe 'drill links on a time series (F2)' do
+    it 'takes created_urls and closed_urls as the drill links of those series, nil for keys with none' do
+      urls = trend.merge('created_urls' => ['u1', nil, 'u3', 'u4'], 'closed_urls' => %w[v1 v2 v3 v4])
+      render('id: c, from: stats, y: "created,closed,open_at_end"', { 'stats' => urls })
+
+      expect(recorded.drill_urls).to eq([['u1', nil, 'u3', 'u4'], %w[v1 v2 v3 v4], []])
+    end
+
+    it 'has no drill links when no chosen key has any' do
+      render('id: c, from: stats, y: "created,open_at_end"', { 'stats' => trend })
+
+      expect(recorded.drill_urls).to be_nil
+    end
+  end
+
   # ===================================================================================
   # E2
   # ===================================================================================

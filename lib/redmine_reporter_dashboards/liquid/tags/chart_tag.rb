@@ -519,7 +519,17 @@ module RedmineReporterDashboards
             series: keys.map do |key|
               { label: single_label || time_series_label(key), key: key, values: Array(hash[key]) }
             end,
-            drill_urls: nil }
+            drill_urls: time_series_urls(keys) }
+        end
+
+        # `{% sql_aggregate drill: true %}` puts `created_urls` and `closed_urls` beside the series,
+        # aligned with `labels` and nil where no exact link exists. A series with none (open_at_end,
+        # net) gets an empty row; no chosen key with any means no drill at all.
+        def time_series_urls(keys)
+          rows = keys.map { |key| hash["#{key}_urls"] }
+          return nil if rows.none? { |row| row.is_a?(Array) && row.compact.any? }
+
+          rows.map { |row| row.is_a?(Array) ? row : [] }
         end
 
         # E1. THE LEGEND OF A TIME SERIES READS IN THE REPORT'S LANGUAGE, not in the aggregator's
