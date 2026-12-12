@@ -103,6 +103,31 @@ module RedmineReporterDashboards
         @html.feed(text)
       end
 
+      # THE RENDER'S DEADLINE HOLDS HERE AS WELL: resolving is part of rendering (review round 5).
+      # A decision costs about the size of its value (a value read whole, stripped, escaped), so
+      # the clock is read by WEIGHT, not only by count: before any value over WEIGHT_STEP bytes,
+      # and whenever WEIGHT_STEP bytes have passed since the last read; otherwise every 64
+      # tokens. Counting tokens alone let 63 values of 3 MB each run 8 times past a widget's
+      # deadline (independent review, round 9).
+      WEIGHT_STEP = 1_000_000
+
+      def pace(value)
+        weight = weight_of(value)
+        @weight = (@weight || 0) + weight
+        return unless weight > WEIGHT_STEP || @weight > WEIGHT_STEP || (@resolved % 64).zero?
+
+        @weight = 0
+        @budget.check!('output')
+      end
+
+      def weight_of(value)
+        case value
+        when String then value.bytesize
+        when Array then value.sum { |item| item.is_a?(String) ? item.bytesize : 16 }
+        else 16
+        end
+      end
+
       # Prints a non-capture result; returns a capture's text for the caller to read on.
       def output(id, suffix)
         # No depth cap: a capture accumulated in a loop nests one level per row, and a cap
@@ -112,10 +137,7 @@ module RedmineReporterDashboards
 
         @resolved += 1
         raise ::Liquid::MemoryError, 'Memory limits exceeded' if @score && @resolved > @score
-        # The render's deadline holds here as well: resolving is part of rendering (review
-        # round 5: a slow resolution ran past it). Checked every 64 tokens, as a clock read per
-        # token would cost more than most decisions; each decision reads a bounded head.
-        @budget.check!('output') if (@resolved % 64).zero?
+        pace(@outputs[id])
 
         printed = OutputPolicy.decide(@outputs[id], @html, suffix, @context)
         # `String.new`: the MARKUP. A capture answers `to_s` with its data text (`CaptureText`).

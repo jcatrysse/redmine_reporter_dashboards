@@ -843,6 +843,18 @@ module RedmineReporterDashboards
           expect(render('<a href="{{ u }}/p">x</a>', 'u' => "#{'a' * 3000}:alert(1)")).to eq('<a href="#/p">x</a>')
         end
       end
+
+      # Independent review, round 9 (on b178d15). Red there.
+      it 'round 9: the deadline is read by the size of what is decided, not only by count' do
+        clock = 0.0
+        budget = Budget.new(deadline_ms: 15, clock: -> { clock += 10.0 })
+        big = "" * 1_500_000
+        liquid = ::Liquid::Context.new({}, {}, { Budget::REGISTER_KEY => budget,
+                                                 OutputEscaping::REGISTER_OUTPUTS => [big, big] })
+
+        expect { OutputResolver.new(liquid).resolve("01") }
+          .to raise_error(Budget::DeadlineExceeded)
+      end
     end
   end
 end
