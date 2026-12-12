@@ -110,7 +110,8 @@ CSP; the same link without the sandbox does. So on screen in Chromium the addres
 ticket was not executable. The engine refuses it anyway (other browsers are not measured here),
 and the browser test is red on 138969b through its href assertion. One consequence for the
 authoring guide's link table: its row "`href="javascript:…"` runs your script in the report" is
-not what Chromium 158 does in this frame; reported, not changed here.
+not what Chromium 158 does in this frame. Reported in round 2, corrected by decision on
+2026-12-12 (`docs/DECISIONS-2026-12-12-escaping.md`).
 
 `spec_liquid/output_policy_spec.rb`: 44 examples, 29 failed on 138969b (every hostile case);
 the 15 that passed there are the ones that must keep working (https, mailto, relative,

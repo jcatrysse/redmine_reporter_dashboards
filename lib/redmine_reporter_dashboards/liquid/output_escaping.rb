@@ -442,12 +442,29 @@ module RedmineReporterDashboards
       end
 
       # PASS 1: the token for one output, its value kept in the registers.
-      def tokenize(obj, context)
+      # `source`: the template's output node, so a notice about this output can name the line
+      # and the expression an author has to change.
+      def tokenize(obj, context, source: nil)
         return obj if obj.nil? || obj == true || obj == false || obj.is_a?(Numeric)
 
         outputs = (context.registers[REGISTER_OUTPUTS] ||= [])
         outputs << obj
+        (context.registers[:rrd_output_sources] ||= [])[outputs.length - 1] = source if source
         "#{TOKEN_OPEN}#{outputs.length - 1}#{TOKEN_CLOSE}"
+      end
+
+      # `line 12: {{ x.created | join: "," }}` for the output being decided, or nil.
+      def source_label(context)
+        return nil unless context.respond_to?(:registers)
+
+        id = context.registers[:rrd_current_output]
+        node = id && (context.registers[:rrd_output_sources] || [])[id]
+        return nil unless node.respond_to?(:raw)
+
+        expression = "{{ #{node.raw.to_s.strip} }}"
+        expression = "#{expression[0, 77]}...}}" if expression.length > 80
+        line = node.respond_to?(:line_number) ? node.line_number : nil
+        line ? "line #{line}: #{expression}" : expression
       end
 
 
@@ -550,7 +567,7 @@ module RedmineReporterDashboards
 
       module TokenOutput
         def render(context)
-          OutputEscaping.tokenize(super, context)
+          OutputEscaping.tokenize(super, context, source: self)
         end
       end
 

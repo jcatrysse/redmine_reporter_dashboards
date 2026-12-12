@@ -354,6 +354,7 @@ nl:
   text_reporter_degradation_asset_document_cap: "Dit rapport verwijst naar meer bestanden dan er in één document kunnen worden ingebed; de rest is weggelaten."
   text_reporter_degradation_url_refused: "Een link- of bestandsadres uit de gegevens van het rapport is vervangen door #, omdat het niet met http, https of mailto begon (%{attribute})."
   text_reporter_degradation_output_refused: "Een waarde uit de gegevens van het rapport is weggelaten op een plaats waar ze als code had kunnen worden uitgevoerd (%{place})."
+  text_reporter_degradation_output_refused_script: "Een waarde uit de gegevens van het rapport is weggelaten omdat ze als JavaScript-code was geschreven (%{place}). Geef ze daar in plaats daarvan door aan | json en verwijder haakjes die eromheen staan."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Rapport per e-mail versturen"

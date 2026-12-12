@@ -142,6 +142,17 @@ RSpec.describe RedmineReporterDashboards::Import::PlanReport do
       expect(render(templates: [template(1)]).join("\n")).to match(/Nothing here blocks/)
     end
 
+    # Curator decision 2026-12-12: a bare `{{ }}` in script code position stays refused, so the
+    # migration survey lists every template using it for rewriting, with the fix. The classic
+    # `[{{ x | join: "," }}]` gets the `| json` hint.
+    it 'lists a template with a value written as script code, with the fix' do
+      body = "<script>\nvar created = [{{ x.created | join: \",\" }}];\n</script>"
+      text = render(templates: [template(7, body: body)]).join("\n").gsub(/\s+/, ' ')
+
+      expect(text).to include('template 7', 'script.unfiltered_interpolation')
+      expect(text).to include('left out', '{{ x.created | json }}', 'replace `| join: …` by `| json`')
+    end
+
     it 'prints the rule, the line and the excerpt for each finding' do
       text = described_class.render(result(templates: [broken])).join("\n")
 

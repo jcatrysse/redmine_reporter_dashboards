@@ -139,6 +139,7 @@ module RedmineReporterDashboards
         raise ::Liquid::MemoryError, 'Memory limits exceeded' if @score && @resolved > @score
         pace(@outputs[id])
 
+        @context.registers[:rrd_current_output] = id
         printed = OutputPolicy.decide(@outputs[id], @html, suffix, @context)
         # `String.new`: the MARKUP. A capture answers `to_s` with its data text (`CaptureText`).
         return String.new(printed) if OutputEscaping.live_tokens?(printed)

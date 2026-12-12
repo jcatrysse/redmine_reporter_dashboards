@@ -354,6 +354,7 @@ fr:
   text_reporter_degradation_asset_document_cap: "Ce rapport fait référence à plus de fichiers qu'il n'est possible d'en intégrer dans un seul document ; le reste a été laissé de côté."
   text_reporter_degradation_url_refused: "Une adresse de lien ou de fichier provenant des données du rapport a été remplacée par #, car elle ne commençait pas par http, https ou mailto (%{attribute})."
   text_reporter_degradation_output_refused: "Une valeur provenant des données du rapport a été omise à un endroit où elle aurait pu s'exécuter comme du code (%{place})."
+  text_reporter_degradation_output_refused_script: "Une valeur provenant des données du rapport a été omise parce qu'elle était écrite comme du code JavaScript (%{place}). Faites-la plutôt passer par | json à cet endroit et retirez les crochets écrits autour."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Envoyer le rapport par e-mail"

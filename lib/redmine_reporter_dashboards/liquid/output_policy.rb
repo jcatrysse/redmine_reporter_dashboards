@@ -192,7 +192,7 @@ module RedmineReporterDashboards
             else js_escape(obj, context)
             end
           end
-        return refuse(context, place) if code.nil?
+        return refuse(context, place, script_code: state == :code) if code.nil?
 
         html ? OutputEscaping.escape(code) : SafeHtml.new(code).freeze
       end
@@ -274,9 +274,15 @@ module RedmineReporterDashboards
         OutputEscaping.plain_text(obj, context)
       end
 
-      def refuse(context, place)
-        diagnostics(context)&.degrade(:output_refused, detail: "a value printed into #{place} was left out",
-                                                       place: place)
+      # `place` names where, and the output's own line and expression when the template has one,
+      # so an author can find the spot. A value written as JavaScript CODE gets its own notice
+      # that says what to write instead (`| json`): the classic `[{{ x | join: "," }}]` lands
+      # here (curator decision 2026-12-12: strict, made friendly).
+      def refuse(context, place, script_code: false)
+        source = OutputEscaping.source_label(context)
+        place = "#{place} #{source}" if source
+        code = script_code ? :output_refused_script : :output_refused
+        diagnostics(context)&.degrade(code, detail: "a value printed into #{place} was left out", place: place)
         OutputEscaping.escape('')
       end
 

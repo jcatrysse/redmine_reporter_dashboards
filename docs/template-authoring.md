@@ -178,6 +178,25 @@ Without it, a value inside a JavaScript string (`'{{ x }}'`) is escaped for Java
 works, but a value written as code (`var x = {{ value }};`) is left out, because data must
 never become code. The lint panel flags both. Numbers print as they are.
 
+The common case is a list built with `join`. It no longer works, and the fix is shorter:
+
+Before (the values are left out, so the chart stays empty):
+
+```text
+<script>var created = [{{ stats.created | join: "," }}];</script>
+```
+
+After:
+
+```liquid
+<script>var created = {{ stats.created | json }};</script>
+```
+
+Replace `| join: …` by `| json` and drop the brackets: `json` writes the brackets, quotes
+strings and leaves numbers as numbers. When a value is left out, the report names the line
+and the expression in its notices, and the editor's lint panel and the migration survey list
+the same spot.
+
 You rarely need to: `{% chart %}` emits its own data block.
 
 ## `{% sql_aggregate %}` — counting in SQL
@@ -534,7 +553,7 @@ works without any code.
 | A chart bar, slice or point with `drill: true` | Its issue list, in a new tab |
 | `href="#section"` | Scrolls inside the report |
 | `href="mailto:…"` | The reader's mail program |
-| `href="javascript:…"` | Runs your script in the report, as before |
+| `href="javascript:…"` | Nothing, in Chromium: the report runs in a sandboxed frame, where a clicked `javascript:` address does not run (measured in Chromium 158; other browsers not measured). Use `onclick` or a `<script>` block |
 | Any other address (another site, `tel:`, `ftp:`, `data:`) | Nothing opens. A yellow line under the report names the site |
 
 **What is opened:** pages of this Redmine only, on the same address, scheme and port the

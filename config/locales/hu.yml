@@ -354,6 +354,7 @@ hu:
   text_reporter_degradation_asset_document_cap: "A jelentés több fájlra hivatkozik, mint amennyi egy dokumentumba beágyazható; a többi kimaradt."
   text_reporter_degradation_url_refused: "A jelentés adataiból származó hivatkozás- vagy fájlcím helyére # került, mert nem http, https vagy mailto előtaggal kezdődött (%{attribute})."
   text_reporter_degradation_output_refused: "A jelentés adataiból származó egyik érték kimaradt, mert azon a helyen kódként futhatott volna (%{place})."
+  text_reporter_degradation_output_refused_script: "A jelentés adataiból származó egyik érték kimaradt, mert JavaScript-kódként volt megírva (%{place}). Ezen a helyen adja át inkább a | json szűrőnek, és törölje a köré írt zárójeleket."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Jelentés küldése e-mailben"

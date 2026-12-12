@@ -354,6 +354,7 @@ de:
   text_reporter_degradation_asset_document_cap: "Dieser Bericht verweist auf mehr Dateien, als in ein Dokument eingebettet werden können; die übrigen wurden ausgelassen."
   text_reporter_degradation_url_refused: "Eine Link- oder Dateiadresse aus den Berichtsdaten wurde durch # ersetzt, weil sie nicht mit http, https oder mailto beginnt (%{attribute})."
   text_reporter_degradation_output_refused: "Ein Wert aus den Berichtsdaten wurde weggelassen, weil er an dieser Stelle als Code hätte ausgeführt werden können (%{place})."
+  text_reporter_degradation_output_refused_script: "Ein Wert aus den Berichtsdaten wurde weggelassen, weil er als JavaScript-Code geschrieben war (%{place}). Geben Sie ihn dort stattdessen mit | json aus und entfernen Sie Klammern, die darum stehen."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Bericht per E-Mail senden"

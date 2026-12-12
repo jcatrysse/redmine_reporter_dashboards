@@ -238,20 +238,25 @@ module RedmineReporterDashboards
     # FR-19 / INV-9, matched structurally rather than by pattern (see
     # #script_interpolation_findings).
     #
-    # The severity is :error and the message deliberately does NOT say "XSS":
-    # reference/verification-liquid-js-escaping.md measured 0 of 2 940 payloads
-    # executing and reclassified this Medium — availability, not XSS. It fails closed
-    # by accident (quote-stripping removes the attacker's re-sync primitive), which
-    # is one payload shape away from executable. Overstating it here would be the
-    # same kind of inaccuracy in the other direction.
+    # WHAT HAPPENS NOW, said plainly (curator decision 2026-12-12: strict, made friendly). Since
+    # escape-by-default the engine decides each value inside a script: written as JavaScript
+    # code, a value from data is LEFT OUT and a notice names the line; inside a quoted string it
+    # is escaped for JavaScript. The SyntaxError story this message used to tell is no longer what
+    # a reader sees. The classic `[{{ x | join: "," }}]` gets its own hint
+    # (`SCRIPT_JOIN_HINT`): about ten production templates use it and are rewritten to `| json`.
     SCRIPT_INTERPOLATION_RULE =
       Rule.new(id: 'script.unfiltered_interpolation', severity: :error, scope: :script,
                pattern: nil,
-               message: 'Liquid interpolation inside <script> that is not passed through ' \
-                        '`json` or `js`. A value containing a quote or a backslash breaks the ' \
-                        'surrounding JS token: the measured effect is a SyntaxError that kills ' \
-                        'the whole block — the chart silently disappears and every later ' \
-                        'statement in that block is lost').freeze
+               message: 'A value inside <script> without `| json` or `| js`. Written as ' \
+                        'JavaScript code, a value from the report\'s data is left out when the ' \
+                        'report is drawn, a notice names the line, and a chart that reads it ' \
+                        'stays empty. Write `var created = {{ x.created | json }};`, not ' \
+                        '`var created = [{{ x.created | join: "," }}];`. Inside quotes, ' \
+                        '`\'{{ x | js }}\'` says the same explicitly').freeze
+
+    # The extra sentence for an expression that ends in `| join`.
+    SCRIPT_JOIN_HINT = 'Here: replace `| join: …` by `| json` and drop the brackets around it, so ' \
+                       '`[{{ x | join: "," }}]` becomes `{{ x | json }}`'
 
     # ESCAPE BY DEFAULT (curator decision 2026-12-12). Every `{{ }}` is HTML-escaped unless its
     # value is marked safe, `| json`/`| js` are escaped for a script inside `<script>` and for
@@ -820,9 +825,14 @@ module RedmineReporterDashboards
         scripts.flat_map do |region_offset, region|
           each_match(region, /\{\{(.*?)\}\}/m).reject { |match| safe_interpolation?(match[1]) }
                                               .map do |match|
-            finding(rule.id, rule.severity, text, region_offset + match.begin(0), rule.message)
+            message = join_interpolation?(match[1]) ? "#{rule.message}. #{SCRIPT_JOIN_HINT}" : rule.message
+            finding(rule.id, rule.severity, text, region_offset + match.begin(0), message)
           end
         end
+      end
+
+      def join_interpolation?(expression)
+        expression.to_s.split('|').map(&:strip).last.to_s.match?(/\Ajoin\b/)
       end
 
       # The LAST filter in the chain decides. `{{ x | json | upcase }}` is NOT safe —

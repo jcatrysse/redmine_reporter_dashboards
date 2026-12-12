@@ -152,9 +152,12 @@ module RedmineReporterDashboards
           'a template literal' => ['<b onclick="f(`{{ x }}`)">', '<b onclick="f(``)">'],
           'a JS comment' => ['<b onclick="f() /* {{ x }} */">', '<b onclick="f() /*  */">']
         }.each do |label, (source, expected)|
+          # CHANGED 2026-12-12: a refusal in CODE position is now recorded as
+          # `output_refused_script`, whose notice says to use `| json` (curator decision: strict,
+          # made friendly). Every other refusal keeps `output_refused`.
           it "refuses #{label}, empty and recorded" do
             expect(render(source, 'x' => '-alert(1)-')).to eq(expected)
-            expect(degraded?(:output_refused)).to be(true)
+            expect(degraded?(:output_refused) || degraded?(:output_refused_script)).to be(true)
           end
         end
 
@@ -932,6 +935,36 @@ module RedmineReporterDashboards
 
             expect(body).to eq("<script>/* */ var t='a\\u0027b';</script>")
           end
+        end
+      end
+
+      # Curator decision 2026-12-12: a string from data in script code position stays refused,
+      # made friendly. The notice names the line and the expression, and has its own text
+      # (`output_refused_script`) that says to use `| json`.
+      describe 'a value written as script code' do
+        def places(code)
+          context.diagnostics.degradations.select { |d| d.code == code }.map { |d| d.data['place'] }
+        end
+
+        it 'is refused with a notice that names the line and the expression' do
+          body = render(%(<p>x</p>\n<script>var created = [{{ x | join: "," }}];</script>), 'x' => %w[a b])
+
+          expect(body).to eq(%(<p>x</p>\n<script>var created = [];</script>))
+          expect(places(:output_refused_script)).to eq([%(<script> line 2: {{ x | join: "," }})])
+          expect(context.diagnostics.include?(:output_refused)).to be(false)
+        end
+
+        it 'and as a plain value in a handler' do
+          render('<a onclick="go({{ id }})">x</a>', 'id' => '7')
+
+          expect(places(:output_refused_script)).to eq(['onclick= line 1: {{ id }}'])
+        end
+
+        it 'keeps the general notice for a place that is not script code' do
+          render("<!-- --{{ e }}", 'e' => 'x')
+
+          expect(places(:output_refused).first).to include('line 1: {{ e }}')
+          expect(context.diagnostics.include?(:output_refused_script)).to be(false)
         end
       end
     end

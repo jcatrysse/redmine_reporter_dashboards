@@ -256,13 +256,26 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
       expect(described_class.lint(script('{% if x %}var a = 1;{% endif %}')).map(&:rule)).to eq([])
     end
 
-    it 'describes the measured effect rather than calling it XSS' do
-      # reference/verification-liquid-js-escaping.md: 0 of 2 940 payloads executed;
-      # reclassified Medium, availability. The message must not overstate it.
+    # CHANGED 2026-12-12 (curator decision: strict, made friendly). This used to expect the word
+    # SyntaxError: before escape-by-default the measured effect was a broken script block. The
+    # engine now leaves such a value out and names the line, so the message says that, and the
+    # fix, in plain words. It still does not say "XSS".
+    it 'says what happens now and what to write instead, without calling it XSS' do
       finding = described_class.lint(script('var a = "{{ x }}";')).first
 
-      expect(finding.message).to match(/SyntaxError/)
-      expect(finding.message).not_to match(/XSS/i)
+      expect(finding.message).to include('left out', 'notice names the line', '{{ x.created | json }}')
+      expect(finding.message).not_to match(/XSS|SyntaxError/i)
+    end
+
+    it 'gives the join idiom its own hint' do
+      finding = described_class.lint(script('var created = [{{ x.created | join: "," }}];')).first
+
+      expect(finding.rule).to eq('script.unfiltered_interpolation')
+      expect(finding.message).to include('replace `| join: …` by `| json`', 'drop the brackets')
+    end
+
+    it 'does not give the join hint to other expressions' do
+      expect(described_class.lint(script('var a = {{ x | upcase }};')).first.message).not_to include('drop the brackets')
     end
 
     it 'handles a script element with attributes and mixed case' do

@@ -354,6 +354,7 @@ pl:
   text_reporter_degradation_asset_document_cap: "Ten raport odwołuje się do większej liczby plików, niż można osadzić w jednym dokumencie; pozostałe pominięto."
   text_reporter_degradation_url_refused: "Adres odnośnika lub pliku pochodzący z danych raportu zastąpiono znakiem #, ponieważ nie zaczynał się od http, https ani mailto (%{attribute})."
   text_reporter_degradation_output_refused: "Pominięto wartość z danych raportu w miejscu, w którym mogłaby zostać wykonana jako kod (%{place})."
+  text_reporter_degradation_output_refused_script: "Pominięto wartość z danych raportu, ponieważ była zapisana jako kod JavaScript (%{place}). W tym miejscu przepuść ją zamiast tego przez | json i usuń otaczające ją nawiasy."
 
   # --- T-32: ad-hoc report mail (FR-61) ---
   label_reporter_adhoc_mail: "Wyślij raport e-mailem"
