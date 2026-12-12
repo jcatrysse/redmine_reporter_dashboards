@@ -797,9 +797,13 @@ module RedmineReporterDashboards
         LEGEND_SWATCH + (LEGEND_FONT / 2.0)
       end
 
+      public
+
       def legend_item_width(item)
         legend_chrome + text_width(item.text, LEGEND_FONT)
       end
+
+      private
 
       def pack_legend(items, room)
         rows = [[]]

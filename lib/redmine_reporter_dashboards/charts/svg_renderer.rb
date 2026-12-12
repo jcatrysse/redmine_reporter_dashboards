@@ -538,8 +538,9 @@ module RedmineReporterDashboards
       end
 
       def legend_advance(item)
-        ChartLayout::LEGEND_SWATCH + ChartLayout::LEGEND_GAP +
-          layout.text_width(item.text, ChartLayout::LEGEND_FONT) + ChartLayout::LEGEND_ITEM_GAP
+        # The advance the PACKER budgeted (`pack_legend`), so a row it filled to the edge ends inside
+        # the chart instead of 4.5 px per entry past it.
+        layout.legend_item_width(item) + ChartLayout::LEGEND_PACK_PADDING
       end
 
       def legend_swatch(cursor, baseline, fill, stroke)

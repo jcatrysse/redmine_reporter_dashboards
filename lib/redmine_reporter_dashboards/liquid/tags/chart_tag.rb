@@ -247,15 +247,22 @@ module RedmineReporterDashboards
         # `MAX_LIST_ITEMS` the rest is dropped with a log line rather than stored (FR-15).
         MAX_LIST_ITEMS = 100
 
+        # A bare name whose variable is not TEXT (a number, a list, a hash) is not a list of names:
+        # `line: closed` next to `{% assign closed = stats.closed | last %}` means the series.
         def list_text(name, context)
+          raw = @raw_params[name]
+          if !raw.nil? && !TagParams.quoted?(raw) && context.respond_to?(:[])
+            value = context[raw.to_s]
+            return raw.to_s unless value.nil? || value.is_a?(String)
+          end
           str_param(name, context).to_s
         end
 
         def split_list(text)
-          items = text.split(/[;,]/, -1)
+          items = text.split(/[;,]/, MAX_LIST_ITEMS + 1)
           return items unless items.length > MAX_LIST_ITEMS
 
-          log_warn("[chart] a list parameter had #{items.length} items; only the first #{MAX_LIST_ITEMS} were read")
+          log_warn("[chart] a list parameter had more than #{MAX_LIST_ITEMS} items; only the first #{MAX_LIST_ITEMS} were read")
           items.first(MAX_LIST_ITEMS)
         end
 
@@ -270,8 +277,14 @@ module RedmineReporterDashboards
         # E1. `labels: "created=Created, closed=Done"` — a rename per series, by key.
         def labels_param(context)
           split_list(list_text('labels', context)).each_with_object({}) do |item, out|
+            next if item.strip.empty?
+
             name, text = item.split('=', 2).map(&:strip)
-            out[name] = text if name && !name.empty? && text && !text.empty?
+            if name.to_s.empty? || text.to_s.empty?
+              log_warn("[chart] labels: #{item.strip[0, 40].inspect} is not name=text and was ignored")
+              next
+            end
+            out[name] = text
           end
         end
 

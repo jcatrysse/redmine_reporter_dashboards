@@ -33,12 +33,12 @@
 <text x="31" y="34.67" text-anchor="end" font-size="11" fill="#666666">40</text>
 <rect x="12" y="328" width="10" height="10" fill="#0072B2" stroke="#005280" stroke-width="1"/>
 <text x="28" y="338" font-size="11" fill="#333333">Strongly disagree</text>
-<rect x="144.85" y="328" width="10" height="10" fill="#56B4E9" stroke="#3E82A8" stroke-width="1"/>
-<text x="160.85" y="338" font-size="11" fill="#333333">Disagree</text>
-<rect x="223.25" y="328" width="10" height="10" fill="#BDBDBD" stroke="#888888" stroke-width="1"/>
-<text x="239.25" y="338" font-size="11" fill="#333333">Neutral</text>
-<rect x="295.6" y="328" width="10" height="10" fill="#E69F00" stroke="#A67200" stroke-width="1"/>
-<text x="311.6" y="338" font-size="11" fill="#333333">Agree</text>
-<rect x="355.85" y="328" width="10" height="10" fill="#D55E00" stroke="#994400" stroke-width="1"/>
-<text x="371.85" y="338" font-size="11" fill="#333333">Strongly agree</text>
+<rect x="140.35" y="328" width="10" height="10" fill="#56B4E9" stroke="#3E82A8" stroke-width="1"/>
+<text x="156.35" y="338" font-size="11" fill="#333333">Disagree</text>
+<rect x="214.25" y="328" width="10" height="10" fill="#BDBDBD" stroke="#888888" stroke-width="1"/>
+<text x="230.25" y="338" font-size="11" fill="#333333">Neutral</text>
+<rect x="282.1" y="328" width="10" height="10" fill="#E69F00" stroke="#A67200" stroke-width="1"/>
+<text x="298.1" y="338" font-size="11" fill="#333333">Agree</text>
+<rect x="337.85" y="328" width="10" height="10" fill="#D55E00" stroke="#994400" stroke-width="1"/>
+<text x="353.85" y="338" font-size="11" fill="#333333">Strongly agree</text>
 </svg>

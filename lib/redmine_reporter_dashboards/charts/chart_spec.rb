@@ -562,8 +562,9 @@ module RedmineReporterDashboards
         # written for seven categories must not start complaining on the week there are six; the
         # extras are unused, silently. FEWER colours than items CYCLE (not fall back to the
         # built-in palette, which would mix two colour schemes in one chart), with one record.
-        # A ramp keeps its own say over the items the list does not name.
-        if !list.compact.empty? && list.length < target.length && @ramp.nil?
+        # A ramp keeps its own say over the items the list does not name. ONE colour does not repeat
+        # (every slice the same colour is no chart): it colours the first item, the rest keep the palette.
+        if list.compact.length >= 2 && list.length < target.length && @ramp.nil?
           note('colors', "colors: #{list.length} colours for #{target.length} items; the list repeats", list.length)
           list = Array.new(target.length) { |index| list[index % list.length] }
         end

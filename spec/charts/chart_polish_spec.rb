@@ -149,6 +149,13 @@ RSpec.describe 'chart polish' do
       expect(payload_of(spec)['data']['datasets'].map { |set| set['backgroundColor'] }).to eq(%w[#111111 #222222 #111111])
     end
 
+    it 'does not repeat ONE colour over everything: it colours the first item and the rest keep the palette' do
+      spec = build(type: :stacked_bar, series: (1..3).map { |i| { label: "s#{i}", values: [i] } }, colors: { list: %w[#112233] })
+
+      expect(spec.series.map(&:color)).to eq(['#112233', nil, nil])
+      expect(spec.notes).to be_empty
+    end
+
     it 'leaves a ramp in charge of the items the list does not name' do
       spec = build(type: :bar, series: [{ label: 'n', values: [1, 2, 3] }], colors: { list: %w[#111111 #222222], ramp: 'sequential' })
 
@@ -277,6 +284,23 @@ RSpec.describe 'chart polish' do
 
         right = node.attributes['x'].to_f + layout.text_width(node.texts.map(&:value).join, Polish::ChartLayout::LEGEND_FONT)
         expect(right).to be <= right_edge + 6, "#{node.texts.first} ends at #{right}, the legend at #{right_edge}"
+      end
+    end
+
+    it 'ends every row inside the legend box at any width, because the SVG advances as the packer budgeted' do
+      [600, 1200].each do |width|
+        names = (1..40).map { |index| "aaa#{index}" }
+        spec = build(type: :doughnut, categories: names, series: [{ label: 'n', values: names.each_index.map { |i| i + 1 } }],
+                     legend_position: :bottom, width: width)
+        layout = layout_of(spec)
+        doc = REXML::Document.new(svg_of(spec))
+        REXML::XPath.match(doc, '//text').each do |node|
+          next unless node.attributes['font-size'] == Polish::ChartLayout::LEGEND_FONT.to_s && node.attributes['y'].to_f >= layout.legend_box.y
+
+          text = node.texts.map(&:value).join
+          expect(node.attributes['x'].to_f + layout.text_width(text, Polish::ChartLayout::LEGEND_FONT)).to be <= layout.legend_box.right,
+                                                                                                    "#{text} at #{width}"
+        end
       end
     end
 

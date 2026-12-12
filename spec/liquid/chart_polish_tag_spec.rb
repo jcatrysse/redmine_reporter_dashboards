@@ -180,6 +180,21 @@ RSpec.describe RedmineReporterDashboards::Liquid::Tags::ChartTag, 'polish' do
       expect(recorded.series.map(&:kind)).to eq(%i[bar line])
     end
 
+    it 'reads a bare name as the series when its variable is a number or a list, not as text' do
+      render('id: c, from: stats, y: "created,closed", line: closed', { 'stats' => trend, 'closed' => 5 })
+      render('id: d, from: stats, y: "created,closed", line: closed', { 'stats' => trend, 'closed' => ['created'] })
+
+      expect(recorded.series.map(&:kind)).to eq(%i[bar line])
+      expect(recorded('d').series.map(&:kind)).to eq(%i[bar line])
+    end
+
+    it 'records a labels: item that is not name=text instead of dropping it silently' do
+      expect(Rails.logger).to receive(:warn).with(/not name=text/)
+      render('id: c, from: stats, y: "created,closed", labels: "created=A, B"', { 'stats' => trend })
+
+      expect(recorded.series.first.label).to eq('A')
+    end
+
     it 'keeps a QUOTED list literal, even when a variable of that name exists' do
       render('id: c, from: stats, y: "created,closed", colors: "palette"', { 'stats' => trend, 'palette' => '#112233' })
 

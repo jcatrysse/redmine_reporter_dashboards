@@ -268,7 +268,9 @@
     pinScale(config.options, config.axis);
     if (config.axis) { pinScale(config.options, config.axis.secondary); }
     pinTooltips(config.options, config.negated);
-    pinLegend(config.options, config.legend, canvas, config.type);
+    try {
+      pinLegend(config.options, config.legend, canvas, config.type);
+    } catch (e) { /* the legend stays Chart.js's own; the chart still draws */ }
 
     try {
       var chart = new global.Chart(canvas, {
