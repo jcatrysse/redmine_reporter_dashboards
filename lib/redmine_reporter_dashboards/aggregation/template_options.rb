@@ -77,6 +77,12 @@ module RedmineReporterDashboards
       #                    N days" is a union, and a union is not one IssueQuery), so it
       #                    gets no URL. The cutoff is an absolute date, the same UTC day the
       #                    count used.
+      #
+      # TWO CAVEATS, stated in the authoring guide: Redmine reads a date filter on a timestamp
+      # in the VIEWER's time zone, the count in UTC, so the first and last hours of a period can
+      # land in the neighbour's list; and a link REPLACES the report query's own status filter
+      # (DrillThrough's merge rule), so under a saved query that filters one status the open /
+      # closed operator lists more than the count did.
       class Restriction
         attr_reader :state, :closed_days
 
@@ -97,13 +103,19 @@ module RedmineReporterDashboards
           return list unless active?
 
           status = list.find { |filter| field_of(filter) == 'status_id' }
+          element_side = status && side_of(status)
+          # An element whose own status contradicts the state (open_past_due under state: closed,
+          # the `closed` bucket under state: open) is empty by construction; a link to it would
+          # list issues the count excluded.
+          return nil if @state && element_side && element_side != @state.to_sym
+
           out = list.dup
           if @state && status.nil?
             out << { 'field' => 'status_id', 'operator' => (@state == 'closed' ? 'c' : 'o'), 'values' => [''] }
           end
           return out unless @closed_days
 
-          case side(status)
+          case (@state ? @state.to_sym : element_side)
           when :open then out
           when :closed
             out << { 'field' => 'closed_on', 'operator' => '>=', 'values' => [@cutoff.strftime('%Y-%m-%d')] }
@@ -112,20 +124,22 @@ module RedmineReporterDashboards
 
         private
 
-        def side(status)
-          return :closed if @state == 'closed'
-          return :open if @state == 'open'
-          return nil if status.nil?
-
+        def side_of(status)
           case operator_of(status)
           when 'c' then :closed
           when 'o' then :open
           when '='
-            flags = ::IssueStatus.where(id: Array(status['values'] || status[:values]).map(&:to_i)).pluck(:is_closed)
-            return nil if flags.empty?
+            ids = Array(status['values'] || status[:values]).map(&:to_i)
+            flags = ids.filter_map { |id| status_flags[id] }
+            return nil if flags.empty? || flags.length != ids.length
 
             flags.all? ? :closed : (flags.none? ? :open : nil)
           end
+        end
+
+        # One query per Restriction, not per element: a crosstab asks for every cell.
+        def status_flags
+          @status_flags ||= ::IssueStatus.pluck(:id, :is_closed).to_h
         end
 
         def field_of(filter)
@@ -267,7 +281,7 @@ module RedmineReporterDashboards
 
           index = entries.index { |entry| entry.is_a?(Hash) && entry['value'] == value }
           return result if index.nil?
-          return result unless Array(result['rows']).all? { |row| row.is_a?(Hash) && row['counts'].to_a[index].to_i.zero? }
+          return result unless Array(result['rows']).all? { |row| row.is_a?(Hash) && row['counts'].to_a[index].to_f.zero? }
 
           result['series'].delete_at(index)
           entries.delete_at(index)

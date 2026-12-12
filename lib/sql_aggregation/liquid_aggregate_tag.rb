@@ -351,7 +351,6 @@ module SqlAggregation
         given = @raw_params['closed_within_days'].to_s
         raw = (given.match?(/\A\d+\z/) ? given : str_param(given, context)).strip
         days = raw.match?(/\A\d+\z/) ? raw.to_i : :invalid
-        days = nil if days.is_a?(Integer) && days.zero? && raw.empty?
         if days == :invalid || (days.is_a?(Integer) && (days < 1 || days > TemplateOptions::MAX_CLOSED_WITHIN_DAYS))
           degrade_here(RedmineReporterDashboards::Liquid::RenderContext.from(context)&.diagnostics,
                        :aggregation_option_invalid,
@@ -407,6 +406,7 @@ module SqlAggregation
       # A due-date cohort holds only issues WITH a due date, so no closed issue in it can lack
       # one. In any other cohort the bucket can be non-zero and stays.
       if group_by.casecmp('period').zero? && split_by.casecmp('on_time').zero? &&
+         !@raw_params.key?('group_by_field') && !@raw_params.key?('cf') &&
          str_param(@raw_params['date_field'], context, default: 'created') == 'due'
         TemplateOptions::CrosstabEdit.drop_empty_series(result, 'no_due_date')
       end

@@ -3,6 +3,7 @@
 require 'logger'
 require 'active_support'
 require 'active_support/time'
+require 'active_support/testing/time_helpers'
 require 'i18n'
 require_relative '../spec_helper'
 
@@ -25,6 +26,8 @@ require_relative '../../lib/redmine_reporter_dashboards/aggregation/template_dim
 RSpec.describe RedmineReporterDashboards::Aggregation::TemplateDimensions do
   let(:open_closed) { described_class.resolve('open_closed', 'open_closed') }
   let(:on_time)     { described_class.resolve('on_time', 'on_time') }
+  include ActiveSupport::Testing::TimeHelpers
+  around { |example| travel_to(Time.utc(2026, 12, 12, 12)) { example.run } }
 
   it 'answers nil for a name it does not know, so the kernel can refuse it' do
     expect(described_class.resolve('status', 'status')).to be_nil
@@ -80,7 +83,7 @@ RSpec.describe RedmineReporterDashboards::Aggregation::TemplateDimensions do
       expect(sql).to include('CAST(issues.closed_on AS DATE) <= issues.due_date')
       expect(sql).to start_with('CASE WHEN issue_statuses.is_closed THEN')
       # F5: the open bucket is split by today's UTC day, a date literal the code computed.
-      expect(sql).to include("WHEN issues.due_date < DATE '#{Time.now.utc.to_date.strftime('%Y-%m-%d')}' THEN 'open_past_due'")
+      expect(sql).to include("WHEN issues.due_date < DATE '2026-12-12' THEN 'open_past_due'")
       expect(sql).to end_with("ELSE 'open_not_due' END")
     end
 

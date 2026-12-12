@@ -83,6 +83,12 @@ RSpec.describe RedmineReporterDashboards::Aggregation::TemplateOptions do
         .to eq(%w[tracker_id status_id])
     end
 
+    it 'gives no URL to an element whose own status contradicts the state' do
+      expect(restriction(state: 'closed').apply([status_o])).to be_nil
+      expect(restriction(state: 'open').apply([status_c])).to be_nil
+      expect(restriction(state: 'open').apply([status_o])).to eq([status_o])
+    end
+
     it 'is not fooled by an unfinished status filter: the limit is N days, not N + 1' do
       expect(restriction(days: 1).apply([status_c]).last['values']).to eq(['2026-12-11'])
     end
@@ -158,6 +164,12 @@ RSpec.describe RedmineReporterDashboards::Aggregation::TemplateOptions do
       expect(result['rows'].first['cells']).to eq('A' => 1, '(none)' => 2)
       expect(result['matrix']).to eq([[1, 2], [3, 4]])
       expect(result['columns']).to eq([4, 6])
+    end
+
+    it 'keeps a fractional column: 0.4 is not zero' do
+      data = crosstab.tap { |c| c['rows'][0]['counts'][2] = 0.4 }
+
+      expect(described_class::CrosstabEdit.drop_empty_series(data, 'no_due_date')['series'].length).to eq(3)
     end
 
     it 'drops nothing when the series is not zero: a non-zero count is never discarded' do

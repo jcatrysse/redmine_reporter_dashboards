@@ -87,8 +87,10 @@ else
       it 'splits closed issues by DAY against the due date, and lets the status decide what is open' do
         result = described_class.dimension_breakdown(scope, group_by: 'on_time')
 
-        expect(counts(result)).to eq('on_time' => 2, 'late' => 1, 'no_due_date' => 1, 'open' => 3,
-                                     'unknown' => 1)
+        # F5 (build F): the open bucket is two. 91_008 is REOPENED (stale closed_on) and due 40
+        # days ago, so it is open and past due; the other two are due later or not at all.
+        expect(counts(result)).to eq('on_time' => 2, 'late' => 1, 'no_due_date' => 1, 'open_past_due' => 1,
+                                     'open_not_due' => 2, 'unknown' => 1)
         # 23:00 on the due day is on time; 00:30 the next day is late; a reopened issue is open.
       end
 

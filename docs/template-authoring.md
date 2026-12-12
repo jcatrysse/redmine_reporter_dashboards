@@ -517,6 +517,13 @@ changes nothing; with `state: closed` it is the only thing that counts.
 
 Both parameters apply to every mode, the time series included.
 
+Two limits of every link built from these options (and of the time-series links below). Redmine
+reads a date filter on a timestamp in the **viewer's** time zone and the count is made in UTC, so
+for a viewer far from UTC the first and last hours of a period can sit in the neighbouring
+period's list. And a link **replaces** the report query's own status filter with `open` /
+`closed`: under a saved query that filters one status (say *Resolved*), the closed link lists every
+closed issue, more than the count held.
+
 ### Linking a time series
 
 `drill: true` on a time series (no `group_by`) adds `created_urls` and `closed_urls`, one per
@@ -1158,9 +1165,13 @@ visibility: `{{ issue | custom_field_raw: "Owner" }}` (name or id), `{{ issue.cu
 `cfv.raw` in a loop over `issue.custom_field_values`. `where_custom_field` matches either, so
 `where_custom_field: "Owner", "Ann Example"` and `where_custom_field: "Owner", "10"` select the same
 issues; `group_by_custom_field` groups by what is read. A field that is text, a number or a date is
-not changed. A name is only shown where the field itself is visible to the report's user.
+not changed. **This changes what an existing template prints** for these three formats: a test
+such as `{% if issue.custom_field_value[3] == "10" %}` must read `.raw[3]` now. Names, labels and
+version names are shown as Redmine itself shows them in a field's own value: they are not
+filtered by whether the viewer may otherwise see that user or version. A name is only shown where the field itself is visible to the report's user.
 
-**Subtasks as a tree.** An issue has `root_id` (the top of its tree), `parent_id` and `depth`
+**Subtasks as a tree.** An issue has `root_id` (the top of its tree; like `parent_id` it is an
+id and shows the id of an ancestor the viewer may not open), `parent_id` and `depth`
 (how many ancestors it has that the report's user may see: 0 for a top-level issue). Redmine's
 own list shows subtasks in tree order when it is sorted by **Parent task**, which sorts by root
 and then by position in the tree, so a saved query sorted that way gives a template the order,
