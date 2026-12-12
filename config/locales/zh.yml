@@ -19,6 +19,8 @@ zh:
   label_reporter_widget_report_by_issues: "问题报告"
   label_reporter_widget_report_by_spent_time: "耗时报告"
   text_reporter_widget_no_templates: "目前还没有此小部件可以使用的报告模板。合并式报告模板在“报表”中创建，并且本项目需要启用“报表”模块。"
+  text_reporter_widget_not_set_up: "尚未设置。"
+  text_reporter_widget_not_set_up_editor: "尚未设置。请在“选项”中选择报告模板。"
   label_move_left: 向左移动
   label_move_right: 向右移动
   label_move_up: 向上移动
@@ -321,7 +323,7 @@ zh:
   text_reporter_degradation_aggregation_measure_unknown: "%{measure} 不是耗时报告能够计算的度量。"
   text_reporter_degradation_aggregation_dimension_unavailable: "按 %{group_by} 分组要求每条记录都关联到它的问题，只有已保存的耗时查询才能提供这一点。请为本报告选择一个。"
   text_reporter_degradation_aggregation_sort_unsupported: "耗时报告不支持按 %{sort} 排序，因此各分组按大小排列。"
-  text_reporter_degradation_aggregation_axis_truncated: "%{group_by} 的取值过多，无法全部显示：已列出 %{kept} 个，%{folded} 个已合并。"
+  text_reporter_degradation_aggregation_axis_truncated: "按 %{group_by}：已列出 %{kept} 个，另有 %{folded} 个归入“(other)”。"
   text_reporter_degradation_aggregation_params_unsupported: "%{params} 不能用于耗时报告。聚合的其余部分已经计算完成。"
   text_reporter_degradation_aggregation_query_id_unresolved: "未找到 query_id: %{query_id} 对应的已保存查询，因此没有统计任何内容。请注意：带引号的值是字面文本——去掉引号才能读取变量。"
   text_reporter_degradation_aggregation_source_unsupported: "本报告的数据源（%{source}）无法由 %{tag} 汇总。"

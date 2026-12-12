@@ -227,7 +227,8 @@ module RedmineReporterDashboards
         name: :manage_reporter_project_page,
         project_module: DASHBOARDS_MODULE,
         actions: {
-          reporter_project_pages: [:update_page, :add_block, :remove_block, :move_block]
+          reporter_project_pages: [:update_page, :add_block, :remove_block, :move_block,
+                                   :report_settings]
         },
         read: false,
         requires: nil,
@@ -561,6 +562,16 @@ module RedmineReporterDashboards
              ':view_issues on the project and aggregates over Issue.visible. A plugin ' \
              'permission here would be a second, weaker answer to a question core ' \
              'already answers (INV-1).'
+      },
+      'reporter_dashboards/fonts#show' => {
+        guard: :find_font,
+        why: 'UX decision 2c. Four of REDMINE\'S OWN font files, the same bytes core serves ' \
+             'publicly under /assets on every installation, re-served with the one CORS ' \
+             'header a sandboxed report frame needs. There is no person in the question: ' \
+             'the frame is an opaque origin and sends no cookies, so a permission could only ' \
+             'ever be checked against Anonymous. What guards it is the fixed list itself: ' \
+             '`find_font` answers 404 for any name not in FontsController::FILES, and the ' \
+             'path on disk is built from that constant, never from the parameter.'
       },
       'reporter_dashboards/shares#show' => {
         guard: :find_link,

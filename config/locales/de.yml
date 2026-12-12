@@ -19,6 +19,8 @@ de:
   label_reporter_widget_report_by_issues: "Ticketbericht"
   label_reporter_widget_report_by_spent_time: "Bericht über aufgewendete Zeit"
   text_reporter_widget_no_templates: "Es gibt noch keine Berichtvorlage, die dieses Widget verwenden kann. Zusammengefasste Berichtvorlagen werden unter „Berichte“ angelegt, und für dieses Projekt muss das Modul „Berichte“ aktiviert sein."
+  text_reporter_widget_not_set_up: "Noch nicht eingerichtet."
+  text_reporter_widget_not_set_up_editor: "Noch nicht eingerichtet. Wählen Sie unter Optionen eine Berichtvorlage."
   label_move_left: Nach links verschieben
   label_move_right: Nach rechts verschieben
   label_move_up: Nach oben verschieben
@@ -321,7 +323,7 @@ de:
   text_reporter_degradation_aggregation_measure_unknown: "%{measure} kann in einem Bericht über aufgewendete Zeit nicht berechnet werden."
   text_reporter_degradation_aggregation_dimension_unavailable: "Die Gruppierung nach %{group_by} setzt voraus, dass jeder Eintrag mit seinem Ticket verknüpft ist; das leistet nur eine gespeicherte Abfrage für aufgewendete Zeit. Wählen Sie eine für diesen Bericht aus."
   text_reporter_degradation_aggregation_sort_unsupported: "Die Sortierung nach %{sort} ist für aufgewendete Zeit nicht verfügbar; die Gruppen sind daher nach Größe sortiert."
-  text_reporter_degradation_aggregation_axis_truncated: "%{group_by} hat zu viele Werte, um sie alle anzuzeigen: %{kept} werden aufgeführt, %{folded} wurden zusammengefasst."
+  text_reporter_degradation_aggregation_axis_truncated: "Nach %{group_by}: %{kept} aufgeführt, %{folded} weitere unter \"(other)\"."
   text_reporter_degradation_aggregation_params_unsupported: "%{params} kann in einem Bericht über aufgewendete Zeit nicht verwendet werden. Der übrige Teil der Aggregation wurde berechnet."
   text_reporter_degradation_aggregation_query_id_unresolved: "Zu query_id: %{query_id} wurde keine gespeicherte Abfrage gefunden, daher wurde nichts gezählt. Beachten Sie: ein Wert in Anführungszeichen ist wörtlicher Text — schreiben Sie ihn ohne Anführungszeichen, um eine Variable zu lesen."
   text_reporter_degradation_aggregation_source_unsupported: "Die Datenquelle dieses Berichts (%{source}) kann von %{tag} nicht zusammengefasst werden."

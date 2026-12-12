@@ -19,6 +19,8 @@ pl:
   label_reporter_widget_report_by_issues: "Raport zagadnień"
   label_reporter_widget_report_by_spent_time: "Raport poświęconego czasu"
   text_reporter_widget_no_templates: "Nie ma jeszcze szablonu raportu, z którego ten widżet mógłby skorzystać. Zbiorcze szablony raportów tworzy się w sekcji „Raporty”, a ten projekt musi mieć włączony moduł „Raporty”."
+  text_reporter_widget_not_set_up: "Jeszcze nie skonfigurowano."
+  text_reporter_widget_not_set_up_editor: "Jeszcze nie skonfigurowano. Wybierz szablon raportu w sekcji Opcje."
   label_move_left: Przenieś w lewo
   label_move_right: Przenieś w prawo
   label_move_up: Przenieś w górę
@@ -321,7 +323,7 @@ pl:
   text_reporter_degradation_aggregation_measure_unknown: "%{measure} nie jest miarą, którą raport o spędzonym czasie może obliczyć."
   text_reporter_degradation_aggregation_dimension_unavailable: "Grupowanie według %{group_by} wymaga powiązania każdego wpisu z jego zagadnieniem, co zapewnia tylko zapisane zapytanie o spędzony czas. Wybierz je dla tego raportu."
   text_reporter_degradation_aggregation_sort_unsupported: "Sortowanie według %{sort} nie jest dostępne dla spędzonego czasu, więc grupy są uporządkowane według rozmiaru."
-  text_reporter_degradation_aggregation_axis_truncated: "%{group_by} ma zbyt wiele wartości, aby je pokazać: wymieniono %{kept}, a %{folded} zostało połączonych."
+  text_reporter_degradation_aggregation_axis_truncated: "Według %{group_by}: wymieniono %{kept}, kolejne %{folded} w „(other)”."
   text_reporter_degradation_aggregation_params_unsupported: "%{params} nie może być użyte w raporcie o spędzonym czasie. Pozostała część agregacji została obliczona."
   text_reporter_degradation_aggregation_query_id_unresolved: "Nie znaleziono zapisanego zapytania dla query_id: %{query_id}, więc nic nie zostało policzone. Pamiętaj, że wartość w cudzysłowie to dosłowny tekst — zapisz ją bez cudzysłowu, aby odczytać zmienną."
   text_reporter_degradation_aggregation_source_unsupported: "Źródło danych tego raportu (%{source}) nie może być podsumowane przez %{tag}."

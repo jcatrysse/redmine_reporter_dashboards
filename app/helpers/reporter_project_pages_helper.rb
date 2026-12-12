@@ -198,7 +198,7 @@ module ReporterProjectPagesHelper
       "(id=#{project.id}) could not be rendered: #{error.class}: #{error.message}\n" \
       "#{Array(error.backtrace).first(5).join("\n")}"
     )
-    content_tag('p', l(:error_reporter_widget_render_failed), class: 'nodata')
+    content_tag('p', l(:error_reporter_widget_render_failed), class: 'warning')
   end
 
   def reporter_project_block_select_tag(tab, project)
@@ -239,6 +239,23 @@ module ReporterProjectPagesHelper
     return if group_by.blank?
 
     reporter_project_group_by_allowed?(query, group_by) ? group_by : nil
+  end
+
+  # UX decision 4 — the report widget's settings form, rendered ONLY when an editor opens it
+  # (`ReporterProjectPagesController#report_settings`), never on a page view. The query list
+  # and the template list are computed here, once per click, from the same two scopes the
+  # widget resolves against, with the actor passed explicitly (INV-1): `Query.visible`
+  # without an argument would read `User.current` inside core.
+  def reporter_report_settings_form(block, tab, project, actor)
+    source = RedmineReporterDashboards::WidgetReport.source_for(block)
+    query_class = source == 'time_entries' ? TimeEntryQuery : IssueQuery
+
+    render partial: 'reporter_project_pages/report_settings',
+           locals: { block: block, settings: tab.block_settings(block), project: project, tab: tab,
+                     queries: query_class.visible(actor).where(project_id: [nil, project.id]).sorted,
+                     report_templates: RedmineReporterDashboards::WidgetReport.templates_for(
+                       project: project, actor: actor, source: source
+                     ) }
   end
 
   def manage_reporter_project_page?(project)

@@ -36,9 +36,15 @@ async function addBlock(value) {
   t.check(`add block ${value}`);
 }
 for (const b of ['issuequery', 'activity', 'timelog', 'report_by_issues']) await addBlock(b);
-await t.shot('widgets-added', 'Four widgets added: issue query, activity, spent time and the issue report widget (asking for its template)');
+await t.shot('widgets-added', 'Four widgets added: issue query, activity, spent time and the issue report widget ("Not set up yet", with Options)');
 
-// Configure the report widget: pick the seeded template.
+// Configure the report widget. Since UX decision 4 the form is not on the page: the widget's
+// Options toggle (core's gear in .contextual) fetches it on click.
+const options = t.page.locator('#reporter-block-report_by_issues a.icon-settings');
+if (await options.count()) {
+  await options.click();
+  await t.page.locator('#report_by_issues-settings form').waitFor({ timeout: 10000 }).catch(() => {});
+} else fail('report widget: no Options toggle on an unconfigured widget');
 const tplSelect = t.page.locator('select[name="settings[report_by_issues][report_template_id]"]');
 if (await tplSelect.count()) {
   await tplSelect.selectOption({ label: 'E2E issue report' });

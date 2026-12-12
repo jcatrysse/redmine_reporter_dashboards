@@ -19,6 +19,8 @@ es:
   label_reporter_widget_report_by_issues: "Informe de peticiones"
   label_reporter_widget_report_by_spent_time: "Informe de tiempo dedicado"
   text_reporter_widget_no_templates: "Todavía no hay ninguna plantilla de informe que este widget pueda usar. Las plantillas de informe combinadas se crean en «Informes», y este proyecto necesita el módulo «Informes» activado."
+  text_reporter_widget_not_set_up: "Aún no está configurado."
+  text_reporter_widget_not_set_up_editor: "Aún no está configurado. Elija una plantilla de informe en Opciones."
   label_move_left: Mover a la izquierda
   label_move_right: Mover a la derecha
   label_move_up: Mover hacia arriba
@@ -321,7 +323,7 @@ es:
   text_reporter_degradation_aggregation_measure_unknown: "%{measure} no es algo que un informe de tiempo dedicado pueda medir."
   text_reporter_degradation_aggregation_dimension_unavailable: "Agrupar por %{group_by} requiere que cada registro esté vinculado a su petición, y eso solo lo proporciona una consulta guardada de tiempo dedicado. Seleccione una para este informe."
   text_reporter_degradation_aggregation_sort_unsupported: "La ordenación por %{sort} no está disponible para el tiempo dedicado, por lo que los grupos se ordenan por tamaño."
-  text_reporter_degradation_aggregation_axis_truncated: "%{group_by} tiene demasiados valores para mostrarlos todos: se listan %{kept} y %{folded} se han agrupado."
+  text_reporter_degradation_aggregation_axis_truncated: "Por %{group_by}: %{kept} listados, %{folded} más en \"(other)\"."
   text_reporter_degradation_aggregation_params_unsupported: "%{params} no puede utilizarse en un informe de tiempo dedicado. El resto de la agregación sí se ha calculado."
   text_reporter_degradation_aggregation_query_id_unresolved: "No se encontró ninguna consulta guardada para query_id: %{query_id}, por lo que no se contó nada. Recuerde que un valor entre comillas es texto literal: escríbalo sin comillas para leer una variable."
   text_reporter_degradation_aggregation_source_unsupported: "La fuente de datos de este informe (%{source}) no puede ser resumida por %{tag}."

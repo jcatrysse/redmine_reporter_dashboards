@@ -17,15 +17,13 @@ warning app/views/reporter_dashboards/mail/new.html.erb 1 The administrator swit
 warning app/views/reporter_dashboards/share_links/new.html.erb 1 Whoever holds the URL sees the report, whether the link is public or not; true of every link on the form
 warning app/views/reporter_preflight/show.html.erb 1 No render engine is registered, so no report can be produced at all
 warning app/views/settings/_reporter_dashboards.html.erb 8 Settings that did not take effect or need action: unreadable engine catalogue, no engine registered, a service engine chosen, and refused or collapsed values in the asset, engine and mail settings
+warning app/helpers/reporter_project_pages_helper.rb 1 A dashboard widget that raised while rendering: the reader sees a placeholder instead of its content and must know it is broken, not empty (build 2)
+warning app/views/my/blocks/_report_by_issues.erb 2 My-page issue report: the stored project can no longer be opened, so the block shows no figures until the reader picks another; and the block failed to render (build 2)
+warning app/views/my/blocks/_report_by_spent_time.erb 2 My-page spent-time report: the same two states as the issue block, unusable project and a failed render (build 2)
+warning app/views/reporter_project_pages/_report.html.erb 2 Dashboard report widget: S-14, the reader's role shows only some of the hours counted (a visibility disclosure); and the report could not be produced, with the correlation id to quote (build 2)
+warning app/views/reporter_dashboards/widgets/_my_report.html.erb 2 My-page report widget: the same S-14 visibility disclosure and the same failed-report line as the dashboard widget (build 2)
+warning app/views/reporter_dashboards/templates/show.html.erb 1 S-14 on the template page: the reader's role shows only some of the hours counted (build 2)
+warning app/views/reporter_dashboards/templates/preview.html.erb 2 Preview: never silently truncated (shown of total, INV-4 / section 9b.2), and the S-14 visibility disclosure (build 2)
 
 # --- transitional: owned by the other two builds, converted there --------------------------------
-pending app/helpers/reporter_project_pages_helper.rb 1 Build 2 (report widget) converts it
-pending app/views/my/blocks/_report_by_issues.erb 1 Build 2 (report widget) converts it
-pending app/views/my/blocks/_report_by_spent_time.erb 1 Build 2 (report widget) converts it
-pending app/views/reporter_dashboards/widgets/_my_report.html.erb 1 Build 2 (report widget) converts it
-pending app/views/reporter_dashboards/widgets/_my_report_settings.html.erb 1 Build 2 (report widget) converts it
-pending app/views/reporter_project_pages/_report.html.erb 1 Build 2 (report widget) converts it
-pending app/views/reporter_project_pages/_report_settings.html.erb 1 Build 2 (report widget) converts it
 pending app/views/reporter_dashboards/templates/_lint.html.erb 1 Build 3 (template pages) converts it
-pending app/views/reporter_dashboards/templates/preview.html.erb 1 Build 3 (template pages) converts it
-pending app/views/reporter_dashboards/templates/show.html.erb 1 Build 3 (template pages) converts it

@@ -7,8 +7,10 @@ class ReporterProjectPagesController < ApplicationController
   before_action :require_dashboard_module
   before_action :authorize, unless: :current_user_admin?
   before_action :find_tabs
-  before_action :find_tab, only: [:show, :update_page, :add_block, :remove_block, :move_block]
-  before_action :require_manage_page, only: [:update_page, :add_block, :remove_block, :move_block]
+  before_action :find_tab, only: [:show, :update_page, :add_block, :remove_block, :move_block,
+                                  :report_settings]
+  before_action :require_manage_page, only: [:update_page, :add_block, :remove_block, :move_block,
+                                             :report_settings]
 
   helper :issues
   helper :queries
@@ -54,6 +56,28 @@ class ReporterProjectPagesController < ApplicationController
     # user had just changed, and the next page load quietly showed the old settings.
     @save_failed = !@tab.save
     report_save_failure if @save_failed
+  end
+
+  # UX decision 4 (Jan, 2026-12-12) — THE SETTINGS FORM OF AN UNCONFIGURED REPORT WIDGET,
+  # LOADED WHEN THE EDITOR ASKS FOR IT. It used to be rendered on every page view, for every
+  # unconfigured report widget, for every editor — an `IssueQuery.visible` (or
+  # `TimeEntryQuery.visible`) and the template list each time, for a form that is opened once.
+  # Now the widget carries core's Options toggle and the form arrives over XHR on click.
+  #
+  # A READ, but behind `require_manage_page`: the form is the editor's, and a reader has no
+  # use for the list of queries and templates it would show. Only the two report widgets
+  # have this form, and only a block that is ON this tab — anything else is a 404, so the
+  # action cannot be used to list queries for a widget the dashboard does not hold. The
+  # spent-time widget asks the same `:view_time_entries` question as its render and export.
+  def report_settings
+    @block = params[:block].to_s
+    return render_404 unless RedmineReporterDashboards::WidgetReport.source_for(@block) &&
+                             @tab.block_rows.flatten.include?(@block) &&
+                             report_block_permitted?(@block)
+
+    respond_to do |format|
+      format.js
+    end
   end
 
   def add_block

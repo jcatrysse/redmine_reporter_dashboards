@@ -55,7 +55,7 @@
                locals: { block: block, widget: rrd_widget, user: rrd_actor } %>
   <% else %>
     <% if rrd_widget %>
-      <p class="nodata"><%= l(:text_reporter_widget_project_unavailable) %></p>
+      <p class="warning"><%= l(:text_reporter_widget_project_unavailable) %></p>
     <% end %>
     <%= render partial: 'reporter_dashboards/widgets/my_report_settings',
                locals: { block: block, settings: settings, report_type: :spent_time,
@@ -69,5 +69,5 @@
   <% end %>
 <% rescue StandardError, ScriptError => rrd_error %>
   <% RedmineReporterDashboards::WidgetReport.log_my_page_failure(rrd_error) %>
-  <p class="nodata"><%= l(:error_reporter_widget_render_failed) %></p>
+  <p class="warning"><%= l(:error_reporter_widget_render_failed) %></p>
 <% end %>

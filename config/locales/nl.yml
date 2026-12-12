@@ -19,6 +19,8 @@ nl:
   label_reporter_widget_report_by_issues: "Issuerapport"
   label_reporter_widget_report_by_spent_time: "Rapport over gespendeerde tijd"
   text_reporter_widget_no_templates: "Er is nog geen rapportsjabloon dat deze widget kan gebruiken. Gecombineerde rapportsjablonen worden aangemaakt onder Rapporten, en voor dit project moet de module Rapporten ingeschakeld zijn."
+  text_reporter_widget_not_set_up: "Nog niet ingesteld."
+  text_reporter_widget_not_set_up_editor: "Nog niet ingesteld. Kies een rapportsjabloon onder Opties."
   label_move_left: Naar links verplaatsen
   label_move_right: Naar rechts verplaatsen
   label_move_up: Naar boven verplaatsen
@@ -321,7 +323,7 @@ nl:
   text_reporter_degradation_aggregation_measure_unknown: "%{measure} is niets wat een rapport over gespendeerde tijd kan meten."
   text_reporter_degradation_aggregation_dimension_unavailable: "Groeperen op %{group_by} vereist dat elke registratie aan haar issue is gekoppeld, en dat levert alleen een opgeslagen tijdquery. Kies er een voor dit rapport."
   text_reporter_degradation_aggregation_sort_unsupported: "Sorteren op %{sort} is niet beschikbaar voor gespendeerde tijd, dus de buckets zijn op grootte geordend."
-  text_reporter_degradation_aggregation_axis_truncated: "%{group_by} heeft te veel waarden om te tonen: %{kept} staan er, %{folded} zijn samengevouwen."
+  text_reporter_degradation_aggregation_axis_truncated: "Per %{group_by}: %{kept} getoond, nog %{folded} onder \"(other)\"."
   text_reporter_degradation_aggregation_params_unsupported: "%{params} kan niet worden gebruikt in een rapport over gespendeerde tijd. De rest van de aggregatie is berekend."
   text_reporter_degradation_aggregation_query_id_unresolved: "Er is geen opgeslagen query gevonden voor query_id: %{query_id}, dus er is niets geteld. Onthoud dat een waarde tussen aanhalingstekens letterlijke tekst is — schrijf ze zonder aanhalingstekens om een variabele te lezen."
   text_reporter_degradation_aggregation_source_unsupported: "De gegevensbron van dit rapport (%{source}) kan niet worden samengevat door %{tag}."

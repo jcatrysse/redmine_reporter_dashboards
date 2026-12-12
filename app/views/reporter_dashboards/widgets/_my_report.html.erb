@@ -18,6 +18,9 @@
   doing something that already has a way, for a button the base plugin's own my-page widget
   never had either.
 
+  The frame gets the request for one reason: its font directory's origin (UX decision 2c,
+  `ReportFrame::FONT_PATH`).
+
   No settings/close controls: core's `MyHelper#render_block` supplies those, which is also
   why this partial must never render as nothing — a block with no content loses the very
   controls that would let somebody remove it.
@@ -55,17 +58,6 @@
   <p class="warning"><%= l(rrd_notice) %></p>
 <% end %>
 
-<% if widget.outcome.degradations.any? %>
-  <div class="reporter-degradations">
-    <p><strong><%= l(:label_reporter_preview_degradations) %></strong></p>
-    <ul>
-      <% widget.outcome.degradations.each do |degradation| %>
-        <li><%= RedmineReporterDashboards::DegradationText.for(degradation) %></li>
-      <% end %>
-    </ul>
-  </div>
-<% end %>
-
 <% if widget.outcome.ok? %>
   <%# T-44 — THE ASSET GOES IN THE BODY HERE, AND IT HAS TO.
       `content_for :header_tags` is what every other surface uses, and it does nothing from a
@@ -78,15 +70,22 @@
   <% widget.outcome.sections.each do |section| %>
     <%= RedmineReporterDashboards::ReportFrame.frame(
           section.body, title: l(:label_reporter_report_frame),
-          css_class: RedmineReporterDashboards::ReportFrame::WIDGET_CHROME) %>
+          css_class: RedmineReporterDashboards::ReportFrame::WIDGET_CHROME,
+          request: request) %>
   <% end %>
 <% else %>
   <%# INV-5: the error is never the document. The headline and the correlation id, which is
       the one value FR-58 asks a reader to quote. %>
-  <p class="nodata reporter-report-diagnostic">
+  <p class="warning reporter-report-diagnostic">
     <%= l(RedmineReporterDashboards::Reporting::Diagnostic::ORIGIN_LABEL_KEYS
             .fetch(widget.outcome.diagnostic.origin)) %>
     <%= l(:label_reporter_report_diagnostic_correlation_id) %>:
     <code><%= widget.outcome.diagnostic.correlation_id %></code>
   </p>
+<% end %>
+
+<%# UX decision 5 — every degradation as one grey line under the report, for every reader,
+    as on the project dashboard. %>
+<% if widget.outcome.degradations.any? %>
+  <em class="info reporter-degradations-line"><%= RedmineReporterDashboards::DegradationText.line(widget.outcome.degradations) %></em>
 <% end %>

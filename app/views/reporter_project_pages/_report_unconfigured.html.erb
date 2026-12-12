@@ -1,0 +1,36 @@
+<%#
+  UX decision 4 (Jan, 2026-12-12) — a report widget with no usable template yet.
+
+  A READER sees the widget's name and one grey line. It used to be an untitled yellow
+  "No data to display" box, which read as a broken report rather than an empty slot.
+
+  AN EDITOR sees the same plus where to go next, and core's Options toggle in
+  `.contextual` — the control a core my-page block uses for its settings. The form itself is
+  NOT rendered here: the toggle fetches it (`ReporterProjectPagesController#report_settings`)
+  the first time it is clicked, and shows or hides it after that. So a page view no longer
+  runs the query and template lookups for every unconfigured widget it holds.
+
+  The toggle needs a tab that exists. A dashboard that has never been written to shows an
+  UNSAVED default tab (`find_tab`), but such a tab holds no widgets, so the guard below is
+  for completeness rather than a state a reader can reach.
+%>
+<% rrd_options = editable && tab.persisted? %>
+<% if rrd_options %>
+  <div class="contextual">
+    <%= link_to reporter_dashboard_icon('settings', l(:label_options)),
+                report_settings_reporter_project_page_path(project, tab: tab.id, block: block),
+                remote: true, class: 'icon-only icon-settings', title: l(:label_options) %>
+  </div>
+<% end %>
+
+<h3>
+  <%= l(report_type == :issues ? :label_reporter_widget_report_by_issues
+                              : :label_reporter_widget_report_by_spent_time) %>
+</h3>
+
+<em class="info"><%= l(rrd_options ? :text_reporter_widget_not_set_up_editor
+                                   : :text_reporter_widget_not_set_up) %></em>
+
+<% if rrd_options %>
+  <div id="<%= block %>-settings" style="display: none;"></div>
+<% end %>

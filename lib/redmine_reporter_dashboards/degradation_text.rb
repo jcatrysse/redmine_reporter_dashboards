@@ -53,6 +53,15 @@ module RedmineReporterDashboards
         "#{body} (#{count}x)"
       end
 
+      # UX decision 5 (Jan, 2026-12-12) — ALL OF A WIDGET'S DEGRADATIONS AS ONE LINE, for
+      # the grey foot line under the report on the dashboard and on my-page. Every reader
+      # gets it, because some of these are disclosures about what the figures leave out
+      # (INV-4), not author diagnostics. The template's own page and the preview keep the
+      # list (`templates/_degradations`), where the author reads them one by one.
+      def line(degradations)
+        Array(degradations).map { |degradation| self.for(degradation) }.join(' ')
+      end
+
       def sentence(degradation)
         code = code_of(degradation)
         return nil if code.nil?

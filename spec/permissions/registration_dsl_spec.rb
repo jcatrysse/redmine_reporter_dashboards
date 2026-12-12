@@ -87,8 +87,14 @@ module RedmineReporterDashboards
     LITERAL_CALLS = [
       [:reporter_project_dashboards, :view_reporter_project_page,
        { reporter_project_pages: [:show, :report_pdf] }, { read: true }],
+      # `:report_settings` IS A NEW ACTION, NOT A CHANGE TO WHAT THIS PERMISSION MEANS (UX
+      # decision 4, 2026-12-12): the settings form of an unconfigured report widget used to be
+      # rendered inside `show` for whoever held this permission, and is now fetched on click.
+      # Same audience, same permission, its own action — so the oracle names it, the way the
+      # `projects: [:settings]` note below records the other addition.
       [:reporter_project_dashboards, :manage_reporter_project_page,
-       { reporter_project_pages: [:update_page, :add_block, :remove_block, :move_block] },
+       { reporter_project_pages: [:update_page, :add_block, :remove_block, :move_block,
+                                  :report_settings] },
        {}],
       # `projects: [:settings]` IS NOT A CHANGE TO WHAT THIS PERMISSION GUARDS. The tab this
       # permission owns lives on `ProjectsController#settings`, which has

@@ -224,7 +224,7 @@ module RedmineReporterDashboards
 
       def plugins
         { 'legend' => { 'display' => spec.legend, 'position' => 'bottom',
-                        'labels' => { 'font' => { 'size' => ChartLayout::LEGEND_FONT },
+                        'labels' => { 'font' => font(ChartLayout::LEGEND_FONT),
                                       'boxWidth' => ChartLayout::LEGEND_SWATCH } },
           # THE TITLE BOX IS PINNED, for the same reason the ticks are.
           #
@@ -241,8 +241,8 @@ module RedmineReporterDashboards
           # type scale moves them together.
           'title' => { 'display' => !spec.title.nil?, 'text' => spec.title.to_s,
                        'padding' => { 'top' => 0, 'bottom' => 0 },
-                       'font' => { 'size' => ChartLayout::TITLE_FONT,
-                                   'lineHeight' => ChartLayout::LINE_HEIGHT_RATIO } },
+                       'font' => font(ChartLayout::TITLE_FONT,
+                                      'lineHeight' => ChartLayout::LINE_HEIGHT_RATIO) },
           'tooltip' => { 'enabled' => !print? } }
       end
 
@@ -265,7 +265,7 @@ module RedmineReporterDashboards
           'beginAtZero' => layout.scale.min.zero?,
           'grid' => { 'color' => Palette::GRID },
           'border' => { 'color' => Palette::AXIS },
-          'ticks' => { 'font' => { 'size' => ChartLayout::TICK_FONT },
+          'ticks' => { 'font' => font(ChartLayout::TICK_FONT),
                        'color' => Palette::MUTED_TEXT,
                        'autoSkip' => false,
                        'stepSize' => layout.scale.step },
@@ -276,7 +276,7 @@ module RedmineReporterDashboards
         { 'stacked' => spec.stacked?,
           'grid' => { 'display' => false },
           'border' => { 'color' => Palette::AXIS },
-          'ticks' => { 'font' => { 'size' => ChartLayout::LABEL_FONT },
+          'ticks' => { 'font' => font(ChartLayout::LABEL_FONT),
                        'color' => Palette::TEXT,
                        'autoSkip' => false },
           'title' => axis_title(spec.horizontal? ? spec.y_title : spec.x_title) }
@@ -284,7 +284,19 @@ module RedmineReporterDashboards
 
       def axis_title(text)
         { 'display' => !text.nil?, 'text' => text.to_s,
-          'font' => { 'size' => ChartLayout::AXIS_TITLE_FONT } }
+          'font' => font(ChartLayout::AXIS_TITLE_FONT) }
+      end
+
+      # EVERY FONT CHART.JS DRAWS, sized from the one type scale — and on SCREEN also given
+      # Redmine's face (UX decision 2c), so a chart's labels match the report text around it.
+      # Not on print: a PDF that falls back to Chart.js (an unfamiliar type, see `Binding`)
+      # keeps Chart.js's own default face, exactly as before, and every supported type prints
+      # as SVG in `SvgRenderer::FONT_FAMILY` (decision 2d). Chart.js 4 has no single option
+      # for the family short of the global `Chart.defaults`, which `chart_boot.js` would have
+      # to set from a value it does not have; per font object keeps it in the data block.
+      def font(size, extra = {})
+        face = { 'size' => size }.merge(extra)
+        print? ? face : face.merge('family' => ChartLayout::SCREEN_FONT_FAMILY)
       end
 
       # THE CONTRACT `chart_boot.js` READS.

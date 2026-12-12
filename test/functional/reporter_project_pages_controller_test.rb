@@ -278,7 +278,9 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     assert_select '#reporter-block-activity'
     # ...and the broken widget keeps its box, so its close button is still reachable
     # and an administrator can remove it from the layout.
-    assert_select '#reporter-block-news p.nodata', text: I18n.t(:error_reporter_widget_render_failed)
+    # UX decision 3 (2026-12-12): a widget that could not render is a real warning, and
+    # `p.nodata` is reserved for core's "No data to display". Was `p.nodata`.
+    assert_select '#reporter-block-news p.warning', text: I18n.t(:error_reporter_widget_render_failed)
     assert_select '#reporter-block-news .icon-close', 1
   end
 
@@ -758,6 +760,11 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
   # A widget whose stored template no longer resolves must fall through to the settings
   # form — FR-46, and the state every dashboard imported from the base plugin starts in,
   # because its `report_template_id` names one of THAT plugin's rows.
+  #
+  # UX decision 4 (2026-12-12) changed WHERE the form is: the page shows the unconfigured
+  # widget with core's Options toggle, and the form arrives when it is clicked. So this now
+  # asserts both halves — the toggle on the page, the form from the action it points at.
+  # It used to assert the select on the page itself.
   def test_an_unresolvable_stored_template_falls_through_to_the_settings_form
     rrd_template
     @tab.update!(layout: [['report_by_issues']],
@@ -766,8 +773,16 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     get :show, params: { project_id: @project.identifier, tab: @tab.id }
 
     assert_response :success
-    assert_select '#report_by_issues-settings select[name=?]',
-                  'settings[report_by_issues][report_template_id]', 1
+    assert_select '#reporter-block-report_by_issues .contextual a.icon-settings[data-remote=true][href=?]',
+                  report_settings_reporter_project_page_path(@project, tab: @tab.id,
+                                                                       block: 'report_by_issues')
+    assert_select '#report_by_issues-settings', 1
+    assert_select '#report_by_issues-settings select', 0
+
+    get_report_settings('report_by_issues')
+
+    assert_response :success
+    assert_includes rendered_settings, 'settings[report_by_issues][report_template_id]'
   end
 
   # THE PICKER AND THE LOOKUP ARE ONE DEFINITION, asserted through the rendered form: a
@@ -779,11 +794,11 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     rrd_template(name: 'Private', visibility: rrd_visibility_private)
     @tab.update!(layout: [['report_by_issues']])
 
-    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+    get_report_settings('report_by_issues')
 
     assert_response :success
-    options = css_select('#report_by_issues-settings ' \
-                         'select[name="settings[report_by_issues][report_template_id]"] option')
+    options = settings_fragment
+              .css('select[name="settings[report_by_issues][report_template_id]"] option')
               .map(&:text)
     assert_equal ['', usable.name], options
   end
@@ -794,12 +809,13 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
   def test_an_empty_picker_says_why_rather_than_offering_a_blank_form
     @tab.update!(layout: [['report_by_issues']])
 
-    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+    get_report_settings('report_by_issues')
 
     assert_response :success
-    assert_select '#report_by_issues-settings p.nodata',
-                  text: I18n.t(:text_reporter_widget_no_templates)
-    assert_select '#report_by_issues-settings select', 0
+    # Grey `em.info` since UX decision 3 (was `p.nodata`): it explains, it does not warn.
+    assert_equal [I18n.t(:text_reporter_widget_no_templates)],
+                 settings_fragment.css('em.info').map { |node| node.text.strip }
+    assert_empty settings_fragment.css('select')
     assert_no_match(/translation missing/i, response.body)
   end
 
@@ -814,7 +830,14 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     get :show, params: { project_id: @project.identifier, tab: @tab.id }
 
     assert_response :success
-    assert_select '#reporter-block-report_by_issues p.nodata', 1
+    # UX decision 4: the reader sees the widget's name and one grey line — no yellow box,
+    # no Options toggle, no container for a form. Was a bare `p.nodata`.
+    assert_select '#reporter-block-report_by_issues h3',
+                  text: I18n.t(:label_reporter_widget_report_by_issues)
+    assert_select '#reporter-block-report_by_issues em.info',
+                  text: I18n.t(:text_reporter_widget_not_set_up)
+    assert_select '#reporter-block-report_by_issues p.nodata', 0
+    assert_select '#reporter-block-report_by_issues a.icon-settings', 0
     assert_select '#report_by_issues-settings', 0
   end
 
@@ -871,7 +894,160 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     end
   end
 
+  # ------------------------------------------------------------------ UX build 2 (2026-12-12)
+
+  # Decision 4, the editor half: the widget's name, the grey line that says where to go, and
+  # core's Options toggle — and NOT the form, whose two lookups now run only on click.
+  def test_an_unconfigured_widget_shows_an_editor_where_to_go_and_runs_no_lookup
+    rrd_template
+    @tab.update!(layout: [['report_by_issues']])
+    RedmineReporterDashboards::WidgetReport.expects(:templates_for).never
+    IssueQuery.expects(:visible).never
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    assert_select '#reporter-block-report_by_issues h3',
+                  text: I18n.t(:label_reporter_widget_report_by_issues)
+    assert_select '#reporter-block-report_by_issues em.info',
+                  text: I18n.t(:text_reporter_widget_not_set_up_editor)
+    assert_select '#reporter-block-report_by_issues a.icon-settings[title=?]', I18n.t(:label_options)
+    assert_select '#reporter-block-report_by_issues p.nodata', 0
+    assert_select '#reporter-block-report_by_issues form', 0
+  end
+
+  # The spent-time widget's form lists TIME-ENTRY queries and time-entry templates: the two
+  # widgets share one action, and mixing their sources up would offer an issue query to a
+  # time report.
+  def test_the_spent_time_settings_form_lists_its_own_source
+    Role.find(1).add_permission! :view_time_entries
+    hours = rrd_template(name: 'Hours', source: 'time_entries')
+    rrd_template(name: 'Issues only')
+    @tab.update!(layout: [['report_by_spent_time']])
+
+    get_report_settings('report_by_spent_time')
+
+    assert_response :success
+    templates = settings_fragment
+                .css('select[name="settings[report_by_spent_time][report_template_id]"] option')
+                .map(&:text)
+    assert_equal ['', hours.name], templates
+    queries = settings_fragment
+              .css('select[name="settings[report_by_spent_time][query_id]"] option').map(&:text)
+    expected = TimeEntryQuery.visible(User.find_by!(login: 'jsmith'))
+                             .where(project_id: [nil, @project.id]).sorted.map(&:name)
+    assert_equal [''] + expected, queries
+  end
+
+  # The form is the EDITOR's: a reader who cannot manage the page gets no query list.
+  def test_report_settings_is_refused_without_the_manage_permission
+    @tab.update!(layout: [['report_by_issues']])
+    Role.find(1).remove_permission! :manage_reporter_project_page
+
+    get_report_settings('report_by_issues')
+
+    assert_response :forbidden
+  end
+
+  # Only a REPORT widget that is ON this tab. Each refusal is a 404, so the action cannot
+  # list queries and templates for a widget the dashboard does not hold.
+  def test_report_settings_answers_404_for_anything_but_a_report_widget_on_this_tab
+    @tab.update!(layout: [%w[report_by_issues news]])
+
+    [%w[news on-tab-but-not-a-report], %w[report_by_issues__1 report-but-not-on-tab],
+     %w[report_by_issues__x not-a-block], ['', 'blank']].each do |block, why|
+      get_report_settings(block)
+      assert_response :not_found, "#{why}: #{block.inspect}"
+    end
+  end
+
+  # The spent-time widget is not rendered at all without `:view_time_entries`; its settings
+  # must not be reachable around that either.
+  def test_report_settings_for_the_time_widget_needs_view_time_entries
+    Role.find(1).remove_permission! :view_time_entries
+    @tab.update!(layout: [['report_by_spent_time']])
+
+    get_report_settings('report_by_spent_time')
+
+    assert_response :not_found
+  end
+
+  # Decision 5: degradations are ONE grey line UNDER the report, for every reader, and no
+  # longer the bold list above it. A reader without the manage permission is the subject,
+  # because some of these lines are disclosures about the figures.
+  def test_degradations_are_one_grey_foot_line_under_the_report
+    template = rrd_template
+    configure_report_widget(template)
+    Role.find(1).remove_permission! :manage_reporter_project_page
+    degradation = RedmineReporterDashboards::Liquid::Diagnostics::Degradation.new(
+      code: :aggregation_axis_truncated, detail: 'x',
+      data: { group_by: 'issue', kept: 15, folded: 11 }
+    )
+    section = RedmineReporterDashboards::Reporting::ReportRun::Section.new(
+      job: nil, body: '<p>BODY</p>', duration_ms: 1, charts: nil
+    )
+    widget = rrd_widget(template)
+    widget.outcome.sections << section
+    widget.outcome.degradations << degradation
+    RedmineReporterDashboards::WidgetReport.stubs(:render).returns(widget)
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    line = I18n.t(:text_reporter_degradation_aggregation_axis_truncated,
+                  group_by: 'issue', kept: 15, folded: 11)
+    assert_select '#reporter-block-report_by_issues em.info.reporter-degradations-line', text: line
+    assert_select '#reporter-block-report_by_issues .reporter-degradations', 0
+    assert_select '#reporter-block-report_by_issues iframe + em.reporter-degradations-line', 1
+  end
+
+  # Decision 3 on the widget: a report that could not be produced is a real warning.
+  def test_a_failed_widget_report_is_a_warning_not_a_nodata_box
+    template = rrd_template
+    configure_report_widget(template)
+    widget = rrd_widget(template, diagnostic: rrd_diagnostic(origin: :engine, code: :engine_crashed))
+    RedmineReporterDashboards::WidgetReport.stubs(:render).returns(widget)
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    assert_select '#reporter-block-report_by_issues p.warning.reporter-report-diagnostic', 1
+    assert_select '#reporter-block-report_by_issues p.nodata', 0
+  end
+
+  # Decisions 2b and 2c on the rendered page: the frame has no border of its own, the
+  # sandbox is unchanged, and the policy's `font-src` names THIS request's font directory.
+  def test_the_widget_frame_is_borderless_and_names_this_hosts_font_directory
+    configure_report_widget(rrd_template)
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    frame = css_select('#reporter-block-report_by_issues iframe').first
+    assert_equal '0', frame['frameborder']
+    assert_equal 'allow-scripts', frame['sandbox']
+    assert_includes frame['srcdoc'], 'font-src http://test.host/reporter_dashboards/fonts/"'
+    assert_includes frame['srcdoc'], 'src:url("http://test.host/reporter_dashboards/fonts/NotoSans-Regular.woff2")'
+  end
+
   private
+
+  # UX decision 4: the settings form is fetched over XHR as JavaScript. These read the HTML
+  # back out of the `escape_javascript`ed string so it can be asserted as markup.
+  def get_report_settings(block)
+    get :report_settings, params: { project_id: @project.identifier, tab: @tab.id, block: block },
+                          xhr: true, format: :js
+  end
+
+  def rendered_settings
+    raw = response.body[/\.html\('(.*)'\)\.show\(\);/m, 1]
+    assert raw, "expected the form inside the JS answer, got #{response.body.truncate(300)}"
+    raw.gsub(/\\(.)/m) { { 'n' => "\n", 'r' => "\r", 't' => "\t" }.fetch(Regexp.last_match(1), Regexp.last_match(1)) }
+  end
+
+  def settings_fragment
+    Nokogiri::HTML::DocumentFragment.parse(rendered_settings)
+  end
 
   # T-26a helpers. One place that knows what a usable widget template looks like, so the
   # tests above vary the ONE attribute each is about.
