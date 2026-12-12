@@ -181,6 +181,11 @@ module RedmineReporterDashboards
             'assigned_to_id' => { type: :integer },
             'project_id' => { type: :integer },
             'parent_id' => { type: :integer },
+            'root_id' => { type: :integer,
+                           note: 'the top of the issue tree (the issue itself without a parent)' },
+            'depth' => { type: :integer, batch: true,
+                         note: 'ancestors you may see: 0 top level, 1 a subtask, 2 its subtask. ' \
+                               'Sort the saved query by "Parent task" and indent by it' },
             'fixed_version_id' => { type: :integer },
             'closed' => { type: :boolean },
             'closed?' => { type: :boolean, note: 'the same as `closed`' },
@@ -340,17 +345,28 @@ module RedmineReporterDashboards
           accessors: {
             'id' => { type: :integer },
             'name' => { type: :string },
-            'value' => { type: :string, note: 'an array for a multiple-value field' }
+            'value' => { type: :string,
+                         note: 'as a person reads it: a user field is the name, an enumeration the ' \
+                               'label, a version its name. An array for a multiple-value field' },
+            'raw' => { type: :string,
+                       note: 'what is stored: the user id, the enumeration key, the version id' }
           }
         },
         'CustomFieldValuesDrop' => {
-          variable: 'issue.custom_field_values',
-          reached_from: '`issue.custom_field_values` / `issue.custom_field_value`',
+          variable: 'issue.custom_field_value',
+          reached_from: '`issue.custom_field_value` (`issue.custom_field_values` is the LIST of ' \
+                        'fields, each a CustomFieldValueDrop)',
           note: 'A BRACKET LOOKUP rather than a set of accessors: ' \
-                '`{{ issue.custom_field_values[42] }}` by field id, or by field name. ' \
+                '`{{ issue.custom_field_value[42] }}` by field id, or by field name. ' \
                 'A field your role may not see resolves to nothing at all — not to a ' \
-                'blank value, and not to the field name with an empty cell.',
-          accessors: {}
+                'blank value, and not to the field name with an empty cell. The value is ' \
+                'what a person reads (a user field prints the name); the stored value is ' \
+                '`{{ issue.custom_field_value.raw[42] }}`, same rules.',
+          accessors: {
+            'raw' => { type: :lookup, of: 'CustomFieldValuesDrop',
+                       note: 'the same lookup, answering the STORED value: the user id, the ' \
+                             'enumeration key, the version id' }
+          }
         },
         'TodoListsDrop' => {
           variable: 'issue.todolists_with_positions',

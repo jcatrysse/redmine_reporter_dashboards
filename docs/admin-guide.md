@@ -339,14 +339,26 @@ empty makes every policy behave exactly as Bundled, so a half-finished configura
 open network access by accident (the page says so when that happens). **Embed assets up to**
 is a cost setting, not a limit: above that size an asset travels alongside the document, on
 engines that support it. **Refuse assets above** is a hard limit: the report is not produced,
-and the failure names the asset. A report is never produced with an image missing from it.
+and the failure names the asset. An image that is refused for another reason is never dropped
+silently: the notice under the report names it.
 
-Under **Bundled**, a report referencing something not on this server's disk is **not
-rendered**. You get a failure naming the URL, a correlation ID and the reason — rather than a
-report with a gap where a logo should be.
+Under **Bundled**, a reference that is not on this server's disk is refused, and what that
+costs depends on what it is. A refused **image** is left out of the report (a transparent
+pixel takes its place) and a notice under the report names its address, so the rest of the
+report is still produced. A refused **stylesheet or script**, or one that sits beside a
+refused image, fails the report: you get a failure naming the URL, a correlation ID and the
+reason, rather than a report that looks wrong in a way nobody can see.
 
-The renderer is never given credentials, so an image behind Redmine's own login cannot be
-fetched under any policy. If a report needs an image, embed it in the template.
+The renderer is never given credentials, so it cannot fetch anything that needs a login.
+**One thing on this Redmine needs no fetch, and works under every policy: an attachment.** A
+URL of the form `/attachments/download/<id>/<file>` is not requested at all. It is mapped to
+the attachment's file in Redmine's attachment store and embedded, as long as the user the
+report is rendered for may see that attachment and the file lies inside the store (a symlink
+that leads out of it is refused). An attachment that user may not see is refused like a
+missing file, never fetched. Every other address on this Redmine that needs a login, such as
+an attachment's thumbnail or its page, cannot be loaded under any policy. To use such an
+image, attach it to something the report's readers can see and point at its
+`/attachments/download/` address, or embed the image in the template.
 
 Chart.js and Mermaid ship inside the plugin, so charts and diagrams work under the default
 policy with no configuration.

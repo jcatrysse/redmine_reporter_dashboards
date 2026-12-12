@@ -34,6 +34,18 @@ module RedmineReporterDashboards
           Support.custom_field_value(input, field_name)
         end
 
+        # The STORED value, by name or by id: the user id of a user field, the key of an
+        # enumeration, the id of a version. `custom_field` and `custom_field_by_id` answer the
+        # value as a person reads it (F1, 2026-12-12), and this is the way back for the
+        # template that compares or links by id. Same visibility, since it reads through the
+        # same drop.
+        #
+        #   {{ issue | custom_field_raw: "Owner" }}
+        #   {{ issue | custom_field_raw: 12 }}
+        def custom_field_raw(input, field)
+          Support.custom_field_raw(input, field)
+        end
+
         # `Integer(...)` rather than `to_i`: `to_i` turns "Department" into 0 and then
         # looks up field zero, which resolves to nothing and looks like a missing value
         # rather than a mistake. An id argument that is not an id is an authoring error

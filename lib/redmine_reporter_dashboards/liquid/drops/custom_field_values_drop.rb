@@ -26,11 +26,22 @@ module RedmineReporterDashboards
       # to nil — the same answer as a field that does not exist, which is the answer that
       # leaks nothing: distinguishing "hidden" from "absent" is itself a disclosure.
       class CustomFieldValuesDrop < ::Liquid::Drop
-        # `values` is `{ field_id => value }`, `names` is `{ field_id => name }`.
-        def initialize(values:, names:)
+        # `values` is `{ field_id => value }` as a person reads it (a user field's name, an
+        # enumeration's label, a version's name), `raw` the same hash with the stored values
+        # (F1, 2026-12-12), `names` is `{ field_id => name }`.
+        def initialize(values:, names:, raw: values)
           @values = values
+          @raw = raw
           @names = names
           super()
+        end
+
+        # `{{ issue.custom_field_value.raw[20] }}`: the STORED value of the same field, by
+        # id or by name, behind the same visibility. For a user field that is the user id,
+        # for an enumeration the key, for a version the id. A field that is itself named
+        # "raw" is reached by id.
+        def raw
+          @raw_drop ||= self.class.new(values: @raw, names: @names)
         end
 
         # Whatever sits between the brackets: an Integer literal, a String, or a

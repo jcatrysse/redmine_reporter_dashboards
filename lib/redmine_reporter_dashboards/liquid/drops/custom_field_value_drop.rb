@@ -26,12 +26,17 @@ module RedmineReporterDashboards
       # `test/unit/multi_actor_visibility_test.rb` makes that distinction explicit,
       # because a values-only assertion passes a leaky implementation.
       class CustomFieldValueDrop < ::Liquid::Drop
-        attr_reader :id, :name, :value
+        # `value` is the value as a person reads it (a user field's NAME, an enumeration's
+        # label, a version's name; F1, 2026-12-12); `raw` is what is stored (the user id,
+        # the enumeration key, the version id). `raw` defaults to `value` for the formats
+        # whose stored text is already what is read.
+        attr_reader :id, :name, :value, :raw
 
-        def initialize(id:, name:, value:)
+        def initialize(id:, name:, value:, raw: value)
           @id = id
           @name = name.to_s
           @value = value
+          @raw = raw
           super()
         end
 

@@ -7,6 +7,7 @@ require_relative '../redmine_reporter_dashboards/aggregation/drill_through'
 require_relative '../redmine_reporter_dashboards/aggregation/field_visibility'
 require_relative '../redmine_reporter_dashboards/aggregation/period_labels'
 require_relative '../redmine_reporter_dashboards/aggregation/template_dimensions'
+require_relative '../redmine_reporter_dashboards/aggregation/template_options'
 
 module SqlAggregation
   # Liquid tag: {% sql_aggregate ... %}   (legacy alias: {% geo_aggregate ... %})
@@ -76,7 +77,7 @@ module SqlAggregation
     # Parameters that only exist in dimension mode. When none of them is used and
     # group_by names one of the seven core fields, the legacy .breakdown path runs
     # untouched — that is what keeps existing templates byte-identical.
-    DIMENSION_PARAMS = %w[split_by sort limit other_label empty_label
+    DIMENSION_PARAMS = %w[split_by sort limit other_label empty_label series_empty_label
                           age_buckets age_field date_field user_label of].freeze
 
     # group_by values that only the dimension path understands.
@@ -89,6 +90,10 @@ module SqlAggregation
 
     # redmine_issue_field_visibility for the render actor; see that module.
     FieldVisibility = RedmineReporterDashboards::Aggregation::FieldVisibility
+
+    # `state:`, `closed_within_days:`, the time-series and open-past-due drill URLs and the
+    # crosstab edits (build F); see that module for why they are not in the kernel.
+    TemplateOptions = RedmineReporterDashboards::Aggregation::TemplateOptions
 
     def initialize(tag_name, markup, tokens)
       super
@@ -151,20 +156,35 @@ module SqlAggregation
       # projects, and then every path below runs exactly as before.
       scope, hidden = field_visibility(scope, context)
 
+      # `state:` and `closed_within_days:` (build F, F3/F4) narrow the scope BEFORE any mode
+      # runs, so every result, the time series included, counts the same issues; the drill
+      # restriction below says the same thing to the URL builder.
+      today = Time.now.utc.to_date
+      state, closed_days = scope_options(context)
+      if state == :invalid || closed_days == :invalid
+        context.scopes.last[assign_to] = empty_result
+        return ''
+      end
+      scope = TemplateOptions.narrow(scope, state: state, closed_days: closed_days, today: today) if state || closed_days
+      restriction = TemplateOptions::Restriction.new(state: state, closed_days: closed_days, today: today)
+
       drill     = bool_param(@raw_params['drill'], context)
-      breakdown = @raw_params.key?('group_by') || @raw_params.key?('split_by')
+      breakdown = breakdown_mode?
       result    = breakdown ? breakdown_result(scope, context, drill, hidden) : time_series_result(scope, context)
 
       if result.nil?
         context.scopes.last[assign_to] = empty_result
         return ''
       end
+      finish_crosstab(result, context, drill, today) if breakdown
+      # Before the label format, which rewrites `labels`: the URLs are built from the keys.
+      series_keys = breakdown ? nil : Array(result['labels']).dup
       apply_label_format(result, context, breakdown)
 
       drill_label = ''
       if drill
         t2 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        apply_drill(result, context, breakdown)
+        apply_drill(result, context, breakdown, restriction, series_keys)
         # Separate from the aggregation: building the filter list costs one
         # available_filters pass, and a large crosstab a URL per cell.
         drill_label = " drill=#{elapsed_ms(t2)}ms"
@@ -276,7 +296,12 @@ module SqlAggregation
       'user_label' => 'the user-label switch',
       'of' => 'a measured custom field',
       'fields' => 'the completeness field list',
-      'closed_statuses' => 'the closed-status list'
+      'closed_statuses' => 'the closed-status list',
+      'state' => 'the open/closed switch',
+      'closed_within_days' => 'the closed-issue window',
+      'series_empty_label' => 'a crosstab',
+      'group_by_field' => 'grouping by a custom field name',
+      'cf' => 'grouping by a custom field name'
     }.freeze
 
     def report_unsupported_params(diagnostics, _context)
@@ -306,6 +331,89 @@ module SqlAggregation
     # ------------------------------------------------------------------
     # Modes — each returns a result Hash, or nil for "assign the empty result"
     # ------------------------------------------------------------------
+
+    # [state, closed_days]: nil for "not given", :invalid for a value that is refused. A refused
+    # value is NOT ignored, because answering a different question than the one asked is how a
+    # report ends up with a plausible wrong number; the author reads why on the page.
+    def scope_options(context)
+      state = TemplateOptions.parse_state(str_param(@raw_params['state'], context))
+      if state == :invalid
+        degrade_here(RedmineReporterDashboards::Liquid::RenderContext.from(context)&.diagnostics,
+                     :aggregation_option_invalid,
+                     "state: #{str_param(@raw_params['state'], context).inspect} is not open or closed — nothing was counted",
+                     param: 'state', value: str_param(@raw_params['state'], context))
+      end
+
+      days = nil
+      if @raw_params.key?('closed_within_days')
+        # A bare number is the number (as `limit:` and `periods:` read it); a quoted value is
+        # the literal text; anything else is a variable.
+        given = @raw_params['closed_within_days'].to_s
+        raw = (given.match?(/\A\d+\z/) ? given : str_param(given, context)).strip
+        days = raw.match?(/\A\d+\z/) ? raw.to_i : :invalid
+        days = nil if days.is_a?(Integer) && days.zero? && raw.empty?
+        if days == :invalid || (days.is_a?(Integer) && (days < 1 || days > TemplateOptions::MAX_CLOSED_WITHIN_DAYS))
+          degrade_here(RedmineReporterDashboards::Liquid::RenderContext.from(context)&.diagnostics,
+                       :aggregation_option_invalid,
+                       "closed_within_days: #{raw.inspect} is not a whole number of days from 1 to " \
+                       "#{TemplateOptions::MAX_CLOSED_WITHIN_DAYS} — nothing was counted",
+                       param: 'closed_within_days', value: raw)
+          days = :invalid
+        end
+      end
+      [state, days]
+    end
+
+    # `group_by_field:` / `cf:` count as a group_by (F7), so they switch the tag to breakdown
+    # mode exactly as `group_by:` does.
+    def breakdown_mode?
+      %w[group_by split_by group_by_field cf].any? { |key| @raw_params.key?(key) }
+    end
+
+    # F7: `group_by_field: "Name"` (or `cf:`) names a custom field instead of numbering it. The
+    # name is resolved to `cf_<id>` through `IssueCustomField.visible(actor)` for the RENDER
+    # actor (never the ambient user), and the kernel's `custom_field_dimension` still applies
+    # its own check. An unknown name, a hidden field and a missing actor all resolve to
+    # `cf_0`, which the kernel already refuses ("not a usable custom field id") — the same
+    # refusal for "no such field" and "you may not see it", which is the one that discloses
+    # nothing.
+    def group_by_param(context)
+      name = %w[group_by_field cf].filter_map do |key|
+        text = str_param(@raw_params[key], context).strip if @raw_params.key?(key)
+        text unless text.nil? || text.empty?
+      end.first
+      return str_param(@raw_params['group_by'], context, default: 'status') if name.nil?
+
+      if @raw_params.key?('group_by')
+        Rails.logger.warn('[sql_aggregate] group_by_field: and group_by: were both given — the field name wins')
+      end
+      actor = RedmineReporterDashboards::Liquid::RenderContext.from(context)&.actor
+      field = actor && ::IssueCustomField.visible(actor).find_by(name: name)
+      Rails.logger.warn("[sql_aggregate] group_by_field: #{name.inspect} names no custom field this user may see") if field.nil?
+      "cf_#{field ? field.id : 0}"
+    end
+
+    # The edits a finished crosstab gets that the kernel does not know about: the series' own
+    # empty label (F6), the series that is zero by construction (F5), and the filters of the
+    # open-past-due bucket (F2).
+    def finish_crosstab(result, context, drill, today)
+      group_by = str_param(@raw_params['group_by'], context)
+      split_by = str_param(@raw_params['split_by'], context)
+
+      if @raw_params.key?('series_empty_label')
+        TemplateOptions::CrosstabEdit.relabel_empty_series(result, str_param(@raw_params['series_empty_label'], context))
+      end
+
+      # A due-date cohort holds only issues WITH a due date, so no closed issue in it can lack
+      # one. In any other cohort the bucket can be non-zero and stays.
+      if group_by.casecmp('period').zero? && split_by.casecmp('on_time').zero? &&
+         str_param(@raw_params['date_field'], context, default: 'created') == 'due'
+        TemplateOptions::CrosstabEdit.drop_empty_series(result, 'no_due_date')
+      end
+
+      TemplateOptions::OnTimeDrill.annotate(result, group_by: group_by, split_by: split_by, today: today) if drill
+      result
+    end
 
     def time_series_result(scope, context)
       if measured?(context)
@@ -341,7 +449,7 @@ module SqlAggregation
     end
 
     def breakdown_result(scope, context, drill = false, hidden = {})
-      unless @raw_params.key?('group_by')
+      unless @raw_params.key?('group_by') || @raw_params.key?('group_by_field') || @raw_params.key?('cf')
         Rails.logger.warn('[sql_aggregate] split_by needs a group_by — skipping aggregation')
         return nil
       end
@@ -349,7 +457,7 @@ module SqlAggregation
         Rails.logger.warn('[sql_aggregate] net: only applies to the time series (no group_by) — ignored')
       end
 
-      group_by = str_param(@raw_params['group_by'], context, default: 'status')
+      group_by = group_by_param(context)
       split_by = @raw_params.key?('split_by') ? str_param(@raw_params['split_by'], context) : ''
 
       if %w[flags completeness].include?(split_by.downcase)
@@ -514,30 +622,28 @@ module SqlAggregation
     # could be resolved — base_url, drill_degraded, one url per bucket / row /
     # series entry / stage, and cell_urls plus cell_urls_truncated for a crosstab.
     # Never raises: a failure here must not cost the template its counts.
-    def apply_drill(result, context, breakdown)
-      unless breakdown
-        # A time series has labels, not buckets: there is no element carrying a
-        # raw value to filter on. group_by: period is the drillable equivalent.
-        Rails.logger.warn('[sql_aggregate] drill: true is not supported for the time series — ' \
-                          'use group_by: period for a drillable period chart')
-        result['drill_available'] = false
-        return result
-      end
-
+    def apply_drill(result, context, breakdown, restriction = nil, series_keys = nil)
+      restriction ||= TemplateOptions::Restriction.new(state: nil, closed_days: nil, today: Time.now.utc.to_date)
       builder = drill_builder(context)
       if builder.nil?
         result['drill_available'] = false
         return result
       end
 
+      unless breakdown
+        return apply_series_drill(result, context, builder, restriction, series_keys)
+      end
+
       result['drill_available'] = true
-      result['base_url']        = builder.base_url
+      # The whole report, with the same state / window the count used; nil where that cannot be
+      # said as one query (a window over both open and closed issues).
+      result['base_url'] = restricted_url(builder, restriction, [], whole: true)
 
       %w[buckets rows series_entries].each do |key|
         entries(result[key]).each do |entry|
-          entry['url'] = element_url(builder, entry['filter'])
+          entry['url'] = element_url(builder, entry, restriction)
           # completeness carries a second filter: the actionable one, "not set".
-          entry['empty_url'] = element_url(builder, entry['empty_filter']) if entry.key?('empty_filter')
+          entry['empty_url'] = element_url(builder, { 'filter' => entry['empty_filter'] }, restriction) if entry.key?('empty_filter')
         end
       end
       # `total` has no filter, and that means "the report query unchanged" rather
@@ -545,15 +651,15 @@ module SqlAggregation
       entries(result['stages']).each do |stage|
         stage['url'] =
           if stage['hidden'] then nil
-          elsif stage['filter'] then element_url(builder, stage['filter'])
-          else builder.base_url
+          elsif stage['filter'] then element_url(builder, stage, restriction)
+          else result['base_url']
           end
       end
 
       if result.key?('series_entries')
         # Two return values, not an ivar: render state on the tag would leak into
         # the next render of the same parsed template.
-        grid, truncated = cell_urls(builder, result)
+        grid, truncated = cell_urls(builder, result, restriction)
         result['cell_urls']           = grid
         result['cell_urls_truncated'] = truncated
       end
@@ -564,6 +670,33 @@ module SqlAggregation
     rescue => e
       Rails.logger.error("[sql_aggregate] drill-through failed: #{e.class}: #{e.message}")
       result['drill_available'] = false
+      result
+    end
+
+    # F2: the time series. `created_urls` and `closed_urls`, aligned with `labels`, because
+    # "created in March" and "closed in March" are sets an IssueQuery can say. `open_at_end`
+    # and `net` are not (see `TemplateOptions::TimeSeriesDrill`) and get none. With an
+    # explicit `closed_statuses` the closed URLs are left out: the count follows those names,
+    # the link can only follow Redmine's `is_closed` flag, and a link that returns another
+    # set than the bar counted is worse than none.
+    def apply_series_drill(result, context, builder, restriction, series_keys)
+      keys = Array(series_keys)
+      if keys.length * 2 > MAX_DRILL_CELLS
+        Rails.logger.warn("[sql_aggregate] #{keys.length} periods exceed the #{MAX_DRILL_CELLS} drill-through cap — no URLs")
+        result['drill_available'] = false
+        return result
+      end
+
+      urls = TemplateOptions::TimeSeriesDrill.urls(builder, keys, result['period'], restriction)
+      if closed_statuses(context).any?
+        Rails.logger.warn('[sql_aggregate] drill: true with an explicit closed_statuses — closed_urls left out, ' \
+                          "the link can only follow Redmine's is_closed flag")
+        urls['closed_urls'] = keys.map { nil }
+      end
+      result.merge!(urls)
+      result['drill_available'] = true
+      result['base_url'] = restricted_url(builder, restriction, [], whole: true)
+      result['drill_degraded'] = builder.degraded? ? true : false
       result
     end
 
@@ -647,8 +780,30 @@ module SqlAggregation
       :all
     end
 
-    def element_url(builder, filter)
-      filter ? builder.url_for([filter]) : nil
+    # The filters of one element: `filters` (a list, set for the open-past-due bucket) or its
+    # single `filter`. nil when it has neither, which means "not expressible".
+    def descriptors_of(entry)
+      return nil unless entry.is_a?(Hash)
+      return entry['filters'] if entry['filters'].is_a?(Array) && entry['filters'].any?
+
+      entry['filter'] ? [entry['filter']] : nil
+    end
+
+    def element_url(builder, entry, restriction)
+      descriptors = descriptors_of(entry)
+      return nil if descriptors.nil?
+
+      restricted_url(builder, restriction, descriptors)
+    end
+
+    # `whole: true` is the report itself (no element filter), which is a valid URL when the
+    # restriction can say its state, and absent when it cannot.
+    def restricted_url(builder, restriction, descriptors, whole: false)
+      list = restriction.apply(descriptors)
+      return nil if list.nil?
+      return builder.base_url if whole && list.empty?
+
+      builder.url_for(list)
     end
 
     # Dense rows x series, aligned with `matrix`: each entry ANDs the row filter and
@@ -659,7 +814,7 @@ module SqlAggregation
     # Returns [grid, truncated]: past the cell cap the grid stays dense and aligned
     # but every entry is nil, which a template cannot tell from "no filter" — hence
     # the flag, exposed as cell_urls_truncated next to the existing `truncated`.
-    def cell_urls(builder, result)
+    def cell_urls(builder, result, restriction)
       rows   = result['rows'].is_a?(Array) ? result['rows'] : []
       series = result['series_entries'].is_a?(Array) ? result['series_entries'] : []
 
@@ -671,19 +826,15 @@ module SqlAggregation
       end
 
       grid = rows.map do |row|
-        row_filter = filter_of(row)
+        row_filters = descriptors_of(row)
         series.map do |entry|
-          series_filter = filter_of(entry)
-          next nil unless row_filter && series_filter
+          series_filters = descriptors_of(entry)
+          next nil unless row_filters && series_filters
 
-          builder.url_for([row_filter, series_filter])
+          restricted_url(builder, restriction, row_filters + series_filters)
         end
       end
       [grid, false]
-    end
-
-    def filter_of(entry)
-      entry.is_a?(Hash) ? entry['filter'] : nil
     end
 
     def entries(value)

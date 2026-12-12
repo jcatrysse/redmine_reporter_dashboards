@@ -58,6 +58,8 @@ Reached from: assigned to a per-issue template; one issue of `issues`.
 | `assigned_to_id` | integer |  | `{{ issue.assigned_to_id }}` |  |
 | `project_id` | integer |  | `{{ issue.project_id }}` |  |
 | `parent_id` | integer |  | `{{ issue.parent_id }}` |  |
+| `root_id` | integer |  | `{{ issue.root_id }}` | the top of the issue tree (the issue itself without a parent) |
+| `depth` | integer | yes | `{{ issue.depth }}` | ancestors you may see: 0 top level, 1 a subtask, 2 its subtask. Sort the saved query by "Parent task" and indent by it |
 | `fixed_version_id` | integer |  | `{{ issue.fixed_version_id }}` |  |
 | `closed` | boolean |  | `{{ issue.closed }}` |  |
 | `closed?` | boolean |  | `{{ issue.closed? }}` | the same as `closed` |
@@ -212,15 +214,18 @@ Reached from: `issue.custom_field_values[42]`.
 |---|---|---|---|---|
 | `id` | integer |  | `{{ field.id }}` |  |
 | `name` | string |  | `{{ field.name }}` |  |
-| `value` | string |  | `{{ field.value }}` | an array for a multiple-value field |
+| `value` | string |  | `{{ field.value }}` | as a person reads it: a user field is the name, an enumeration the label, a version its name. An array for a multiple-value field |
+| `raw` | string |  | `{{ field.raw }}` | what is stored: the user id, the enumeration key, the version id |
 
 ## CustomFieldValuesDrop
 
-Reached from: `issue.custom_field_values` / `issue.custom_field_value`.
+Reached from: `issue.custom_field_value` (`issue.custom_field_values` is the LIST of fields, each a CustomFieldValueDrop).
 
-A BRACKET LOOKUP rather than a set of accessors: `{{ issue.custom_field_values[42] }}` by field id, or by field name. A field your role may not see resolves to nothing at all — not to a blank value, and not to the field name with an empty cell.
+A BRACKET LOOKUP rather than a set of accessors: `{{ issue.custom_field_value[42] }}` by field id, or by field name. A field your role may not see resolves to nothing at all — not to a blank value, and not to the field name with an empty cell. The value is what a person reads (a user field prints the name); the stored value is `{{ issue.custom_field_value.raw[42] }}`, same rules.
 
-_No accessors of its own._
+| Accessor | Type | Batch | Snippet | Notes |
+|---|---|---|---|---|
+| `raw` | lookup (CustomFieldValuesDrop) |  | `{{ issue.custom_field_value.raw[42] }}` | the same lookup, answering the STORED value: the user id, the enumeration key, the version id |
 
 ## TodoListsDrop
 

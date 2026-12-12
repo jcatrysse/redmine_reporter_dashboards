@@ -73,7 +73,7 @@ module RedmineReporterDashboards
       # redmine_tags, redmine_agile, redmine_checklists and redmine_contacts_helpdesk — each
       # optional, each answered as the actor. `openable` is redmine_view_issue_description's
       # rule for who may open an issue, which gates its description, notes and attachments.
-      KEYS = %i[custom_field_values spent_hours attachments time_entries subtasks
+      KEYS = %i[custom_field_values spent_hours attachments time_entries subtasks depth
                 named_refs todo_lists openable journals journal_attachments relations tags
                 story_points color day_in_state checklists helpdesk_ticket helpdesk_contacts
                 helpdesk_messages].freeze
@@ -168,6 +168,26 @@ module RedmineReporterDashboards
         (raw[issue_id] || {}).select { |field_id, _| visible_field?(field_id, project) }
       end
 
+      # The same hash as `custom_field_values`, with the value as a person reads it
+      # (F1, 2026-12-12): a user field answers the user's name, an enumeration the label,
+      # a version its name; every other format is already text and passes through. A
+      # `multiple` field answers an Array of those. The raw stored value stays reachable
+      # through `custom_field_values` (`.raw` on the drop, `custom_field_raw` the filter).
+      #
+      # THE VISIBILITY IS THE SAME CALL. This maps what `custom_field_values` already
+      # restricted, so a name is shown only where the field itself is visible to the
+      # actor, in this issue's project. A record that no longer exists (a deleted user)
+      # reads as blank, which is what core prints for it.
+      #
+      # ONE QUERY PER RECORD-BACKED FIELD AND RENDER, never per issue: the ids of the whole
+      # resolved id set are collected once (`raw_ids_of`), so the query count does not
+      # scale with the issue count (FR-48).
+      def custom_field_display_values(issue_id, project)
+        custom_field_values(issue_id, project).each_with_object({}) do |(field_id, raw), out|
+          out[field_id] = display_of(field_id, raw)
+        end
+      end
+
       # The visible field records, `{ id => IssueCustomField }`, so a caller can put a
       # NAME next to a value without a second query. One query, memoised.
       def visible_custom_fields
@@ -219,6 +239,27 @@ module RedmineReporterDashboards
         resolve(:subtasks, issue_id) do |id_set|
           group(::Issue.visible(@actor).where(parent_id: id_set).order(:id), :parent_id)
         end[issue_id] || []
+      end
+
+      # `{ issue_id => Integer }`: how many ancestors an issue has, THE ONES THE ACTOR MAY SEE
+      # (F9, 2026-12-12; core's own tree views list `ancestors.visible`). A depth that counted a
+      # private parent would tell the viewer it exists.
+      #
+      # TWO STATEMENTS FOR THE WHOLE ID SET, never one per issue: the nested-set columns of the
+      # issues asked about, then the visible issues of the same trees that have children, and
+      # the counting is done on those few rows in Ruby. `awesome_nested_set`'s own `level` is a
+      # COUNT per issue, which is exactly the N+1 this avoids.
+      def depth(issue_id)
+        resolve(:depth, issue_id) do |id_set|
+          rows = ::Issue.where(id: id_set).pluck(:id, :root_id, :lft, :rgt)
+          roots = rows.map { |row| row[1] }.compact.uniq
+          parents = ::Issue.visible(@actor).where(root_id: roots).where('issues.rgt > issues.lft + 1')
+                           .pluck('issues.root_id', 'issues.lft', 'issues.rgt')
+                           .group_by(&:first)
+          rows.to_h do |id, root, lft, rgt|
+            [id, (parents[root] || []).count { |(_, a_lft, a_rgt)| a_lft < lft.to_i && a_rgt > rgt.to_i }]
+          end
+        end[issue_id] || 0
       end
 
       # The to-do lists of redmine_issue_todo_lists2 that hold this issue, as
@@ -324,6 +365,60 @@ module RedmineReporterDashboards
         @budget.check!(:"batch_#{key}")
         id_set = scope? ? ids : [issue_id].compact
         @cache[cache_key] = id_set.empty? ? {} : yield(id_set)
+      end
+
+      # Core's `format_object` reads these three record-backed formats through
+      # `target_class.find_by_id`; the label is that record's own `to_s`/`name`, plain text.
+      LABELLED_FORMATS = {
+        'user' => ->(_field, ids) { ::User.where(id: ids).to_a.to_h { |user| [user.id.to_s, user.to_s] } },
+        'version' => ->(_field, ids) { ::Version.where(id: ids).to_a.to_h { |version| [version.id.to_s, version.name.to_s] } },
+        'enumeration' => lambda { |field, ids|
+          ::CustomFieldEnumeration.where(custom_field_id: field.id, id: ids).to_a
+                                  .to_h { |enum| [enum.id.to_s, enum.name.to_s] }
+        }
+      }.freeze
+
+      def display_of(field_id, raw)
+        labels = labels_of(field_id)
+        return raw if labels.nil?
+
+        if raw.is_a?(::Array)
+          raw.map { |value| labels.fetch(value.to_s, '') }.reject(&:empty?)
+        else
+          labels.fetch(raw.to_s, '')
+        end
+      end
+
+      # `{ "10" => "Ann Example" }` for one record-backed field, nil for any other format.
+      #
+      # Memoised only with a scope: scope-less, each issue resolves on its own (see
+      # `resolve`), so a memo keyed by field would answer a later issue from the ids of an
+      # earlier one.
+      def labels_of(field_id)
+        @custom_field_labels ||= {}
+        return @custom_field_labels[field_id] if scope? && @custom_field_labels.key?(field_id)
+
+        field = visible_custom_fields[field_id]
+        loader = field && LABELLED_FORMATS[field.field_format]
+        labels =
+          if loader.nil?
+            nil
+          else
+            @budget.check!(:batch_custom_field_labels)
+            ids = raw_ids_of(field_id).filter_map { |value| value.to_s.to_i if value.to_s.match?(/\A\d+\z/) }.uniq
+            ids.empty? ? {} : loader.call(field, ids)
+          end
+        @custom_field_labels[field_id] = labels
+      end
+
+      # Every stored value of one field across the resolved id set (or, with no scope, the
+      # issues asked about so far), flattened: the ids the label query needs.
+      def raw_ids_of(field_id)
+        @cache.flat_map do |key, per_issue|
+          next [] unless (key.is_a?(::Array) ? key.first : key) == :custom_field_values
+
+          per_issue.values.flat_map { |fields| Array(fields[field_id]) }
+        end
       end
 
       # `CustomField.visible` answers "may this actor see this field ANYWHERE"; this

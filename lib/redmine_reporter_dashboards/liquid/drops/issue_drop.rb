@@ -269,6 +269,21 @@ module RedmineReporterDashboards
           record.parent_id
         end
 
+        # The top of this issue's tree (the issue itself when it has no parent): Redmine's own
+        # `root_id`. With `depth` it is what a template needs to lay a subtask list out as a
+        # tree, from a saved query sorted by "Parent task", which core orders by root and then
+        # by nested-set position.
+        def root_id
+          record.root_id
+        end
+
+        # How many ancestors this issue has that the actor may see: 0 for a top-level issue, 1
+        # for its subtask, and so on. Two statements for the whole result, whatever its size
+        # (`Batch#depth`).
+        def depth
+          batch.depth(id)
+        end
+
         def project_id
           record.project_id
         end
@@ -416,8 +431,9 @@ module RedmineReporterDashboards
         # may see on this issue. See `CustomFieldValueDrop`: a field the viewer may not
         # see is ABSENT, name included, rather than present and blank.
         def custom_field_values
-          @custom_field_values ||= visible_values.map do |field_id, value|
-            CustomFieldValueDrop.new(id: field_id, name: field_name(field_id), value: value)
+          @custom_field_values ||= visible_values.map do |field_id, raw|
+            CustomFieldValueDrop.new(id: field_id, name: field_name(field_id),
+                                     value: displayed_values.fetch(field_id, raw), raw: raw)
           end
         end
 
@@ -425,7 +441,8 @@ module RedmineReporterDashboards
         # forward. See `CustomFieldValuesDrop`.
         def custom_field_value
           @custom_field_value ||= CustomFieldValuesDrop.new(
-            values: visible_values,
+            values: displayed_values,
+            raw: visible_values,
             names: visible_values.keys.each_with_object({}) { |fid, out| out[fid] = field_name(fid) }
           )
         end
@@ -473,6 +490,16 @@ module RedmineReporterDashboards
             available = batch.available_custom_field_ids(own(:project), own(:tracker_id))
             values = batch.custom_field_values(id, record.project)
             available.nil? ? values : values.select { |field_id, _| available.include?(field_id) }
+          end
+        end
+
+        # The same fields as `visible_values`, each as a person reads it (F1): see
+        # `Batch#custom_field_display_values`. Only for the fields that survived the tracker
+        # rule, so a name is never looked up for a value that is not shown.
+        def displayed_values
+          @displayed_values ||= begin
+            shown = batch.custom_field_display_values(id, record.project)
+            shown.slice(*visible_values.keys)
           end
         end
 

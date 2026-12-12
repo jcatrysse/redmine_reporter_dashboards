@@ -186,6 +186,7 @@ class DrillTagQueryStub
     'assigned_to_id' => { type: :list_optional },
     'due_date'       => { type: :date },
     'created_on'     => { type: :date_past },
+    'closed_on'      => { type: :date_past },
     'cf_92'          => { type: :list_optional },
     'cf_86'          => { type: :list_optional }
   }
@@ -2194,13 +2195,68 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
       end
     end
 
+    # F2 (build F, 2026-12-12). Before, a time series with `drill: true` logged "use group_by:
+    # period" and answered `drill_available: false`; now each period carries the URL of the
+    # issues created (or closed) in it, where an IssueQuery can say that exactly.
     describe 'the time series' do
-      it 'reports drill-through as unavailable and points at group_by: period' do
-        expect(Rails.logger).to receive(:warn).with(/use group_by: period/)
+      def render_series(markup, result: agg_result)
+        allow(SqlAggregation::QueryAggregator).to receive(:aggregate).and_return(result)
         ctx = build_context({}, owned_query_registers(query))
+        build_tag(markup).render(ctx)
+        ctx.scopes.last['stats']
+      end
+
+      let(:agg_result) do
+        { 'labels' => %w[2026-02 2026-03], 'created' => [3, 4], 'closed' => [2, 1], 'open_at_end' => [5, 8],
+          'open_now' => 5, 'total' => 10, 'period' => 'month', 'periods' => 2 }
+      end
+
+      it 'builds a created URL and a closed URL per period, aligned with labels' do
+        res = render_series('drill: true, assign_to: stats')
+
+        expect(res['drill_available']).to be(true)
+        expect(res['created_urls'].length).to eq(2)
+        expect(res['created_urls'][0]).to include('f%5B%5D=created_on', 'op%5Bcreated_on%5D=%3E%3C',
+                                                  'v%5Bcreated_on%5D%5B%5D=2026-02-01', 'v%5Bcreated_on%5D%5B%5D=2026-02-28')
+        # `closed_on` survives a reopen, so the closed set is the period AND a closed status NOW.
+        expect(res['closed_urls'][1]).to include('op%5Bclosed_on%5D=%3E%3C', 'v%5Bclosed_on%5D%5B%5D=2026-03-31',
+                                                 'op%5Bstatus_id%5D=c')
+      end
+
+      it 'gives open_at_end and net no URL: neither is a set an IssueQuery can say' do
+        res = render_series('drill: true, net: true, assign_to: stats')
+
+        expect(res.keys.grep(/_urls\z/)).to contain_exactly('created_urls', 'closed_urls')
+      end
+
+      it 'builds the URLs from the period keys, not from the labels label_format rewrote' do
+        res = render_series('drill: true, label_format: "%b %Y", assign_to: stats')
+
+        expect(res['labels']).not_to eq(%w[2026-02 2026-03])
+        expect(res['created_urls'][0]).to include('v%5Bcreated_on%5D%5B%5D=2026-02-01')
+      end
+
+      it 'leaves the closed URLs out when closed_statuses names the closed side itself' do
+        res = render_series('drill: true, closed_statuses: "Done", assign_to: stats')
+
+        expect(res['closed_urls']).to eq([nil, nil])
+        expect(res['created_urls']).to all(be_a(String))
+      end
+
+      it 'carries no URL key at all without drill: true' do
+        res = render_series('assign_to: stats')
+
+        expect(res).not_to have_key('created_urls')
+        expect(res).not_to have_key('closed_urls')
+      end
+
+      it 'reports drill-through as unavailable when no query can be resolved' do
+        allow(SqlAggregation::QueryAggregator).to receive(:aggregate).and_return(agg_result)
+        ctx = build_context({}, owned_registers(scope: scope))
         build_tag('drill: true, assign_to: stats').render(ctx)
+
         expect(ctx.scopes.last['stats']['drill_available']).to be(false)
-        expect(ctx.scopes.last['stats']).not_to have_key('base_url')
+        expect(ctx.scopes.last['stats']).not_to have_key('created_urls')
       end
     end
 

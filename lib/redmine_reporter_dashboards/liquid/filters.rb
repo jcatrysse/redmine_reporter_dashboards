@@ -84,6 +84,7 @@ module RedmineReporterDashboards
         'group_by_custom_field' => 'the same, keyed on a custom field',
         'where_custom_field' => "Liquid's `where` reads a property; a custom field is a lookup",
         'custom_field' => 'one custom field by name',
+        'custom_field_raw' => 'the stored value of a field (the id behind a user, version or enumeration)',
         'custom_field_by_id' => 'one custom field by id — survives a rename',
         'custom_fields' => 'every field the actor may see, with ids and names',
         'tagged_with' => 'redmine_tags: the items carrying the tags (`all`, `any`, ' \

@@ -49,10 +49,19 @@ module RedmineReporterDashboards
         # With a value, the rows whose field equals it. Without one, the rows where the
         # field is filled in at all — which is Liquid's own two-arity `where` convention,
         # kept so an author does not have to learn a second rule.
+        #
+        # F1 (2026-12-12): the field's value is now what a person reads, so `"Ann Example"`
+        # finds a user field. The STORED value still matches too (`"10"` finds the same
+        # issues as before), because a template written against the old answer must keep
+        # selecting the same rows.
         def where_custom_field(input, field, value = nil)
           Support.each(input).select do |item|
             found = Support.custom_field_value(item, field)
-            value.nil? ? Support.truthy?(found) : found.to_s == value.to_s
+            if value.nil?
+              Support.truthy?(found)
+            else
+              found.to_s == value.to_s || Support.custom_field_raw(item, field).to_s == value.to_s
+            end
           end
         end
 

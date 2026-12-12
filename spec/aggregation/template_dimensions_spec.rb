@@ -70,7 +70,7 @@ RSpec.describe RedmineReporterDashboards::Aggregation::TemplateDimensions do
 
   describe 'on_time' do
     it 'lists the outcomes in reading order, with the unknown one only when it exists' do
-      expect(on_time.fixed_keys).to eq(%w[on_time late no_due_date open])
+      expect(on_time.fixed_keys).to eq(%w[on_time late no_due_date open_past_due open_not_due])
       expect(on_time.label_map.call([]).keys).to include('unknown')
     end
 
@@ -79,7 +79,9 @@ RSpec.describe RedmineReporterDashboards::Aggregation::TemplateDimensions do
 
       expect(sql).to include('CAST(issues.closed_on AS DATE) <= issues.due_date')
       expect(sql).to start_with('CASE WHEN issue_statuses.is_closed THEN')
-      expect(sql).to end_with("ELSE 'open' END")
+      # F5: the open bucket is split by today's UTC day, a date literal the code computed.
+      expect(sql).to include("WHEN issues.due_date < DATE '#{Time.now.utc.to_date.strftime('%Y-%m-%d')}' THEN 'open_past_due'")
+      expect(sql).to end_with("ELSE 'open_not_due' END")
     end
 
     it 'has no drill filter, but names due_date so the visibility mask applies' do

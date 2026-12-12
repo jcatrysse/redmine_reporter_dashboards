@@ -53,6 +53,10 @@ Two habits the starters show:
 - **Lay charts out in your own `<style>`.** The plugin imposes no layout. The chart starter puts
   its cards in a grid inside `@media screen` (three per row from about 1100px, two from about
   720px, otherwise one) and leaves the PDF as one card per row.
+- **Set `color` on a heading you put on a coloured background.** The report stylesheet gives
+  `h1` to `h4` their own dark colour, so a heading inside your coloured banner stays dark
+  however light you made the text around it. `.banner h1 { color: #fff; }` in your `<style>`
+  is the whole fix; the colour of the parent is not inherited.
 
 ### Why not just loop over issues?
 
@@ -129,6 +133,15 @@ A captured value is used as the text you printed into it: `{{ row | size }}`,
 `replace` and `split` see the values as they were, not escaped. Tag parameters
 (`{% chart title: row %}`) get the text as well. `{{ list | join: "<br>" }}` prints the `<br>`
 as text; use a `{% for %}` loop.
+
+**Do not `| escape` a value you are going to capture and then cut up.** A capture holds what
+was printed into it. `{% capture c %}{{ v | escape }}{% endcapture %}` therefore holds the
+escaped text (`R&amp;D`, and `size` counts the entities), and a filter that returns plain text
+(`split`, `join`, `replace`, `slice`) hands that text back to be escaped a second time when it
+is printed: the reader sees `R&amp;D` where the value says `R&D`. Without the `| escape`,
+`{% capture c %}{{ v }}{% endcapture %}` holds the value as it was, and `{{ c | split: "," | join: "|" }}`
+prints it escaped once, which is right. Escaping is done once, when a value is printed, so
+`| escape` is only ever needed on a value you print yourself and never on one you keep.
 
 `| json` and `| js` of a capture carry that same text, so a capture holding
 `<a href="{{ url }}">` gives the link with the address as typed, even where printing the capture
@@ -275,7 +288,7 @@ over a custom field or a pseudo-dimension adds `dimension`, `field_name`, `multi
 | `status` `priority` `tracker` `category` | The obvious field |
 | `assignee` `author` | A user |
 | `version` | Target version |
-| `cf_<id>` | An issue custom field by numeric id, e.g. `cf_92` |
+| `cf_<id>` | An issue custom field by numeric id, e.g. `cf_92`. By name instead: `group_by_field: "Department"` (or `cf: "Department"`), see below |
 | `period` | Date bucket — see `period` / `periods` / `date_field` |
 | `age` | Age bucket — see `age_buckets` / `age_field` |
 | `open_closed` | `open` or `closed`, by the status's own *closed* flag — see *Open, closed, on time* |
@@ -301,6 +314,13 @@ still counts every issue while `assigned` + `unassigned` (and the due-date and e
 counters) cover only the projects where that field is visible. The administrator guide lists
 every case.
 
+**A custom field by name.** `group_by_field: "Department"` (short form `cf: "Department"`) names
+the field instead of numbering it, so the template survives a move to another install. The
+name must be exactly the field's name. It is looked up among the issue custom fields the
+report's user may see, so a field that does not exist and a field restricted to other roles
+give the same answer: the empty result, as for a bad `cf_<id>`. Given together with `group_by`,
+the field name wins. There is no `split_by_field`; use `split_by: cf_<id>` for the second axis.
+
 A dimension that does not exist logs a warning and yields an empty result. It never raises, so
 a typo cannot take down a dashboard or a PDF export.
 
@@ -320,7 +340,11 @@ a typo cannot take down a dashboard or a PDF export.
 | `sort` | `count` | `count` (desc), `label` (asc, natural), `position` (field order) |
 | `limit` | `0` | Keep the top N; the rest collapses into one `Other` row |
 | `other_label` | `Other` | Label of the collapsed row |
-| `empty_label` | `(none)` | Label of the no-value row |
+| `empty_label` | `(none)` | Label of the no-value row, and of the no-value series in a crosstab |
+| `series_empty_label` | `empty_label` | Label of the no-value **series** of a crosstab. Without it the series uses `empty_label`, as before |
+| `group_by_field` / `cf` | – | A custom field by name instead of `group_by: cf_<id>` |
+| `state` | – | `open` or `closed`: count only issues in a status with that flag (see *Open or closed only*) |
+| `closed_within_days` | – | Keep every open issue, and of the closed ones only those closed in the last N days (see *Open or closed only*) |
 | `net` | `false` | `true` adds a `net` series (created minus closed) to the time series |
 | `label_format` | – | How period labels read, e.g. `"%b %Y"` — see *Period labels* |
 | `age_buckets` | `30;60;90;180` | Ascending day boundaries, max 24 |
@@ -426,7 +450,8 @@ appear, and a drill link uses Redmine's `open` / `closed` status operators.
 | `on_time` | closed, and the day it was closed (UTC) is on or before the due date |
 | `late` | closed after the due date |
 | `no_due_date` | closed, with no due date, so there is nothing to compare |
-| `open` | not closed. An issue that was closed and **reopened** is open: the status decides, not the stale closing date |
+| `open_past_due` | not closed, with a due date before **today** (UTC). An issue that was closed and **reopened** is open: the status decides, not the stale closing date |
+| `open_not_due` | every other open issue: due today or later, **or with no due date at all** (it is not late, and has nothing to be late against) |
 | `unknown` | closed with no closing date at all (rows written behind Redmine's back). Appears only when one exists |
 
 The comparison is by **day**, not by time of day: closed at 15:00 on its due date is on time.
@@ -439,14 +464,82 @@ The comparison is by **day**, not by time of day: closed at 15:00 on its due dat
 
 `period: quarter` labels are `2026-Q1`; `date_field: due` buckets by due date and counts the
 **current period and the ones before it** only (a due date in a later period is not counted, so
-the axis never grows). `on_time` has **no drill URL**: an issue query cannot compare two dates of
-the same issue, and a link that opened a different set than the bucket counted would be worse
-than none. Where redmine_issue_field_visibility hides the due date from the reader, an `on_time`
+the axis never grows). In a `date_field: due` cohort every issue has a due date, so the
+*No due date* series is zero by construction and is **left out**; in any other cohort it can be
+non-zero and stays. The open buckets used to be one `open` bucket, with the label *open*:
+that key is now `open_past_due` / `open_not_due`, with the labels *Open, past due* and *Open, not
+yet due* (translated).
+
+**Which `on_time` cells link (`drill: true`).** Only `open_past_due`, as "status open and due
+before today", both filters together. Everything else on this axis has **no drill URL**: an
+issue query cannot compare two dates of the same issue (on time, late), and *not yet due*
+includes issues with no due date, which no single filter says. A link that opened a different
+set than the bucket counted would be worse than none. The date in the link is today's, as
+counted; it does not move when the link is opened later. Where redmine_issue_field_visibility hides the due date from the reader, an `on_time`
 axis puts every issue of that project into one *Hidden* bucket, and a `date_field: due` axis
 leaves those projects out and says so in the diagnostics.
 
 On MariaDB with `ONLY_FULL_GROUP_BY` switched on (not its default), `open_closed` and `on_time`
 group on a CASE, like `age`, which MariaDB rejects; PostgreSQL and MySQL 8 accept them.
+
+### Open or closed only, and a window on closed issues
+
+`state: open` or `state: closed` counts only issues in a status with (or without) the *closed*
+flag, so a saved query that holds both can chart just the open ones per status:
+
+```liquid
+{% sql_aggregate from: issues, group_by: status, state: open, drill: true, assign_to: open_by_status %}
+```
+
+The count and the drill links agree: a link carries Redmine's own `open` / `closed` status
+operator (a status bucket already names its status, so it needs no second one). A `state` that
+is neither word is refused: nothing is counted and the editor says why. Anything beyond this
+switch (a general `where:` or `exclude:`) is not part of the tag.
+
+`closed_within_days: N` keeps **every open issue** and, of the closed ones, **only those closed
+in the last N days**: the report of open issues with their age next to what was finished
+recently. N is a whole number from 1 to 36500. A day is a UTC day, as for `on_time`: with N = 7
+the window starts at 00:00 UTC seven days ago. An issue that is closed but has no closing date
+is outside every window.
+
+```liquid
+{% sql_aggregate from: issues, group_by: open_closed, closed_within_days: 30, drill: true,
+   assign_to: recent %}
+```
+
+A link has to return what the bucket counted, so with a window it carries the same
+restriction, as an absolute date (`closed_on` on or after the cutoff) on the closed side. A
+link on the **open** side needs nothing. An element that **spans both sides** (a tracker, an
+assignee: "open ones plus the closed ones of the last 30 days" is a union, and an issue query
+cannot say a union) has **no URL**, and neither has the whole-report `base_url`. Group by
+`status` or `open_closed`, or add `state:`, when the links matter. With `state: open` the window
+changes nothing; with `state: closed` it is the only thing that counts.
+
+Both parameters apply to every mode, the time series included.
+
+### Linking a time series
+
+`drill: true` on a time series (no `group_by`) adds `created_urls` and `closed_urls`, one per
+period and aligned with `labels`, for the two series an issue query can say exactly:
+
+| Key | The link opens |
+|---|---|
+| `created_urls[i]` | issues created in that period |
+| `closed_urls[i]` | issues closed in that period **and in a closed status now**: a reopened issue keeps its old closing date, so the date alone would link to more than the bar counted |
+
+`open_at_end`, `net` and `open_now` have **no URLs**: "open at the end of March" compares two
+dates of one issue with a moment, and "created minus closed" is not a set of issues. With an
+explicit `closed_statuses` the closed links are left out (the bar follows those names, a link can
+only follow Redmine's own *closed* flag). A chart over the time series reads `<series>_urls`
+for each series it draws, so `y: "created,closed"` bars link to the two lists. In a crosstab
+the cell links already exist (`cell_urls`).
+
+```liquid
+{% sql_aggregate period: month, periods: 6, drill: true, assign_to: flow %}
+{% for l in flow.labels %}{% assign i = forloop.index0 %}
+  <a href="{{ flow.created_urls[i] }}">{{ flow.created[i] }}</a> created in {{ l }}
+{% endfor %}
+```
 
 ### Period labels
 
@@ -589,9 +682,12 @@ From your own script, ask the page with `postMessage`. Always send an **absolute
 
 ### A Redmine page in a dialog
 
-`rrdDialog` opens a Redmine page in Redmine's own dialog, without its menus. Close it with
-the × or Escape. One dialog at a time. When it closes, the report receives
-`{ rrdDialogClosed: true }`, which is the moment to refresh after an edit.
+`rrdDialog` opens a page of this Redmine in Redmine's own dialog, without its menus: any
+address a link may point to (the link rules above), not only edit forms. **An issue preview is
+exactly that:** `rrdDialog` with `issue.url` opens the issue page in the dialog, and
+`{{ issue.url }}/edit` the edit form (the example below). There is no separate preview
+message. Close it with the × or Escape. One dialog at a time. When it closes, the report
+receives `{ rrdDialogClosed: true }`, which is the moment to refresh after an edit.
 
 ```liquid
 {% for issue in issues %}
@@ -618,15 +714,19 @@ too late for that.)
 
 ### Refreshing the report
 
-`{ rrdRefresh: true }` renders the report again, from the server, with fresh data. Like a
+`{ rrdRefresh: true }` asks the server for the page again and swaps **this report's** freshly
+rendered document into its frame. The page does not reload, and the other reports on it are left
+as they are. The server renders the whole page for that request, which is why a page with many
+reports costs more, and why a report that has no identity, is not the only one with it on the
+page, is no longer on the page, or comes back with any answer other than a normal one, is
+**refused** and keeps its old content (the reader reloads the page). Like a
 link it needs the reader (a click or key press in the report), or it must come within ten
 seconds of this report's own dialog closing, which is the edit-then-refresh flow above. A
 refresh on a timer is refused: every refresh is a request to Redmine, and a dashboard left
 open would otherwise keep an idle session alive past the administrator's timeout. Limits:
 one refresh at a time, then at most one every five seconds, fifty per page view for all
-reports on the page together. A refresh renders the whole page on the server and keeps only
-this report, so a page with many reports costs more. On the template's preview the
-document is run again from what was posted, because a preview has no address to ask.
+reports on the page together. On the template's preview there is no address to ask, so the document
+is run again from what was posted: the same text, run again, not new data.
 
 ```liquid
 <button type="button" onclick="parent.postMessage({ rrdRefresh: true }, '*')">Refresh</button>
@@ -742,6 +842,15 @@ One row per version, sorted by name, with a `None` row for issues with no target
 | `.est_hours` `.spent_hours` | Σ hours |
 | `.start_date` `.due_date` | MIN start / MAX due |
 | `.cost` | `{ "<field_id>" => float }` per numeric custom field |
+| `.url` | The version's issue list, the same address as `.version.issues_url`; `nil` for `None` |
+| `.completed_percent` | 0-100, from **this rollup's issues**: a closed issue counts 100, an open one its done ratio. Not `version.completed_percent`, which reads all of the version's issues whatever the viewer may see |
+| `.elapsed_percent` | 0-100: how much of the time from the earliest start date among these issues to the version's own due date (else the latest issue due date) has passed today (UTC). `nil` without both dates |
+| `.cost_<field_id>` | One flat key per cost field that has a value somewhere (`.cost_20`), `0.0` where this version has none. Absent for a field that was refused (hidden from the viewer, or not a numeric issue field) |
+
+The flat keys exist so a rollup is a chart as it stands, because a template cannot set keys on
+a row: `{% chart from: versions, x: name, y: completed_percent %}` draws one bar per version,
+and each bar links to that version's issues. They follow the rollup's own visibility: nothing
+is read that the aggregation did not.
 
 A release dashboard with a progress bar per version:
 
@@ -813,8 +922,10 @@ a name that matches no series — is **dropped and reported** (the render's diag
 {% chart id: perversion, from: versions, type: stacked_bar, y: "open,closed", title: "Per version" %}
 ```
 
-A value that is not a number (a date, an empty field) is a gap. A row's `url`, when the
-template put one there, is the drill link of every bar on that row.
+A value that is not a number (a date, an empty field) is a gap. A row's `url` is the drill
+link of every bar on that row. A `{% sql_aggregate %}` result and a `{% version_rollup %}` row
+carry one; a template cannot add a key to a row (Liquid cannot set hash keys), so a row
+that has no `url` has no link.
 
 ### Colours
 
@@ -1034,7 +1145,36 @@ For a per-issue document, loop:
 `issue.target_version` is `nil` when there is none, so guard it. All its URLs are absolute, so
 they survive export to PDF.
 
-`issue.custom_field_value[id]` reads a custom field by numeric id. Assign the ids once at the
+`issue.custom_field_value[id]` reads a custom field by numeric id, or by name
+(`issue.custom_field_value["Department"]`, `{{ issue | custom_field: "Department" }}`,
+`{{ issue | custom_field_by_id: 20 }}`).
+
+**A field reads the way a person reads it.** A *user* field prints the person's name (as
+Redmine formats it, in the installation's user format), an *enumeration* its label, a *version*
+its name, and a field that allows several values gives a list of those. A locked user prints as
+Redmine prints it; a user who has been deleted prints blank. The **stored value** (the user's
+id, the enumeration's key, the version's id) is one explicit step away, with the same
+visibility: `{{ issue | custom_field_raw: "Owner" }}` (name or id), `{{ issue.custom_field_value.raw[20] }}`, or
+`cfv.raw` in a loop over `issue.custom_field_values`. `where_custom_field` matches either, so
+`where_custom_field: "Owner", "Ann Example"` and `where_custom_field: "Owner", "10"` select the same
+issues; `group_by_custom_field` groups by what is read. A field that is text, a number or a date is
+not changed. A name is only shown where the field itself is visible to the report's user.
+
+**Subtasks as a tree.** An issue has `root_id` (the top of its tree), `parent_id` and `depth`
+(how many ancestors it has that the report's user may see: 0 for a top-level issue). Redmine's
+own list shows subtasks in tree order when it is sorted by **Parent task**, which sorts by root
+and then by position in the tree, so a saved query sorted that way gives a template the order,
+and `depth` the indent:
+
+```liquid
+{% for issue in issues %}
+  <div style="margin-left: {{ issue.depth | times: 16 }}px">#{{ issue.id }} {{ issue.subject }}</div>
+{% endfor %}
+```
+
+`depth` costs two queries for the whole result however many issues it has.
+
+Assign the field ids once at the top of the template. Assign the ids once at the
 top of the template rather than repeating literals, so a template moved to another install has
 one line to change. For per-version cost totals prefer `{% version_rollup %}`'s `.cost` — it
 sums in SQL, where this accessor reads one issue at a time.
@@ -1053,7 +1193,7 @@ A per-issue document with a summary on top:
   <h2>#{{ issue.id }} — {{ issue.subject }}</h2>
   <p>
     {{ issue.tracker }} · {{ issue.status }} · {{ issue.priority }}
-    {% if issue.assigned_to %} · {{ issue.assigned_to }}{% endif %}
+    {% if issue.assignee %} · {{ issue.assignee }}{% endif %}
     {% if issue.due_date %} · due {{ issue.due_date }}{% endif %}
   </p>
 {% endfor %}

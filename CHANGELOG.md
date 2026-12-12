@@ -10,6 +10,40 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Data, drill-through and documentation gaps (build F, 2026-12-12)
+
+What 36 production report templates could not say before. All of it is optional and adds no
+setting; the first item changes what an existing template prints.
+
+- **Custom fields read the way a person reads them.** `custom_field`, `custom_field_by_id`,
+  `issue.custom_field_value[...]` and `cfv.value` now answer a user field's **name** (in the
+  installation's user format), an enumeration's **label** and a version's **name**, and a list of
+  those for a field with several values; they used to answer the stored id or key. The stored
+  value is `custom_field_raw` (name or id), `issue.custom_field_value.raw[...]` or `cfv.raw`, with
+  the same visibility. `where_custom_field` matches the name and the old stored value alike;
+  `group_by_custom_field` groups by the name. A deleted user prints blank. **A template that
+  compared a user field with an id must use `custom_field_raw`.**
+- **`sql_aggregate` links a time series.** With `drill: true`, `created_urls` and `closed_urls`
+  (aligned with `labels`) open the issues created or closed in each period. `open_at_end` and
+  `net` have no link, and `on_time` still has none except the new *open, past due* bucket.
+- **`closed_within_days: N`** keeps every open issue and only the issues closed in the last N days
+  (UTC days). **`state: open|closed`** counts one side only. Both apply to every mode, and the
+  links carry the same restriction, or are left out where one query cannot say it.
+- **`on_time` splits the open bucket** into `open_past_due` and `open_not_due` (the old `open`
+  key is gone; labels *Open, past due* and *Open, not yet due*), and a due-date cohort no longer
+  lists the *No due date* series, which is zero there by construction.
+- **`series_empty_label`** names the no-value series of a crosstab separately from `empty_label`.
+  **`group_by_field: "Name"`** (or `cf:`) groups by a custom field by name.
+- **`{% version_rollup %}` rows chart directly:** `url`, `completed_percent`, `elapsed_percent` and
+  `cost_<field id>` on every row, so `{% chart from: rollup, x: name, y: completed_percent %}`
+  draws bars that link to the version's issues.
+- **Subtasks:** `issue.root_id`, `issue.depth` (visible ancestors) and `issue.parent_id`, for
+  indenting a saved query that is sorted by *Parent task*. Two queries for the whole result.
+- **Documentation corrected:** the authoring guide's `issue.assigned_to` example (`issue.assignee`),
+  what an attachment behind Redmine's login does in a PDF (an attachment you may see is embedded
+  under every policy), what a refused image does, what refresh and dialogs really do, heading
+  colour in a coloured banner, and what a capture holds when `| escape` is used inside it.
+
 ### Fixes after the second cross-review
 
 - **Report refresh** finds its frame again by what it shows (the template and the record),

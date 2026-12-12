@@ -46,9 +46,14 @@ module RedmineReporterDashboards
 
       OPEN_CLOSED_KEYS = %w[open closed].freeze
 
-      # Order is the order the axis prints: the good outcome first, `open` last because it
-      # is not an outcome yet, and `unknown` is not listed (see ON_TIME_UNKNOWN).
-      ON_TIME_KEYS = %w[on_time late no_due_date open].freeze
+      # Order is the order the axis prints: the good outcome first, the two open buckets last
+      # because they are not outcomes yet, and `unknown` is not listed (see ON_TIME_UNKNOWN).
+      #
+      # F5 (2026-12-12): the one `open` bucket became two, relative to today's UTC day.
+      # `open_past_due` is an open issue whose due date is before today; `open_not_due` is every
+      # other open issue, including one with no due date at all (it is not late, and it has
+      # nothing to be late against).
+      ON_TIME_KEYS = %w[on_time late no_due_date open_past_due open_not_due].freeze
 
       # A CLOSED issue with no `closed_on`. Redmine sets `closed_on` whenever an issue
       # moves into a closed status, so this only exists for rows written behind Redmine's
@@ -64,13 +69,18 @@ module RedmineReporterDashboards
       # (a date is midnight). CAST(... AS DATE) is the portable spelling on PostgreSQL and
       # MySQL/MariaDB. `closed_on` is stored in UTC, so "the day it was closed" is the UTC
       # day — the same clock the period axis buckets on.
-      ON_TIME_SQL =
+      #
+      # The open split compares `due_date` (a DATE) with TODAY'S UTC DAY, which the code computes
+      # and quotes as a date literal: no template value is in the statement.
+      def self.on_time_sql(today)
         "CASE WHEN issue_statuses.is_closed THEN " \
-        "(CASE WHEN issues.closed_on IS NULL THEN '#{ON_TIME_UNKNOWN}' " \
-        "WHEN issues.due_date IS NULL THEN 'no_due_date' " \
-        "WHEN CAST(issues.closed_on AS DATE) <= issues.due_date THEN 'on_time' " \
-        "ELSE 'late' END) " \
-        "ELSE 'open' END"
+          "(CASE WHEN issues.closed_on IS NULL THEN '#{ON_TIME_UNKNOWN}' " \
+          "WHEN issues.due_date IS NULL THEN 'no_due_date' " \
+          "WHEN CAST(issues.closed_on AS DATE) <= issues.due_date THEN 'on_time' " \
+          "ELSE 'late' END) " \
+          "WHEN issues.due_date < DATE '#{today.strftime('%Y-%m-%d')}' THEN 'open_past_due' " \
+          "ELSE 'open_not_due' END"
+      end
 
       module_function
 
@@ -111,14 +121,17 @@ module RedmineReporterDashboards
       def on_time(name, empty_label:)
         QueryAggregator::Dimension.new(
           name: name,
-          sql: Arel.sql(ON_TIME_SQL),
+          sql: Arel.sql(on_time_sql(Time.now.utc.to_date)),
           scope_filter: ->(scope) { scope.joins(:status) },
           fixed_keys: ON_TIME_KEYS.dup,
           label_map: lambda { |_raws|
             { 'on_time' => ::I18n.t(:label_reporter_aggregation_on_time, default: 'On time'),
               'late' => ::I18n.t(:label_reporter_aggregation_late, default: 'Late'),
               'no_due_date' => ::I18n.t(:label_reporter_aggregation_no_due_date, default: 'No due date'),
-              'open' => ::I18n.t(:label_open_issues, default: 'open'),
+              'open_past_due' => ::I18n.t(:label_reporter_aggregation_open_past_due,
+                                          default: 'Open, past due'),
+              'open_not_due' => ::I18n.t(:label_reporter_aggregation_open_not_due,
+                                         default: 'Open, not yet due'),
               ON_TIME_UNKNOWN => ::I18n.t(:label_reporter_aggregation_closed_unknown,
                                           default: 'Closed, closing date unknown') }
           },
@@ -126,10 +139,12 @@ module RedmineReporterDashboards
           # `due_date` is the field this axis READS, and that is what the field-visibility
           # mask keys on: where redmine_issue_field_visibility hides the due date from the
           # viewer, every issue of that project lands in one hidden bucket instead of
-          # revealing which of them were late. There is deliberately NO drill filter —
+          # revealing which of them were late. There is deliberately NO drill filter here —
           # IssueQuery cannot compare two columns of one issue, so no URL could return
           # exactly the on-time issues, and a link that returned a different set than the
-          # bucket counts would be worse than none.
+          # bucket counts would be worse than none. The one bucket a filter CAN say, open
+          # and due before today, is two filters, which one Hash cannot carry: the tag adds
+          # them (`TemplateOptions::OnTimeDrill`).
           filter_field: 'due_date',
           filter_for: ->(_raws) { nil }
         )

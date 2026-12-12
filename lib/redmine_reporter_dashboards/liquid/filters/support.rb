@@ -126,8 +126,16 @@ module RedmineReporterDashboards
           value != false
         end
 
+        # The value as a person reads it (a user field's name; F1, 2026-12-12).
         def custom_field_value(item, field)
           lookup = read(item, 'custom_field_value')
+          lookup.nil? ? nil : read(lookup, field)
+        end
+
+        # The STORED value of the same field (the user id), behind the same visibility: it
+        # goes through `custom_field_value.raw`, which holds only the fields the actor may see.
+        def custom_field_raw(item, field)
+          lookup = read(read(item, 'custom_field_value'), 'raw')
           lookup.nil? ? nil : read(lookup, field)
         end
 

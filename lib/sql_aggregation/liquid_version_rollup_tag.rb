@@ -161,12 +161,16 @@ module SqlAggregation
       versions = ids.any? ? Version.where(id: ids).includes(:project).index_by(&:id) : {}
       drop_context = RedmineReporterDashboards::Liquid::RenderContext.from(context)
 
+      cost_keys = rows.flat_map { |row| row['cost'].keys }.uniq
+      today     = Time.now.utc.to_date
+
       rows.each do |row|
         version        = versions[row['version_id']]
         row['name']    = version ? version.name : 'None'
         row['version'] = version &&
                          RedmineReporterDashboards::Liquid::Drops::VersionDrop
                            .new(version, context: drop_context)
+        flatten_for_charts(row, version, cost_keys, today)
       end
 
       rows.sort_by { |r| r['name'].to_s.downcase }
@@ -177,6 +181,41 @@ module SqlAggregation
     # ------------------------------------------------------------------
 
     # QUOTED MEANS LITERAL, BARE MEANS A VARIABLE — decided once, in `TagParams`.
+    # F8 (build F, 2026-12-12): flat keys on every row, because `{% chart from: rollup, x: name,
+    # y: completed_percent %}` reads a row's own keys and Liquid cannot set hash keys, so a
+    # template could not put a link or a computed percentage there itself.
+    #
+    #   url                the version's issue list, VersionDrop#issues_url
+    #   completed_percent  0-100, from THIS ROLLUP'S issues: every closed issue counts 100, every
+    #                      open one its done ratio. Not Version#completed_percent, which reads all
+    #                      of the version's issues whatever the viewer may see
+    #   elapsed_percent    0-100, how much of start..due has passed today (UTC); nil without both
+    #                      dates. Start is the earliest start date among the rollup's issues, due is
+    #                      the version's own date, else the latest issue due date
+    #   cost_<field id>    one per cost field that has a value somewhere, 0.0 where this version has
+    #                      none; absent for a field that was refused (hidden, unknown)
+    #
+    # Everything here is derived from the row and the version the rollup already holds, so the
+    # visibility is the rollup's own: nothing is read that the aggregation did not.
+    def flatten_for_charts(row, version, cost_keys, today)
+      row['url'] = row['version']&.issues_url
+      total = row['total'].to_i
+      row['completed_percent'] =
+        total.zero? ? 0 : (((row['closed'].to_i * 100) + row['open_done_sum'].to_i).to_f / total).round.clamp(0, 100)
+      row['elapsed_percent'] = elapsed_percent(row['start_date'], version&.effective_date || row['due_date'], today)
+      cost_keys.each { |field_id| row["cost_#{field_id}"] = row['cost'].fetch(field_id, 0.0) }
+    end
+
+    def elapsed_percent(start, due, today)
+      return nil if start.nil? || due.nil?
+
+      start = start.to_date
+      due   = due.to_date
+      return (today >= due ? 100 : 0) if due <= start
+
+      (((today - start).to_f / (due - start)) * 100).round.clamp(0, 100)
+    end
+
     def str_param(value, context, default: '')
       TagParams.resolve(value, context, default: default)
     end
