@@ -126,7 +126,9 @@ module RedmineReporterDashboards
       def text_of(obj, context = nil)
         return obj unless obj.is_a?(String)
 
-        outputs = context && context.registers[REGISTER_OUTPUTS]
+        # A Liquid context, or anything else a caller hands `TagParams.resolve` (a Hash in its
+        # specs): only a context has registers, and only a render made tokens.
+        outputs = context.respond_to?(:registers) ? context.registers[REGISTER_OUTPUTS] : nil
         lookup = lambda do |match|
           value = outputs && outputs[match[/\d+/].to_i]
           value.nil? ? '' : plain_text(value, context)
