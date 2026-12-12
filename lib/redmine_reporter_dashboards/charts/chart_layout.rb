@@ -344,16 +344,24 @@ module RedmineReporterDashboards
         @degradations << { code: code, detail: detail, data: data }
       end
 
+      # ONE degradation per chart, not one per label: the collector now publishes these, and a
+      # chart of 150 long labels would otherwise fill the document's diagnostics budget and push
+      # out every later finding. The first label stands for the rest and the count says how many.
       def truncate_labels(categories)
-        categories.map do |label|
+        cut = []
+        shortened = categories.map do |label|
           next label if label.length <= MAX_LABEL_CHARS
 
-          degrade(:chart_label_truncated,
-                  "category label #{label.inspect} is longer than #{MAX_LABEL_CHARS} characters " \
-                  'and was shortened — widen the chart or shorten the label',
-                  'label' => label)
+          cut << label
           "#{label[0, MAX_LABEL_CHARS - 1]}…"
-        end.freeze
+        end
+        unless cut.empty?
+          degrade(:chart_label_truncated,
+                  "#{cut.length} category label(s) are longer than #{MAX_LABEL_CHARS} characters " \
+                  "and were shortened, for example #{cut.first.inspect} — widen the chart or shorten the labels",
+                  'count' => cut.length)
+        end
+        shortened.freeze
       end
 
       # EXPLICIT > RAMP > PALETTE, per position, on whichever axis the colours run — the
@@ -549,7 +557,7 @@ module RedmineReporterDashboards
           when :right
             right_legend = right_legend_width
             @legend_box = Box.new((width - PADDING - right_legend).round(2), top.round(2), right_legend.round(2),
-                                  (legend_entries.length * legend_height).round(2)).freeze
+                                  [legend_entries.length * legend_height, height - top - bottom].min.round(2)).freeze
             right += right_legend + LEGEND_ITEM_GAP
           else
             @legend_box = legend_box_for(:bottom, width - (2 * PADDING), height - PADDING - legend_height)

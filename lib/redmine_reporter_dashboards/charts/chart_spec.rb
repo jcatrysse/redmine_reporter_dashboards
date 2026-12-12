@@ -63,6 +63,11 @@ module RedmineReporterDashboards
       # it is author text that both renderers draw inside a circle.
       MAX_CENTER_TEXT = 40
 
+      # An axis maximum outside these is not a chart: 1e300 prints 300-digit ticks and 1e-300
+      # rounds every tick to 0.
+      MIN_AXIS_MAX = 1e-6
+      MAX_AXIS_MAX = 1e12
+
       # A DOM id, and it ends up in an attribute selector and in JSON. Restricted rather
       # than escaped: an id is authored, short, and there is no legitimate reason for one
       # to contain a quote. Escaping would work; refusing is simpler to prove.
@@ -427,9 +432,9 @@ module RedmineReporterDashboards
         rescue ArgumentError, TypeError
           nil
         end
-        return number if number && number.finite? && number.positive?
+        return number if number && number.finite? && number >= MIN_AXIS_MAX && number <= MAX_AXIS_MAX
 
-        note(name, "#{name}: #{value.to_s[0, 20].inspect} is not a positive number", value)
+        note(name, "#{name}: #{value.to_s[0, 20].inspect} is not a number between #{MIN_AXIS_MAX} and #{MAX_AXIS_MAX.to_i}", value)
         nil
       end
 

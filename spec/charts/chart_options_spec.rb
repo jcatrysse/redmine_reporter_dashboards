@@ -539,7 +539,7 @@ RSpec.describe 'chart options' do
     end
 
     it 'drops a bound that is not a positive number, with a record' do
-      %w[0 -5 abc 1e999 NaN].each do |bad|
+      %w[0 -5 abc 1e999 NaN 1e300 1e-300].each do |bad|
         spec = build(y_max: bad)
 
         expect(spec.y_max).to be_nil, "accepted #{bad.inspect}"
@@ -710,6 +710,44 @@ RSpec.describe 'chart options' do
   module ScriptSafeJsonProbe
     def self.generate(object)
       RedmineReporterDashboards::ScriptSafeJson.generate(object)
+    end
+  end
+
+  # Found by the independent review: the second axis and "all lines" cases the first
+  # drafts only covered for bar + line.
+  describe 'lines without bars' do
+    it 'sends the second axis to Chart.js on a line chart too' do
+      spec = build(type: :line, series: [{ label: 'V', values: [1, 2, 3, 4] }], cumulative: ['V'], cumulative_as: 'percent')
+      sets = payload_of(spec)['data']['datasets']
+
+      expect(sets.map { |d| d['yAxisID'] }).to eq([nil, 'y2'])
+      expect(svg_of(spec)).to include('text-anchor="start"')
+    end
+
+    it 'draws a bar chart whose series are all lines as lines in both paths' do
+      spec = build(type: :bar, line: %w[Created Closed])
+      sets = payload_of(spec)['data']['datasets']
+
+      expect(sets.map { |d| d['type'] }).to eq(%w[line line])
+      expect(svg_of(spec).scan('<polyline').length).to eq(2)
+    end
+  end
+
+  describe 'review findings' do
+    it 'caps a right-hand legend at the room the chart has' do
+      many = (1..24).map { |i| { label: "S#{i}", values: [1, 2, 3, 4] } }
+      layout = Charts::ChartLayout.for(build(series: many, legend_position: 'right'))
+
+      expect(layout.legend_box.bottom).to be <= layout.height
+      expect(layout.legend_overflow).to be_positive
+    end
+
+    it 'reports truncated labels once per chart, however many' do
+      labels = (1..150).map { |i| "A very long category label number #{i}" }
+      layout = Charts::ChartLayout.for(build(categories: labels, series: [{ label: 's', values: Array.new(150, 1) }]))
+
+      expect(layout.degradations.map { |d| d[:code] }).to eq([:chart_label_truncated])
+      expect(layout.degradations.first[:data]['count']).to eq(150)
     end
   end
 end

@@ -223,11 +223,15 @@ module RedmineReporterDashboards
       # among stacked bars means.
       def line_dataset(base, series, index)
         out = base.merge('fill' => false, 'tension' => 0, 'pointRadius' => 3)
+        # A line is typed per dataset whenever the chart itself is not a line chart — also when
+        # EVERY series is a line (`type: bar, line: "A,B"`), which Chart.js would otherwise draw
+        # as bars while the SVG draws lines. The axis follows the series, mixed or not.
+        out = out.merge('type' => 'line') unless spec.type == :line
+        out = out.merge('yAxisID' => SECONDARY_AXIS) if series.y2?
         return out unless spec.mixed?
 
-        out = out.merge('type' => 'line', 'order' => 0)
+        out = out.merge('order' => 0)
         out = out.merge('stack' => "rrd-line-#{index}") if spec.stacked?
-        out = out.merge('yAxisID' => SECONDARY_AXIS) if series.y2?
         out
       end
 
