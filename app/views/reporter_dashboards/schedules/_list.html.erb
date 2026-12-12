@@ -27,6 +27,7 @@
   </p>
 <% end %>
 
+<% reset_cycle('rrd_schedules_list') %>
 <% if schedules.any? %>
   <table class="list">
     <thead>
@@ -41,7 +42,7 @@
     </thead>
     <tbody>
       <% schedules.each do |schedule| %>
-        <tr class="<%= cycle('odd', 'even') %>">
+        <tr class="<%= cycle('odd', 'even', name: 'rrd_schedules_list') %>">
           <td>
             <%= link_to reporter_schedule_name(schedule),
                         project_reporter_schedule_path(project, schedule) %>

@@ -32,7 +32,7 @@ if [ ! -f "$READER" ]; then
 fi
 
 set +e
-ruby "$READER" "$ROOT" app
+ruby "$READER" "$ROOT" app lib
 STATUS=$?
 set -e
 

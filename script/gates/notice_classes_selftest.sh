@@ -12,7 +12,7 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 mkdir -p "$TMP/script/gates"
-cp -r "$ROOT/app" "$TMP/"
+cp -r "$ROOT/app" "$ROOT/lib" "$TMP/"
 cp "$ROOT/script/gates/notice_classes.sh" "$ROOT/script/gates/notice_classes.rb" \
    "$ROOT/script/gates/notice_classes.allowlist" "$TMP/script/gates/"
 
@@ -65,6 +65,18 @@ expect "an unlisted p.warning fails" 1 env
 printf "module P\n  def probe\n    content_tag('p', 'x', class: 'nodata')\n  end\nend\n" > "$PROBE_RB"
 expect "class: 'nodata' in a helper fails" 1 env
 
+# 5b. The other Ruby spellings, and an interpolation-led line that is not a comment.
+printf "module P\n  def probe\n    content_tag(:p, 'x', :class => 'nodata')\n  end\nend\n" > "$PROBE_RB"
+expect "a hash-rocket :class => 'nodata' fails" 1 env
+printf "module P\n  def probe\n    content_tag(:p, 'x', 'class' => 'warning')\n  end\nend\n" > "$PROBE_RB"
+expect "a string-key 'class' => 'warning' fails" 1 env
+printf "module P\n  def probe\n    content_tag(:p, 'x', class: %%w[icon warning])\n  end\nend\n" > "$PROBE_RB"
+expect "class: %%w[... warning] fails" 1 env
+printf 'x = <<~H\n  #{content_tag(:p, "x", class: "warning")}\nH\n' > "$PROBE_RB"
+expect "an interpolation-led line is not a comment" 1 env
+printf '<p class="nodata">Prose about something else</p>\n<%%= l(:label_no_data) %%>\n' > "$PROBE"
+expect "a label_no_data after the element does not excuse its prose" 1 env
+
 # 6. Prose is not code, and this repository's comment density makes that the common case.
 printf '<%%# the old markup was <p class="nodata">x</p> and\n    <div class="warning">y</div>, both gone %%>\n<em class="info">fine</em>\n' > "$PROBE"
 expect "an ERB comment naming the classes passes" 0 env
@@ -91,6 +103,9 @@ expect "an allowlist line with no reason is refused" 2 env
 printf '<p class="nodata">x</p>\n' > "$PROBE"
 printf 'pending app/views/rrd_selftest_probe.html.erb 1 reason\n' >> "$ALLOW"
 expect "a pending entry tolerates the old pattern" 0 env
+printf '<p class="nodata">x</p>\n<p class="warning">y</p>\n' > "$PROBE"
+printf 'pending app/views/rrd_selftest_probe.html.erb 1 reason\n' >> "$ALLOW"
+expect "a pending file may not get worse than its count" 1 env
 printf '<p class="nodata">x</p>\n' > "$PROBE"
 printf 'pending app/views/rrd_selftest_probe.html.erb 1 reason\n' >> "$ALLOW"
 expect "the same pending entry fails once pending is forbidden" 1 env NOTICE_CLASSES_PENDING=forbid
@@ -105,9 +120,7 @@ mv "$TMP/script/gates/notice_classes.rb.orig" "$TMP/script/gates/notice_classes.
 
 # 13. A missing search path must not report PASS.
 mv "$TMP/app" "$TMP/app-moved"
-mkdir "$TMP/app"
-expect "an empty search path exits 2" 2 env
-rm -rf "$TMP/app"
+expect "a missing search path exits 2" 2 env
 mv "$TMP/app-moved" "$TMP/app"
 
 if [ "$failures" -ne 0 ]; then

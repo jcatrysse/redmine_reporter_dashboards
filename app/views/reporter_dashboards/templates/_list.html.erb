@@ -5,6 +5,7 @@
   Locals: `templates` (the actor's visible templates, see `Template.listed`) and `project`.
   Redmine's own chrome only: `table.list`, `p.nodata` (for "no data" and nothing else).
 %>
+<% reset_cycle('rrd_templates_list') %>
 <% if templates.any? %>
   <table class="list">
     <thead>
@@ -19,7 +20,7 @@
     </thead>
     <tbody>
       <% templates.each do |template| %>
-        <tr class="<%= cycle('odd', 'even') %>">
+        <tr class="<%= cycle('odd', 'even', name: 'rrd_templates_list') %>">
           <td>
             <%= link_to template.name, project_reporter_template_path(project, template) %>
             <%# A DISABLED TEMPLATE IS STILL LISTED AND SAYS SO. Hiding it would leave its

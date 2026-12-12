@@ -2495,8 +2495,8 @@ holding it alone lets you do nothing at all, and an example asserts that.
 relocate the escalation, it AUTHORISES it — anyone holding it can bind a schedule to a
 colleague with wider visibility and read the result. That is only acceptable if the checkbox
 tells the truth, because the roles screen is the one place an administrator reads about it.
-So it is *"Render reports as another user — grants access to everything that user can see"*
-in all nine locales, not the milder "choose a render identity" that would describe the
+So it was *"Render reports as another user — grants access to everything that user can see"*
+in all nine locales (**amended 2026-12-12, curator decision (Jan): the label is now the short "Render reports as another user", the disclosure no longer sits in it; the grant is documented in the admin guide**), not the milder "choose a render identity" that would describe the
 mechanism while hiding the consequence.
 
 Six negative tests: the permission ignored, the permission not required, the project bound
@@ -3371,8 +3371,8 @@ specific javascript libraries. We just used chart.js and mermaid as examples."*
 **That makes the SVG sanitiser theatre, and the reasoning is worth keeping.** The sanitiser exists to
 strip `<script>` from Mermaid's output — in a document where the author may write `<script>` directly,
 because that is the product. INV-9 already says so in as many words: template authorship IS code
-execution, and T-27 ships the permission label *"Author report templates (executes server-side
-code)"*. A control that stops a library doing what the author is explicitly allowed to do himself is
+execution, and T-27 first shipped the permission label *"Author report templates (executes server-side
+code)"* (shortened 2026-12-12 by curator decision, D3 reversed; the warning is on Render preflight and in the editor). A control that stops a library doing what the author is explicitly allowed to do himself is
 not a control; it is a cost with a security-shaped name. **Dropped.** `securityLevel: 'strict'` and
 `htmlLabels: false` stay as Mermaid *defaults* — they cost nothing and they are one less thing an
 author has to know — but nothing downstream depends on them being honoured, because nothing needs to.

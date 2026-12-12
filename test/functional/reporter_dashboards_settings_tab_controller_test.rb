@@ -174,6 +174,34 @@ class ReporterDashboardsSettingsTabControllerTest < Redmine::ControllerTest
     assert_response :forbidden
   end
 
+  def test_a_closed_project_still_serves_a_holder_of_a_read_permission
+    @project.update_column(:status, Project::STATUS_CLOSED)
+    grant(:view_reporter_dashboards_reports)
+
+    fetch
+
+    assert_response :success
+    assert_select 'table.list td a', text: 'Weekly overview'
+  end
+
+  def test_a_closed_project_refuses_a_holder_of_non_read_permissions_only_rather_than_serving_nothing
+    @project.update_column(:status, Project::STATUS_CLOSED)
+    grant(:manage_reporter_project_tabs, :mail_reporter_dashboards_reports)
+
+    fetch
+
+    assert_response :forbidden
+  end
+
+  def test_a_non_member_of_a_public_project_is_refused_without_a_grant_to_the_non_member_role
+    @request.session[:user_id] = User.find(4).id # not a member of project 1
+    Role.non_member.update!(permissions: [:view_issues])
+
+    fetch
+
+    assert_response :forbidden
+  end
+
   # --- no JavaScript -------------------------------------------------------------------
 
   def test_without_javascript_the_same_content_is_a_page_in_the_layout

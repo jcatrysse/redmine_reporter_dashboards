@@ -6,7 +6,7 @@
 # what the reader must know or act on, everything else em.info. Every line here is a decision
 # taken in review. The count is exact: a second warning in the same file is a second decision.
 #
-# `pending` lines are TRANSITIONAL. They list views that another parallel build owns and has
+# `pending` lines are TRANSITIONAL (count = the most old-pattern notices the file may hold). They list views that another parallel build owns and has
 # not converted yet; each build deletes its own lines. The list must end with none, and
 # `NOTICE_CLASSES_PENDING=forbid ./script/gates/notice_classes.sh` is the check that says so.
 
@@ -26,4 +26,4 @@ warning app/views/reporter_dashboards/templates/show.html.erb 1 S-14 on the temp
 warning app/views/reporter_dashboards/templates/preview.html.erb 2 Preview: never silently truncated (shown of total, INV-4 / section 9b.2), and the S-14 visibility disclosure (build 2)
 
 # --- transitional: owned by the other two builds, converted there --------------------------------
-pending app/views/reporter_dashboards/templates/_lint.html.erb 1 Build 3 (template pages) converts it
+pending app/views/reporter_dashboards/templates/_lint.html.erb 2 Build 3 (template pages) converts it

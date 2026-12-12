@@ -127,7 +127,7 @@ pt:
 # core ships, so an administrator meets one concept rather than two (finding S-4).
   project_module_reporter_dashboards_reports: "Relatórios"
   permission_view_reporter_dashboards_reports: "Ver relatórios"
-  permission_add_reporter_dashboards_templates: "Escrever modelos de relatório"
+  permission_add_reporter_dashboards_templates: "Criar modelos de relatório"
   permission_edit_own_reporter_dashboards_templates: "Editar os próprios modelos de relatório"
   permission_edit_reporter_dashboards_templates: "Editar todos os modelos de relatório"
   permission_manage_public_reporter_dashboards_templates: "Gerir modelos de relatório públicos"

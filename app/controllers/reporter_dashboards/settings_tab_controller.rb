@@ -34,6 +34,16 @@ module ReporterDashboards
 
     before_action :find_project_by_project_id
     before_action :authorize
+    before_action :require_a_section
+
+    # THE SECOND HALF OF `authorize`. Redmine treats an action as a READ action when ANY permission
+    # mapping it is `read: true`, so in a CLOSED project `authorize` passes for a holder of only
+    # a non-read permission (`manage_reporter_project_tabs`, `mail_…`), who then has no section.
+    # The tab is not offered to them; this makes the URL agree with the tab instead of answering
+    # an empty 200.
+    def require_a_section
+      deny_access if SettingsTab.tab_action(@project, User.current).nil?
+    end
 
     def show
       @content = SettingsTab.content(@project, User.current)

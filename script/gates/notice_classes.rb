@@ -30,7 +30,8 @@
 #
 #   `pending` is TRANSITIONAL and exists for one reason: the notice rule landed in three
 #   parallel builds, and a file owned by another build may still hold the old pattern for a
-#   few commits. A pending entry tolerates any number of violations in that file. It is
+#   few commits. A pending entry tolerates up to `count` violations in that file (total, both
+#   kinds), so the file may only get cleaner. It is
 #   forbidden once `NOTICE_CLASSES_PENDING=forbid` (the final check), and the allowlist must
 #   end with none. A pending entry whose file is clean is stale and fails.
 #
@@ -67,25 +68,33 @@ if files.length < 50
   exit 2
 end
 
-CLASS_ATTR = /\bclass(?:=|:)\s*(?:"([^"]*)"|'([^']*)')/
+# Every spelling of "this element has these classes" that a view or helper uses: `class="x"`,
+# `class: 'x'`, `:class => 'x'`, `'class' => 'x'`, and `class: %w[a b]`. A class handed in from a
+# variable cannot be read statically and is not matched; none exists in the tree today.
+CLASS_ATTR = /(?:\bclass|['"]class['"])\s*(?:=>|=|:)\s*(?:"([^"]*)"|'([^']*)'|%w\[([^\]]*)\])/
 
 def strip_comments(text)
   # ERB comments, keeping their newlines so line numbers stay true.
   text = text.gsub(/<%#.*?%>/m) { |m| "\n" * m.count("\n") }
-  text.lines.map { |l| l =~ /\A\s*#/ ? "\n" : l }.join
+  # `#{` at the start of a line is interpolation (a heredoc or string body), not a comment.
+  text.lines.map { |l| l =~ /\A\s*#(?!\{)/ ? "\n" : l }.join
 end
 
 found = Hash.new { |h, k| h[k] = { 'nodata' => [], 'warning' => [] } }
 files.each do |file|
   lines = strip_comments(File.read(file, encoding: 'UTF-8')).lines
   lines.each_with_index do |line, i|
-    line.scan(CLASS_ATTR) do |double, single|
-      tokens = (double || single).split(/\s+/)
+    line.scan(CLASS_ATTR) do |double, single, words|
+      tokens = (double || single || words).split(/\s+/)
       %w[nodata warning].each do |kind|
         next unless tokens.include?(kind)
 
-        if kind == 'nodata' && lines[i, 3].join.include?('label_no_data')
-          next
+        # The element's OWN body: from its opening to the first closing tag, at most four lines.
+        # A `label_no_data` further down the file does not make a p.nodata about something else.
+        if kind == 'nodata'
+          body = lines[i, 4].join
+          body = body[0...body.index('</')] if body.include?('</')
+          next if body.include?('label_no_data')
         end
 
         found[file][kind] << i + 1
@@ -115,8 +124,12 @@ by_file = entries.group_by { |e| e[:path] }
 found.each do |file, kinds|
   pending = by_file.fetch(file, []).find { |e| e[:kind] == 'pending' }
   if pending
+    total = kinds.values.sum(&:length)
     if pending_mode == 'forbid'
       warn "FAIL: #{file} is on the allowlist as `pending` (#{allowlist}:#{pending[:line]}), which is not allowed now. Convert it to the notice rule."
+      status = 1
+    elsif total > pending[:count]
+      warn "FAIL: #{file} has #{total} old-pattern notice(s) but its `pending` entry (#{allowlist}:#{pending[:line]}) tolerates #{pending[:count]}. A pending file may only get cleaner."
       status = 1
     end
     next
