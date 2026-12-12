@@ -552,6 +552,25 @@ RSpec.describe 'the report frame link bridge' do
     expect(out['warns'].join).to include('no identity')
   end
 
+  # Coordinator follow-up: two widgets, one template. Their keys differ by place, so the second
+  # one refreshes, and only the second takes the new document.
+  it 'refreshes the second of two widgets that show one template, and only it' do
+    setup = 'var second = element("iframe"); second.contentWindow = { postMessage: function () {} }; ' \
+            'second.attributes = { "data-rrd-root": "/", "data-rrd-refresh": "page", srcdoc: "second-old", ' \
+            '"data-rrd-key": "template-7@report_by_issues__2:combined" }; ' \
+            'frame.attributes["data-rrd-key"] = "template-7@report_by_issues:combined"; ' \
+            'global.document.querySelectorAll = function () { return [frame, second]; }; ' \
+            'document.activeElement = second;'
+    page = '<i data-key="template-7@report_by_issues:combined" data-srcdoc="first-new"></i>' \
+           '<i data-key="template-7@report_by_issues__2:combined" data-srcdoc="second-new"></i>'
+    out = parent("[{ source: second.contentWindow, data: { rrdRefresh: true } }, { run: function () { " \
+                 "var x = out.xhr[0]; x.status = 200; x.responseText = #{JSON.generate(page)}; x.onload(); " \
+                 'out.second = second.getAttribute("srcdoc"); } }]', refresh: 'page', setup: setup)
+
+    expect(out['second']).to eq('second-new')
+    expect(out['srcdoc']).to eq('<p>old</p>') # the first widget's frame is untouched
+  end
+
   it 'refuses when two frames of this page share the identity' do
     setup = 'var twin = element("iframe"); twin.attributes = { "data-rrd-key": "template-7:combined" }; ' \
             'global.document.querySelectorAll = function () { return [frame, twin]; };'

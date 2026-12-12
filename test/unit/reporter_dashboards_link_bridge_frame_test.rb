@@ -53,6 +53,25 @@ class ReporterDashboardsLinkBridgeFrameTest < ActiveSupport::TestCase
     assert_not_equal Frame.identity(Template.new(7), one), Frame.identity(Template.new(8), one)
   end
 
+  # Coordinator follow-up: one template in two widgets of a page must give two keys, or the
+  # parent refuses to refresh either of them.
+  def test_the_same_template_in_two_places_gives_two_keys
+    section = Section.new(Job.new(nil))
+    first = Frame.identity(Template.new(7), section, place: 'report_by_issues')
+    second = Frame.identity(Template.new(7), section, place: 'report_by_issues__2')
+
+    assert_equal 'template-7@report_by_issues:combined', first
+    assert_equal 'template-7@report_by_issues__2:combined', second
+    assert_not_equal first, second
+    assert_equal 'template-7:combined', Frame.identity(Template.new(7), section), 'a template page has no place'
+  end
+
+  def test_the_project_page_names_its_tab_and_block_as_the_place
+    view = File.read(File.expand_path('../../app/views/reporter_project_pages/_report.html.erb', __dir__))
+
+    assert_includes view, 'place: "tab#{tab.id}/#{block}"'
+  end
+
   def test_the_identity_is_an_escaped_attribute_and_absent_without_one
     assert_includes element(identity: 'template-7:combined'), 'data-rrd-key="template-7:combined"'
     assert_includes element(identity: 'a"<b'), 'data-rrd-key="a&quot;&lt;b"'
@@ -64,8 +83,8 @@ class ReporterDashboardsLinkBridgeFrameTest < ActiveSupport::TestCase
     my_report = File.read(File.join(root, 'app/views/reporter_dashboards/widgets/_my_report.html.erb'))
     helper = File.read(File.join(root, 'app/helpers/reporter_dashboards/templates_helper.rb'))
 
-    assert_includes my_report, 'ReportFrame.identity(widget.template, section)'
-    assert_includes helper, 'ReportFrame.identity(template, section)'
+    assert_includes my_report, 'ReportFrame.identity(widget.template, section, place: block)'
+    assert_includes helper, 'ReportFrame.identity(template, section, place: place)'
     %w[app/views/reporter_dashboards/templates/show.html.erb app/views/reporter_project_pages/_report.html.erb].each do |view|
       assert_match(/refresh: :page, template: /, File.read(File.join(root, view)), view)
     end
