@@ -206,7 +206,7 @@ de:
   text_reporter_template_output_info: "Ein PDF pro Ticket oder ein einziges PDF für die gesamte Menge."
   text_reporter_template_source_info: "Welche Daten der Bericht abdeckt: Tickets oder aufgewendete Zeit."
   text_reporter_template_margins_info: "Oben, rechts, unten, links in mm, zum Beispiel 20,15,20,15. Leer für den Standardwert."
-  text_reporter_template_page_header_info: "Wird oben auf jeder PDF-Seite gedruckt. Mit | trennen: links | rechts oder links | Mitte | rechts. Platzhalter: {{page}} {{pages}} {{date}} {{project}} {{template}}. Leer für keinen."
+  text_reporter_template_page_header_info: "Wird oben auf jeder PDF-Seite gedruckt. Mit | trennen: links | rechts oder links | Mitte | rechts. Platzhalter: {{page}} {{pages}} {{date}} {{project}} {{template}}. Leer lassen, um keinen Seitenkopf zu drucken."
   text_reporter_template_page_footer_info: "Wird unten auf jeder PDF-Seite gedruckt, zum Beispiel Seite {{page}} von {{pages}}. Gleiches Format und gleiche Platzhalter wie der Seitenkopf. Benötigt einen unteren Rand von etwa 12 mm."
   text_reporter_template_content_executes: "Eine Berichtsvorlage wird auf dem Server ausgeführt. Wer eine bearbeiten darf, kann Code mit den Rechten der Anwendung ausführen."
   text_reporter_template_visibility_private_only: "Nur wer \"Öffentliche Berichtsvorlagen verwalten\" besitzt, kann eine Vorlage weiter freigeben; diese bleibt daher nur für Sie sichtbar."
