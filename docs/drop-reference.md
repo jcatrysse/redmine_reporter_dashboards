@@ -57,8 +57,8 @@ Reached from: assigned to a per-issue template; one issue of `issues`.
 | `author_id` | integer |  | `{{ issue.author_id }}` |  |
 | `assigned_to_id` | integer |  | `{{ issue.assigned_to_id }}` |  |
 | `project_id` | integer |  | `{{ issue.project_id }}` |  |
-| `parent_id` | integer |  | `{{ issue.parent_id }}` |  |
-| `root_id` | integer |  | `{{ issue.root_id }}` | the top of the issue tree (the issue itself without a parent) |
+| `parent_id` | integer | yes | `{{ issue.parent_id }}` | nil when the parent is an issue you may not see |
+| `root_id` | integer | yes | `{{ issue.root_id }}` | the top of the issue tree (the issue itself without a parent); nil when that issue is one you may not see |
 | `depth` | integer | yes | `{{ issue.depth }}` | ancestors you may see: 0 top level, 1 a subtask, 2 its subtask. Sort the saved query by "Parent task" and indent by it |
 | `fixed_version_id` | integer |  | `{{ issue.fixed_version_id }}` |  |
 | `closed` | boolean |  | `{{ issue.closed }}` |  |

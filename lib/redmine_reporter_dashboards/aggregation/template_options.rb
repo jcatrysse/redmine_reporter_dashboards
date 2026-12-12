@@ -98,9 +98,12 @@ module RedmineReporterDashboards
 
         # `descriptors`: the element's own filters ([] for "the whole report"). The filters to
         # hand to the URL builder, or nil when the element cannot be expressed.
-        def apply(descriptors)
+        # `narrow: true` intersects an `o`/`c` filter with the query's own status filter even
+        # without `state:` / `closed_within_days:` (the time-series closed links, whose `c` is
+        # added by this code). Without it an inactive restriction leaves every element as it was.
+        def apply(descriptors, inherited_status = nil, narrow: false)
           list = Array(descriptors).compact
-          return list unless active?
+          return (narrow ? narrow_statuses(list, inherited_status) : list) unless active?
 
           status = list.find { |filter| field_of(filter) == 'status_id' }
           element_side = status && side_of(status)
@@ -113,16 +116,52 @@ module RedmineReporterDashboards
           if @state && status.nil?
             out << { 'field' => 'status_id', 'operator' => (@state == 'closed' ? 'c' : 'o'), 'values' => [''] }
           end
-          return out unless @closed_days
+          out << closed_window_filter if @closed_days && (@state ? @state.to_sym : element_side) == :closed
+          return nil if @closed_days && ![:open, :closed].include?(@state ? @state.to_sym : element_side)
 
-          case (@state ? @state.to_sym : element_side)
-          when :open then out
-          when :closed
-            out << { 'field' => 'closed_on', 'operator' => '>=', 'values' => [@cutoff.strftime('%Y-%m-%d')] }
-          end
+          narrow_statuses(out, inherited_status)
         end
 
         private
+
+        # `closed_on >= 00:00 UTC of the cutoff day`: an exact UTC instant, so a viewer in another
+        # time zone gets the list the count used (Redmine reads a date-only value in the viewer's
+        # zone). Redmine accepts an ISO timestamp in a date filter.
+        def closed_window_filter
+          { 'field' => 'closed_on', 'operator' => '>=', 'values' => [TimeSeriesDrill.utc_start(@cutoff)] }
+        end
+
+        # An `o` or `c` operator REPLACES the report query's own status filter in the link, so a
+        # query restricted to one closed status would list every closed status. Intersect instead:
+        # the query's allowed statuses that are on the requested side, as explicit ids, or no URL
+        # when that is empty or cannot be said (an operator that is not a set of statuses).
+        def narrow_statuses(list, inherited)
+          return list if inherited.nil?
+
+          list.each_with_object([]) do |filter, out|
+            next out << filter unless field_of(filter) == 'status_id' && %w[o c].include?(operator_of(filter))
+
+            narrowed = narrow_one(operator_of(filter) == 'c', inherited)
+            return nil if narrowed.nil?
+
+            out << narrowed
+          end
+        end
+
+        def narrow_one(want_closed, inherited)
+          op = inherited['operator'].to_s
+          ids = inherited['values'].map(&:to_i)
+          wanted = case op
+                   when '*' then return { 'field' => 'status_id', 'operator' => (want_closed ? 'c' : 'o'), 'values' => [''] }
+                   when 'o' then return want_closed ? nil : { 'field' => 'status_id', 'operator' => 'o', 'values' => [''] }
+                   when 'c' then return want_closed ? { 'field' => 'status_id', 'operator' => 'c', 'values' => [''] } : nil
+                   when '=' then ids
+                   when '!' then status_flags.keys - ids
+                   else return nil
+                   end
+          allowed = wanted.select { |id| status_flags.key?(id) && status_flags[id] == want_closed }
+          allowed.empty? ? nil : { 'field' => 'status_id', 'operator' => '=', 'values' => allowed.map(&:to_s) }
+        end
 
         def side_of(status)
           case operator_of(status)
@@ -130,8 +169,9 @@ module RedmineReporterDashboards
           when 'o' then :open
           when '='
             ids = Array(status['values'] || status[:values]).map(&:to_i)
-            flags = ids.filter_map { |id| status_flags[id] }
-            return nil if flags.empty? || flags.length != ids.length
+            return nil if ids.empty? || ids.any? { |id| !status_flags.key?(id) }
+
+            flags = ids.map { |id| status_flags[id] }
 
             flags.all? ? :closed : (flags.none? ? :open : nil)
           end
@@ -183,13 +223,20 @@ module RedmineReporterDashboards
         end
 
         def url(builder, descriptors, restriction)
-          list = restriction.apply(descriptors)
+          list = restriction.apply(descriptors, builder.inherited_filter('status_id'), narrow: true)
           list.nil? ? nil : builder.url_for(list)
         end
 
+        # Exact UTC bounds, because the count buckets on the UTC day while Redmine reads a date-only
+        # filter value in the VIEWER's zone: first instant of the first day to the last whole second
+        # of the last day (a timestamp in the final second, 23:59:59.x, is the one residual).
         def range_filter(field, range)
           { 'field' => field, 'operator' => '><',
-            'values' => [range.first.strftime('%Y-%m-%d'), range.last.strftime('%Y-%m-%d')] }
+            'values' => [utc_start(range.first), "#{range.last.strftime('%Y-%m-%d')}T23:59:59Z"] }
+        end
+
+        def utc_start(date)
+          "#{date.strftime('%Y-%m-%d')}T00:00:00Z"
         end
 
         # [first day, last day] of the period a label names, nil for a label that is not one.

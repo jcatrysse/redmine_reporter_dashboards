@@ -73,7 +73,7 @@ module RedmineReporterDashboards
       # redmine_tags, redmine_agile, redmine_checklists and redmine_contacts_helpdesk — each
       # optional, each answered as the actor. `openable` is redmine_view_issue_description's
       # rule for who may open an issue, which gates its description, notes and attachments.
-      KEYS = %i[custom_field_values spent_hours attachments time_entries subtasks depth
+      KEYS = %i[custom_field_values spent_hours attachments time_entries subtasks depth visible_relatives
                 named_refs todo_lists openable journals journal_attachments relations tags
                 story_points color day_in_state checklists helpdesk_ticket helpdesk_contacts
                 helpdesk_messages].freeze
@@ -260,6 +260,19 @@ module RedmineReporterDashboards
             [id, (parents[root] || []).count { |(_, a_lft, a_rgt)| a_lft < lft.to_i && a_rgt > rgt.to_i }]
           end
         end[issue_id] || 0
+      end
+
+      # Whether `relative_id` (an issue's parent or root) is an issue the ACTOR may see. `parent_id`
+      # and `root_id` read as nil when it is not, as `depth` and `parent` already do: an id is
+      # itself a disclosure of a private ancestor. ONE statement for the whole id set.
+      def visible_relative?(issue_id, relative_id)
+        return false if relative_id.nil?
+        return true if relative_id == issue_id
+
+        resolve(:visible_relatives, issue_id) do |id_set|
+          ids = ::Issue.where(id: id_set).pluck(:parent_id, :root_id).flatten.compact.uniq
+          ids.empty? ? Set.new : ::Issue.visible(@actor).where(id: ids).pluck(:id).to_set
+        end.include?(relative_id)
       end
 
       # The to-do lists of redmine_issue_todo_lists2 that hold this issue, as

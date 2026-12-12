@@ -180,9 +180,9 @@ module RedmineReporterDashboards
             'author_id' => { type: :integer },
             'assigned_to_id' => { type: :integer },
             'project_id' => { type: :integer },
-            'parent_id' => { type: :integer },
-            'root_id' => { type: :integer,
-                           note: 'the top of the issue tree (the issue itself without a parent)' },
+            'parent_id' => { type: :integer, batch: true, note: 'nil when the parent is an issue you may not see' },
+            'root_id' => { type: :integer, batch: true,
+                           note: 'the top of the issue tree (the issue itself without a parent); nil when that issue is one you may not see' },
             'depth' => { type: :integer, batch: true,
                          note: 'ancestors you may see: 0 top level, 1 a subtask, 2 its subtask. ' \
                                'Sort the saved query by "Parent task" and indent by it' },

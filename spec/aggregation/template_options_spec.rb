@@ -67,7 +67,7 @@ RSpec.describe RedmineReporterDashboards::Aggregation::TemplateOptions do
 
     it 'adds the cutoff on the closed side and nothing on the open side' do
       expect(restriction(days: 5).apply([status_c]))
-        .to eq([status_c, { 'field' => 'closed_on', 'operator' => '>=', 'values' => ['2026-12-07'] }])
+        .to eq([status_c, { 'field' => 'closed_on', 'operator' => '>=', 'values' => ['2026-12-07T00:00:00Z'] }])
       expect(restriction(days: 5).apply([status_o])).to eq([status_o])
     end
 
@@ -90,7 +90,54 @@ RSpec.describe RedmineReporterDashboards::Aggregation::TemplateOptions do
     end
 
     it 'is not fooled by an unfinished status filter: the limit is N days, not N + 1' do
-      expect(restriction(days: 1).apply([status_c]).last['values']).to eq(['2026-12-11'])
+      expect(restriction(days: 1).apply([status_c]).last['values']).to eq(['2026-12-11T00:00:00Z'])
+    end
+  end
+
+  describe "Restriction against the report query's own status filter" do
+    def restriction(state: nil, days: nil)
+      described_class::Restriction.new(state: state, closed_days: days, today: today)
+    end
+    let(:status_c) { { 'field' => 'status_id', 'operator' => 'c', 'values' => [''] } }
+    let(:status_o) { { 'field' => 'status_id', 'operator' => 'o', 'values' => [''] } }
+
+    before do
+      flags = { 1 => false, 2 => false, 3 => false, 5 => true, 6 => true }
+      stub_const('IssueStatus', Class.new { define_singleton_method(:pluck) { |*| flags.to_a } })
+    end
+
+    def narrowed(filter, inherited, **opts)
+      restriction(**opts).apply([filter], inherited, narrow: true)
+    end
+
+    it "turns a closed link into the query's closed statuses, as explicit ids" do
+      expect(narrowed(status_c, { 'operator' => '=', 'values' => %w[3 5] }))
+        .to eq([{ 'field' => 'status_id', 'operator' => '=', 'values' => ['5'] }])
+      expect(narrowed(status_c, { 'operator' => '!', 'values' => ['5'] }))
+        .to eq([{ 'field' => 'status_id', 'operator' => '=', 'values' => ['6'] }])
+    end
+
+    it 'leaves the link out when the query excludes that side or the filter is not a status set' do
+      expect(narrowed(status_c, { 'operator' => 'o', 'values' => [''] })).to be_nil
+      expect(narrowed(status_o, { 'operator' => 'c', 'values' => [''] })).to be_nil
+      expect(narrowed(status_c, { 'operator' => '=', 'values' => ['3'] })).to be_nil
+      expect(narrowed(status_c, { 'operator' => 'ev', 'values' => [''] })).to be_nil
+    end
+
+    it 'keeps the plain operator when the query allows everything or says the same side' do
+      expect(narrowed(status_c, { 'operator' => '*', 'values' => [''] })).to eq([status_c])
+      expect(narrowed(status_o, { 'operator' => 'o', 'values' => [''] })).to eq([status_o])
+      expect(narrowed(status_c, nil)).to eq([status_c])
+    end
+
+    it 'recognises an explicitly OPEN status: false is a flag, not a missing value' do
+      expect(restriction(days: 5).apply([{ 'field' => 'status_id', 'operator' => '=', 'values' => ['1'] }]).length).to eq(1)
+      closed = restriction(days: 5).apply([{ 'field' => 'status_id', 'operator' => '=', 'values' => ['5'] }])
+      expect(closed.map { |f| f['field'] }).to eq(%w[status_id closed_on])
+    end
+
+    it 'does not change an element when nothing is restricted and narrowing is not asked for' do
+      expect(restriction.apply([status_c], { 'operator' => 'o', 'values' => [''] })).to eq([status_c])
     end
   end
 

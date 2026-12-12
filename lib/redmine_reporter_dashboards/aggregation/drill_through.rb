@@ -126,6 +126,16 @@ module SqlAggregation
       !base_url.nil?
     end
 
+    # The report query's own filter on `field` as {'operator', 'values'}, or nil when it has none.
+    # Build F: a link that adds an open/closed status operator REPLACES this filter, so the caller
+    # has to know it to intersect instead of widening (`TemplateOptions::Restriction`).
+    def inherited_filter(field)
+      options = inherited_filters[field.to_s]
+      return nil if options.nil?
+
+      { 'operator' => fetch(options, :operator).to_s, 'values' => Array(fetch(options, :values)).map(&:to_s) }
+    end
+
     # The report query itself, with no dimension filter added.
     def base_url
       return @base_url if defined?(@base_url)
@@ -374,6 +384,9 @@ module SqlAggregation
       from = [outer[0], inner[0]].compact.max
       to   = [outer[1], inner[1]].compact.min
       return bucket if from.nil? && to.nil?
+      # The report query does not narrow the bucket: keep the bucket as it came, which may carry
+      # exact UTC timestamps (Build F) that a date-only range would lose.
+      return bucket if inner.is_a?(Array) && from == inner[0] && to == inner[1]
       # Disjoint: the report query and the bucket do not overlap at all. Reachable
       # for a zero-count period bucket outside the query's own date filter. An
       # inverted >< range would work (Redmine returns nothing) but reads as a bug;

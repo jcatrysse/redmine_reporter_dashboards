@@ -265,8 +265,9 @@ module RedmineReporterDashboards
           hidden?('fixed_version_id') ? nil : record.fixed_version_id
         end
 
+        # nil when the parent is an issue the actor may not see (as `parent` and `depth` are).
         def parent_id
-          record.parent_id
+          visible_relative(record.parent_id)
         end
 
         # The top of this issue's tree (the issue itself when it has no parent): Redmine's own
@@ -274,7 +275,7 @@ module RedmineReporterDashboards
         # tree, from a saved query sorted by "Parent task", which core orders by root and then
         # by nested-set position.
         def root_id
-          record.root_id
+          visible_relative(record.root_id)
         end
 
         # How many ancestors this issue has that the actor may see: 0 for a top-level issue, 1
@@ -478,6 +479,10 @@ module RedmineReporterDashboards
         # loaded row. Guarded because the drop specs run against plain objects and
         # because an issue whose nested-set columns are not loaded should pay the query
         # rather than answer wrongly.
+        def visible_relative(relative_id)
+          relative_id && batch.visible_relative?(id, relative_id) ? relative_id : nil
+        end
+
         def leaf?
           record.respond_to?(:leaf?) && record.leaf?
         end
