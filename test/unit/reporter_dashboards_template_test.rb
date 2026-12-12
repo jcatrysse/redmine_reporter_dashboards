@@ -217,6 +217,13 @@ class ReporterDashboardsTemplateTest < ActiveSupport::TestCase
     assert_not build(page_header: 'x' * (Template::MAX_STRING + 1)).valid?
   end
 
+  # MySQL's varchar(255) counts characters, and so does the validation: 255 two-byte
+  # characters fit, 256 do not.
+  def test_page_furniture_length_counts_characters_not_bytes
+    assert build(page_footer: "\u00e9" * Template::MAX_STRING).valid?
+    assert_not build(page_footer: "\u00e9" * (Template::MAX_STRING + 1)).valid?
+  end
+
   def test_page_furniture_refuses_a_token_it_cannot_resolve_and_a_fourth_part
     %w[{{title}} {{engine}} {{pgae}}].each do |token|
       template = build(page_footer: "x #{token}")

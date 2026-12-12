@@ -2440,6 +2440,21 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_equal 'Handover | {{template}}', template.page_header
   end
 
+  # Rule 5: an install that has not run migration 011 draws no field and permits no parameter.
+  def test_without_migration_011_the_form_has_no_furniture_fields_and_the_params_are_ignored
+    Template.stubs(:page_furniture_supported?).returns(false)
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates)
+
+    get :new, params: { project_id: @project.identifier }
+    assert_response :success
+    assert_select 'input[name=?]', 'template[page_footer]', count: 0
+
+    assert_difference 'Template.count', 1 do
+      post :create, params: { project_id: @project.identifier,
+                              template: template_params(page_footer: 'Page {{page}}') }
+    end
+  end
+
   def test_a_misspelt_token_is_refused_on_save_naming_the_allowed_ones
     grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates)
 
