@@ -329,6 +329,8 @@ hu:
   text_reporter_degradation_aggregation_hidden_filter: "A jelentés lekérdezése a(z) %{fields} mezőre szűr, amely %{projects} projektben rejtett a jelentés felhasználója elől. Ezek a projektek kimaradtak."
   text_reporter_degradation_aggregation_hidden_rollup: "A(z) %{fields} mező %{projects} projektben rejtett a jelentés felhasználója elől. Ezeknek a projekteknek a feladatai kimaradtak a verziók szerinti összesítésből."
   text_reporter_degradation_aggregation_hidden_group: "A(z) %{fields} mező %{projects} projektben rejtett a jelentés felhasználója elől. Ezeknek a projekteknek az időráfordításai kimaradtak ebből a csoportosításból."
+  text_reporter_degradation_aggregation_label_format_invalid: "A(z) %{pattern} label_format nem engedélyezett, ezért az időszakcímkék változatlanok maradtak. Használható direktívák: %Y %y %G %m %B %b %d %e %V %q, valamint legfeljebb 40 karakternyi egyszerű szöveg."
+  text_reporter_degradation_aggregation_label_format_ineffective: "A(z) %{pattern} label_format nem lett alkalmazva: időszaktengelyre van szükség, és minden időszaknak saját címkét kell kapnia. A címkék változatlanok maradtak."
   label_reporter_aggregation_hidden: "Rejtett"
   text_reporter_degradation_legacy_engine: "A wkhtmltopdf rajzolta, egy eltávolításra szánt kompatibilitási motor; a modern CSS nem támogatott."
   text_reporter_degradation_asset_structural_fallback: "Egy fájl alternatív formában lett beágyazva, mert a közvetlen beágyazás megváltoztatta volna a dokumentum jelentését."

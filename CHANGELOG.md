@@ -30,6 +30,13 @@ template that can cover spent time.
 
 ### Added
 
+- **`label_format:` on `{% sql_aggregate %}`.** Period labels read "Jan 2026" or "Q1 2026" instead
+  of `2026-01`, from a short list of safe directives. Only the label changes; drill-through
+  links, counts and order do not.
+- **Four more checks in the lint panel**: a template that does not parse in strict mode, an
+  unknown filter (`nl2br` is `newline_to_br`), an unknown accessor on a drop (`issue.assigned_to`
+  is `issue.assignee`), and `contains` against a reference (`closed_statuses contains
+  issue.status` is false for every issue). The import survey reports them as well.
 - **Report templates cover spent time.** Set a template's source to *Spent time* and the same
   tags report hours instead of issue counts, with eight dimensions from Redmine's own
   spent-time report.

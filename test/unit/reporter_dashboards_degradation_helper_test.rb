@@ -142,6 +142,25 @@ class ReporterDashboardsDegradationHelperTest < ActionView::TestCase
                         'a shipped key must replace the raw `to_s`, not sit beside it'
   end
 
+  # BUILD C's two `label_format` codes, in EVERY locale. The interpolation key matters: the
+  # first draft used `format`, which I18n reserves, so `sentence` rescued the error and
+  # answered nil — the author then saw the raw `aggregation_label_format_invalid: …` line in
+  # every language and nothing failed. Only a translation that actually renders can say so.
+  def test_the_label_format_degradations_render_a_sentence_in_every_locale
+    %w[de en es fr hu it nl pl pt pt-BR ru zh].each do |locale|
+      ::I18n.with_locale(locale) do
+        %i[aggregation_label_format_invalid aggregation_label_format_ineffective].each do |code|
+          degradation = Liquid::Diagnostics::Degradation.new(code: code, data: { pattern: '%A %Y' })
+
+          text = reporter_degradation_text(degradation)
+
+          assert_includes text, '%A %Y', "#{locale}/#{code} did not interpolate the format"
+          assert_not_includes text, code.to_s, "#{locale}/#{code} fell back to the raw code"
+        end
+      end
+    end
+  end
+
   def test_a_liquid_degradation_still_reports_its_occurrence_count
     degradation = Liquid::Diagnostics::Degradation.new(code: :unbounded_collection,
                                                        detail: 'capped', count: 4)

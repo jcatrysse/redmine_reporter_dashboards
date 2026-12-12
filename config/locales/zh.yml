@@ -329,6 +329,8 @@ zh:
   text_reporter_degradation_aggregation_hidden_filter: "报表的查询按 %{fields} 过滤，而该字段在 %{projects} 个项目中对报表用户隐藏。这些项目已被排除。"
   text_reporter_degradation_aggregation_hidden_rollup: "%{fields} 在 %{projects} 个项目中对报表用户隐藏。这些项目的问题已从版本汇总中排除。"
   text_reporter_degradation_aggregation_hidden_group: "%{fields} 在 %{projects} 个项目中对报表用户隐藏。这些项目的耗时已从此分组中排除。"
+  text_reporter_degradation_aggregation_label_format_invalid: "label_format %{pattern} 不被允许，因此周期标签保持不变。请使用 %Y %y %G %m %B %b %d %e %V %q 以及不超过 40 个字符的普通文本。"
+  text_reporter_degradation_aggregation_label_format_ineffective: "label_format %{pattern} 未被应用：它需要周期坐标轴，且每个周期必须有各自的标签。标签保持不变。"
   label_reporter_aggregation_hidden: "隐藏"
   text_reporter_degradation_legacy_engine: "由 wkhtmltopdf 绘制，这是一个计划移除的兼容性引擎；不支持现代 CSS。"
   text_reporter_degradation_asset_structural_fallback: "某个文件以替代形式嵌入，因为直接嵌入会改变文档的含义。"

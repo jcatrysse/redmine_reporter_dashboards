@@ -5,6 +5,7 @@ require_relative '../redmine_reporter_dashboards/liquid/scope_binding'
 require_relative '../redmine_reporter_dashboards/liquid/tag_params'
 require_relative '../redmine_reporter_dashboards/aggregation/drill_through'
 require_relative '../redmine_reporter_dashboards/aggregation/field_visibility'
+require_relative '../redmine_reporter_dashboards/aggregation/period_labels'
 
 module SqlAggregation
   # Liquid tag: {% sql_aggregate ... %}   (legacy alias: {% geo_aggregate ... %})
@@ -157,6 +158,7 @@ module SqlAggregation
         context.scopes.last[assign_to] = empty_result
         return ''
       end
+      apply_label_format(result, context, breakdown)
 
       drill_label = ''
       if drill
@@ -268,6 +270,7 @@ module SqlAggregation
       'age_buckets' => 'age bucketing',
       'age_field' => 'age bucketing',
       'date_field' => 'date-field selection',
+      'label_format' => 'period label formatting',
       'user_label' => 'the user-label switch',
       'of' => 'a measured custom field',
       'fields' => 'the completeness field list',
@@ -405,6 +408,44 @@ module SqlAggregation
 
       args.update(hidden: hidden, hidden_label: FieldVisibility.label)
       FieldVisibility.scrub_sentinels(SqlAggregation::QueryAggregator.dimension_breakdown(scope, **args))
+    end
+
+    # `label_format:` — see Aggregation::PeriodLabels. Runs once, on the finished result of
+    # whichever mode produced it, and only rewrites labels: counts, order, raw values and
+    # drill filters are untouched. A format that is not allowed, or that does not fit the
+    # result (no period axis, two periods with one label), leaves every label as it was and
+    # tells the author on the page.
+    def apply_label_format(result, context, breakdown)
+      return result unless @raw_params.key?('label_format') && result.is_a?(Hash)
+
+      pattern  = str_param(@raw_params['label_format'], context)
+      period   = str_param(@raw_params['period'], context, default: 'month').strip.downcase
+      group_by = breakdown ? str_param(@raw_params['group_by'], context, default: 'status') : ''
+      split_by = breakdown && @raw_params.key?('split_by') ? str_param(@raw_params['split_by'], context) : ''
+      outcome  = RedmineReporterDashboards::Aggregation::PeriodLabels.apply(
+        result, pattern, period: period, series: !breakdown,
+                         group_period: group_by.strip.casecmp('period').zero?,
+                         split_period: split_by.strip.casecmp('period').zero?
+      )
+      report_label_format(outcome, pattern, context)
+      result
+    end
+
+    def report_label_format(outcome, pattern, context)
+      return if outcome == :applied
+
+      diagnostics = RedmineReporterDashboards::Liquid::RenderContext.from(context)&.diagnostics
+      if outcome == :invalid
+        degrade_here(diagnostics, :aggregation_label_format_invalid,
+                     "label_format: #{pattern.inspect} is not allowed — use %Y %y %G %m %B %b %d %e " \
+                     '%V %q and plain text (at most 40 characters); the labels were left as they are',
+                     pattern: pattern)
+      else
+        degrade_here(diagnostics, :aggregation_label_format_ineffective,
+                     "label_format: #{pattern.inspect} was not applied — it needs a period axis and " \
+                     'must give every period its own label; the labels were left as they are',
+                     pattern: pattern)
+      end
     end
 
     # `count` when absent, so an existing template keeps the row-count behaviour.

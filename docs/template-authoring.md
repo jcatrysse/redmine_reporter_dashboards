@@ -188,6 +188,7 @@ a typo cannot take down a dashboard or a PDF export.
 | `limit` | `0` | Keep the top N; the rest collapses into one `Other` row |
 | `other_label` | `Other` | Label of the collapsed row |
 | `empty_label` | `(none)` | Label of the no-value row |
+| `label_format` | – | How period labels read, e.g. `"%b %Y"` — see *Period labels* |
 | `age_buckets` | `30;60;90;180` | Ascending day boundaries, max 24 |
 | `age_field` | `created` | `created`, `updated` or `due` |
 | `user_label` | `name` | `name` or `login`, for `assignee` / `author` |
@@ -277,6 +278,47 @@ A crosstab feeds a stacked bar directly:
 
 `age_field` picks which date ages: `created`, `updated` or `due`. Untouched-for-90-days is
 `age_field: updated`; overdue-by-how-long is `age_field: due`.
+
+### Period labels
+
+A period axis labels its buckets with raw keys: `2026-01`, `2026-W05`, `2026`. `label_format:`
+rewrites what a reader sees, on a time series (`labels`) and on a `period` axis, whether it is
+`group_by` or `split_by`:
+
+```liquid
+{% sql_aggregate from: issues, group_by: period, period: month, periods: 6,
+   label_format: "%b %Y", drill: true, assign_to: flow %}
+{% for b in flow.buckets %}
+  {{ b.label }}: {{ b.count }}
+{% endfor %}
+```
+
+That prints `Jan 2026: 12`, `Feb 2026: 9`, and so on.
+
+The date is the **first day** of the period. Directives:
+
+| | | |
+|---|---|---|
+| `%Y` `%y` | year, 2026 / 26 | |
+| `%G` | ISO year | use with `%V` for weeks |
+| `%m` | month number, `01`-`12` | |
+| `%B` `%b` | month name, full / short | in the language of the report, not always English |
+| `%d` `%e` | day of month, `01` / `1` | |
+| `%V` | ISO week, `01`-`53` | |
+| `%q` | quarter, `1`-`4` | **not a strftime directive** — strftime has none |
+| `%%` | a percent sign | |
+
+Anything else must be plain text: letters, digits, spaces and `- _ / . , : ( ) '`, at most 40
+characters in all. So `"Q%q %Y"` reads *Q1 2026*, `"Week %V, %G"` reads *Week 05, 2026*.
+
+Only the **label** changes. `value` (the raw key), `filter`, `url`, the counts and the order are
+untouched, so a drill-through link still opens exactly the issues the bucket counted. If you
+chart the result, the chart shows the new labels.
+
+If the format is not allowed (`%A`, markup, too long), if it would give two periods the same
+label (`"%Y"` over months), or if there is no period axis to format, the labels stay as they were
+and the report's diagnostics say which of the three it was. Nothing is half-applied. Over spent
+time it is not supported, and says so.
 
 ### How complete is the data?
 
@@ -561,6 +603,23 @@ A per-issue document with a summary on top:
 
 Every object and accessor a template can read is listed in
 [the drop reference](drop-reference.md), which is generated from the code.
+
+## What the lint panel catches before you render
+
+The lint panel and `rake reporter_dashboards:lint_templates` read the template without running
+it. Four checks stop the faults that only show up when a report renders:
+
+| Finding | What it means | Write instead |
+|---|---|---|
+| `liquid.parse_error` | The template does not parse the way reports are rendered (strict mode), so the render stops and there is no document. The line is the parser's. | Fix the construct it names |
+| `liquid.unknown_filter` | `{{ x \| nl2br }}`: a filter neither Liquid nor this plugin has. Filters are strict, so the whole report fails at that line. | `newline_to_br`; the panel suggests the nearest name |
+| `liquid.unknown_accessor` | `issue.assigned_to`: not on the issue drop. It renders as nothing, silently, and every figure built on it is wrong. | `issue.assignee`; the drop reference lists what exists |
+| `liquid.contains_reference` | `{% if closed_statuses contains issue.status %}`: `contains` compares with the object itself, and `issue.status` is never equal to a name or an id, so this is false for every issue. | `closed_names contains issue.status.name`, or `closed_ids contains issue.status_id` |
+
+`liquid.unknown_accessor` checks the first accessor after `issue`, `issues`, `project`,
+`time_entry` and `time_entries`, and stops checking a name your template assigns itself
+(`{% assign issue = … %}`). The first three ask the running system what exists, and say
+nothing in a process where it cannot answer; `contains_reference` is a pattern and always runs.
 
 ## Limits
 
