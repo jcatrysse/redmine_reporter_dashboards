@@ -229,17 +229,30 @@ RSpec.describe 'the report frame\'s self-measurement' do
     expect(result.first['height']).to match(/\A(?:2000|100)px\z/)
   end
 
-  # And a cycle that arrives SLOWLY, inside the rate, is stopped all the same: the rule is
-  # about the shape of the sequence, not its speed.
-  it 'stops a slow two-cycle too' do
+  # A cycle THROTTLED to the rate (a write every 200 ms) is stopped too.
+  it 'stops a two-cycle running at the rate' do
     alternating = (1..60).map do |n|
       height = n.odd? ? 2000 : 100
-      "{ advance: 1000 }, { source: document.querySelectorAll()[0].contentWindow, " \
+      "{ advance: 200 }, { source: document.querySelectorAll()[0].contentWindow, " \
         "data: { rrdFrameHeight: #{height} } }"
     end
 
     result = run_parent("[#{alternating.join(',')}]")
     expect(result.first['writes']).to eq('7')
+  end
+
+  # REVIEW F-5 (build A's independent review): the first version of the cycle rule counted
+  # any A B A B, and froze a report whose reader opened and closed a section seven times. A
+  # flip counts only when it comes fast; a reader's toggles are a second apart.
+  it 'never stops a reader opening and closing a section' do
+    toggles = (1..30).map do |n|
+      height = n.odd? ? 900 : 400
+      "{ advance: 1000 }, { source: document.querySelectorAll()[0].contentWindow, " \
+        "data: { rrdFrameHeight: #{height} } }"
+    end
+
+    result = run_parent("[#{toggles.join(',')}]")
+    expect(result.first['writes']).to eq('30')
   end
 
   # BUILD A — THE DRAG. Resizing a column of an interactive list grows and shrinks the list

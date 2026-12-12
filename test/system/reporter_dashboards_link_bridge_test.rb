@@ -68,6 +68,31 @@ class ReporterDashboardsLinkBridgeSystemTest < ReporterDashboardsSystemTestCase
     within_frame(frame, &)
   end
 
+  # The first bar's centre, relative to the canvas centre (Selenium's click offset), read once
+  # Chart.js has finished its first animated draw: the same answer twice in a row.
+  BAR_CENTRE = <<~JS
+    (function () {
+      var canvas = document.querySelector('canvas');
+      var chart = canvas && window.Chart && Chart.getChart(canvas);
+      if (!chart) { return null; }
+      var bar = chart.getDatasetMeta(0).data[0];
+      var box = canvas.getBoundingClientRect();
+      return { x: Math.round(bar.x - box.width / 2), y: Math.round((bar.y + bar.base) / 2 - box.height / 2) };
+    }())
+  JS
+
+  def bar_centre
+    previous = nil
+    point = nil
+    eventually('the chart did not settle') do
+      point = within_report { evaluate_script(BAR_CENTRE) }
+      settled = point && point == previous
+      previous = point
+      settled
+    end
+    point
+  end
+
   def test_a_plain_link_opens_the_redmine_page_in_the_page_not_in_the_frame
     within_report { find('#plain').click }
 
@@ -103,20 +128,7 @@ class ReporterDashboardsLinkBridgeSystemTest < ReporterDashboardsSystemTestCase
   end
 
   def test_a_chart_drill_click_opens_a_new_tab_on_the_list
-    within_report do
-      assert_selector 'canvas'
-      sleep 0.5 # Chart.js animates the first draw
-    end
-    point = within_report do
-      evaluate_script(<<~JS)
-        (function () {
-          var canvas = document.querySelector('canvas');
-          var bar = Chart.getChart(canvas).getDatasetMeta(0).data[0];
-          var box = canvas.getBoundingClientRect();
-          return { x: Math.round(bar.x - box.width / 2), y: Math.round((bar.y + bar.base) / 2 - box.height / 2) };
-        }())
-      JS
-    end
+    point = bar_centre
 
     tab = window_opened_by { within_report { find('canvas').click(x: point['x'], y: point['y']) } }
 
@@ -129,7 +141,7 @@ class ReporterDashboardsLinkBridgeSystemTest < ReporterDashboardsSystemTestCase
   def test_an_outside_link_is_refused_and_says_so
     within_report { find('#outside').click }
 
-    assert_selector 'p.warning.reporter-link-refused', text: 'https://www.example.org/'
+    assert_selector 'p.warning.reporter-link-refused', text: /: https:\/\/www\.example\.org\z/
     assert_current_path project_reporter_template_path(@project, @template)
   end
 
@@ -151,6 +163,27 @@ class ReporterDashboardsLinkBridgeSystemTest < ReporterDashboardsSystemTestCase
 
     assert_no_selector '.ui-dialog', visible: true
     within_report { assert_selector '#state', text: 'closed' }
+  end
+
+  # REVIEW F-1, IN THE BROWSER. A report that posts on a timer must not move the page when the
+  # reader clicks somewhere ELSE on it: the page's activation is not the report's.
+  def test_a_report_posting_on_a_timer_does_not_move_the_page_when_the_reader_clicks_elsewhere
+    @template.update!(content: <<~'LIQUID')
+      <p id="ticking">ticking</p>
+      <script>
+        setInterval(function () {
+          parent.postMessage({ rrdOpen: {{ site.url | append: '/issues?hijacked=1' | json }} }, '*');
+        }, 150);
+      </script>
+    LIQUID
+    visit project_reporter_template_path(@project, @template)
+    within_report { assert_selector '#ticking' }
+
+    find('#content h2').click
+    find('#header').click
+    sleep 1.5 # the timer fires ten times; nothing may follow it
+
+    assert_current_path project_reporter_template_path(@project, @template)
   end
 
   def test_refresh_renders_the_report_again_from_the_server

@@ -44,8 +44,13 @@ module RedmineReporterDashboards
     # the API as them. It is written here once, next to the reason.
     SANDBOX = 'allow-scripts'
 
-    # `default-src 'none'` with deliberate holes, and no `connect-src`, so nothing in a
-    # report can call home.
+    # `default-src 'none'` with deliberate holes, and no `connect-src`, so no FETCH in a
+    # report can call home. A NAVIGATION of the frame itself is not a fetch and CSP does not
+    # govern it: a template can set `location` to an outside address with data in the query
+    # string, and the sandbox (`allow-scripts` alone) permits a frame to navigate itself.
+    # That is older than the link bridge and was measured by build A's independent review
+    # (2026-12-12); whether the sandbox must contain it is a curator decision, reported and
+    # not changed here. This line used to say "nothing in a report can call home".
     #
     # --- `data:` ON SCRIPT AND STYLE, AND THIS POLICY REFUSED ITS OWN ASSET BINDING
     #     WITHOUT IT (T-41, §Findings M-2, MEASURED 2026-09-16) ---
@@ -287,12 +292,13 @@ module RedmineReporterDashboards
     # dead on screen. Jan chose a bridge over sandbox tokens: NO `allow-popups`, NO
     # `allow-top-navigation`, NO `allow-same-origin`. `SANDBOX` above is unchanged.
     #
-    # So the frame never navigates. One delegated listener catches a click on a link, asks
+    # So a LINK no longer navigates the frame. One delegated listener catches a click on a link, asks
     # the parent with `{ rrdOpen: <absolute URL>, newTab: <bool> }`, and the PARENT decides:
     # `redmine_reporter_dashboards.js` authenticates the sender by object identity and
     # accepts only a same-origin URL under Redmine's own path, or `mailto:`. NOTHING HERE IS
     # A SECURITY CONTROL. This script runs inside a document whose author can execute any
-    # JavaScript (INV-9), so a template can post any message it likes with or without it;
+    # JavaScript (INV-9), so a template can post any message it likes with or without it,
+    # and can still set its own `location` (see the note on `CONTENT_SECURITY_POLICY`);
     # the filtering below exists so that a link the parent would refuse anyway (a
     # `javascript:` handler, a `data:` download) keeps the behaviour it had before.
     #
@@ -305,7 +311,9 @@ module RedmineReporterDashboards
     #   * A template's own handler wins: a click it already `preventDefault`ed is left alone,
     #     which is what an interactive list's sort header or context menu needs. That is why
     #     the listener is on `window`: the event reaches it after every document handler.
-    #   * Only `http:`, `https:` and `mailto:` are posted. Anything else keeps its default.
+    #   * Every link is posted except `javascript:`, which is the template's own code and keeps
+    #     running in the frame. So `tel:`, `ftp:` or `data:` reach the parent and are refused
+    #     there with the note under the frame, rather than doing nothing silently.
     #
     # `targetOrigin` is `'*'` for `AUTO_HEIGHT_SCRIPT`'s reason: an opaque origin cannot
     # name its parent. What crosses is a URL that is already in the document.
@@ -366,7 +374,7 @@ module RedmineReporterDashboards
           }
 
           var href = absolute(raw);
-          if (!/^(?:https?|mailto):/i.test(href)) { return; }
+          if (/^javascript:/i.test(href)) { return; }
 
           event.preventDefault();
           window.parent.postMessage({ rrdOpen: href, newTab: wantsNewTab(link, event) }, '*');

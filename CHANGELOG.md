@@ -56,8 +56,9 @@ without these parameters looks as before, apart from the first item below.
   cell and a `mailto:` in a report used to do nothing, or load the Redmine page inside the
   small report box as a signed-out user. They now open the Redmine page in the same tab or a
   new one, as the link asks. Only pages of this Redmine and `mailto:` are opened; anything
-  else is refused with a line under the report. A report can also open a Redmine page in a
-  dialog and refresh itself (`rrdDialog`, `rrdRefresh`), and templates get `query` (the saved
+  else is refused with a line under the report, and only while the reader is working in the
+  report. A report can also open a Redmine page in a dialog and refresh itself after a click
+  or its dialog (`rrdDialog`, `rrdRefresh`), and templates get `query` (the saved
   query: name, list URL, filters, sort) and `site` (this Redmine's root URL) to build links
   with. See *Links, dialogs and refresh from a report* in `docs/template-authoring.md`. The
   report frame's sandbox is unchanged.

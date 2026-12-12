@@ -27,17 +27,21 @@ navigation of the page and of the frame, every new tab, and every console line.
 | `chart-drill-click-before.png` | before: clicking a bar did nothing (`console-before.txt`: "Blocked opening ... in a new window because the request was made in a sandboxed frame whose 'allow-popups' permission is not set") |
 | `chart-drill-target-after.png` | after: the same click opens a new tab on the bar's issue list |
 | `dialog-after.png` | after: "Open the first issue in a dialog" opens the issue in Redmine's own modal, without its menus; Escape closes it and the report receives `rrdDialogClosed` (the report then shows "Dialog closed.", recorded in `console-after.txt` as `[frame state] Dialog closed.`) |
-| `refused-after.png` | after: "An outside site" is refused, with a yellow line under the report naming the link, and a console line naming the reason (`another site (https://www.example.org)`) |
+| `refused-after.png` | after: "An outside site" is refused, with a yellow line under the report naming the SITE it leads to (never the report's own text), and a console line naming the reason (`another site (https://www.example.org)`) |
 
 The refresh button is exercised by the same run (`console-after.txt`: the frame reloads
 `about:srcdoc`, the page stays on the tab) and by the system test, which proves the data is
-fetched anew.
+fetched anew. The dialog's page is loaded once (`console-after.txt`: one `/issues/2`).
+
+The "after" shots were taken after the independent review's fixes
+(`docs/reviews/independent-2026-12-12-ts-a.md`): links, dialogs and refreshes need the reader
+to be working in the report (focus plus a recent click or key press).
 
 ## What was not verified
 
 - **Firefox and Safari were not run.** The bridge uses `postMessage`, `URL`,
-  `navigator.userActivation` (where absent, the click requirement is not enforced and the
-  rate bound is the only bound) and core's jQuery UI dialog. Whether a click inside a
+  `navigator.userActivation` (where absent, only the focus half of the click requirement
+  applies) and core's jQuery UI dialog. Whether a click inside a
   sandboxed frame activates the parent so that `window.open` succeeds (Chromium: yes,
   measured) is unverified on both; where it does not, a new-tab link falls back to the same
   tab.

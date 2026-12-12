@@ -129,6 +129,51 @@ class ReporterDashboardsQueryDropTest < ActiveSupport::TestCase
     assert_equal 'id ', rendered
   end
 
+  # Review F-7: the redmine_issue_field_visibility branch. The plugin is not installed here, so
+  # its two answers are stubbed: the rule is present, and it hides the assignee from jsmith
+  # in project 1. The drop reads it through the render's Batch, as the issue drop does.
+  def test_a_filter_or_sort_on_a_core_field_the_plugin_hides_is_left_out
+    RedmineReporterDashboards::Liquid::Batch.stubs(:field_visibility_rule?).returns(true)
+    RedmineReporterDashboards::Liquid::Batch.any_instance.stubs(:hidden_core_fields).returns(['assigned_to_id'])
+    query = Query.find(1)
+    query.filters = { 'status_id' => { operator: 'o', values: [''] },
+                      'assigned_to_id' => { operator: '=', values: ['me'] },
+                      'assigned_to.cf_4' => { operator: '=', values: ['x'] } }
+    query.sort_criteria = [%w[assigned_to asc], %w[id desc]]
+    drop = Drops::QueryDrop.for(query, context: context(@jsmith))
+
+    assert_equal 'status_id ', render('{% for f in query.filters %}{{ f.field }} {% endfor %}', query: drop)
+    assert_equal 'id ', render('{% for s in query.sort %}{{ s.field }} {% endfor %}', query: drop)
+
+    admin = Drops::QueryDrop.for(query, context: context(@admin))
+    assert_includes render('{% for f in query.filters %}{{ f.field }} {% endfor %}', query: admin), 'assigned_to_id'
+  end
+
+  # A global query with the plugin installed: there is no project to ask, so every hideable
+  # field is left out for a non-administrator (fail closed).
+  def test_a_global_query_hides_every_hideable_field_when_the_plugin_is_installed
+    RedmineReporterDashboards::Liquid::Batch.stubs(:field_visibility_rule?).returns(true)
+    query = Query.find(4)
+    query.filters = { 'status_id' => { operator: 'o', values: [''] },
+                      'due_date' => { operator: '>t+', values: ['2'] } }
+
+    rendered = render('{% for f in query.filters %}{{ f.field }} {% endfor %}',
+                      query: Drops::QueryDrop.for(query, context: context(@jsmith)))
+    assert_equal 'status_id ', rendered
+  end
+
+  # Review F-10: a time-entry query names the issue's columns with an `issue.` prefix.
+  def test_a_time_entry_sort_on_a_hidden_issue_field_is_left_out
+    RedmineReporterDashboards::Liquid::Batch.stubs(:field_visibility_rule?).returns(true)
+    RedmineReporterDashboards::Liquid::Batch.any_instance.stubs(:hidden_core_fields).returns(['category_id'])
+    query = Query.find(10)
+    query.sort_criteria = [%w[issue.category asc], %w[spent_on desc]]
+
+    rendered = render('{% for s in query.sort %}{{ s.field }} {% endfor %}',
+                      query: Drops::QueryDrop.for(query, context: context(@jsmith)))
+    assert_equal 'spent_on ', rendered
+  end
+
   # --- site ---
 
   def test_site_is_the_root_every_drop_url_starts_with

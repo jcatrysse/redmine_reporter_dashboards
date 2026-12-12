@@ -19,6 +19,8 @@
 [dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/reporter?tab=4
 [dashboard navigated frame] about:srcdoc
 --- click: dialog button ---
+[dashboard navigated frame] about:blank
+[dashboard navigated frame] about:blank
 [dashboard navigated frame] http://127.0.0.1:3000/issues/2
 [dashboard navigated frame] http://127.0.0.1:3000/issues/2?tab=time_entries
 [dialog open after Escape] 0

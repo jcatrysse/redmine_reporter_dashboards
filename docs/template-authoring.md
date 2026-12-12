@@ -385,14 +385,20 @@ works without any code.
 | A chart bar, slice or point with `drill: true` | Its issue list, in a new tab |
 | `href="#section"` | Scrolls inside the report |
 | `href="mailto:…"` | The reader's mail program |
-| Any other address | Nothing opens. A yellow line under the report names the link |
+| `href="javascript:…"` | Runs your script in the report, as before |
+| Any other address (another site, `tel:`, `ftp:`, `data:`) | Nothing opens. A yellow line under the report names the site |
 
 **What is opened:** pages of this Redmine only, on the same address, scheme and port the
 reader is using, and under Redmine's own path when it runs under one (`/redmine/…`), plus
 `mailto:`. Everything else is refused: other sites, `javascript:`, `data:`, addresses with
-a user name or password in them. A link opens only after the reader clicks or presses a
-key in the report, so a report cannot move the page away on its own. In PDF output links
-are ordinary links and none of this applies.
+a user name or password in them, and encoded `/`, `\` or `.` in the path.
+
+**A link opens only while the reader is working in the report**: the report has the
+keyboard focus and the reader clicked or pressed a key in the last few seconds. A report
+cannot move the page on a timer, and a click elsewhere on the dashboard does not count.
+What remains: once the reader has clicked into the report or tabbed into it, the report's
+own script can open a Redmine page or a `mailto:` within those few seconds, as a link it
+showed could. In PDF output links are ordinary links and none of this applies.
 
 **If a drill-through link is refused on your installation**, check *Administration →
 Settings → General → Host name and path* and *Protocol*: drill-through URLs are built from
@@ -438,20 +444,24 @@ the × or Escape. One dialog at a time. When it closes, the report receives
 </script>
 ```
 
-`event.preventDefault()` in your own handler keeps the link from also opening; a click you
-have handled is left alone.
+`event.preventDefault()` in your own handler keeps the link from also opening: a click you
+have handled on the element or on the document is left alone. (A handler on `window` runs
+too late for that.)
 
 ### Refreshing the report
 
-`{ rrdRefresh: true }` renders the report again, from the server, with fresh data. It
-needs no click, so a report can also refresh itself on a timer. Limits: one refresh at a
-time, then at most one every five seconds, fifty per page view. On the template's preview
-the document is run again from what was posted, because a preview has no address to ask.
+`{ rrdRefresh: true }` renders the report again, from the server, with fresh data. Like a
+link it needs the reader (a click or key press in the report), or it must come within ten
+seconds of this report's own dialog closing, which is the edit-then-refresh flow above. A
+refresh on a timer is refused: every refresh is a request to Redmine, and a dashboard left
+open would otherwise keep an idle session alive past the administrator's timeout. Limits:
+one refresh at a time, then at most one every five seconds, fifty per page view for all
+reports on the page together. A refresh renders the whole page on the server and keeps only
+this report, so a page with many reports costs more. On the template's preview the
+document is run again from what was posted, because a preview has no address to ask.
 
 ```liquid
-<script>
-  setInterval(function () { parent.postMessage({ rrdRefresh: true }, '*'); }, 60000);
-</script>
+<button type="button" onclick="parent.postMessage({ rrdRefresh: true }, '*')">Refresh</button>
 ```
 
 ### Building links with `query` and `site`
@@ -474,9 +484,11 @@ it for whoever clicks. See [the drop reference](drop-reference.md) for every acc
 
 ### A report that changes height
 
-A list that grows and shrinks (sorting, filtering, dragging a column wider) is followed: the
-frame takes the report's height several times a second and settles on the last one. A
-report whose height keeps jumping between two values is stopped at its current height.
+A list that grows and shrinks (sorting, filtering, dragging a column wider, opening and
+closing a section) is followed: the frame takes the report's height several times a second
+and settles on the last one. A report whose height jumps back and forth between two values
+several times a second, by itself, is stopped at its current height; so is one that has
+changed height 600 times on one page view.
 
 ## Reporting on spent time
 

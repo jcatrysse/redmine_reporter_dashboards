@@ -87,9 +87,12 @@ RSpec.describe 'the report frame link bridge' do
       frame.parentNode.querySelectorAll = function () { return [frame]; };
       var other = { postMessage: function () {} };
 
+      // The reader is working in the report unless an example says otherwise: it holds the
+      // focus. (`activated` also asks `navigator.userActivation`, absent here unless set.)
       global.document = {
         querySelectorAll: function () { return [frame]; },
-        createElement: element
+        createElement: element,
+        activeElement: frame
       };
       var location = { origin: '#{ORIGIN}', assign: function (u) { out.nav.push(['assign', u]); } };
       Object.defineProperty(location, 'href', {
@@ -135,10 +138,13 @@ RSpec.describe 'the report frame link bridge' do
                     empty: function () { this.content = null; return this; },
                     append: function (el) { this.content = el; return this; },
                     one: function (name, fn) { this.handlers[name] = fn; return this; },
-                    dialog: function () { return this; } };
+                    calls: [],
+                    dialog: function (a, b) { this.calls.push([a, b]); if (a === 'close') { this.visible = false; } return this; } };
+      var iframeLoads = [];
       global.jQuery = function (subject) {
         if (subject === '#ajax-modal') { return modal; }
-        return { ready: function () {}, on: function () { return this; }, length: 0, val: function () {} };
+        return { ready: function () {}, length: 0, val: function () {},
+                 on: function (name, fn) { if (name === 'load') { iframeLoads.push(fn); } return this; } };
       };
       global.jQuery.fn = { dialog: function () {} };
 
@@ -161,6 +167,7 @@ RSpec.describe 'the report frame link bridge' do
       out.notes = out.notes.map(function (n) { return { className: n.className, text: n.textContent, role: n.attributes.role }; });
       out.srcdoc = frame.getAttribute('srcdoc');
       out.dialogSrc = modal.content ? modal.content.src : null;
+      out.modalCalls = modal.calls;
       out.xhr = out.xhr.map(function (x) { return { method: x.method, url: x.url, sent: !!x.sent }; });
       console.log(JSON.stringify(out));
     JS
@@ -278,7 +285,13 @@ RSpec.describe 'the report frame link bridge' do
     'http://redmine.example.net/redmine/%2e%2e/admin',
     'http://redmine.example.net/redmine/%2E%2E/admin',
     'http://redmine.example.net/redmine/.%2e/admin',
-    'http://redmine.example.net/REDMINE/issues'
+    'http://redmine.example.net/REDMINE/issues',
+    # Review F-2: encoded separators the URL parser leaves alone and a proxy may decode.
+    'http://redmine.example.net/redmine/..%2fother/x',
+    'http://redmine.example.net/redmine/..%2Fother/x',
+    'http://redmine.example.net/redmine/..%5cother/x',
+    'http://redmine.example.net/redmine/..;/other/x',
+    'http://redmine.example.net/redmine/x%2e%2e/y'
   ].freeze
 
   SUB_URI_ESCAPES.each do |url|
@@ -331,6 +344,32 @@ RSpec.describe 'the report frame link bridge' do
     expect(out['warns'].join).to include('did not follow a click')
   end
 
+  # REVIEW F-1, THE MAJOR. The page's activation is the page's, not the report's: a click on an
+  # empty part of the dashboard activated it, and a report posting on a timer moved the tab.
+  # The report must also hold the focus.
+  it 'refuses when the page was clicked but the report does not have the focus' do
+    setup = 'window.navigator.userActivation = { isActive: true }; document.activeElement = { other: true };'
+    out = parent("[#{open_message("#{ORIGIN}/issues/1")}, { source: F, data: { rrdDialog: '#{ORIGIN}/issues/1' } }, " \
+                 '{ source: F, data: { rrdRefresh: true } }]', setup: setup, refresh: 'page')
+
+    expect(out['nav']).to be_empty
+    expect(out['modal']).to be_empty
+    expect(out['xhr']).to be_empty
+    expect(out['warns'].count { |w| w.include?('did not follow a click') }).to eq(3)
+  end
+
+  # And a report polling on a timer pays for every refused attempt, so the moment the reader
+  # touches it the budget is already spent.
+  it 'spends the budget on a refused attempt, so a timer cannot poll for free' do
+    setup = 'document.activeElement = null;'
+    poll = Array.new(10) { open_message("#{ORIGIN}/issues/1") }.join(',')
+    out = parent("[#{poll}, { run: function () { document.activeElement = frame; } }, " \
+                 "#{open_message("#{ORIGIN}/issues/1")}]", setup: setup)
+
+    expect(out['nav']).to be_empty
+    expect(out['warns'].join).to include('too many')
+  end
+
   it 'navigates when the browser reports a user activation' do
     setup = 'window.navigator.userActivation = { isActive: true };'
     out = parent("[#{open_message("#{ORIGIN}/issues/1")}]", setup: setup)
@@ -344,7 +383,20 @@ RSpec.describe 'the report frame link bridge' do
     out = parent("[#{flood}, { advance: 2000 }, #{open_message("#{ORIGIN}/issues/99")}]")
 
     expect(out['nav'].size).to eq(4) # the burst of three, then one after two seconds
-    expect(out['warns'].count { |w| w.include?('too many') }).to eq(47)
+    # Twenty refusals are logged, then one line says the rest are not (review F-11).
+    expect(out['warns'].count { |w| w.include?('too many') }).to eq(20)
+    expect(out['warns'].last).to include('further refusals from this report are not logged')
+    expect(out['warns'].size).to eq(21)
+  end
+
+  # REVIEW F-9: the note names the site, never the report's own string.
+  it "names only the refused link's site under the frame, never the report's text" do
+    out = parent("[#{open_message('https://evil.example/Your%20session%20expired%20call%20us')}, { advance: 2000 }, " \
+                 "#{open_message('javascript:alert("Your session expired")')}]")
+
+    expect(out['notes'].first['text']).to eq('Not opened: javascript:')
+    out = parent("[#{open_message('https://evil.example/Your%20session%20expired%20call%20us')}]")
+    expect(out['notes'].first['text']).to eq('Not opened: https://evil.example')
   end
 
   it 'clears the refusal note once a later link is opened' do
@@ -378,6 +430,38 @@ RSpec.describe 'the report frame link bridge' do
       expect(out['warns'].join).to include('dialog refused'), url
       expect(out['notes'].size).to eq(1), url
     end
+  end
+
+  # REVIEW F-6: an outside page must not sit in a dialog that looks like Redmine's.
+  it 'closes the dialog when its page leaves this Redmine' do
+    out = parent("[{ source: F, data: { rrdDialog: '#{ORIGIN}/issues/1' } }, " \
+                 "{ run: function () { var f = modal.content; f.contentDocument = { body: {}, title: 'x', " \
+                 "getElementById: function () { return null; }, addEventListener: function () {} }; " \
+                 "f.contentWindow = { location: { origin: 'https://evil.example' } }; iframeLoads.forEach(function (h) { h(); }); } }]")
+
+    expect(out['modalCalls']).to include(['close', nil])
+    expect(out['warns'].join).to include('left this Redmine')
+  end
+
+  it 'keeps the dialog open on a page of this Redmine, titled by it' do
+    out = parent("[{ source: F, data: { rrdDialog: '#{ORIGIN}/issues/1' } }, " \
+                 "{ run: function () { var f = modal.content; f.contentDocument = { body: {}, title: 'Bug #1', " \
+                 "getElementById: function () { return null; }, addEventListener: function () {} }; " \
+                 "f.contentWindow = { location: { origin: '#{ORIGIN}' } }; iframeLoads.forEach(function (h) { h(); }); } }]")
+
+    expect(out['modalCalls']).to eq([['option', 'title']])
+    expect(out['warns']).to be_empty
+  end
+
+  # The edit-then-refresh flow: the dialog's own close is what lets the report refresh without
+  # the focus, for ten seconds.
+  it 'lets a report refresh just after its own dialog closed, and not later' do
+    flow = "{ source: F, data: { rrdDialog: '#{ORIGIN}/issues/1' } }, " \
+           '{ run: function () { modal.handlers.dialogclose(); document.activeElement = null; } }, ' \
+           '{ advance: %d }, { source: F, data: { rrdRefresh: true } }'
+
+    expect(parent("[#{format(flow, 2000)}]", refresh: 'page')['xhr'].size).to eq(1)
+    expect(parent("[#{format(flow, 11_000)}]", refresh: 'page')['xhr'].size).to eq(0)
   end
 
   it 'opens one dialog at a time' do
@@ -424,6 +508,20 @@ RSpec.describe 'the report frame link bridge' do
                  refresh: 'page')
 
     expect(out['srcdoc']).to eq('<p>old</p>')
+  end
+
+  # REVIEW F-3: one budget for the page, not one per frame.
+  it 'shares one refresh budget between every report on the page' do
+    setup = 'var second = element("iframe"); second.contentWindow = { postMessage: function () {} }; ' \
+            'second.attributes = { "data-rrd-root": "/" }; document.activeElement = null; ' \
+            'global.document.querySelectorAll = function () { return [frame, second]; };'
+    focus = ->(f) { "{ run: function () { document.activeElement = #{f}; } }" }
+    out = parent("[#{focus.call('frame')}, { source: F, data: { rrdRefresh: true } }, " \
+                 "#{focus.call('second')}, { source: second.contentWindow, data: { rrdRefresh: true } }, " \
+                 "#{focus.call('frame')}, { source: F, data: { rrdRefresh: true } }]", setup: setup)
+
+    expect(out['srcdocWrites']).to eq(2) # two re-runs from the burst of two; the third waits
+    expect(out['warns'].join).to include('too many')
   end
 
   it 'runs one refresh at a time, and bounds them' do
@@ -561,11 +659,19 @@ RSpec.describe 'the report frame link bridge' do
     expect(out['scrolled']).to eq([['top', 0, 0]])
   end
 
-  it "leaves a javascript: or data: link to the template's own behaviour" do
-    ['javascript:void(0)', 'data:text/plain,x', 'tel:+3200'].each do |href|
+  it "leaves a javascript: link to the template's own code" do
+    out = child("return link({ href: 'javascript:void(0)' });", '[{}]')
+    expect(out['posted']).to be_empty
+    expect(out['prevented']).to eq([false])
+  end
+
+  # Review F-4: these used to do nothing at all, silently. They reach the parent now, which
+  # refuses them with the note under the frame.
+  it 'posts every other scheme, so the parent can refuse it visibly' do
+    ['data:text/plain,x', 'tel:+3200', 'ftp://example.net/x'].each do |href|
       out = child("return link({ href: #{JSON.generate(href)} });", '[{}]')
-      expect(out['posted']).to be_empty, href
-      expect(out['prevented']).to eq([false]), href
+      expect(out['posted'].size).to eq(1), href
+      expect(out['prevented']).to eq([true]), href
     end
   end
 

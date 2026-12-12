@@ -87,6 +87,12 @@
   var HEIGHT_BURST = 20;
   var HEIGHT_PER_SECOND = 5;
   var MAX_FLIPS = 6;
+  // A write back to the value of two writes ago counts towards MAX_FLIPS only when it comes
+  // within FLIP_WINDOW_MS of the write before it. A layout cycle runs at frame rate (and at
+  // the rate bound once throttled, 200 ms); a reader opening and closing a section does not,
+  // and the first version froze a report whose reader toggled one seven times (independent
+  // review). A slow cycle is left to the lifetime ceiling.
+  var FLIP_WINDOW_MS = 300;
   var MAX_HEIGHT_WRITES = 600;
   var WRITES_ATTRIBUTE = 'data-rrd-height-writes';
 
@@ -148,7 +154,9 @@
 
   function writeHeight(frame, state, wanted) {
     var history = state.history;
-    var back = history.length >= 2 && wanted === history[history.length - 2] &&
+    var at = now();
+    var fast = state.lastWriteAt !== undefined && at - state.lastWriteAt < FLIP_WINDOW_MS;
+    var back = fast && history.length >= 2 && wanted === history[history.length - 2] &&
                wanted !== history[history.length - 1];
     state.flips = back ? state.flips + 1 : 0;
     if (state.flips >= MAX_FLIPS || state.writes >= MAX_HEIGHT_WRITES) {
@@ -159,6 +167,7 @@
     history.push(wanted);
     if (history.length > 2) { history.shift(); }
     state.writes += 1;
+    state.lastWriteAt = at;
     frame.setAttribute(WRITES_ATTRIBUTE, state.writes);
     frame.style.minHeight = '0';
     frame.style.height = wanted;
@@ -215,11 +224,13 @@
   //     matched as a string, so `java\nscript:`, `//host`, `https://host@evil`, `%2e%2e`
   //     and a backslash all meet the same parser the navigation would. Everything else is
   //     refused, and a refused link says so under the frame.
-  //   * WHEN. A navigation or a dialog needs the reader's click: where the browser can tell
-  //     (`navigator.userActivation`), a message with no recent user activation is refused,
-  //     so a report cannot move the dashboard away on its own. A click inside the frame
-  //     activates its ancestors too, which is also what lets `window.open` here succeed.
-  //   * HOW OFTEN. A token bucket per frame and per kind, so a flood is a few calls.
+  //   * WHEN. A navigation, a dialog or a refresh needs the reader to be working in THIS
+  //     report: it holds the keyboard focus and the page has a fresh user activation (see
+  //     `activated`). A click inside the frame activates its ancestors too, which is also
+  //     what lets `window.open` here succeed. A refresh is also allowed just after this
+  //     report's own dialog closed.
+  //   * HOW OFTEN. A token bucket per frame and per kind (refresh: one for the page), spent
+  //     before the activation check, so a flood is a few calls.
   //
   // WHAT IS OPENED is the URL as the parser serialised it, never the string that arrived.
   var MAX_URL_LENGTH = 8192;
@@ -230,16 +241,28 @@
   var REFRESH_BURST = 2;
   var REFRESH_PER_SECOND = 0.2;
   var MAX_REFRESHES = 50;
+  var AFTER_DIALOG_MS = 10000;
   // The server's own rule for the root (`ReportFrame::FONT_SCRIPT_NAME`): plain segments, no
   // `.` or `..`, which a browser would normalise away so the path checked would not be the
   // path meant. A spec found the first version of this line accepting `/x/../`.
   var ROOT_PATTERN = /^\/(?:(?!\.{1,2}\/)[A-Za-z0-9._~-]+\/)*$/;
   var LOG_PREFIX = '[redmine_reporter_dashboards] ';
 
-  function warn(text) {
-    if (window.console && typeof window.console.warn === 'function') {
-      window.console.warn(LOG_PREFIX + text);
+  // At most MAX_WARNINGS per frame, then one line saying so: a refused report on a timer
+  // must not fill the reader's console.
+  var MAX_WARNINGS = 20;
+
+  function warn(text, frame) {
+    if (!window.console || typeof window.console.warn !== 'function') { return; }
+    if (frame) {
+      frame.rrdWarnings = (frame.rrdWarnings || 0) + 1;
+      if (frame.rrdWarnings > MAX_WARNINGS + 1) { return; }
+      if (frame.rrdWarnings === MAX_WARNINGS + 1) {
+        window.console.warn(LOG_PREFIX + 'further refusals from this report are not logged');
+        return;
+      }
     }
+    window.console.warn(LOG_PREFIX + text);
   }
 
   // Redmine's root path for this frame, or null. Written by the server; a frame without a
@@ -278,15 +301,42 @@
     if (url.pathname.indexOf(root) !== 0 && url.pathname + '/' !== root) {
       return { refused: 'outside Redmine (' + root + ')' };
     }
+    // An ENCODED slash, backslash or dot, or a `;`, in the path. The browser's parser leaves
+    // them alone, so `/redmine/..%2fother` passes the prefix test above, and a proxy that
+    // decodes before it routes (nginx documents that it does) can send it outside Redmine.
+    // No Redmine route needs one in the path (found by the independent review).
+    if (/%2f|%5c|%2e|;/i.test(url.pathname)) {
+      return { refused: 'an encoded separator in the path' };
+    }
     return { href: url.href, mailto: false };
   }
 
-  function activated() {
+  // THE READER IS WORKING IN THIS REPORT: it holds the keyboard focus (a click or a Tab into
+  // a cross-origin frame makes the frame element the page's `activeElement`) AND the page has
+  // a fresh user activation (a click or key press in the last few seconds; a click inside a
+  // frame activates its ancestors). Both, because each alone is not enough — an independent
+  // review measured it: with the activation check alone, a report posting on a timer moved
+  // the whole tab the moment the reader clicked an EMPTY part of the dashboard. Where the
+  // browser has no `navigator.userActivation`, only the focus half applies.
+  function activated(frame) {
+    if (document.activeElement !== frame) { return false; }
     var activation = window.navigator && window.navigator.userActivation;
     return !activation || activation.isActive === true;
   }
 
-  // The sentence under the frame. `textContent`, so the URL is shown and never parsed.
+  // What the note names: the SITE a parseable link leads to, or the scheme, never the
+  // report's own string — that would let a report print 200 characters of its own text in
+  // Redmine's warning style under the frame (independent review).
+  function refusalLabel(raw) {
+    try {
+      var url = new window.URL(String(raw));
+      return url.host ? url.protocol + '//' + url.host : url.protocol;
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // The sentence under the frame. `textContent`, so nothing in it is ever parsed.
   function showRefusal(frame, raw) {
     var text = frame.getAttribute('data-rrd-refused');
     if (!text || !frame.parentNode || typeof document.createElement !== 'function') { return; }
@@ -299,7 +349,7 @@
       frame.parentNode.insertBefore(note, frame.nextSibling);
       frame.rrdRefusalNote = note;
     }
-    note.textContent = text + ' ' + String(raw).slice(0, 200);
+    note.textContent = (text + ' ' + refusalLabel(raw)).replace(/\s+$/, '');
   }
 
   function hideRefusal(frame) {
@@ -312,7 +362,7 @@
   function checkedTarget(frame, raw, kind) {
     var target = allowedUrl(raw, siteRoot(frame));
     if (target.refused) {
-      warn(kind + ' refused, ' + target.refused + ': ' + String(raw).slice(0, 200));
+      warn(kind + ' refused, ' + target.refused + ': ' + String(raw).slice(0, 200), frame);
       showRefusal(frame, raw);
       return null;
     }
@@ -320,13 +370,15 @@
     return target;
   }
 
+  // The token is spent FIRST, so a report posting on a timer until the reader happens to
+  // touch it drains its own budget rather than polling for free.
   function gate(frame, kind, burst, perSecond) {
-    if (!activated()) {
-      warn(kind + ' refused: it did not follow a click or a key press in the report');
+    if (!take(frame, kind, burst, perSecond)) {
+      warn(kind + ' refused: too many in a short time', frame);
       return false;
     }
-    if (!take(frame, kind, burst, perSecond)) {
-      warn(kind + ' refused: too many in a short time');
+    if (!activated(frame)) {
+      warn(kind + ' refused: it did not follow a click or a key press in the report', frame);
       return false;
     }
     return true;
@@ -365,9 +417,23 @@
   // following the same link would show. The report cannot reach into it: the report is an
   // opaque origin, the dialog is not its window, and nothing is posted to it.
   function dialogLoaded(iframe, $modal) {
+    // THE DIALOG SHOWS PAGES OF THIS REDMINE AND NOTHING ELSE. A Redmine page can link out,
+    // and an outside page inside a dialog that looks like Redmine's, under an address bar
+    // that still says Redmine, is the setting for a phishing form (independent review). When
+    // the dialog's page is no longer same-origin, the dialog closes.
     var doc;
-    try { doc = iframe.contentDocument; } catch (e) { return; } // navigated off-site by the reader
-    if (!doc || !doc.body) { return; }
+    try {
+      doc = iframe.contentDocument;
+      if (!doc || iframe.contentWindow.location.origin !== window.location.origin) { doc = null; }
+    } catch (e) {
+      doc = null;
+    }
+    if (!doc) {
+      warn('dialog closed: its page left this Redmine');
+      $modal.dialog('close');
+      return;
+    }
+    if (!doc.body) { return; }
 
     if (doc.title) {
       $modal.dialog('option', 'title', doc.title);
@@ -397,7 +463,7 @@
       return;
     }
     if ($modal.is(':visible')) {
-      warn('dialog refused: one is already open');
+      warn('dialog refused: one is already open', frame);
       return;
     }
 
@@ -408,13 +474,17 @@
     iframe.style.display = 'block';
     iframe.style.width = '100%';
     iframe.style.height = Math.max(300, Math.round(window.innerHeight * 0.7)) + 'px';
-    iframe.src = target.href;
-    $(iframe).on('load', function () { dialogLoaded(iframe, $modal); });
-
     $modal.empty().append(iframe);
     window.showModal('ajax-modal', Math.min(Math.round(window.innerWidth * 0.9), 1100) + 'px', ' ');
+    // The source is set AFTER `showModal`: jQuery UI moves the element into its dialog, and an
+    // iframe that is moved reloads, so a source set before cost every dialog a second request.
+    $(iframe).on('load', function () {
+      if (iframe.src) { dialogLoaded(iframe, $modal); }
+    });
+    iframe.src = target.href;
     $modal.one('dialogclose', function () {
       $modal.empty();
+      frame.rrdDialogClosedAt = now();
       if (frame.contentWindow) { frame.contentWindow.postMessage({ rrdDialogClosed: true }, '*'); }
     });
   }
@@ -424,7 +494,7 @@
     var target = checkedTarget(frame, data.rrdDialog, 'dialog');
     if (!target) { return; }
     if (target.mailto) {
-      warn('dialog refused: a mailto: link has no page to show');
+      warn('dialog refused: a mailto: link has no page to show', frame);
       showRefusal(frame, data.rrdDialog);
       return;
     }
@@ -440,8 +510,8 @@
   // frame is found again by the id of its nearest ancestor that has one plus its position
   // under it, so a page whose widgets moved since it loaded refreshes nothing rather than
   // the wrong one. A preview has no URL (it is a POST result), so its document is run again
-  // from the copy it has. Not gated on a click — a report may refresh on a timer — but one
-  // at a time, at most one per five seconds after a burst of two, fifty per page.
+  // from the copy it has. Gated like a link (see `handleRefresh`), one at a time, at most one
+  // per five seconds after a burst of two, fifty per page.
   function frameKey(root, frame) {
     var scope = frame.parentNode;
     while (scope && scope.nodeType === 1 && !scope.id) { scope = scope.parentNode; }
@@ -475,12 +545,12 @@
     request.setRequestHeader('Accept', 'text/html');
     request.onload = function () {
       state.busy = false;
-      if (request.status !== 200) { warn('refresh failed: the page answered ' + request.status); return; }
+      if (request.status !== 200) { warn('refresh failed: the page answered ' + request.status, frame); return; }
       var doc = new window.DOMParser().parseFromString(request.responseText, 'text/html');
       var match = frameByKey(doc, key);
       var srcdoc = match && match.getAttribute('srcdoc');
       if (srcdoc === null || srcdoc === undefined) {
-        warn('refresh failed: this report is no longer on the page; reload the page');
+        warn('refresh failed: this report is no longer on the page; reload the page', frame);
         return;
       }
       var height = heightState(frame);
@@ -495,12 +565,32 @@
     request.send();
   }
 
+  // ONE BUDGET FOR THE PAGE, not one per frame: a refresh re-renders the whole page on the
+  // server, so per-frame budgets made N widgets cost up to 50 x N page renders (independent
+  // review). The state lives on the window object this script already guards itself with.
+  //
+  // AND A REFRESH NEEDS THE READER, like a link, or a dialog of this report that closed in
+  // the last ten seconds (the edit-then-refresh flow). The first version allowed a timer: an
+  // XHR every few minutes is activity to Redmine, so a dashboard left open would have kept an
+  // idle session alive past the administrator's session timeout.
+  function pageRefreshState() {
+    return window.rrdRefreshState || (window.rrdRefreshState = { busy: false, count: 0 });
+  }
+
   function handleRefresh(frame) {
-    var state = frame.rrdRefresh || (frame.rrdRefresh = { busy: false, count: 0 });
-    if (state.busy) { warn('refresh refused: one is already running'); return; }
-    if (state.count >= MAX_REFRESHES) { warn('refresh refused: ' + MAX_REFRESHES + ' already on this page'); return; }
-    if (!take(frame, 'refresh', REFRESH_BURST, REFRESH_PER_SECOND)) {
-      warn('refresh refused: too many in a short time');
+    var state = pageRefreshState();
+    if (state.busy) { warn('refresh refused: one is already running', frame); return; }
+    if (state.count >= MAX_REFRESHES) {
+      warn('refresh refused: ' + MAX_REFRESHES + ' already on this page', frame);
+      return;
+    }
+    if (!take(window.rrdRefreshState, 'refresh', REFRESH_BURST, REFRESH_PER_SECOND)) {
+      warn('refresh refused: too many in a short time', frame);
+      return;
+    }
+    var afterDialog = frame.rrdDialogClosedAt && now() - frame.rrdDialogClosedAt <= AFTER_DIALOG_MS;
+    if (!afterDialog && !activated(frame)) {
+      warn('refresh refused: it did not follow a click or a key press in the report', frame);
       return;
     }
     state.count += 1;

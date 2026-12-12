@@ -95,9 +95,13 @@ module RedmineReporterDashboards
 
         private
 
+        # BOTH RULES, NOT THE FIRST THAT APPLIES. `assigned_to.cf_4` is a custom field of the
+        # ASSIGNEE: filtering on it says who the assignee is, so it is left out when the
+        # custom field is hidden OR the assignee is. The first version returned after the
+        # custom-field rule and printed it with the assignee hidden (caught by its own test).
         def visible_field?(field)
           if (match = CUSTOM_FIELD.match(field))
-            return custom_field_visible?(match[1].to_i)
+            return false unless custom_field_visible?(match[1].to_i)
           end
 
           hideable = ::RedmineReporterDashboards::Aggregation::FieldVisibility.filter_field(field) ||
@@ -105,8 +109,10 @@ module RedmineReporterDashboards
           hideable.nil? || !hidden_core_fields.include?(hideable)
         end
 
-        # Sort keys are column names (`assigned_to`, `due_date`), not filter names.
+        # Sort keys are column names (`assigned_to`, `due_date`), not filter names; a time-entry
+        # query names the issue's as `issue.category`.
         def sort_field(field)
+          field = field.delete_prefix('issue.')
           candidate = field.end_with?('_id') ? field : "#{field}_id"
           hideable = ::RedmineReporterDashboards::Aggregation::FieldVisibility::HIDEABLE_FIELDS
           return candidate if hideable.include?(candidate)
