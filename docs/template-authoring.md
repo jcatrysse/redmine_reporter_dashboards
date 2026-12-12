@@ -124,10 +124,17 @@ data inside it, or append data to captured markup (the data is escaped, the mark
 {% capture open %}<b>{% endcapture %}{{ open | append: issue.subject | append: "</b>" }}
 ```
 
-A captured value is escaped text: `{{ row | size }}` counts `&amp;` as five characters and
-`{% if row == "R&D" %}` compares with `R&amp;D`. Compare the original value instead.
-`| json`, `| js` and tag parameters (`{% chart title: row %}`) take the text back, so they are
-not affected. `{{ list | join: "<br>" }}` prints the `<br>` as text; use a `{% for %}` loop.
+A captured value is used as the text you printed into it: `{{ row | size }}`,
+`{% if row == "R&D" %}`, `contains`, `{% case %}`, `{% ifchanged %}` and plain filters such as
+`replace` and `split` see the values as they were, not escaped. Tag parameters
+(`{% chart title: row %}`) get the text as well. `{{ list | join: "<br>" }}` prints the `<br>`
+as text; use a `{% for %}` loop.
+
+`| json` and `| js` of a capture carry that same text, so a capture holding
+`<a href="{{ url }}">` gives the link with the address as typed, even where printing the capture
+turns that address into `#`. A page script that inserts such JSON as HTML (`innerHTML`) is your
+own HTML insertion and is not checked: insert it as text (`textContent`), or print the capture.
+`| json` of an escaped value (`| escape`) or of `| wiki` markup carries it as it is, escaped.
 
 **Attributes, links and scripts.** In a quoted attribute, `{{ }}` is right as it is: quotes
 are escaped too. Where escaping is not enough, the plugin decides for you when the report is
@@ -141,9 +148,13 @@ drawn, and leaves a line in the report's diagnostics when it changed something:
 | A tag or attribute name (`<a data-{{ x }}="…">`) | Only letters, digits, `_` and `-`; anything else is left out. |
 | After a construct the reading does not model (see above) | Nothing but numbers, for the rest of the report. |
 | An unquoted attribute (`class={{ x }}`) | The value with spaces, quotes, `=`, `<`, `>` and backticks encoded, so it stays one value. Quote your attributes anyway. |
+| `content` on a `<meta>` (refresh) | The value, unless the address after `url=` would not be allowed in a link; then nothing. |
 
 The address is judged as a whole, the way the browser will read it: what the template wrote
-around the value and other values printed into the same attribute count. `tel:`, `sms:`,
+around the value and other values printed into the same attribute count. It is judged on its
+first 2 048 characters: an address whose scheme cannot be decided there becomes `#`, and a
+`<meta>` `content` longer than that is left out. A tag or attribute name is at most 256 characters.
+`tel:`, `sms:`,
 `ftp:` and other schemes are not on the list, so `href="tel:{{ phone }}"` gives `tel:#`; print
 a phone number as text. A number taken from a custom field is a string, so in a script write
 `{{ field | json }}` (a quoted string) or put it inside quotes; written bare as code it is left

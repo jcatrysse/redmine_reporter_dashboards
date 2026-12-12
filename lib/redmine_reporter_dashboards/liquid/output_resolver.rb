@@ -4,6 +4,7 @@ require 'strscan'
 
 require_relative 'html_context'
 require_relative 'output_policy'
+require_relative 'execution_policy'
 
 module RedmineReporterDashboards
   module Liquid
@@ -45,6 +46,7 @@ module RedmineReporterDashboards
       # template.render(context))` builds the resolver before the render has filled it.
       def resolve(body)
         @outputs = @context.registers[OutputEscaping::REGISTER_OUTPUTS] || []
+        @budget = Budget.from(@context)
         process(body.to_s)
         @out
       end
@@ -110,9 +112,14 @@ module RedmineReporterDashboards
 
         @resolved += 1
         raise ::Liquid::MemoryError, 'Memory limits exceeded' if @score && @resolved > @score
+        # The render's deadline holds here as well: resolving is part of rendering (review
+        # round 5: a slow resolution ran past it). Checked every 256 tokens, as a clock read
+        # per token would cost more than most decisions.
+        @budget.check!('output') if (@resolved % 256).zero?
 
         printed = OutputPolicy.decide(@outputs[id], @html, suffix, @context)
-        return printed.to_s if OutputEscaping.live_tokens?(printed)
+        # `String.new`: the MARKUP. A capture answers `to_s` with its data text (`CaptureText`).
+        return String.new(printed) if OutputEscaping.live_tokens?(printed)
 
         literal(printed.to_s)
         nil

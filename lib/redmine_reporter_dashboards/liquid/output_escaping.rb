@@ -29,8 +29,11 @@ module RedmineReporterDashboards
       # there, keeps them (`live_tokens?`). Done in the constructor so that no new route can
       # forget it (independent review, round 4: `s | escape` appended to a capture made a
       # token from ticket data live).
+      #
+      # `String.new` rather than `to_s` to read a String argument: a capture answers `to_s` with
+      # its TEXT (`CaptureText`), and here its markup is wanted.
       def initialize(text = '')
-        text = text.to_s
+        text = text.is_a?(String) ? String.new(text) : text.to_s
         text = text.gsub(/[\uE000-\uE001]/, '') unless self.class.live_tokens?
         super(text)
       end
@@ -40,14 +43,63 @@ module RedmineReporterDashboards
       end
     end
 
+    # WHAT A CAPTURE IS TO LIQUID ITSELF. Its bytes are markup plus tokens, which is what the
+    # output pass needs; but a template also uses a capture as DATA — compares it, takes its
+    # `size`, runs `replace` or `split` over it — and those would see the tokens, not the values
+    # (independent review, round 5: `{% if c == "x" %}` was always false, `c | size` was the
+    # token length, `c | replace: …` printed the token NUMBERS). So a capture answers `to_s`,
+    # `size` and `length` with its DATA TEXT: the text Liquid held before escape-by-default,
+    # each output as its own string (`OutputEscaping.data_text`). Liquid's filters reach a
+    # String through `to_s` (4.0.4) or `Utils.to_s`, which calls `to_s` (5.14.1).
+    #
+    # This plugin's own code reads the markup with `String.new(capture)`, never `to_s`.
+    #
+    # The render it belongs to is kept on it (`@liquid_context`), and its texts are memoised in a
+    # Hash made before the value is frozen: printing one large capture many times computes its
+    # text once (review round 5, B).
+    module CaptureText
+      def self.included(base)
+        base.extend(ClassMethods)
+      end
+
+      module ClassMethods
+        def live_tokens?
+          true
+        end
+
+        def build(markup, liquid_context)
+          capture = new(markup)
+          capture.instance_variable_set(:@liquid_context, liquid_context)
+          capture.instance_variable_set(:@memo, {})
+          capture.freeze
+        end
+      end
+
+      attr_reader :liquid_context
+
+      def memo
+        @memo || {}
+      end
+
+      def to_s
+        OutputEscaping.data_text(self)
+      end
+
+      def size
+        to_s.size
+      end
+
+      def length
+        size
+      end
+    end
+
     # A `{% capture %}` result: template text plus the TOKENS of the outputs inside it. The one
     # kind of value whose tokens are live (resolved where the capture is printed, read as text by
     # `text_of`). Every other value has the token characters stripped on its way in, so ticket
     # data cannot forge a token (independent review, round 3, K1).
     class SafeCapture < SafeHtml
-      def self.live_tokens?
-        true
-      end
+      include CaptureText
     end
 
     # What `| raw` returns: markup the AUTHOR asked to print as it is. Safe like any SafeHtml,
@@ -57,7 +109,7 @@ module RedmineReporterDashboards
       def self.wrap(value)
         return nil if value.nil?
         return value if value.is_a?(RawHtml)
-        return RawCapture.new(value.to_s).freeze if value.is_a?(SafeCapture)
+        return RawCapture.build(String.new(value), value.liquid_context) if value.is_a?(SafeCapture)
 
         new(OutputEscaping.strip_private(value.to_s)).freeze
       end
@@ -65,9 +117,7 @@ module RedmineReporterDashboards
 
     # `| raw` of a capture: still the author's markup, and its tokens stay live.
     class RawCapture < RawHtml
-      def self.live_tokens?
-        true
-      end
+      include CaptureText
     end
 
     # The output of `| json` and `| js`: text escaped for a SCRIPT, which is not the same as
@@ -161,24 +211,31 @@ module RedmineReporterDashboards
         obj.is_a?(SafeCapture) || obj.is_a?(RawCapture)
       end
 
-      # A value as TEXT. A safe value (escaped, a capture) is unescaped, and tokens inside a
-      # capture are replaced by the text of the outputs they stand for, so `| json`, `| js` and
-      # tag parameters see what the reader would read, never `&amp;` or a token. Only a
-      # capture's tokens are looked up; anywhere else the token characters are data and dropped.
+      # A value as the BROWSER reads it: a safe value (escaped, a capture) is unescaped, and the
+      # tokens inside a capture are replaced by the text of the outputs they stand for. The output
+      # policy decides on this (a scheme, a name), and tag parameters receive it. Only a capture's
+      # tokens are looked up; anywhere else the token characters are data and dropped.
       def text_of(obj, context = nil)
         return obj unless obj.is_a?(String)
         return strip_private(obj.to_s) unless obj.is_a?(SafeHtml)
-        return strip_private(CGI.unescapeHTML(obj.to_s)) unless live_tokens?(obj)
+        return strip_private(CGI.unescapeHTML(String.new(obj))) unless live_tokens?(obj)
 
-        texts = output_texts(context)
-        expanded = obj.to_s.gsub(TOKEN) do
-          id = Regexp.last_match(1).to_i
-          CGI.escapeHTML(texts ? texts.text(id) : '')
-        end
-        strip_private(CGI.unescapeHTML(expanded))
+        capture_text(obj, :text, context)
       end
 
-      # A value's text, private characters removed. An Array is one value.
+      # A value as LIQUID held it before escape-by-default: plain text as it is, a safe value's
+      # own string (`| escape` stays escaped, `| wiki` stays markup), a capture's literal text with
+      # each output's own string in place of its token. What a capture compares as, measures as,
+      # and what `| json` and `| js` carry (independent review B3: `| json` of a captured value
+      # carries its text, not entities). Anything not a String is returned as it is.
+      def data_text(obj, context = nil)
+        return obj unless obj.is_a?(String)
+        return strip_private(String.new(obj)) unless live_tokens?(obj)
+
+        capture_text(obj, :data, context)
+      end
+
+      # A value's browser text, private characters removed. An Array is one value.
       def plain_text(obj, context = nil)
         case obj
         when Array then obj.flatten.compact.map { |item| plain_text(item, context) }.join
@@ -188,23 +245,73 @@ module RedmineReporterDashboards
         end
       end
 
-      def output_texts(context)
-        return nil unless context.respond_to?(:registers) && context.registers[REGISTER_OUTPUTS]
+      # The first `limit` characters of `plain_text`, without building more of it than that for an
+      # escaped value: the output policy decides a scheme or a name from a value's start, and
+      # unescaping all of a large value for every print was linear per print (review round 5, B).
+      # A capture's text is memoised on the capture, so it is built once.
+      def text_head(obj, context, limit)
+        case obj
+        when SafeHtml
+          return text_of(obj, context)[0, limit].to_s if live_tokens?(obj)
 
-        context.registers[:rrd_output_texts] ||= OutputTexts.new(context)
+          strip_private(CGI.unescapeHTML(String.new(obj)[0, limit * 10].to_s))[0, limit].to_s
+        when String then strip_private(obj[0, limit].to_s)
+        when Array
+          head = +''
+          obj.flatten.compact.each do |item|
+            head << text_head(item, context, limit - head.length)
+            break if head.length >= limit
+          end
+          head
+        when nil then ''
+        else strip_private(stringify(obj))[0, limit].to_s
+        end
       end
 
-      # THE TEXT OF EACH OUTPUT, computed once per render, bottom-up. A capture only holds tokens
-      # of outputs printed BEFORE it, so filling the table in id order needs no recursion: an
-      # accumulated capture nests one level per loop row, and following that by recursion hit
-      # Ruby's stack (a SystemStackError, past the typed-failure path) on a long loop. A token
-      # naming the same or a later id reads as nothing. Each entry is bounded by TEXT_BUDGET, so
-      # a capture that doubles itself per row raises `Liquid::MemoryError`, a typed failure.
+      # A capture's text of one kind, memoised on the capture. The table fills bottom-up, so the
+      # expansion below never recurses (see `OutputTexts`).
+      def capture_text(capture, mode, context = nil)
+        memo = capture.memo
+        return memo[mode] if memo.key?(mode)
+
+        table = output_texts(context || capture.liquid_context, mode)
+        text = expand(String.new(capture), table, mode)
+        memo[mode] = text unless memo.frozen?
+        text
+      end
+
+      # Markup with tokens in it, as text of one kind. `table` nil: no render, tokens are dropped.
+      def expand(markup, table, mode)
+        expanded = markup.gsub(TOKEN) do
+          piece = table ? table.text(Regexp.last_match(1).to_i) : ''
+          mode == :text ? CGI.escapeHTML(piece) : piece
+        end
+        expanded = CGI.unescapeHTML(expanded) if mode == :text
+        expanded = strip_private(expanded)
+        raise ::Liquid::MemoryError, 'Memory limits exceeded' if expanded.length > TEXT_BUDGET
+
+        expanded
+      end
+
+      def output_texts(context, mode = :text)
+        return nil unless context.respond_to?(:registers) && context.registers[REGISTER_OUTPUTS]
+
+        context.registers[:"rrd_output_#{mode}"] ||= OutputTexts.new(context, mode)
+      end
+
+      # THE TEXT OF EACH OUTPUT, of one kind (`:text`, the browser's; `:data`, Liquid's), computed
+      # once per render, bottom-up. A capture only holds tokens of outputs printed BEFORE it, so
+      # filling the table in id order needs no recursion: an accumulated capture nests one level
+      # per loop row, and following that by recursion hit Ruby's stack (a SystemStackError, past
+      # the typed-failure path) on a long loop. A token naming the same or a later id reads as
+      # nothing. Each entry is bounded by TEXT_BUDGET, so a capture that doubles itself per row
+      # raises `Liquid::MemoryError`, a typed failure.
       TEXT_BUDGET = 16_000_000
 
       class OutputTexts
-        def initialize(context)
+        def initialize(context, mode)
           @context = context
+          @mode = mode
           @texts = []
         end
 
@@ -212,17 +319,17 @@ module RedmineReporterDashboards
           outputs = @context.registers[REGISTER_OUTPUTS] || []
           return '' if id.negative? || id >= outputs.length
 
-          (@texts.length..id).each { |index| @texts[index] = compute(outputs[index], index) }
-          @texts[id]
+          (@texts.length..id).each { |index| @texts[index] = compute(outputs[index]) }
+          @texts[id].to_s
         end
 
         private
 
-        def compute(value, index)
+        def compute(value)
           text =
             case value
-            when Array then value.flatten.compact.map { |item| compute(item, index) }.join
-            when String then string_text(value, index)
+            when Array then value.flatten.compact.map { |item| compute(item) }.join
+            when String then string_text(value)
             when nil then ''
             else OutputEscaping.stringify(value)
             end
@@ -232,15 +339,13 @@ module RedmineReporterDashboards
           text
         end
 
-        def string_text(value, index)
-          return value.to_s unless value.is_a?(SafeHtml)
-          return CGI.unescapeHTML(value.to_s) unless OutputEscaping.live_tokens?(value)
+        # A capture's tokens all name earlier ids, which are filled by now: `capture_text` finds
+        # them in this table without recursing, and memoises the result on the capture.
+        def string_text(value)
+          return OutputEscaping.capture_text(value, @mode, @context) if OutputEscaping.live_tokens?(value)
+          return String.new(value) if @mode == :data || !value.is_a?(SafeHtml)
 
-          expanded = value.to_s.gsub(TOKEN) do
-            id = Regexp.last_match(1).to_i
-            id < index ? CGI.escapeHTML(@texts[id].to_s) : ''
-          end
-          CGI.unescapeHTML(expanded)
+          CGI.unescapeHTML(String.new(value))
         end
       end
 
@@ -285,9 +390,41 @@ module RedmineReporterDashboards
               wrap_cycle(node)
             elsif node.is_a?(::Liquid::Capture)
               node.extend(capture_module)
+            elsif node.is_a?(::Liquid::Ifchanged)
+              node.extend(ifchanged_module)
             end
+            wrap_conditions(node)
             walk(children_of(node))
           end
+        end
+      end
+
+      # `{% if c == "x" %}`, `contains`, `{% case c %}`: an operand that is a capture is compared
+      # as its data text. `"x" == c` is Ruby's String#== on the capture's bytes, which no method on
+      # the capture can change, so the operands are wrapped instead (review round 5, E).
+      def wrap_conditions(node)
+        return unless node.respond_to?(:blocks) && node.blocks.is_a?(Array)
+
+        node.blocks.each do |condition|
+          while condition.is_a?(::Liquid::Condition)
+            condition.left = DataExpression.new(condition.left) if condition.left.respond_to?(:evaluate)
+            condition.right = DataExpression.new(condition.right) if condition.right.respond_to?(:evaluate)
+            condition = condition.child_condition
+          end
+        end
+      end
+
+      # The text `ifchanged` compares: every output by its data text. Each print has its own
+      # token, so comparing the block's raw output never found two equal (review round 5, D).
+      def ifchanged_key(block_output, context)
+        expand(String.new(block_output), output_texts(context, :data), :data)
+      end
+
+      def ifchanged_module
+        if ::Liquid::Ifchanged.instance_methods(false).include?(:render_to_output_buffer)
+          Ifchanged5
+        else
+          Ifchanged4
         end
       end
 
@@ -327,7 +464,7 @@ module RedmineReporterDashboards
         name = node.instance_variable_get(:@to)
         scope = context.scopes.last
         current = scope[name]
-        scope[name] = SafeCapture.new(current.to_s).freeze if current.is_a?(String) && !current.is_a?(SafeCapture)
+        scope[name] = SafeCapture.build(String.new(current), context) if current.is_a?(String) && !current.is_a?(SafeCapture)
       end
 
       module TokenOutput
@@ -343,6 +480,48 @@ module RedmineReporterDashboards
 
         def evaluate(context)
           OutputEscaping.tokenize(context.evaluate(@inner), context)
+        end
+      end
+
+      class DataExpression
+        def initialize(inner)
+          @inner = inner
+        end
+
+        def evaluate(context)
+          value = context.evaluate(@inner)
+          OutputEscaping.live_tokens?(value) ? OutputEscaping.data_text(value, context) : value
+        end
+      end
+
+      # Liquid 5: the block is rendered by `Block`, then compared by its data text.
+      module Ifchanged5
+        def render_to_output_buffer(context, output)
+          block_output = +''
+          ::Liquid::Ifchanged.superclass.instance_method(:render_to_output_buffer)
+                             .bind_call(self, context, block_output)
+          key = OutputEscaping.ifchanged_key(block_output, context)
+          if key != context.registers[:rrd_ifchanged]
+            context.registers[:rrd_ifchanged] = key
+            output << block_output
+          end
+          output
+        end
+      end
+
+      # Liquid 4: the same, in `render`.
+      module Ifchanged4
+        def render(context)
+          context.stack do
+            block_output = ::Liquid::Ifchanged.superclass.instance_method(:render).bind_call(self, context)
+            key = OutputEscaping.ifchanged_key(block_output, context)
+            if key == context.registers[:rrd_ifchanged]
+              ''
+            else
+              context.registers[:rrd_ifchanged] = key
+              block_output
+            end
+          end
         end
       end
 

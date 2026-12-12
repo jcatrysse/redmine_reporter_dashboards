@@ -40,7 +40,7 @@ module RedmineReporterDashboards
         @attribute = +''
         @tag = +''
         @end_name = +''
-        @value = +''         # the current attribute value, as written (entities not decoded)
+        start_value
         @js = JsLexer.new    # the current <script> element's JavaScript, read so far
         @script_tail = +''   # its last few characters, for markers cut between pieces
         @script_comment = false
@@ -81,15 +81,51 @@ module RedmineReporterDashboards
         naming? || in_value?
       end
 
-      # The current attribute value as the browser will read it.
+      # --- THE CURRENT ATTRIBUTE VALUE, DECODED AS IT GROWS ---
+      #
+      # Each output in a value asks what the value says so far. Decoding all of it on every ask
+      # was quadratic: 16 000 outputs in one `href` ran for minutes (independent review, round 5,
+      # A). The value is decoded once, piece by piece, as it is asked about: everything up to an
+      # `&` that could still become an entity is final; that `&` and what follows it wait for the
+      # next piece. An event handler's JavaScript is read on in the same pass (`JsLexer`).
+      KNOWN_ENTITY = /&(?:#\d+;|#[xX]\h+;|amp;|lt;|gt;|quot;|apos;)/.freeze
+      OPEN_ENTITY = /\A&#?[A-Za-z0-9]{0,40}\z/.freeze
+
+      # The current attribute value as the browser will read it. Builds the whole string: the
+      # output policy asks `value_head` instead.
       def value_text
-        @state == :before_value ? '' : CGI.unescapeHTML(@value)
+        return '' if @state == :before_value
+
+        sync_value
+        @decoded + CGI.unescapeHTML(pending_value)
+      end
+
+      # The first `limit` characters of the decoded value, and whether there are more.
+      def value_head(limit)
+        return ['', false] if @state == :before_value
+
+        sync_value
+        head = @decoded[0, limit].to_s
+        head += CGI.unescapeHTML(pending_value)[0, limit - head.length].to_s if head.length < limit
+        [head, @decoded_length + pending_value.length > limit]
       end
 
       # True when the value holds an `&` that `CGI.unescapeHTML` does not decode the way a
-      # browser does (`&Tab;`, `&quot` without `;`).
+      # browser does (`&Tab;`, `&quot` without `;`), or one not finished yet.
       def value_uncertain?
-        @value.gsub(/&(?:#\d+;|#[xX]\h+;|amp;|lt;|gt;|quot;|apos;)/, '').include?('&')
+        return false if @state == :before_value
+
+        sync_value
+        @uncertain || !pending_value.empty?
+      end
+
+      # Where an event handler's JavaScript stands (`JsLexer#state`); :unknown for any other value.
+      def value_script_state
+        return :code if @state == :before_value
+        return :unknown if @value_js.nil?
+
+        sync_value
+        @value_js.state
       end
 
       # The last characters of the current raw-text/RCDATA element's content: a value printed
@@ -307,7 +343,7 @@ module RedmineReporterDashboards
           elsif !char.match?(WS) then start_attribute(char)
           end
         when :before_value
-          @value = +''
+          start_value
           if char == '"' then @state = :value_dq
           elsif char == "'" then @state = :value_sq
           elsif char == '>' then finish_tag
@@ -325,6 +361,35 @@ module RedmineReporterDashboards
         end
         @self_closing = closing_slash unless char.match?(WS) || char == '>'
         i + 1
+      end
+
+      def start_value
+        @value = +''         # the current attribute value, as written (entities not decoded)
+        @value_done = 0      # bytes of it decoded into @decoded
+        @decoded = +''
+        @decoded_length = 0  # `@decoded.length` is O(n) on a multi-byte String
+        @uncertain = false
+        @value_js = @attribute.to_s.start_with?('on') ? JsLexer.new : nil
+      end
+
+      def pending_value
+        @value.byteslice(@value_done, @value.bytesize - @value_done).to_s
+      end
+
+      def sync_value
+        tail = pending_value
+        return if tail.empty?
+
+        amp = tail.rindex('&')
+        final = amp && tail[amp..].match?(OPEN_ENTITY) ? tail[0, amp] : tail
+        return if final.empty?
+
+        decoded = CGI.unescapeHTML(final)
+        @uncertain ||= final.gsub(KNOWN_ENTITY, '').include?('&')
+        @decoded << decoded
+        @decoded_length += decoded.length
+        @value_js&.feed(decoded)
+        @value_done += final.bytesize
       end
 
       def start_attribute(char)

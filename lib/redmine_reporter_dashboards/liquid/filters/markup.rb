@@ -44,7 +44,8 @@ module RedmineReporterDashboards
       #                               escaped first (Rails' safe_join)
       #
       # `replace`, `remove`, `slice` and the rest return plain text, deliberately:
-      # `| replace: "&lt;", "<"` on an escaped value would turn data back into markup.
+      # `| replace: "&lt;", "<"` on an escaped value would turn data back into markup. On a
+      # capture they work on its data text (`CaptureText#to_s`), never on its tokens.
       module Markup
         # An Array is marked element by element, so Liquid still prints the elements
         # rather than the array's inspect form.
@@ -72,7 +73,7 @@ module RedmineReporterDashboards
 
         %i[strip lstrip rstrip strip_newlines].each do |name|
           define_method(name) do |input|
-            input.is_a?(SafeHtml) ? Markup.same_kind(input, super(input)) : super(input)
+            input.is_a?(SafeHtml) ? Markup.same_kind(@context, input, super(String.new(input))) : super(input)
           end
         end
 
@@ -92,32 +93,35 @@ module RedmineReporterDashboards
         def newline_to_br(input)
           return super if input.nil?
 
-          Markup.same_kind(input, super(Markup.html(input)))
+          Markup.same_kind(@context, input, super(Markup.html(input)))
         end
 
         def append(input, string)
           return super unless input.is_a?(SafeHtml) || string.is_a?(SafeHtml)
 
-          Markup.same_kind(input, string, Markup.html(input) + Markup.html(string))
+          Markup.same_kind(@context, input, string, Markup.html(input) + Markup.html(string))
         end
 
         def prepend(input, string)
           return super unless input.is_a?(SafeHtml) || string.is_a?(SafeHtml)
 
-          Markup.same_kind(input, string, Markup.html(string) + Markup.html(input))
+          Markup.same_kind(@context, input, string, Markup.html(string) + Markup.html(input))
         end
 
         # Not a filter: a module method, so the strainer never sees it (see `formatting.rb`
-        # on why a filter module carries no private helpers).
+        # on why a filter module carries no private helpers). `String.new` reads a safe value's
+        # MARKUP: a capture answers `to_s` with its data text (`CaptureText`).
         def self.html(value)
-          value.is_a?(SafeHtml) ? value.to_s : CGI.escapeHTML(OutputEscaping.strip_private(value.to_s))
+          value.is_a?(SafeHtml) ? String.new(value) : CGI.escapeHTML(OutputEscaping.strip_private(value.to_s))
         end
 
         # A capture keeps its tokens live through these filters (they only add whitespace,
         # `<br />` or escaped text around them); any other safe value stays plain SafeHtml.
-        def self.same_kind(*sources, result)
+        def self.same_kind(context, *sources, result)
           live = sources.any? { |source| OutputEscaping.live_tokens?(source) }
-          live ? SafeCapture.new(result.to_s).freeze : SafeHtml.wrap(OutputEscaping.strip_private(result.to_s))
+          return SafeCapture.build(String.new(result.to_s), context) if live
+
+          SafeHtml.wrap(OutputEscaping.strip_private(result.to_s))
         end
       end
     end

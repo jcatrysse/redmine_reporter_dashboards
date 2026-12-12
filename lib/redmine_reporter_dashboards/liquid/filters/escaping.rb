@@ -2,6 +2,7 @@
 
 require 'json'
 require_relative '../../script_safe_json'
+require_relative '../output_escaping'
 
 module RedmineReporterDashboards
   module Liquid
@@ -143,7 +144,9 @@ module RedmineReporterDashboards
           return '…' if depth > MAX_DEPTH
 
           case value
-          when nil, true, false, Integer, Float, String then value
+          when nil, true, false, Integer, Float then value
+          # A capture inside an Array or Hash: its data text, never its tokens.
+          when String then OutputEscaping.data_text(value)
           when Symbol then value.to_s
           when Hash then value.each_with_object({}) { |(k, v), out| out[k.to_s] = to_data(v, depth: depth + 1) }
           when Array then value.map { |item| to_data(item, depth: depth + 1) }

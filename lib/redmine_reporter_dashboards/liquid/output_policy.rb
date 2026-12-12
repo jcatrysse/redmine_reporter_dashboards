@@ -49,6 +49,12 @@ module RedmineReporterDashboards
       NAME_SAFE = /\A[A-Za-z0-9_-]*\z/.freeze
       UNQUOTED_UNSAFE = /[\s"'=<>`]/.freeze
       REFUSED_URL = '#'
+      # How much of an address, a name or a `content` is read to decide on it. A scheme, a name,
+      # a refresh target all stand at the start; reading all of a large value for every print
+      # was linear per print (independent review, round 5, B). Past the head, what cannot be
+      # decided is refused.
+      HEAD = 2048
+      NAME_MAX = 256
 
       module_function
 
@@ -58,6 +64,11 @@ module RedmineReporterDashboards
         return obj if obj.is_a?(RawHtml)
 
         printed = place(obj, html, suffix, context)
+        # A capture in an unquoted value is the author's markup, printed as in text: its literal
+        # text is the template's, and each output in it is decided where it lands, unquoted.
+        # Encoding it here dropped its tokens and printed their numbers (review round 5, C).
+        return printed if OutputEscaping.live_tokens?(printed)
+
         html.value_quote == :unquoted ? unquoted(printed) : printed
       end
 
@@ -70,21 +81,27 @@ module RedmineReporterDashboards
           return refuse(context, "</#{html.element}")
         end
         return raw_text(obj, html, context) if html.raw_text?
-        return text_context(obj) unless html.in_value?
+        return text_context(obj, context) unless html.in_value?
 
         attribute = html.attribute
         return javascript(obj, handler_state(html), context, "#{attribute}=") if attribute.start_with?('on')
         return refuse(context, attribute) if MARKUP_ATTRIBUTES.include?(attribute)
         return url(obj, html, suffix, context) if url_attribute?(attribute)
-        return meta_content(obj, html, suffix, context) if attribute == 'content'
+        return meta_content(obj, html, suffix, context) if attribute == 'content' && html.tag == 'meta'
 
-        text_context(obj)
+        text_context(obj, context)
       end
 
-      def text_context(obj)
-        return obj.map { |item| text_context(item) }.join.then { |s| SafeHtml.new(s).freeze } if obj.is_a?(Array)
+      # An Array prints its elements; when one is a capture, the joined result is one too, so its
+      # tokens stay live rather than being stripped to their numbers.
+      def text_context(obj, context = nil)
+        return OutputEscaping.value(obj) unless obj.is_a?(Array)
 
-        OutputEscaping.value(obj)
+        parts = obj.map { |item| text_context(item, context) }
+        joined = parts.map { |part| part.is_a?(String) ? String.new(part) : part.to_s }.join
+        return SafeCapture.build(joined, context) if parts.any? { |part| OutputEscaping.live_tokens?(part) }
+
+        SafeHtml.new(joined).freeze
       end
 
       def url_attribute?(attribute)
@@ -92,7 +109,7 @@ module RedmineReporterDashboards
       end
 
       def handler_state(html)
-        html.value_uncertain? ? :unknown : JsState.of(html.value_text)
+        html.value_uncertain? ? :unknown : html.value_script_state
       end
 
       # The literal text after the value up to where the current value or name ends.
@@ -105,9 +122,9 @@ module RedmineReporterDashboards
       end
 
       def name(obj, html, suffix, context)
-        value = text(obj, context)
+        value = OutputEscaping.text_head(obj, context, NAME_MAX + 1)
         rest = suffix[%r{\A[^\s/>=]*}].to_s
-        unless value.match?(NAME_SAFE) && rest.match?(NAME_SAFE)
+        unless value.length <= NAME_MAX && value.match?(NAME_SAFE) && rest.match?(NAME_SAFE)
           return refuse(context, 'a tag or attribute name')
         end
 
@@ -137,7 +154,7 @@ module RedmineReporterDashboards
           return javascript(obj, html.script_state, context, '<script>', html: false)
         end
 
-        return SafeHtml.new(text_context(obj)).freeze if obj.is_a?(Array)
+        return text_context(obj, context) if obj.is_a?(Array)
 
         OutputEscaping.value(obj, raw_text: true)
       end
@@ -167,10 +184,15 @@ module RedmineReporterDashboards
       def url(obj, html, suffix, context)
         return refuse(context, html.attribute) if html.value_uncertain?
 
-        value = text(obj, context)
-        address = html.value_text + value + value_rest(html, suffix)
+        existing, longer = html.value_head(HEAD)
+        head = OutputEscaping.text_head(obj, context, HEAD + 1)
+        address = existing + head + value_rest(html, suffix)
+        truncated = longer || head.length > HEAD
         candidates = SRCSET_ATTRIBUTES.include?(html.attribute) ? srcset_urls(address) : [address]
-        return OutputEscaping.escape(value) if candidates.all? { |candidate| safe_url?(candidate) }
+        if candidates.all? { |candidate| safe_url?(candidate, truncated: truncated) } &&
+           !(truncated && SRCSET_ATTRIBUTES.include?(html.attribute))
+          return OutputEscaping.escape(text(obj, context))
+        end
 
         diagnostics(context)&.degrade(:url_refused, detail: "#{html.attribute}: refused a scheme",
                                                     attribute: html.attribute)
@@ -182,23 +204,35 @@ module RedmineReporterDashboards
       end
 
       # `<meta http-equiv="refresh" content="0;url=…">`: the part after `url=` is an address.
+      # Read to HEAD characters; a longer `content` on a `<meta>` is refused.
       def meta_content(obj, html, suffix, context)
         return refuse(context, 'content') if html.value_uncertain?
 
-        whole = html.value_text + text(obj, context) + value_rest(html, suffix)
+        existing, longer = html.value_head(HEAD)
+        head = OutputEscaping.text_head(obj, context, HEAD + 1)
+        whole = existing + head + value_rest(html, suffix)
+        return refuse(context, 'content') if longer || head.length > HEAD
+
         target = whole[/url\s*=\s*['"]?([^'"]*)/i, 1]
         return refuse(context, 'content') if target && !safe_url?(target)
 
-        text_context(obj)
+        text_context(obj, context)
       end
 
       # As the URL parser reads it: tab, LF and CR are removed anywhere, C0 controls and spaces
       # are stripped at both ends, and a scheme is letters, digits, +, - and . up to the first
       # colon. No scheme is a relative address.
-      def safe_url?(address)
+      #
+      # `truncated`: `address` is only the start of it. No scheme in the start is still relative if
+      # a character that cannot be part of a scheme comes first; otherwise it is undecided, and
+      # refused.
+      def safe_url?(address, truncated: false)
         normalised = address.delete("\t\n\r").gsub(/\A[\u0000- ]+|[\u0000- ]+\z/, '')
         scheme = normalised[SCHEME, 1]
-        scheme.nil? || SAFE_SCHEMES.include?(scheme.downcase)
+        return SAFE_SCHEMES.include?(scheme.downcase) if scheme
+        return true unless truncated
+
+        normalised.match?(/[^A-Za-z0-9+.\-]/)
       end
 
       # A value as plain text, tokens and private characters removed. An Array is one value.

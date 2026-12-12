@@ -594,6 +594,151 @@ module RedmineReporterDashboards
           expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 3
         end
       end
+
+      # Independent review, round 5 (on 7f9fe55). Each example is red there.
+      describe 'round 5' do
+        def seconds
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          yield
+          Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+        end
+
+        def widget(source, assigns = {})
+          TemplateRenderer.new(policy: ExecutionPolicy.widget).render(source, render_context: context, assigns: assigns)
+        end
+
+        describe 'A: many outputs in one attribute value are linear' do
+          it 'in an href' do
+            result = nil
+            took = seconds do
+              result = widget('<a href="/{% for i in (1..16000) %}{{ x }}{% endfor %}">go</a>', 'x' => 'abcdefghij')
+            end
+
+            expect(result).to be_success
+            expect(result.body.length).to eq(16_000 * 10 + 18)
+            expect(took).to be < 3
+          end
+
+          it 'in an event handler' do
+            result = nil
+            took = seconds do
+              result = widget(%(<a onclick="f('{% for i in (1..16000) %}{{ x }}{% endfor %}')">go</a>), 'x' => 'a&b')
+            end
+
+            expect(result).to be_success
+            opening = '<a onclick="f(' + "'" + 'a\\u0026ba\\u0026b'
+            expect(result.body).to start_with(opening)
+            expect(took).to be < 3
+          end
+        end
+
+        it 'B: printing one large refused capture many times costs its text once' do
+          source = '{% capture a %}javascript:{% endcapture %}{% for i in (1..20) %}{% capture a %}{{ a }}{{ a }}' \
+                   '{% endcapture %}{% endfor %}{% for i in (1..40) %}<a href="{{ a }}">x</a>{% endfor %}'
+          result = nil
+          took = seconds { result = widget(source) }
+
+          expect(result).to be_success
+          expect(result.body).to eq('<a href="#">x</a>' * 40)
+          expect(took).to be < 3
+        end
+
+        describe 'C: a capture through a plain filter is its text, never token numbers' do
+          {
+            '{{ c | replace: "b", "i" }}' => '&lt;i&gt;SECRET&lt;/i&gt;',
+            '{{ c | remove: "<b>" }}' => 'SECRET&lt;/b&gt;',
+            '{{ c | slice: 3, 6 }}' => 'SECRET',
+            '{{ c | split: ">" | last }}' => 'SECRET&lt;/b',
+            '{{ c | size }}' => '13',
+            '{{ c.size }}' => '13'
+          }.each do |use, expected|
+            it use do
+              expect(render("{% capture c %}<b>{{ s }}</b>{% endcapture %}#{use}", 's' => 'SECRET')).to eq(expected)
+            end
+          end
+
+          it 'in an unquoted attribute, its outputs are decided where they land' do
+            body = render('{% capture c %}x{{ s }}{% endcapture %}<a title={{ c }}>', 's' => %(a b"))
+
+            expect(body).to eq('<a title=xa&#32;b&quot;>')
+          end
+        end
+
+        it 'D: ifchanged compares what is printed' do
+          body = render('{% for i in items %}{% ifchanged %}[{{ i }}]{% endifchanged %}{% endfor %}',
+                        'items' => %w[a a b b a])
+
+          expect(body).to eq('[a][b][a]')
+        end
+
+        describe 'E: a capture compares as its text' do
+          {
+            '{% if e == "SECRET" %}y{% endif %}' => 'y',
+            '{% if "SECRET" == e %}y{% endif %}' => 'y',
+            '{% if e contains "SEC" %}y{% endif %}' => 'y',
+            '{% unless e != "SECRET" %}y{% endunless %}' => 'y',
+            '{% if x == 1 or e == "SECRET" %}y{% endif %}' => 'y',
+            '{% case e %}{% when "SECRET" %}y{% endcase %}' => 'y',
+            '{% if e.size == 6 %}y{% endif %}' => 'y'
+          }.each do |use, expected|
+            it use do
+              expect(render("{% capture e %}{{ s }}{% endcapture %}#{use}", 's' => 'SECRET')).to eq(expected)
+            end
+          end
+        end
+
+        describe 'F: `| json` of a capture carries its data text (decision B3), the printed copy is policed' do
+          it 'prints the refused address as # and carries the text in the JSON' do
+            body = render('{% capture c %}<a href="{{ u }}">x</a>{% endcapture %}{{ c }}<script>var h = {{ c | json }};</script>',
+                          'u' => 'javascript:alert(1)')
+
+            expect(body).to start_with('<a href="#">x</a><script>')
+            expect(JSON.parse(body[/var h = (.*);/, 1])).to eq('<a href="javascript:alert(1)">x</a>')
+          end
+        end
+
+        # Found while fixing F: `| json` un-escaped a value the author had escaped, so a page script
+        # inserting it as HTML received markup. Back to Liquid's own string, as before
+        # escape-by-default.
+        it '`| escape | json` keeps the escaping' do
+          body = render('<script>var h = {{ s | escape | json }};</script>', 's' => '<img src=x onerror=f()>')
+
+          expect(JSON.parse(body[/var h = (.*);/, 1])).to eq('&lt;img src=x onerror=f()&gt;')
+        end
+
+        describe 'bounded reading of an address' do
+          it 'accepts a long relative address' do
+            expect(render('<a href="/{{ p }}">x</a>', 'p' => 'a' * 5000)).to eq(%(<a href="/#{'a' * 5000}">x</a>))
+          end
+
+          it 'refuses a scheme hidden behind more than the head of padding' do
+            body = render('<a href="{{ p }}javascript:alert(1)">x</a>', 'p' => ' ' * 3000)
+
+            expect(body).to eq('<a href="#javascript:alert(1)">x</a>')
+            expect(degraded?(:url_refused)).to be(true)
+          end
+
+          it 'refuses a name longer than a name can be' do
+            expect(render('<div {{ n }}=1>', 'n' => 'a' * 300)).to eq('<div =1>')
+          end
+
+          it 'checks `content` on <meta> only' do
+            expect(render('<div content="{{ t }}">', 't' => 'url=javascript:x')).to eq('<div content="url=javascript:x">')
+            expect(render('<meta http-equiv="refresh" content="0;url={{ t }}">', 't' => 'javascript:x'))
+              .to eq('<meta http-equiv="refresh" content="0;url=">')
+          end
+        end
+
+        it 'resolving stops at the render deadline' do
+          clock = 0.0
+          budget = Budget.new(deadline_ms: 15, clock: -> { clock += 10.0 })
+          liquid = ::Liquid::Context.new({}, {}, { Budget::REGISTER_KEY => budget,
+                                                   OutputEscaping::REGISTER_OUTPUTS => ['x'] * 1000 })
+          document = (0...1000).map { |id| "#{id}" }.join
+
+          expect { OutputResolver.new(liquid).resolve(document) }.to raise_error(Budget::DeadlineExceeded)
+        end
+      end
     end
   end
 end

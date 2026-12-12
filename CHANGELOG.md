@@ -58,7 +58,10 @@ without these parameters looks as before, apart from the first item below.
   an event handler, an address attribute or an element such as `script`. Each value is decided
   on the finished page, as the browser reads it. After a construct that reading does not model
   (an `<svg>` holding a `<script>`, `<plaintext>`, an end tag with attributes), every later value
-  prints empty, except numbers.
+  prints empty, except numbers. An address is decided on its first 2 048 characters (one whose
+  scheme cannot be decided there becomes `#`), a tag or attribute name may be at most 256
+  characters, and `content` is checked for a refresh address on `<meta>` only (a long `content`
+  there is left out).
 - **Security, breaking: everything a template prints is HTML-escaped (2026-12-12).** A ticket
   subject, description, note, custom field value, project or user name containing markup was
   printed as markup, and a subject with an `onerror` handler ran in the report of everyone who
@@ -73,8 +76,10 @@ without these parameters looks as before, apart from the first item below.
   `<script>`/`<style>` and are HTML-escaped elsewhere (the same text on screen, and the same
   JSON once an attribute is decoded); `| js` writes quotes as `\u0027`/`\u0022` and `| json`
   writes `'` as `\u0027` (the same strings); `| newline_to_br` escapes the text before adding
-  `<br />`; a captured value is escaped text, so `size` and `==` on it see `&amp;`; and
-  `{{ list | join: "<br>" }}` prints the `<br>` as text. The linter warns on `| raw` applied
+  `<br />`; and `{{ list | join: "<br>" }}` prints the `<br>` as text. A captured value
+  still compares, measures and filters as the text you printed into it (`==`, `contains`,
+  `case`, `ifchanged`, `size`, `replace`, `split`, …), and `| json` / `| js` of it carry that
+  text; `| json` of an escaped value or of `| wiki` markup carries it escaped, as before. The linter warns on `| raw` applied
   to data and on unquoted attributes, and reports a plain value in an event handler as an
   error. Run `rake reporter_dashboards:lint_templates` to find them. See *Escaping* in
   `docs/template-authoring.md`.

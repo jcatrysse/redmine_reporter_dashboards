@@ -35,10 +35,13 @@ module RedmineReporterDashboards
         # ESCAPE BY DEFAULT: the result is `ScriptSafe` — printed as it is inside `<script>` and
         # `<style>`, where an entity is not decoded and `&quot;` would break the JSON, and
         # HTML-escaped anywhere else, so in an attribute its quotes cannot end the value.
-        # A SAFE input (a capture, an escaped value) is turned back into its text first: the
-        # JSON carries what the reader would see, not `&amp;`.
+        # The JSON carries the value as Liquid held it before escape-by-default
+        # (`OutputEscaping.data_text`): a capture its text with each output's own string (review
+        # B3: `R&D`, not `R&amp;D`); an escaped value or `| wiki` markup its own string, as it was.
+        # Un-escaping those (as this did until review round 5) handed a page script that inserts
+        # the JSON as HTML the very markup the author had escaped.
         def json(input)
-          ScriptJson.wrap(Escaping.json(Escaping.to_data(OutputEscaping.text_of(input, @context))))
+          ScriptJson.wrap(Escaping.json(Escaping.to_data(OutputEscaping.data_text(input, @context))))
         end
 
         # A scalar as the CONTENTS of a JavaScript string literal — no quotes, because
@@ -48,7 +51,7 @@ module RedmineReporterDashboards
         # (`Escaping::JS_ESCAPES`), so outside a script the HTML escaping changes nothing and
         # inside an `onclick="…"` it decodes to the same JavaScript.
         def js(input)
-          ScriptString.wrap(Escaping.js(OutputEscaping.text_of(input, @context)))
+          ScriptString.wrap(Escaping.js(OutputEscaping.data_text(input, @context)))
         end
       end
     end
