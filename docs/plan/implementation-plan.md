@@ -4625,7 +4625,7 @@ plain Hash. **Plus T-40's promotion of FIVE permissions** (this sentence said "s
 `view_reporter_dashboards_reports` and the four authoring ones, of which
 `manage_public_reporter_dashboards_templates` is one: each gets its action map, loses its `lands_in`, and
 gains labels in **all nine** locales, with `add_…`'s label reading *"Author report templates
-(executes server-side code)"*. Import requires `add_…` **and** `edit_…` — it authors code from a
+(executes server-side code)"* (**amended 2026-12-12, curator decision (Jan): now "Create report templates", no warning in any authoring label; the warning stays on Render preflight**). Import requires `add_…` **and** `edit_…` — it authors code from a
 file — and export requires whichever permission shows the content in the editor; neither gets a
 permission of its own (`technical-spec.md` §4.1). A permission test **per action**, not per
 controller, and `edit_own_…` tested with a template somebody else authored, which is the case that
@@ -5097,7 +5097,9 @@ by extracting the link annotations from the produced PDF. Chrome uses Redmine's 
 set per branch — a grep gate forbids a plugin-local design token in chrome CSS.
 
 **T-27 · INV-9 as an enforced boundary.** *(deps: T-26, T-40)* *Accept:* the permission label reads
-*"Author report templates (executes server-side code)"* with an inline warning and a README section;
+*"Author report templates (executes server-side code)"* with an inline warning and a README section
+(**amended 2026-12-12, curator decision (Jan), D3 reversed: the labels are short and carry no warning; the
+warning is on Render preflight, in the editor and in the README**);
 **the `template_authoring` setting this line used to require is GONE** — T-40 replaced it with
 §4.1's role permissions, so what T-27 owes here instead is the **upgrade diagnostic** that made the
 setting unnecessary: the preflight page lists every role holding the base plugin's authoring

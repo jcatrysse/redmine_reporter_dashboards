@@ -1,0 +1,8 @@
+<%# The settings tab's content as a page of its own: what a browser without JavaScript gets
+    from the tab link. With JavaScript the same partial is fetched into the tab. %>
+<h2><%= l(:label_settings) %>: <%= l(:label_reporter_settings_tab) %></h2>
+
+<%= render partial: RedmineReporterDashboards::SettingsTab::PARTIAL,
+           locals: { content: @content } %>
+
+<% html_title l(:label_reporter_settings_tab) %>

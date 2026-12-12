@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require 'json'
+
 # One project SETTINGS tab, appended to Redmine's own list.
 #
 # --- REACHING THE HELPER IS THE ONLY WAY, AND THAT IS A FACT ABOUT CORE ---
@@ -78,7 +80,26 @@ module RedmineReporterDashboards
       # already reads three lines up in core's own version. nil in no reachable state, and
       # `SettingsTab.tabs` returns [] for it anyway rather than raising inside a view.
       def project_settings_tabs
-        super + RedmineReporterDashboards::SettingsTab.tabs(@project, User.current)
+        super + RedmineReporterDashboards::SettingsTab.tabs(@project, User.current).map do |tab|
+          reporter_dashboards_remote_tab(tab)
+        end
+      end
+
+      private
+
+      # A REMOTE tab, the way core's issue history builds one (`issues_helper.rb`,
+      # `getRemoteTab`): the click fetches the content once into the empty container, and
+      # the third argument is the address bar's. `url:` is the same content as a page of its
+      # own, which is what the link does without JavaScript. The three strings go through
+      # `to_json`, so they are JavaScript string literals whatever the project identifier
+      # holds, and `link_to` HTML-escapes the attribute around them.
+      def reporter_dashboards_remote_tab(tab)
+        content_url = project_reporter_settings_tab_path(@project)
+        history_url = settings_project_path(@project, tab: tab[:name])
+        tab.merge(
+          url: content_url,
+          onclick: "getRemoteTab(#{[tab[:name], content_url, history_url].map(&:to_json).join(', ')})"
+        )
       end
     end
   end

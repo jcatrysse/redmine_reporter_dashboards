@@ -17,6 +17,9 @@ match 'projects/:project_id/reporter/tabs/:id', to: 'reporter_project_tabs#updat
 match 'projects/:project_id/reporter/tabs/:id', to: 'reporter_project_tabs#destroy', via: :delete, as: 'delete_reporter_project_tab'
 post 'projects/:project_id/reporter/tabs/:id/order', to: 'reporter_project_tabs#order', as: 'order_reporter_project_tab'
 
+# The content of the project settings tab, fetched when the tab is opened (a remote tab).
+get 'projects/:project_id/reporter/settings_tab', to: 'reporter_dashboards/settings_tab#show', as: 'project_reporter_settings_tab'
+
 # T-23 — report templates. One controller for CRUD, preview and exchange.
 #
 # EVERY LINE ROUTES WITH THE `to:` STRING FORM, and that is a requirement rather than a

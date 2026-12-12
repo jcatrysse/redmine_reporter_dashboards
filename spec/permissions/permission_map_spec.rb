@@ -395,6 +395,7 @@ module RedmineReporterDashboards
       it 'sees every controller in the plugin' do
         expect(ControllerSource.all.map(&:name))
           .to eq(%w[reporter_dashboards/mail reporter_dashboards/schedules
+                    reporter_dashboards/settings_tab
                     reporter_dashboards/share_links reporter_dashboards/shares
                     reporter_dashboards/templates
                     reporter_preflight reporter_project_pages reporter_project_tabs
@@ -620,7 +621,7 @@ module RedmineReporterDashboards
         # `require: :member` is how Redmine refuses to LIST a permission for those two
         # built-in roles: `Role#setable_permissions` subtracts `members_only_permissions`
         # for Non-member and `loggedin_only_permissions` — a superset — for Anonymous. A
-        # label saying "executes server-side code" is a warning; this is the control.
+        # label saying "executes server-side code" would only be a warning (labels carry none since 2026-12-12); this is the control.
         authoring.each do |entry|
           expect(entry.registration_options[:require]).to eq(:member),
                                                          "#{entry.name} is a code-execution " \
@@ -803,6 +804,46 @@ module RedmineReporterDashboards
         end
       end
 
+      # CURATOR DECISION 2026-12-12 (Jan), REVERSING D3. The authoring labels used to end in
+      # "(executes server-side code)". They are short now, and the warning lives on Render
+      # preflight, in the template editor and in the README. What keeps INV-9 true is
+      # `require: :member` (asserted below), the preflight audit and the sandbox, never the
+      # wording of a label. This pins the short wording, in English, and that no locale
+      # carries a parenthesised warning back in.
+      it 'uses the short labels of the 2026-12-12 decision, without a warning, in English' do
+        english = locale_data('en')
+        wanted = {
+          view_reporter_dashboards_reports: 'View reports',
+          view_reporter_dashboards_schedules: 'View report schedules',
+          add_reporter_dashboards_templates: 'Create report templates',
+          edit_own_reporter_dashboards_templates: 'Edit own report templates',
+          edit_reporter_dashboards_templates: 'Edit all report templates',
+          manage_public_reporter_dashboards_templates: 'Manage public report templates',
+          render_reporter_dashboards_reports_as_others: 'Render reports as another user',
+          mail_reporter_dashboards_reports: 'Send reports by e-mail'
+        }
+
+        wanted.each do |permission, label|
+          expect(english["permission_#{permission}"]).to eq(label)
+        end
+      end
+
+      it 'carries no parenthesised warning or dash clause in any locale label of the eight' do
+        %i[view_reporter_dashboards_reports view_reporter_dashboards_schedules
+           add_reporter_dashboards_templates edit_own_reporter_dashboards_templates
+           edit_reporter_dashboards_templates manage_public_reporter_dashboards_templates
+           render_reporter_dashboards_reports_as_others
+           mail_reporter_dashboards_reports].each do |permission|
+          PERMISSION_SPEC_LOCALES.each do |locale|
+            label = locale_data(locale)["permission_#{permission}"].to_s
+
+            expect(label).not_to match(/[(（]|\u2014/),
+                                 "#{locale}.yml permission_#{permission} carries a warning " \
+                                 "again: #{label.inspect}"
+          end
+        end
+      end
+
       it 'is labelled in all twelve locales' do
         described_class::REGISTERED.each do |entry|
           PERMISSION_SPEC_LOCALES.each do |locale|
@@ -899,16 +940,19 @@ module RedmineReporterDashboards
              {}],
             [:manage_reporter_project_tabs,
              { reporter_project_tabs: [:create, :update, :destroy, :order],
+               :'reporter_dashboards/settings_tab' => [:show],
                projects: [:settings] },
              {}]
           ],
           reporter_dashboards_reports: [
             [:view_reporter_dashboards_reports,
              { :'reporter_dashboards/templates' => [:index, :show, :document],
+               :'reporter_dashboards/settings_tab' => [:show],
                projects: [:settings] },
              { read: true }],
             [:view_reporter_dashboards_schedules,
              { :'reporter_dashboards/schedules' => [:index, :show],
+               :'reporter_dashboards/settings_tab' => [:show],
                projects: [:settings] },
              { read: true }],
             [:add_reporter_dashboards_templates,
@@ -946,6 +990,7 @@ module RedmineReporterDashboards
             # anonymous visitor able to make this installation send mail is a spam relay.
             [:mail_reporter_dashboards_reports,
              { :'reporter_dashboards/mail' => [:index, :new, :create],
+               :'reporter_dashboards/settings_tab' => [:show],
                projects: [:settings] },
              { require: :loggedin }],
             # T-28's two, and they map to the SAME controller and overlapping actions on

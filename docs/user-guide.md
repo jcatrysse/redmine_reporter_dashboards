@@ -16,11 +16,11 @@ read the [Administrator guide](admin-guide.md).
 
 ## Where everything lives
 
-**Project → Settings → Reports and dashboards** is the one place that lists all of it: how
-many dashboard tabs this project has, how many report templates you can see, whether the
-scheduler is running, and links to each of those pages. It appears as soon as you hold any
-one of the four permissions it covers, so a role that may only watch schedules run still
-gets it.
+**Project → Settings → Reports and dashboards** is the one place that lists all of it: the
+report templates you can see, the schedules with a warning if the scheduler is not running,
+and small links to **Sent reports** and **Import a template**. The lists load when you open
+the tab, so Project settings itself stays fast. It appears as soon as you hold any one of the
+four permissions it covers, so a role that may only watch schedules run still gets it.
 
 The dashboard itself stays where it is — **Project → Project dashboard** in the project
 menu — because it is something you read rather than something you configure.

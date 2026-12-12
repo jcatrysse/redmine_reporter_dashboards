@@ -81,6 +81,13 @@ module RedmineReporterDashboards
     # wrong person (FR-45).
     validate :render_as_user_present_when_policy_names_one
 
+    # The schedules a project's list shows, with what its rows print preloaded. ONE definition
+    # for `schedules#index` and the project settings tab. The caller already holds the
+    # permission to read them; this scope is not a visibility rule.
+    def self.listed(project)
+      where(project_id: project.id).preload({ template: :project }, :author, :render_as_user).order(:id)
+    end
+
     # §7 rule 5's two schedule columns. Same reasoning as `Template.engine_hint_supported?`.
     def self.next_run_on_supported?
       RedmineReporterDashboards::Compat.column_present?(table_name, :next_run_on)

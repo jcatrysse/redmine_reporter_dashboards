@@ -93,10 +93,21 @@ answer.
 
 **Project → Settings → Reports and dashboards.**
 
-One tab, covering the configuration and the logs of both modules, with links to the pages
-themselves. It is a summary — counts and the scheduler's state — and deliberately not the
-lists: Redmine renders every settings tab's content on every visit to that page, so a full
-template list in a tab would be paid for by everyone who opens Project settings.
+One tab, covering both modules: the **report templates** list and the **schedules** list
+(with the scheduler warning), a small link to **Sent reports**, and one to **Import a
+template**. There is deliberately no link to the project dashboard here: the dashboard is a
+menu item, this is where things are configured.
+
+The tab is a **remote tab**, the mechanism core uses for an issue's time-entries and
+changesets tabs. Redmine renders every settings tab's content on every visit to Project
+settings, so two full lists in a plain tab would be paid for by everyone who opens that page.
+Instead Project settings renders an empty container and the lists are fetched when the tab is
+opened (`GET /projects/:id/reporter/settings_tab`). That fetch is authorized by the same four
+permissions below, and each section still needs its own: nobody gains or loses access. Without
+JavaScript the tab link opens the same content as a page of its own.
+
+A role holding only `manage_reporter_project_tabs` gets the tab with a single line (the number
+of dashboard tabs), as before.
 
 **Four permissions open it, and each of them therefore also permits
 `projects#settings`:** `manage_reporter_project_tabs`, `view_reporter_dashboards_reports`,
@@ -146,6 +157,12 @@ server: whoever can write one can make the application do what that template say
 granting one the way you would treat giving somebody a shell. Redmine will not offer these
 to the *Anonymous* or *Non-member* role, and they are not permitted in a closed project.
 
+The permission labels on the roles screen are short and carry no warning (*Create report
+templates*, *Edit own report templates*, *Edit all report templates*, *Manage public report
+templates*). That is a decision of 2026-12-12; the warning is where you act on it:
+**Administration → Render preflight** states it in full and lists every role that holds an
+authoring permission, and the template editor repeats it to the author.
+
 **`render_reporter_dashboards_reports_as_others` grants access to everything that user can
 see.** It lets somebody schedule a report produced with a colleague's access rights and
 mailed to themselves. Grant it deliberately.
@@ -175,7 +192,22 @@ as bounded values.
 ## PDF rendering
 
 **Administration → Plugins → Redmine Reporter Dashboards** carries the engine selection, with
-one generated line per engine saying what it needs and what it cannot do.
+a generated table that says, per engine, in words, whether it needs a service, whether it works
+offline, what it needs installed, and what it cannot do. The table is generated from
+`config/capabilities.yml`, and there is one link to **Render preflight** to check that an
+engine really works.
+
+What the one-line hints on that page leave out:
+
+- **Engine choice.** The selection applies to every report on the installation, unless a
+  template names its own engine: a document's own requirement outranks this setting, so
+  existing templates render exactly as they did. An engine that needs a service is never
+  chosen for you; choosing it here is how it gets chosen. Its address and credential live in
+  Redmine's environment, not on this page, because the settings table is neither encrypted nor
+  hidden from anyone who can read it.
+- **Engines the catalogue cannot describe** (an adapter another plugin registered) are offered
+  by id and shown as undescribed. If `config/capabilities.yml` cannot be read, the page says so
+  and the selection keeps working.
 
 ```mermaid
 flowchart LR
@@ -245,6 +277,16 @@ network access, and by default the plugin does not use it.
 | **Bundled** (default) | Embedded | Mapped back to the file on disk and embedded | **Refused, naming the URL** |
 | **Redmine** | Embedded | Fetched, from hosts you list | Refused |
 | **External** | Embedded | As above | Fetched, from hosts you list |
+
+The asset settings on the plugin page, in full: the policy says how the images, stylesheets,
+fonts and scripts a report references are obtained, and it is a setting of this installation,
+never of a template, so a report author cannot widen it by editing a document. The **host
+allowlist** takes one host name per line, with no scheme, port, path or wildcard; leaving it
+empty makes every policy behave exactly as Bundled, so a half-finished configuration cannot
+open network access by accident (the page says so when that happens). **Embed assets up to**
+is a cost setting, not a limit: above that size an asset travels alongside the document, on
+engines that support it. **Refuse assets above** is a hard limit: the report is not produced,
+and the failure names the asset. A report is never produced with an image missing from it.
 
 Under **Bundled**, a report referencing something not on this server's disk is **not
 rendered**. You get a failure naming the URL, a correlation ID and the reason — rather than a

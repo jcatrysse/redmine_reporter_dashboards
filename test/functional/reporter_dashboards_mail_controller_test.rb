@@ -470,6 +470,64 @@ class ReporterDashboardsMailControllerTest < Redmine::ControllerTest
                  assigns(:mail_sends).map(&:author_id).uniq.sort
   end
 
+  # THE NOTICE RULE (2026-12-12) ON THIS PAGE. The scope line says which list is shown, so it
+  # is a hint and grey (`em.info`), never a yellow `nodata` box; the truncation notice is the
+  # one thing here the reader must act on and stays `p.warning`; the status column says
+  # "Sent" or "Failed" rather than the stored token.
+  def test_the_scope_line_is_grey_and_the_status_is_a_word
+    with_engine { post :create, params: send_params }
+    MailSend.claim(author_id: @requester.id, project_id: @project.id, template_id: @template.id,
+                   template_name: 'Broken', created_at: Time.now)
+                 .finish(status: MailSend::STATUS_FAILED, error: 'boom')
+
+    get :index, params: { project_id: @project.id }
+
+    assert_response :success
+    assert_select 'p > em.info', text: I18n.t(:text_reporter_adhoc_audit_scope_own, locale: 'en')
+    assert_select '.nodata', count: 0
+    assert_select '.warning', count: 0
+    statuses = css_select('table.list tbody tr td:nth-child(5)').map { |td| td.text.strip.split(/\s+/).first }
+    assert_includes statuses, I18n.t(:label_reporter_adhoc_mail_status_success, locale: 'en')
+    assert_includes statuses, I18n.t(:label_reporter_adhoc_mail_status_failed, locale: 'en')
+    assert_not_includes statuses, 'success'
+    assert_not_includes statuses, 'failed'
+  end
+
+  def test_an_administrator_sees_the_scope_line_for_the_whole_project_in_grey
+    @request.session[:user_id] = User.find(1).id
+
+    get :index, params: { project_id: @project.id }
+
+    assert_select 'p > em.info', text: I18n.t(:text_reporter_adhoc_audit_scope_all, locale: 'en')
+  end
+
+  def test_a_list_cut_at_the_limit_keeps_its_yellow_warning
+    limit = ReporterDashboards::MailController::INDEX_LIMIT
+    # AT the limit nothing is cut, so no warning; ONE PAST it the list is truncated.
+    (limit + 1).times do
+      MailSend.claim(author_id: @requester.id, project_id: @project.id, template_id: @template.id,
+                     template_name: 'Bulk', created_at: Time.now)
+    end
+
+    get :index, params: { project_id: @project.id }
+
+    assert_select 'p.warning', count: 1,
+                               text: I18n.t(:text_reporter_adhoc_audit_truncated, locale: 'en',
+                                            shown: limit, total: limit + 1)
+  end
+
+  def test_a_list_exactly_at_the_limit_has_no_warning
+    limit = ReporterDashboards::MailController::INDEX_LIMIT
+    limit.times do
+      MailSend.claim(author_id: @requester.id, project_id: @project.id, template_id: @template.id,
+                     template_name: 'Bulk', created_at: Time.now)
+    end
+
+    get :index, params: { project_id: @project.id }
+
+    assert_select 'p.warning', count: 0
+  end
+
   # A RECIPIENT WHOSE ACCOUNT IS GONE STILL HAS TO RENDER AS SOMETHING.
   #
   # The first version was `link_to_user(recipient.user) || l(:label_user_deleted)`, which was

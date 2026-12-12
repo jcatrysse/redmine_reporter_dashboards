@@ -577,9 +577,15 @@ origin. **Named regression to handle rather than discover:** the height-fit scri
 shell posts its height via `postMessage`; the parent listens with an
 `event.source === frame.contentWindow` check and a numeric-range guard.
 
-**INV-9 as an enforced boundary — five mechanisms + three reductions.** Permission label reads
-*"Author report templates (executes server-side code)"* with an inline warning on the permissions
-screen and a README section; **the granular role-permission model of §4.1**, which replaced the
+**INV-9 as an enforced boundary — five mechanisms + three reductions.** **AMENDED 2026-12-12 (curator decision, Jan; reverses D3):** the permission
+*labels* no longer carry "(executes server-side code)" or an inline warning on the permissions
+screen: they are the short labels "Create report templates", "Edit own report templates", "Edit all
+report templates", "Manage public report templates" (and the four non-authoring ones). The warning
+lives where it can be acted on: the Render preflight page, whose authoring audit states that writing
+a template is running code and lists every role holding an authoring permission; the template
+editor (`text_reporter_template_content_executes`); and a README section. **The control is the
+mechanism, never the wording of a label**: `require: :member` (asserted by `permission_map_spec`),
+the audit, and the sandbox. Mechanisms: **the granular role-permission model of §4.1**, which replaced the
 `template_authoring: :admins_only | :project_managers` setting this paragraph used to name
 (`[OQ-F]` **CLOSED 2026-08-06 by curator decision** — the setting is deleted, not defaulted); the
 opaque-origin iframe; zero renderer egress; and an **append-only `template_versions` table** — *a
@@ -1143,7 +1149,9 @@ produces it, not trusted because Mermaid was configured"*, against the same allo
 output passes through — one sanitiser, two producers. It cannot earn its keep. **The plugin exists to
 let a report author use modern JavaScript**, Chart.js and Mermaid being examples rather than the
 feature; an author may write `<script>` directly, and INV-9 says so — template authorship *is* code
-execution, which is why T-27 ships the label *"Author report templates (executes server-side code)"*.
+execution, which is why T-27 ships the preflight authoring audit and the editor notice. (T-27 first shipped
+the label *"Author report templates (executes server-side code)"*; **amended 2026-12-12 by curator
+decision (Jan), reversing D3: the labels are short and carry no warning**, see §4.)
 Stripping `<script>` from a library's output inside a document whose author may write one is a cost
 with a security-shaped name.
 
@@ -1629,7 +1637,7 @@ Covered above at their point of use; collected here for review:
 
 | Concern | Mechanism |
 |---|---|
-| Template authorship = code execution | §4 INV-9: label + docs, **§4.1's granular role permissions** (`require: :member` derived from `authoring: true`; the plugin grants nothing itself, though core's default-data loader gives Manager every setable permission on a fresh install — which is why the upgrade diagnostic lists **our** roles; per-action `authorize` and route/action coverage asserted by parsing the controllers; boot-time name-collision check), opaque-origin sandbox, zero egress, append-only version audit, three filter reductions |
+| Template authorship = code execution | §4 INV-9: preflight audit + editor notice + docs (the label warning was dropped 2026-12-12, curator decision, D3 reversed), **§4.1's granular role permissions** (`require: :member` derived from `authoring: true`; the plugin grants nothing itself, though core's default-data loader gives Manager every setable permission on a fresh install — which is why the upgrade diagnostic lists **our** roles; per-action `authorize` and route/action coverage asserted by parsing the controllers; boot-time name-collision check), opaque-origin sandbox, zero egress, append-only version audit, three filter reductions |
 | Renderer credential exposure | **`DocumentRequest` has no field a credential could travel in** — no `cookies:`, `headers:`, `auth:`. Cookie-passing is not discouraged, it is *unrepresentable* |
 | SSRF / egress | inline-only asset default; Chromium name resolution denied; Gotenberg's URL-conversion endpoint a forbidden code path; a `render-smoke` variant in a route-less namespace that must still produce a correct PDF |
 | Supply chain | vendored Chart.js with a recorded sha256; no CDN; `StandardFilters` enumeration spec catching dependency capability drift |

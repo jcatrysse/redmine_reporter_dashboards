@@ -1,7 +1,7 @@
 <%#
   T-33 — the asset policy, for an administrator (technical-spec.md §5.1, FR-64).
 
-  Redmine's own chrome only: `p`, `label`, `em.info`, `.warning`. CLAUDE.md §4 forbids
+  Redmine's own chrome only: `p`, `label`, `em.info`, `.warning` (for what the administrator must act on, nothing else). CLAUDE.md §4 forbids
   plugin-local design tokens in chrome, and this partial has none — Redmine renders it inside
   its own settings `<form>` AND inside its own `<div class="box tabular settings">`, so there
   is no form tag, no submit button and no box of our own here.
@@ -150,7 +150,7 @@
 <% if engine_pref.offers.empty? %>
   <%# An empty registry is a real answer and the most alarming one — nothing can render at
       all. The preflight page says so rather than drawing a blank; so does this. %>
-  <p class="nodata"><%= l(:text_reporter_render_engine_none) %></p>
+  <p class="warning"><%= l(:text_reporter_render_engine_none) %></p>
 <% else %>
   <p><em class="info"><%= l(:text_reporter_render_engine_comparison) %></em></p>
   <%# ONE ROW PER ENGINE, GENERATED — §5.2 clause 4's own list: "what it needs installed,
@@ -174,10 +174,8 @@
     <thead>
       <tr>
         <th><%= l(:label_reporter_render_engine) %></th>
-        <th><%= l(:label_reporter_render_engine_needs_service) %></th>
-        <th><%= l(:label_reporter_render_engine_renders_offline) %></th>
+        <th><%= l(:label_reporter_render_engine_requirements) %></th>
         <th><%= l(:label_reporter_render_engine_assets) %></th>
-        <th><%= l(:label_reporter_render_engine_install) %></th>
         <th><%= l(:label_reporter_render_engine_lacks) %></th>
       </tr>
     </thead>
@@ -203,10 +201,20 @@
               <br /><em><%= l(:label_reporter_render_engine_undescribed) %></em>
             <% end %>
           </td>
-          <td><%= offer.known ? l(offer.needs_service ? :general_text_Yes : :general_text_No) : '—' %></td>
-          <td><%= offer.known ? l(offer.renders_offline ? :general_text_Yes : :general_text_No) : '—' %></td>
+          <%# IN WORDS (curator decision 2026-12-12): a sentence per fact rather than a Yes/No
+              column, and no separate install column. The install line
+              stays, under the sentences, because §5.2 clause 4 asks for it, and the asset
+              model stays because INV-8 reports it as a model rather than as a deficiency. %>
+          <td>
+            <% if offer.known %>
+              <%= l(offer.needs_service ? :text_reporter_render_engine_needs_service : :text_reporter_render_engine_needs_no_service) %>
+              <%= l(offer.renders_offline ? :text_reporter_render_engine_works_offline : :text_reporter_render_engine_needs_internet) %>
+              <br /><em class="info"><%= offer.install %></em>
+            <% else %>
+              —
+            <% end %>
+          </td>
           <td><%= offer.asset_models.any? ? offer.asset_models.join(', ') : '—' %></td>
-          <td><%= offer.known ? offer.install : '—' %></td>
           <td>
             <% if offer.missing_capabilities.any? %>
               <%= offer.missing_capabilities.map { |capability| ":#{capability}" }.join(', ') %>
@@ -219,6 +227,9 @@
     </tbody>
   </table>
 <% end %>
+
+  <p><em class="info"><%= l(:text_reporter_render_engine_check) %></em>
+     <%= link_to l(:label_reporter_preflight), reporter_preflight_path %></p>
 
   <% if engine_pref.needs_service? %>
     <%# THE CHOICE, SAID OUT LOUD. T-34's rule is that an engine needing a service is never

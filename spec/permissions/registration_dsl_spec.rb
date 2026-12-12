@@ -99,6 +99,7 @@ module RedmineReporterDashboards
       # a hand-written second controller key — see `Permissions::SETTINGS_TAB_ACTIONS`.
       [:reporter_project_dashboards, :manage_reporter_project_tabs,
        { reporter_project_tabs: [:create, :update, :destroy, :order],
+         :'reporter_dashboards/settings_tab' => [:show],
          projects: [:settings] }, {}]
     ].freeze
 

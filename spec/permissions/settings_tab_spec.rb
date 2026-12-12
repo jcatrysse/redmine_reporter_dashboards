@@ -72,21 +72,24 @@ module RedmineReporterDashboards
         expect(described_class.tabs(project_double, actor_holding)).to eq([])
       end
 
-      it 'is one tab in the shape render_tabs reads' do
+      it 'is one REMOTE tab in the shape render_tabs reads' do
         actor = actor_holding(:manage_reporter_project_tabs)
 
+        # `remote: true` and no `partial:`: Project settings renders an empty container and the
+        # content is fetched when the tab is opened (decision 2026-12-12). The two keys that
+        # need route helpers (`onclick`, `url`) are added by `ProjectsHelperPatch`.
         expect(described_class.tabs(project_double, actor)).to eq(
           [{ name: 'reporter_dashboards',
              action: :manage_reporter_project_tabs,
-             partial: 'projects/settings/reporter_dashboards',
+             remote: true,
              label: :label_reporter_settings_tab }]
         )
       end
 
       it 'names a partial this repository actually contains' do
-        # A tab with a `partial:` core cannot find is an ActionView::MissingTemplate on the
-        # project settings page — for every user, including one who never enabled this
-        # plugin's modules. The string is checked here rather than trusted.
+        # The remote controller renders this partial. A path core cannot find is an
+        # ActionView::MissingTemplate when somebody opens the tab, so it is checked here
+        # rather than trusted.
         path = File.expand_path("../../app/views/#{File.dirname(described_class::PARTIAL)}/" \
                                 "_#{File.basename(described_class::PARTIAL)}.html.erb",
                                 __dir__)
@@ -95,44 +98,41 @@ module RedmineReporterDashboards
       end
     end
 
-    describe '.summary' do
+    describe '.content' do
       it 'asks nothing about a section the actor cannot see' do
         # NOT MERELY "returns nil". The models are not even defined in this run, so a query
-        # for an invisible section would raise NameError — which is the assertion: the
+        # for an invisible section would raise NameError, which is the assertion: the
         # cheapest way to be sure the tab discloses nothing is not to ask.
-        summary = described_class.summary(project_double, actor_holding)
+        content = described_class.content(project_double, actor_holding)
 
-        expect(summary.dashboard_tabs).to be_nil
-        expect(summary.templates).to be_nil
-        expect(summary.schedules).to be_nil
+        expect(content.dashboard_tabs).to be_nil
+        expect(content.templates).to be_nil
+        expect(content.schedules).to be_nil
+        expect(content.heartbeat).to be_nil
       end
 
       it 'counts only the dashboard tabs for an actor who may see only those' do
         actor = actor_holding(:manage_reporter_project_tabs)
 
-        summary = described_class.summary(project_double(tab_count: 7), actor)
+        content = described_class.content(project_double(tab_count: 7), actor)
 
-        expect(summary.dashboard_tabs).to eq(7)
-        expect(summary.templates).to be_nil
-        expect(summary.schedules).to be_nil
+        expect(content.dashboard_tabs).to eq(7)
+        expect(content.templates).to be_nil
+        expect(content.schedules).to be_nil
       end
 
-      it 'counts templates through the same visible scope the index uses' do
+      it 'lists templates through the same scope the index uses, for the actor' do
         project = project_double
-        scoped = double('scope')
-        allow(scoped).to receive(:where).with(project_id: project.object_id).and_return(scoped)
-        # `Template.visible(actor)` and then `.where(project_id:)` — the index's own scope,
-        # so the number cannot disagree with the list it links to.
         template = class_double('RedmineReporterDashboards::Template')
         stub_const('RedmineReporterDashboards::Template', template)
-        allow(project).to receive(:id).and_return(project.object_id)
-        allow(template).to receive(:visible).and_return(scoped)
-        allow(scoped).to receive(:count).and_return(4)
-
         actor = actor_holding(:view_reporter_dashboards_reports)
+        allow(template).to receive(:listed).and_return(double('scope', to_a: [:a_template]))
 
-        expect(described_class.summary(project, actor).templates).to eq(4)
-        expect(template).to have_received(:visible).with(actor)
+        content = described_class.content(project, actor)
+
+        expect(content.templates).to eq([:a_template])
+        expect(template).to have_received(:listed).with(project, actor)
+        expect(content.schedules).to be_nil
       end
     end
 

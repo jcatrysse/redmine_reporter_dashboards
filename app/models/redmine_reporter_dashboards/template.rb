@@ -234,6 +234,13 @@ module RedmineReporterDashboards
       columns_hash[name.to_s]&.limit
     end
 
+    # What a project's template list shows: the templates this actor may see, in this project
+    # and the global ones, by name. ONE definition for the two places that print the list
+    # (`templates#index` and the project settings tab), so they cannot disagree about it.
+    def self.listed(project, user)
+      visible(user).where(project_id: [nil, project.id]).preload(:author, :project).order(:name, :id)
+    end
+
     def self.visible(user)
       raise ArgumentError, 'Template.visible needs an actor (INV-1)' if user.nil?
 

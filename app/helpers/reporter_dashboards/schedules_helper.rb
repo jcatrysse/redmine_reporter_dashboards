@@ -26,6 +26,20 @@ module ReporterDashboards
       name.empty? ? l(:label_reporter_schedule) : name
     end
 
+    # FR-44's warning as ONE sentence, worded per state. A state is chosen rather than all of
+    # them concatenated: the page shows a single line, and the most specific cause comes
+    # first (nothing has ever run, then overdue, then "cannot be told"). Plain text, no
+    # markup, so the caller decides what goes after it.
+    def reporter_schedule_warning_text(heartbeat)
+      if heartbeat.never_run?
+        l(:text_reporter_scheduler_never_ran)
+      elsif heartbeat.overdue?
+        l(:text_reporter_scheduler_overdue)
+      else
+        l(:text_reporter_scheduler_undetermined)
+      end
+    end
+
     # The identities this actor may bind a schedule to — the same bound the controller
     # enforces, so the picker cannot offer what the controller would refuse.
     def reporter_schedule_assignable_identities(project)

@@ -1,7 +1,7 @@
 <%#
   T-14 — the render preflight, for an administrator.
 
-  Redmine's own chrome only: `.box`, `table.list`, `p.buttons`, the core icon classes.
+  Redmine's own chrome only: `.box`, `table.list`, `p.buttons`, `em.info`, `p.warning`, the core icon classes.
   CLAUDE.md §4 forbids plugin-local design tokens here, and this page has none: it is
   meant to look like the rest of the admin area, not like a plugin's idea of one.
 
@@ -34,7 +34,7 @@
   <p><%= l(:text_reporter_authoring_audit_intro) %></p>
 
   <% if @authoring_audit.empty? %>
-    <p class="nodata"><%= l(:text_reporter_authoring_audit_none) %></p>
+    <p><em class="info"><%= l(:text_reporter_authoring_audit_none) %></em></p>
   <% else %>
     <table class="list">
       <thead>
@@ -60,7 +60,7 @@
               <% end %>
               <%= row.role_name %>
               <% if row.builtin? %>
-                <span class="nodata"><%= l(:text_reporter_authoring_audit_builtin) %></span>
+                <em class="info"><%= l(:text_reporter_authoring_audit_builtin) %></em>
               <% end %>
             </td>
             <td><%= reporter_authoring_audit_permissions(row.base) %></td>
@@ -101,7 +101,7 @@
       alarming one — it means nothing can render at all — so it says so rather than
       leaving an administrator to conclude the page is broken.
     %>
-    <p class="nodata"><%= l(:text_reporter_preflight_no_engine) %></p>
+    <p class="warning"><%= l(:text_reporter_preflight_no_engine) %></p>
   <% end %>
 
   <% @reports.each do |report| %>
@@ -112,12 +112,12 @@
 
     <p>
       <%= reporter_preflight_summary(report) %>
-      <span class="nodata">
+      <em class="info">
         <%= l(:label_reporter_preflight_engine_version) %>:
         <%= report.engine_version %>,
         <%= l(:label_reporter_preflight_duration) %>:
         <%= reporter_preflight_duration(report.duration_ms) %>
-      </span>
+      </em>
     </p>
 
     <table class="list">

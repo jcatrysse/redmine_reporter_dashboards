@@ -163,6 +163,12 @@ module RedmineReporterDashboards
     # says what it is FOR rather than what it does.
     SETTINGS_TAB_ACTIONS = { projects: [:settings].freeze }.freeze
 
+    # The remote content of the project settings tab. It is mapped by exactly the four
+    # permissions that carry `settings_tab: true`: Redmine's `authorize` passes when the actor
+    # holds ANY permission mapping the action, which is "may open at least one section of the
+    # tab", and `SettingsTab.allowed?` then decides each section.
+    SETTINGS_TAB_CONTROLLER = :'reporter_dashboards/settings_tab'
+
     TEMPLATES_CONTROLLER = :'reporter_dashboards/templates'
     SCHEDULES_CONTROLLER = :'reporter_dashboards/schedules'
     MAIL_CONTROLLER = :'reporter_dashboards/mail'
@@ -232,7 +238,10 @@ module RedmineReporterDashboards
       Entry.new(
         name: :manage_reporter_project_tabs,
         project_module: DASHBOARDS_MODULE,
-        actions: { reporter_project_tabs: [:create, :update, :destroy, :order] },
+        actions: {
+          reporter_project_tabs: [:create, :update, :destroy, :order],
+          SETTINGS_TAB_CONTROLLER => [:show]
+        },
         read: false,
         requires: nil,
         group: :dashboards,
@@ -249,7 +258,10 @@ module RedmineReporterDashboards
       Entry.new(
         name: :view_reporter_dashboards_reports,
         project_module: REPORTS_MODULE,
-        actions: { TEMPLATES_CONTROLLER => [:index, :show, :document] },
+        actions: {
+          TEMPLATES_CONTROLLER => [:index, :show, :document],
+          SETTINGS_TAB_CONTROLLER => [:show]
+        },
         read: true,
         requires: nil,
         group: :reports_consume,
@@ -265,7 +277,7 @@ module RedmineReporterDashboards
         # answer *did it run* without being able to change who receives it." So `#index`
         # and `#show` and nothing else: not `#test_send`, which sends mail, and not
         # `#destroy`, which throws away the run history that answers the question.
-        actions: { SCHEDULES_CONTROLLER => [:index, :show] },
+        actions: { SCHEDULES_CONTROLLER => [:index, :show], SETTINGS_TAB_CONTROLLER => [:show] },
         read: true,
         requires: nil,
         group: :reports_consume,
@@ -452,7 +464,7 @@ module RedmineReporterDashboards
       Entry.new(
         name: :mail_reporter_dashboards_reports,
         project_module: REPORTS_MODULE,
-        actions: { MAIL_CONTROLLER => [:index, :new, :create] },
+        actions: { MAIL_CONTROLLER => [:index, :new, :create], SETTINGS_TAB_CONTROLLER => [:show] },
         read: false,
         requires: :loggedin,
         group: :reports_distribute,

@@ -376,7 +376,9 @@ class ReporterPreflightControllerTest < ActionController::TestCase
 
       assert_response :success
       assert_equal [], assigns(:reports)
-      assert_select '.nodata',
+      # A real warning (nothing can render at all), so `p.warning` under the notice rule of
+      # 2026-12-12, no longer the `nodata` box.
+      assert_select 'p.warning',
                     text: /#{Regexp.escape(I18n.t(:text_reporter_preflight_no_engine))}/
     end
   end
@@ -625,6 +627,23 @@ class ReporterPreflightControllerTest < ActionController::TestCase
   # grant outlives the plugin that registered it, so the audit reads the permission
   # tables and nothing else. Here no role holds either side, and the page must say so in
   # a sentence rather than render a blank region.
+  # DECISION 10 (2026-12-12), D3 REVERSED: the permission LABELS no longer say "executes
+  # server-side code", so this page is where the full statement lives. It must say, in words,
+  # that the permission to write a template is the permission to run code, and it must list
+  # the roles that hold one.
+  def test_the_page_states_the_full_authoring_warning_and_lists_the_roles_holding_it
+    role = Role.find(1)
+    role.add_permission!(:add_reporter_dashboards_templates)
+    @request.session[:user_id] = @admin.id
+
+    get :show
+
+    assert_response :success
+    assert_select 'p', text: I18n.t(:text_reporter_authoring_audit_intro, locale: 'en')
+    assert_match(/permission to run code/, I18n.t(:text_reporter_authoring_audit_intro, locale: 'en'))
+    assert_select 'table.list td', text: /#{Regexp.escape(role.name)}/
+  end
+
   def test_the_audit_is_an_empty_sentence_when_no_role_holds_authoring
     @request.session[:user_id] = @admin.id
     Role.all.each do |role|
@@ -639,7 +658,8 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     # `locale:` NAMED, not inherited. `I18n.t` with no locale reads whatever the previous
     # request left `I18n.locale` at, so this assertion would depend on test order — the
     # thing CLAUDE.md §6 forbids by name ("set them in the test, do not inherit them").
-    assert_select 'p.nodata',
+    # Grey, not yellow: "no role holds one" is the GOOD answer (notice rule, 2026-12-12).
+    assert_select 'p em.info',
                   text: I18n.t(:text_reporter_authoring_audit_none, locale: 'en')
     # And no table, so an empty answer cannot be read as a table that failed to fill.
     assert_select 'td', text: BASE_AUTHORING.to_s, count: 0

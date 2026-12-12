@@ -52,9 +52,7 @@ module ReporterDashboards
     # ------------------------------------------------------------------ consuming
 
     def index
-      @templates = Template.visible(User.current)
-                           .where(project_id: in_scope_project_ids)
-                           .order(:name, :id)
+      @templates = Template.listed(@project, User.current)
     end
 
     def show

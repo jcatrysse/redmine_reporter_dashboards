@@ -35,10 +35,10 @@
 <% if @policy && @policy.rate_limit.zero? %>
   <div class="warning"><%= l(:text_reporter_adhoc_mail_disabled) %></div>
 <% else %>
-  <p class="nodata">
+  <p><em class="info">
     <%= l(:text_reporter_adhoc_mail_remaining, count: @remaining.to_i,
           minutes: @policy ? @policy.rate_window_minutes : 0) %>
-  </p>
+  </em></p>
 <% end %>
 
 <%= form_tag(project_reporter_mail_sends_path(@project), method: :post) do %>

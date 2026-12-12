@@ -118,6 +118,38 @@ class RenderEngineSettingsTest < ActionController::TestCase
     assert_select 'fieldset table.list tbody tr td', text: 'upload'
   end
 
+  # DECISION 9 (2026-12-12): the engine table is in WORDS, one sentence per fact, and there is
+  # ONE link to Render preflight. The Yes/No columns are gone, so a reader gets "Needs a
+  # service." rather than a bare "Yes" under a header.
+  def test_the_engine_table_states_service_and_offline_in_words_and_links_the_preflight
+    get :plugin, params: { id: PLUGIN_ID }
+
+    assert_response :success
+    assert_select 'fieldset table.list tbody td', text: /#{Regexp.escape(l(:text_reporter_render_engine_needs_service))}/
+    assert_select 'fieldset table.list tbody td', text: /#{Regexp.escape(l(:text_reporter_render_engine_needs_no_service))}/
+    assert_select 'fieldset table.list tbody td', text: /#{Regexp.escape(l(:text_reporter_render_engine_works_offline))}/
+    assert_select 'fieldset table.list thead th', text: l(:label_reporter_render_engine_requirements)
+    assert_select 'fieldset table.list tbody td', text: /\A\s*(#{Regexp.escape(l(:general_text_Yes))}|#{Regexp.escape(l(:general_text_No))})\s*\z/,
+                                                  count: 0
+    assert_select "fieldset a[href='/admin/reporter_dashboards/preflight']", count: 1,
+                                                                   text: l(:label_reporter_preflight)
+  end
+
+  # THE NOTICE RULE (2026-12-12) on this page: a hint is grey, and the yellow box is kept for
+  # what the administrator must act on. A default install has no yellow box at all.
+  def test_a_default_install_has_no_yellow_notice_and_every_field_has_one_grey_hint
+    get :plugin, params: { id: PLUGIN_ID }
+
+    assert_response :success
+    assert_select '.warning', count: 0
+    assert_select '.nodata', count: 0
+    %w[asset_policy asset_allowlist inline_max_bytes asset_max_bytes render_engine
+       mail_external_addresses mail_external_domains mail_rate_limit].each do |field|
+      assert_select "label[for='settings_#{field}']", count: 1
+    end
+    assert_select 'p > em.info', minimum: 8
+  end
+
   # THE DEGRADED STATE. `EnginePreference` survives an unreadable catalogue so that an
   # operator's explicit choice keeps rendering; the page must then say that it knows nothing
   # rather than printing a promise followed by three bare ids and no service warning.
@@ -203,7 +235,7 @@ class RenderEngineSettingsTest < ActionController::TestCase
     get :plugin, params: { id: PLUGIN_ID }
 
     assert_response :success
-    assert_select 'p.nodata', text: l(:text_reporter_render_engine_none)
+    assert_select 'p.warning', text: l(:text_reporter_render_engine_none)
     assert_select 'table.list', count: 0
     # The dropdown still offers the declared default and nothing else.
     assert_select 'select#settings_render_engine option', count: 1

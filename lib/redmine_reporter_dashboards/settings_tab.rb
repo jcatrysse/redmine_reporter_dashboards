@@ -11,18 +11,17 @@ module RedmineReporterDashboards
   # project MENU item, because a dashboard is a working surface like Issues or the Roadmap
   # rather than a setting.
   #
-  # --- WHY THIS TAB IS A SUMMARY AND NOT THE PAGES THEMSELVES ---
+  # --- WHY THIS TAB IS REMOTE ---
   #
   # `app/views/common/_tabs.html.erb` renders EVERY tab's partial on every request and
-  # hides the unselected ones with `display:none`. So whatever goes in here is paid for by
-  # somebody who came to rename the project. The base plugin puts its whole template index
-  # in its tab (`partial: 'report_templates/index'`); this one must not, because
-  # `templates#index` is unpaginated and `schedules#index` adds a heartbeat scan on top.
-  #
-  # Everything below is therefore COUNTS and one heartbeat: four statements at most,
-  # constant in the number of templates, schedules, tabs and sends. The work surfaces keep
-  # their own controllers, their own pagination and their own permissions, and this tab
-  # links to them. That is what makes G6 hold for a page this plugin does not own.
+  # hides the unselected ones with `display:none`. So whatever goes in a plain tab is paid
+  # for by somebody who came to rename the project. The tab used to be COUNTS and one
+  # heartbeat for that reason. Curator decision 2026-12-12: it now shows the templates list
+  # and the schedules list themselves, and stays cheap by being a REMOTE tab, the mechanism
+  # core uses for an issue's time-entries and changesets tabs: Project settings renders an
+  # empty container and `ReporterDashboards::SettingsTabController#show` is fetched when the
+  # tab is opened (`getRemoteTab`). The work surfaces keep their own controllers, their own
+  # permissions and their own pages; the lists are the same partials those pages use.
   #
   # --- AND WHY THE PERMISSION CHECK HERE IS THE ONLY ONE ---
   #
@@ -33,6 +32,8 @@ module RedmineReporterDashboards
   # actor) rather than a condition inside an ERB template.
   module SettingsTab
     NAME = 'reporter_dashboards'
+    # Rendered by `SettingsTabController`, not by core's settings page. The path is where the
+    # file has always been.
     PARTIAL = 'projects/settings/reporter_dashboards'
     LABEL = :label_reporter_settings_tab
 
@@ -78,36 +79,36 @@ module RedmineReporterDashboards
       nil
     end
 
-    # Zero or one tab, in the shape core's `render_tabs` reads.
+    # Zero or one tab, in the shape core's `render_tabs` reads. A REMOTE tab has no `partial:`;
+    # `ProjectsHelperPatch` adds the two URL-dependent keys (`onclick`, `url`), which need
+    # the view's route helpers and so cannot be built in this pure function.
     def self.tabs(project, actor)
       action = tab_action(project, actor)
       return [] if action.nil?
 
-      [{ name: NAME, action: action, partial: PARTIAL, label: LABEL }]
+      [{ name: NAME, action: action, remote: true, label: LABEL }]
     end
 
     # What the partial prints. Every field is nil when its section is not visible, so a
-    # query is never run for a section the actor cannot see — the cheapest way to be sure
-    # the tab discloses nothing is not to ask.
-    Summary = Struct.new(:dashboard_tabs, :templates, :schedules, keyword_init: true)
+    # query is never run for a section the actor cannot see; the cheapest way to be sure
+    # the tab discloses nothing is not to ask. `templates` and `schedules` are the SAME
+    # scopes the index pages use (`Template.listed`, `Schedule.listed`), so the tab cannot
+    # disagree with the page it summarises.
+    Content = Struct.new(:dashboard_tabs, :templates, :schedules, :heartbeat,
+                         keyword_init: true)
 
-    def self.summary(project, actor)
-      Summary.new(
+    def self.content(project, actor)
+      Content.new(
         dashboard_tabs: (project.reporter_project_tabs.count if allowed?(:dashboard, project, actor)),
-        templates: (template_count(project, actor) if allowed?(:templates, project, actor)),
-        schedules: (heartbeat(project, actor) if allowed?(:schedules, project, actor))
+        templates: (Template.listed(project, actor).to_a if allowed?(:templates, project, actor)),
+        schedules: (Schedule.listed(project).to_a if allowed?(:schedules, project, actor)),
+        heartbeat: (heartbeat(project, actor) if allowed?(:schedules, project, actor))
       )
     end
 
-    # `Template.visible` refuses a nil actor (INV-1) and is the same scope the index uses,
-    # so the count cannot disagree with the list it links to.
-    def self.template_count(project, actor)
-      Template.visible(actor).where(project_id: project.id).count
-    end
-
-    # The SAME `Status` the schedules index renders, through the same two locale keys — so
-    # "the scheduler is not running" reads identically in both places. `today:` is passed
-    # rather than read here, per CLAUDE.md §6: the caller reads the clock once.
+    # The SAME `Status` the schedules index renders, through the same keys, so "the
+    # scheduler is not running" reads identically in both places. `today:` is passed rather
+    # than read here, per CLAUDE.md §6: the caller reads the clock once.
     def self.heartbeat(project, actor)
       Scheduling::Heartbeat.status(
         today: actor.today,

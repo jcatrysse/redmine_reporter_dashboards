@@ -197,7 +197,7 @@ so Redmine offers it to Non-member and Anonymous; ours cannot land there because
 `Entry#requires` derives `:member` from `authoring`. Hence `Role.all`, not `Role.givable`.
 
 The other three `Accept:` parts were already true and are now asserted rather than assumed:
-the label reads *"Author report templates (executes server-side code)"* in all nine locales,
+the label read *"Author report templates (executes server-side code)"* in all nine locales (since 2026-12-12 it is the short "Create report templates", curator decision, D3 reversed),
 the widget iframe carries `sandbox="allow-scripts"` without `allow-same-origin` plus a
 restrictive CSP (four tests across four surfaces), and the height-fit `postMessage`
 regression was never introduced because no height-fit script exists — the CSS says so.

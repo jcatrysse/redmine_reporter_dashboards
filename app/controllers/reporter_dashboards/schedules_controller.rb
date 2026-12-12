@@ -60,9 +60,7 @@ module ReporterDashboards
     # ------------------------------------------------------------------ reading
 
     def index
-      @schedules = Schedule.where(project_id: @project.id)
-                           .preload(:template, :author, :render_as_user)
-                           .order(:id)
+      @schedules = Schedule.listed(@project)
       @heartbeat = Scheduling::Heartbeat.status(today: User.current.today,
                                                 scope: Schedule.where(project_id: @project.id,
                                                                       enabled: true))

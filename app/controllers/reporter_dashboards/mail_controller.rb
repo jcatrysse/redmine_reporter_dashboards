@@ -43,6 +43,7 @@ module ReporterDashboards
     # pass in every controller test. HANDOVER §1's first trap.
     helper :reporter_project_pages
     helper :'reporter_dashboards/templates'
+    helper :'reporter_dashboards/mail'
 
     before_action :find_project_by_project_id
     before_action :require_reports_module

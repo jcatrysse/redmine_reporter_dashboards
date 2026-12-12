@@ -91,7 +91,19 @@ module RedmineReporterDashboards
 
     # Redmine renders through a view context that includes the controller's `_helpers`.
     def tabs_from(controller, project:, actor:)
-      instance = Class.new { include controller._helpers }.new
+      # The two route helpers the remote tab needs; a real view context has them from the
+      # routes, this stand-in has none.
+      instance = Class.new do
+        include controller._helpers
+
+        def project_reporter_settings_tab_path(project)
+          "/projects/#{project.id}/reporter/settings_tab"
+        end
+
+        def settings_project_path(project, options = {})
+          "/projects/#{project.id}/settings/#{options[:tab]}"
+        end
+      end.new
       instance.instance_variable_set(:@project, project)
       stub_const('User', class_double('User', current: actor))
       instance.project_settings_tabs
@@ -142,6 +154,23 @@ module RedmineReporterDashboards
     end
 
     # ------------------------------------------------------------------
+    describe 'the tab is a REMOTE tab (decision 2026-12-12)' do
+      it 'carries the fetch address, the page address and a getRemoteTab call, no partial' do
+        helper = core_helper
+        controller = controller_double(helper)
+        install_patch!(helper, controller)
+
+        tab = tabs_from(controller, project: project, actor: actor).last
+
+        expect(tab[:remote]).to be(true)
+        expect(tab).not_to have_key(:partial)
+        expect(tab[:url]).to eq('/projects/1/reporter/settings_tab')
+        expect(tab[:onclick]).to eq('getRemoteTab("reporter_dashboards", ' \
+                                    '"/projects/1/reporter/settings_tab", ' \
+                                    '"/projects/1/settings/reporter_dashboards")')
+      end
+    end
+
     describe 'composition with the plugins that alias-chain the core helper' do
       it 'appends our tab after nine stacked chains and unwinds them exactly once' do
         helper = core_helper
