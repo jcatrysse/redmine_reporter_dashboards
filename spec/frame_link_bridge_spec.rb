@@ -574,6 +574,17 @@ RSpec.describe 'the report frame link bridge' do
     expect(out['state']).to include('stopped' => false, 'writes' => 0, 'flips' => 0, 'history' => [], 'pending' => nil)
   end
 
+  it 'keeps a lifetime write ceiling that a refresh does not reset' do
+    spent = 'frame.rrdHeight = { history: [], flips: 0, stopped: false, writes: 0, lifetime: 3000, timer: null, pending: null };'
+    page = '<i data-key="template-7:combined" data-srcdoc="new"></i>'
+    out = parent("[#{refreshed_page(page).delete_prefix('[').delete_suffix(']')}, " \
+                 '{ source: F, data: { rrdFrameHeight: 500 } }, ' \
+                 '{ run: function () { out.state = JSON.parse(JSON.stringify(frame.rrdHeight)); } }]',
+                 refresh: 'page', setup: spent)
+
+    expect(out['state']).to include('stopped' => true, 'writes' => 0)
+  end
+
   it 'keeps the page-wide refresh limit when the height state is reset' do
     exhaust = 'frame.rrdHeight = { history: [], flips: 0, stopped: true, writes: 600, timer: null, pending: null };'
     paced = Array.new(60) { '{ advance: 6000 }, { source: F, data: { rrdRefresh: true } }' }.join(',')

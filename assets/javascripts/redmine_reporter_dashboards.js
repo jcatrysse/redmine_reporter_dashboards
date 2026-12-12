@@ -94,6 +94,9 @@
   // review). A slow cycle is left to the lifetime ceiling.
   var FLIP_WINDOW_MS = 300;
   var MAX_HEIGHT_WRITES = 600;
+  // Never reset by a refresh: a document gets MAX_HEIGHT_WRITES, a frame for the life of the page
+  // five times that (independent review: 50 refreshes x 600 was 30000).
+  var MAX_LIFETIME_WRITES = 3000;
   var WRITES_ATTRIBUTE = 'data-rrd-height-writes';
 
   // INCLUDED FROM MORE THAN ONE PLACE, SO IT GUARDS ITSELF. The project dashboard puts this
@@ -159,7 +162,8 @@
     var back = fast && history.length >= 2 && wanted === history[history.length - 2] &&
                wanted !== history[history.length - 1];
     state.flips = back ? state.flips + 1 : 0;
-    if (state.flips >= MAX_FLIPS || state.writes >= MAX_HEIGHT_WRITES) {
+    if (state.flips >= MAX_FLIPS || state.writes >= MAX_HEIGHT_WRITES ||
+        (state.lifetime || 0) >= MAX_LIFETIME_WRITES) {
       state.stopped = true;
       return;
     }
@@ -167,6 +171,7 @@
     history.push(wanted);
     if (history.length > 2) { history.shift(); }
     state.writes += 1;
+    state.lifetime = (state.lifetime || 0) + 1;
     state.lastWriteAt = at;
     frame.setAttribute(WRITES_ATTRIBUTE, state.writes);
     frame.style.minHeight = '0';
@@ -563,6 +568,8 @@
     state.busy = true;
     var request = new window.XMLHttpRequest();
     request.open('GET', window.location.href.split('#')[0], true);
+    request.timeout = 30000;
+    request.ontimeout = function () { state.busy = false; warn('refresh failed: the page did not answer', frame); };
     request.setRequestHeader('Accept', 'text/html');
     request.onload = function () {
       state.busy = false;
