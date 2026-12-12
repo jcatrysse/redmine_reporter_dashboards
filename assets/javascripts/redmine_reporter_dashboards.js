@@ -45,7 +45,7 @@
   //     report gets to control.
   //   * NOTHING IS READ ACROSS THE BOUNDARY. The parent never touches
   //     `contentWindow.document`; that is what it cannot do, and it does not need to.
-  //   * THE NUMBER OF WRITES PER FRAME IS BOUNDED. See MAX_WRITES.
+  //   * THE RATE OF WRITES PER FRAME IS BOUNDED, AND A CYCLE IS STOPPED. See HEIGHT_BURST.
   //
   // `min-height` is cleared on the element at the same time, because the CSS floor is the
   // no-message fallback and a measured frame must be able to SHRINK below it. With scripts
@@ -63,31 +63,53 @@
   //     @media (max-height: 500px) { .x { height: 2000px } }
   //     @media (min-height: 501px) { .x { height:  100px } }
   //
-  // 2000 → 100 → 2000 → …, neither value equal to the one before it, at ResizeObserver
-  // frequency, on every viewer's machine, for as long as the dashboard is open. MAX_HEIGHT
-  // bounds the VALUE and does nothing about the RATE — it only terminates the case that
-  // grows monotonically. Found by an independent review; the T-44 spec tested hostile
-  // VALUES and not a hostile SEQUENCE, which is the shape a live layout actually produces.
+  // 2000 → 100 → 2000 → …, at ResizeObserver frequency, for as long as the dashboard is
+  // open. Found by the T-44 independent review.
   //
-  // So each frame gets a budget. Twenty is far more than any convergent document needs —
-  // the three surfaces this was measured on settle in one write, and a late web font or a
-  // chart drawing after load costs one more — and a document that has not settled in twenty
-  // is not going to. The budget is spent only by a write that CHANGES something, so a frame
-  // re-answering the parent's request with the height it already has costs nothing.
+  // BUILD A REPLACED A FIXED BUDGET OF TWENTY WRITES WITH A RATE, because an interactive list
+  // is a legitimate document that changes height a hundred times: dragging a column wider
+  // grows and shrinks the list on every pointer move, and the twentieth write froze the frame
+  // half-way through the first drag. Three bounds now, each answering one failure:
   //
-  // The counter lives on the element rather than in a `Map` keyed by frame, because a frame
-  // removed from the DOM has to take its counter with it, and because `Map` is not ES5.
-  var MAX_WRITES = 20;
+  //   * A RATE. A burst of HEIGHT_BURST writes, then HEIGHT_PER_SECOND. A value that arrives
+  //     over the rate is not dropped: it is kept and written when the next write is due, so
+  //     the height at the END of a drag is always the one applied.
+  //   * A CYCLE STOPS THE FRAME. A write that goes back to the value of two writes ago, after
+  //     MAX_FLIPS such writes in a row, is the two-cycle above and nothing else produces it
+  //     at that regularity; the frame keeps its last height and is written no more. A real
+  //     drag changes the height monotonically, or at least not as A B A B A B A.
+  //   * A CEILING. MAX_HEIGHT_WRITES per frame for the life of the page, for a cycle longer
+  //     than two that the rule above does not recognise: about two minutes at the rate.
+  //
+  // A write is spent only by a CHANGE, so a frame re-answering the parent's request with the
+  // height it already has costs nothing. The state lives on the element rather than in a
+  // `Map`, because a frame removed from the DOM has to take it along and `Map` is not ES5.
+  var HEIGHT_BURST = 20;
+  var HEIGHT_PER_SECOND = 5;
+  var MAX_FLIPS = 6;
+  var MAX_HEIGHT_WRITES = 600;
   var WRITES_ATTRIBUTE = 'data-rrd-height-writes';
 
   // INCLUDED FROM MORE THAN ONE PLACE, SO IT GUARDS ITSELF. The project dashboard puts this
   // file in `header_tags`; a my-page block cannot — its partial renders inside `#content`,
   // long after the head has been emitted — so it includes the same file in body position,
   // and a page with three report widgets would otherwise install three listeners. One file,
-  // three call sites, one listener. (A second listener would not be a bug so much as three
-  // identical writes per message; the flag is cheaper than the explanation.)
+  // three call sites, one listener.
+  var FRAME_SELECTOR = 'iframe.reporter-report-frame';
+
   function reportFrames() {
-    return document.querySelectorAll('iframe.reporter-report-frame');
+    return document.querySelectorAll(FRAME_SELECTOR);
+  }
+
+  // THE ONE WAY A MESSAGE IS ATTRIBUTED, used by the height protocol and the bridge alike:
+  // object identity, never origin (every sandboxed frame's origin is "null").
+  function frameFor(source) {
+    if (!source) { return null; }
+    var frames = reportFrames();
+    for (var index = 0; index < frames.length; index += 1) {
+      if (frames[index].contentWindow === source) { return frames[index]; }
+    }
+    return null;
   }
 
   // Ask every frame for its height. Needed because the ordering cannot be relied on: a
@@ -103,25 +125,393 @@
     }
   }
 
-  // One write, budgeted. Separate from the listener so the budget is visible beside the
-  // thing it bounds rather than buried in a loop.
-  function applyHeight(frame, height) {
-    var wanted = Math.min(Math.ceil(height), MAX_HEIGHT) + 'px';
-    if (frame.style.height === wanted) {
+  function now() {
+    return new Date().getTime();
+  }
+
+  // A token bucket, kept on the element under `name`. Answers true when one is taken.
+  function take(frame, name, burst, perSecond) {
+    var buckets = frame.rrdBuckets || (frame.rrdBuckets = {});
+    var at = now();
+    var bucket = buckets[name] || (buckets[name] = { tokens: burst, at: at });
+    bucket.tokens = Math.min(burst, bucket.tokens + ((at - bucket.at) / 1000) * perSecond);
+    bucket.at = at;
+    if (bucket.tokens < 1) { return false; }
+    bucket.tokens -= 1;
+    return true;
+  }
+
+  function heightState(frame) {
+    return frame.rrdHeight || (frame.rrdHeight = { history: [], flips: 0, stopped: false,
+                                                   writes: 0, timer: null, pending: null });
+  }
+
+  function writeHeight(frame, state, wanted) {
+    var history = state.history;
+    var back = history.length >= 2 && wanted === history[history.length - 2] &&
+               wanted !== history[history.length - 1];
+    state.flips = back ? state.flips + 1 : 0;
+    if (state.flips >= MAX_FLIPS || state.writes >= MAX_HEIGHT_WRITES) {
+      state.stopped = true;
       return;
     }
 
-    var writes = parseInt(frame.getAttribute(WRITES_ATTRIBUTE), 10) || 0;
-    if (writes >= MAX_WRITES) {
-      return;
-    }
-    frame.setAttribute(WRITES_ATTRIBUTE, writes + 1);
-
+    history.push(wanted);
+    if (history.length > 2) { history.shift(); }
+    state.writes += 1;
+    frame.setAttribute(WRITES_ATTRIBUTE, state.writes);
     frame.style.minHeight = '0';
     frame.style.height = wanted;
   }
 
-  function initReportFrameAutoHeight() {
+  // One write, rate-bounded. Separate from the listener so the bounds are visible beside the
+  // thing they bound.
+  function applyHeight(frame, height) {
+    var state = heightState(frame);
+    var wanted = Math.min(Math.ceil(height), MAX_HEIGHT) + 'px';
+    state.pending = null;
+    if (state.stopped || frame.style.height === wanted) {
+      return;
+    }
+
+    if (take(frame, 'height', HEIGHT_BURST, HEIGHT_PER_SECOND)) {
+      writeHeight(frame, state, wanted);
+      return;
+    }
+
+    // Over the rate: keep the latest value and write it when the next write is due.
+    state.pending = height;
+    if (state.timer === null) {
+      state.timer = window.setTimeout(function () {
+        state.timer = null;
+        if (state.pending !== null) { applyHeight(frame, state.pending); }
+      }, Math.ceil(1000 / HEIGHT_PER_SECOND));
+    }
+  }
+
+  // ------------------------------------------------------------------------------------
+  // BUILD A (2026-12-12) — THE LINK BRIDGE, THE PARENT HALF.
+  //
+  // The report frame is `sandbox="allow-scripts"` and stays that way: no `allow-popups`, no
+  // `allow-top-navigation`, no `allow-same-origin` (Jan's decision; `ReportFrame::SANDBOX`).
+  // So a link cannot leave the frame on its own, and the frame ASKS instead:
+  //
+  //   { rrdOpen: <url>, newTab: <bool> }   open a Redmine page, or a mailto:
+  //   { rrdDialog: <url> }                 open a Redmine page in core's modal
+  //   { rrdRefresh: true }                 render this report again
+  //
+  // and gets `{ rrdDialogClosed: true }` back when its dialog closes.
+  //
+  // THIS IS THE SECURITY CONTROL, NOT THE IN-FRAME SCRIPT. A template is code (INV-9) and can
+  // post any message, so every rule is enforced here, on the parent's side of the boundary:
+  //
+  //   * WHO. The sender is one of OUR frames, by `event.source === frame.contentWindow`.
+  //     A message from any other window (another iframe, a browser extension's frame, a
+  //     window this page opened) matches no frame and is ignored without a word.
+  //   * WHERE. `allowedUrl`: an absolute http(s) URL whose ORIGIN is this page's origin —
+  //     scheme, host and port — with no user name or password in it, and whose PATH is under
+  //     Redmine's own root (`data-rrd-root`, from the server; `/redmine/` refuses
+  //     `/redmine-evil/`), or a `mailto:` URL. Parsed with the browser's URL parser, never
+  //     matched as a string, so `java\nscript:`, `//host`, `https://host@evil`, `%2e%2e`
+  //     and a backslash all meet the same parser the navigation would. Everything else is
+  //     refused, and a refused link says so under the frame.
+  //   * WHEN. A navigation or a dialog needs the reader's click: where the browser can tell
+  //     (`navigator.userActivation`), a message with no recent user activation is refused,
+  //     so a report cannot move the dashboard away on its own. A click inside the frame
+  //     activates its ancestors too, which is also what lets `window.open` here succeed.
+  //   * HOW OFTEN. A token bucket per frame and per kind, so a flood is a few calls.
+  //
+  // WHAT IS OPENED is the URL as the parser serialised it, never the string that arrived.
+  var MAX_URL_LENGTH = 8192;
+  var OPEN_BURST = 3;
+  var OPEN_PER_SECOND = 1;
+  var DIALOG_BURST = 2;
+  var DIALOG_PER_SECOND = 0.5;
+  var REFRESH_BURST = 2;
+  var REFRESH_PER_SECOND = 0.2;
+  var MAX_REFRESHES = 50;
+  // The server's own rule for the root (`ReportFrame::FONT_SCRIPT_NAME`): plain segments, no
+  // `.` or `..`, which a browser would normalise away so the path checked would not be the
+  // path meant. A spec found the first version of this line accepting `/x/../`.
+  var ROOT_PATTERN = /^\/(?:(?!\.{1,2}\/)[A-Za-z0-9._~-]+\/)*$/;
+  var LOG_PREFIX = '[redmine_reporter_dashboards] ';
+
+  function warn(text) {
+    if (window.console && typeof window.console.warn === 'function') {
+      window.console.warn(LOG_PREFIX + text);
+    }
+  }
+
+  // Redmine's root path for this frame, or null. Written by the server; a frame without a
+  // valid one gets every link refused (fail closed).
+  function siteRoot(frame) {
+    var root = frame.getAttribute('data-rrd-root');
+    return typeof root === 'string' && ROOT_PATTERN.test(root) ? root : null;
+  }
+
+  // { href: <serialised URL>, mailto: <bool> } or { refused: <reason> }.
+  function allowedUrl(raw, root) {
+    if (typeof raw !== 'string' || raw === '') { return { refused: 'not a URL' }; }
+    if (raw.length > MAX_URL_LENGTH) { return { refused: 'longer than ' + MAX_URL_LENGTH }; }
+    // Whitespace, control characters and backslashes are never in a URL the frame's own
+    // script sends (the browser serialises them away), and they are the characters the URL
+    // parser silently strips or rewrites, which is how `java\tscript:` becomes a scheme.
+    if (/[\u0000- \u007f-\u009f\\]/.test(raw)) {
+      return { refused: 'whitespace, a control character or a backslash' };
+    }
+    if (typeof window.URL !== 'function') { return { refused: 'this browser has no URL parser' }; }
+
+    var url;
+    try {
+      url = new window.URL(raw);
+    } catch (e) {
+      return { refused: 'not an absolute URL' };
+    }
+
+    if (url.protocol === 'mailto:') { return { href: url.href, mailto: true }; }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      return { refused: 'the scheme ' + url.protocol };
+    }
+    if (url.username !== '' || url.password !== '') { return { refused: 'credentials in the URL' }; }
+    if (url.origin !== window.location.origin) { return { refused: 'another site (' + url.origin + ')' }; }
+    if (root === null) { return { refused: 'no Redmine root on this frame' }; }
+    if (url.pathname.indexOf(root) !== 0 && url.pathname + '/' !== root) {
+      return { refused: 'outside Redmine (' + root + ')' };
+    }
+    return { href: url.href, mailto: false };
+  }
+
+  function activated() {
+    var activation = window.navigator && window.navigator.userActivation;
+    return !activation || activation.isActive === true;
+  }
+
+  // The sentence under the frame. `textContent`, so the URL is shown and never parsed.
+  function showRefusal(frame, raw) {
+    var text = frame.getAttribute('data-rrd-refused');
+    if (!text || !frame.parentNode || typeof document.createElement !== 'function') { return; }
+
+    var note = frame.rrdRefusalNote;
+    if (!note || !note.parentNode) {
+      note = document.createElement('p');
+      note.className = 'warning reporter-link-refused';
+      note.setAttribute('role', 'status');
+      frame.parentNode.insertBefore(note, frame.nextSibling);
+      frame.rrdRefusalNote = note;
+    }
+    note.textContent = text + ' ' + String(raw).slice(0, 200);
+  }
+
+  function hideRefusal(frame) {
+    var note = frame.rrdRefusalNote;
+    if (note && note.parentNode) { note.parentNode.removeChild(note); }
+    frame.rrdRefusalNote = null;
+  }
+
+  // A checked URL, or null after saying why.
+  function checkedTarget(frame, raw, kind) {
+    var target = allowedUrl(raw, siteRoot(frame));
+    if (target.refused) {
+      warn(kind + ' refused, ' + target.refused + ': ' + String(raw).slice(0, 200));
+      showRefusal(frame, raw);
+      return null;
+    }
+    hideRefusal(frame);
+    return target;
+  }
+
+  function gate(frame, kind, burst, perSecond) {
+    if (!activated()) {
+      warn(kind + ' refused: it did not follow a click or a key press in the report');
+      return false;
+    }
+    if (!take(frame, kind, burst, perSecond)) {
+      warn(kind + ' refused: too many in a short time');
+      return false;
+    }
+    return true;
+  }
+
+  // A new tab with no opener, or the same tab. `window.open` with the `noopener` feature
+  // always answers null, so the tab is opened blank, cut loose, then sent on its way — the
+  // one spelling that both drops the opener and says whether a tab was opened at all. When
+  // none was (a popup blocker, or activation that did not reach this page), the same tab.
+  function navigate(target, newTab) {
+    if (target.mailto) {
+      window.location.href = target.href;
+      return;
+    }
+    if (newTab) {
+      var opened = window.open('', '_blank');
+      if (opened) {
+        try { opened.opener = null; } catch (e) { /* already detached */ }
+        opened.location.href = target.href;
+        return;
+      }
+    }
+    window.location.assign(target.href);
+  }
+
+  function handleOpen(frame, data) {
+    if (!gate(frame, 'open', OPEN_BURST, OPEN_PER_SECOND)) { return; }
+    var target = checkedTarget(frame, data.rrdOpen, 'link');
+    if (target) { navigate(target, data.newTab === true); }
+  }
+
+  // --- the dialog: core's own `#ajax-modal` and `showModal`, holding an iframe of the page.
+  //
+  // The iframe is NOT sandboxed and needs no sandbox: its URL passed `allowedUrl`, so it is a
+  // page of this Redmine, served to this reader under their own session — exactly what
+  // following the same link would show. The report cannot reach into it: the report is an
+  // opaque origin, the dialog is not its window, and nothing is posted to it.
+  function dialogLoaded(iframe, $modal) {
+    var doc;
+    try { doc = iframe.contentDocument; } catch (e) { return; } // navigated off-site by the reader
+    if (!doc || !doc.body) { return; }
+
+    if (doc.title) {
+      $modal.dialog('option', 'title', doc.title);
+      iframe.setAttribute('title', doc.title);
+    }
+    // Core's page furniture is the page around the dialog already; inside it, only the
+    // content. Hidden by `display`, nothing is removed, and a page without them is unchanged.
+    var chrome = ['top-menu', 'header', 'main-menu', 'sidebar', 'footer'];
+    for (var index = 0; index < chrome.length; index += 1) {
+      var element = doc.getElementById(chrome[index]);
+      if (element) { element.style.display = 'none'; }
+    }
+    var main = doc.getElementById('main');
+    if (main) { main.className += ' nosidebar'; }
+
+    // Escape closes the dialog when the focus is INSIDE its page too: a key event in the
+    // iframe never reaches jQuery UI's handler on the parent.
+    doc.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' || event.keyCode === 27) { $modal.dialog('close'); }
+    });
+  }
+
+  function openDialog(frame, target) {
+    var $modal = $('#ajax-modal');
+    if (!$modal.length || typeof window.showModal !== 'function' || !$.fn.dialog) {
+      navigate(target, true);
+      return;
+    }
+    if ($modal.is(':visible')) {
+      warn('dialog refused: one is already open');
+      return;
+    }
+
+    var iframe = document.createElement('iframe');
+    iframe.className = 'reporter-dialog-frame';
+    iframe.setAttribute('frameborder', '0');
+    iframe.setAttribute('title', frame.getAttribute('title') || '');
+    iframe.style.display = 'block';
+    iframe.style.width = '100%';
+    iframe.style.height = Math.max(300, Math.round(window.innerHeight * 0.7)) + 'px';
+    iframe.src = target.href;
+    $(iframe).on('load', function () { dialogLoaded(iframe, $modal); });
+
+    $modal.empty().append(iframe);
+    window.showModal('ajax-modal', Math.min(Math.round(window.innerWidth * 0.9), 1100) + 'px', ' ');
+    $modal.one('dialogclose', function () {
+      $modal.empty();
+      if (frame.contentWindow) { frame.contentWindow.postMessage({ rrdDialogClosed: true }, '*'); }
+    });
+  }
+
+  function handleDialog(frame, data) {
+    if (!gate(frame, 'dialog', DIALOG_BURST, DIALOG_PER_SECOND)) { return; }
+    var target = checkedTarget(frame, data.rrdDialog, 'dialog');
+    if (!target) { return; }
+    if (target.mailto) {
+      warn('dialog refused: a mailto: link has no page to show');
+      showRefusal(frame, data.rrdDialog);
+      return;
+    }
+    openDialog(frame, target);
+  }
+
+  // --- refresh: the frame's document again, from the server where there is a URL to ask.
+  //
+  // `data-rrd-refresh="page"` (a widget, the template's page): GET the page this frame is on
+  // — the reader's own request, the same permissions, nothing new on the server — parse it
+  // inert with DOMParser, find THIS frame in it, and take its `srcdoc`. Only the attribute is
+  // copied: the element, its sandbox and its title stay the ones already on the page. A
+  // frame is found again by the id of its nearest ancestor that has one plus its position
+  // under it, so a page whose widgets moved since it loaded refreshes nothing rather than
+  // the wrong one. A preview has no URL (it is a POST result), so its document is run again
+  // from the copy it has. Not gated on a click — a report may refresh on a timer — but one
+  // at a time, at most one per five seconds after a burst of two, fifty per page.
+  function frameKey(root, frame) {
+    var scope = frame.parentNode;
+    while (scope && scope.nodeType === 1 && !scope.id) { scope = scope.parentNode; }
+    var id = scope && scope.nodeType === 1 ? scope.id : null;
+    var frames = (id ? scope : root).querySelectorAll(FRAME_SELECTOR);
+    for (var index = 0; index < frames.length; index += 1) {
+      if (frames[index] === frame) { return { id: id, index: index }; }
+    }
+    return null;
+  }
+
+  function frameByKey(doc, key) {
+    var scope = key.id ? doc.getElementById(key.id) : doc;
+    return scope ? scope.querySelectorAll(FRAME_SELECTOR)[key.index] || null : null;
+  }
+
+  function rerun(frame) {
+    var state = heightState(frame);
+    state.stopped = false;
+    state.flips = 0;
+    frame.setAttribute('srcdoc', frame.getAttribute('srcdoc') || '');
+  }
+
+  function refreshFromPage(frame, state) {
+    var key = frameKey(document, frame);
+    if (!key || typeof window.DOMParser !== 'function') { rerun(frame); return; }
+
+    state.busy = true;
+    var request = new window.XMLHttpRequest();
+    request.open('GET', window.location.href.split('#')[0], true);
+    request.setRequestHeader('Accept', 'text/html');
+    request.onload = function () {
+      state.busy = false;
+      if (request.status !== 200) { warn('refresh failed: the page answered ' + request.status); return; }
+      var doc = new window.DOMParser().parseFromString(request.responseText, 'text/html');
+      var match = frameByKey(doc, key);
+      var srcdoc = match && match.getAttribute('srcdoc');
+      if (srcdoc === null || srcdoc === undefined) {
+        warn('refresh failed: this report is no longer on the page; reload the page');
+        return;
+      }
+      var height = heightState(frame);
+      height.stopped = false;
+      height.flips = 0;
+      frame.setAttribute('srcdoc', srcdoc);
+    };
+    request.onerror = function () {
+      state.busy = false;
+      warn('refresh failed: the page could not be reached');
+    };
+    request.send();
+  }
+
+  function handleRefresh(frame) {
+    var state = frame.rrdRefresh || (frame.rrdRefresh = { busy: false, count: 0 });
+    if (state.busy) { warn('refresh refused: one is already running'); return; }
+    if (state.count >= MAX_REFRESHES) { warn('refresh refused: ' + MAX_REFRESHES + ' already on this page'); return; }
+    if (!take(frame, 'refresh', REFRESH_BURST, REFRESH_PER_SECOND)) {
+      warn('refresh refused: too many in a short time');
+      return;
+    }
+    state.count += 1;
+    if (frame.getAttribute('data-rrd-refresh') === 'page') {
+      refreshFromPage(frame, state);
+    } else {
+      rerun(frame);
+    }
+  }
+
+  function initReportFrameMessages() {
     if (!window.addEventListener || window.rrdFrameAutoHeightReady) {
       return;
     }
@@ -133,17 +523,22 @@
         return;
       }
 
-      var height = data.rrdFrameHeight;
-      if (typeof height !== 'number' || !isFinite(height) || height <= 0) {
+      var frame = frameFor(event.source);
+      if (!frame) {
         return;
       }
 
-      var frames = reportFrames();
-      for (var index = 0; index < frames.length; index += 1) {
-        if (frames[index].contentWindow === event.source) {
-          applyHeight(frames[index], height);
-          return;
+      if (data.rrdFrameHeight !== undefined) {
+        var height = data.rrdFrameHeight;
+        if (typeof height === 'number' && isFinite(height) && height > 0) {
+          applyHeight(frame, height);
         }
+      } else if (data.rrdOpen !== undefined) {
+        handleOpen(frame, data);
+      } else if (data.rrdDialog !== undefined) {
+        handleDialog(frame, data);
+      } else if (data.rrdRefresh === true) {
+        handleRefresh(frame);
       }
     });
   }
@@ -152,7 +547,7 @@
   // the first version lose the dashboard's message about half the time: the frame's own
   // document finishes first often enough for it to be a coin toss, and a lost message is a
   // frame stuck at its CSS floor with nothing in any log.
-  initReportFrameAutoHeight();
+  initReportFrameMessages();
 
   // UX DECISION 4 — THE OPTIONS TOGGLE OF AN UNCONFIGURED REPORT WIDGET fetches its form over
   // XHR (`report_settings.js.erb` inserts it, or shows/hides it once it is there). Two guards

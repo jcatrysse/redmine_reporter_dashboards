@@ -1,0 +1,140 @@
+[new tab] about:blank
+[dashboard navigated TOP] http://127.0.0.1:3000/login
+[dashboard navigated TOP] http://127.0.0.1:3000/my/page
+[dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/reporter
+[dashboard navigated frame] about:srcdoc
+[dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/reporter?tab=4
+[dashboard navigated frame] about:srcdoc
+--- click: table link (first status) ---
+[dashboard navigated frame] http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/requestjs-64720317.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/application-20c5ac24.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/stimulus.min-7ea3d58b.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/stimulus-loading-25917588.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/turndown-93630580.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/tablesort.min-8f8a27b3.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/tablesort.number.min-5c169183.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/api_key_copy_controller-75f835b3.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/application-fab29967.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/clipboard_controller-33f6e136.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/custom_field_default_value_controller-8e4989aa.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/dropdown_controller-9c4fc4bc.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/gantt/chart_controller-c7840aff.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/gantt/column_controller-94c327ff.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/gantt/options_controller-ac0d91d9.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/gantt/subjects_controller-f9af7aea.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/index-dfefe98d.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/list_autofill_controller-5f013171.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/quote_reply_controller-3e6a21f7.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/reports/details_controller-21eb4cbd.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/repositories/stats_controller-d8c4e406.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/selection_indent_controller-01007880.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/sticky_issue_header_controller-18502bbe.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/table_paste_controller-acd8726d.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to script at 'http://127.0.0.1:3000/assets/controllers/tablesort_controller-0dce155e.js' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Access to font at 'http://127.0.0.1:3000/assets/NotoSans-Regular-ff41eb73.woff2' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Access to font at 'http://127.0.0.1:3000/assets/NotoSans-Bold-8f58b84b.woff2' from origin 'null' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource.
+[dashboard console.error] Failed to load resource: net::ERR_FAILED
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard console.error] Unsafe attempt to load URL http://127.0.0.1:3000/assets/icons-0476c1d7.svg from frame with URL http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2. Domains, protocols and ports must match.
+
+[dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/reporter
+[dashboard navigated frame] about:srcdoc
+[dashboard navigated TOP] http://127.0.0.1:3000/projects/e2e-project/reporter?tab=4
+[dashboard navigated frame] about:srcdoc
+--- click: chart bar ---
+[dashboard console.error] Blocked opening 'http://127.0.0.1:3000/projects/e2e-project/issues?f%5B%5D=status_id&op%5Bstatus_id%5D=%3D&set_filter=1&sort=id%3Adesc&v%5Bstatus_id%5D%5B%5D=2' in a new window because the request was made in a sandboxed frame whose 'allow-popups' permission is not set.
+[chart drill opened] nothing

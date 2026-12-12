@@ -185,6 +185,7 @@ hu:
   label_reporter_report_failed_assets: "Ez a jelentés nem készült el: egy hivatkozott fájlját nem sikerült beilleszteni"
   label_reporter_report_refused: "Ezt az exportálást a rendszer elutasította"
   label_reporter_report_frame: "A jelentés kimenete"
+  text_reporter_link_refused: "Ez a hivatkozás nem nyílt meg, mert nem ennek a Redmine-nak egy oldalára mutat:"
   label_reporter_report_diagnostic_code: "Kód"
   label_reporter_report_diagnostic_line: "Sor"
   label_reporter_report_diagnostic_correlation_id: "Korrelációs azonosító"

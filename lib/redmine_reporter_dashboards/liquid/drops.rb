@@ -20,6 +20,10 @@ module RedmineReporterDashboards
     # (option A, GEOxyz's templates use them), together with the helpdesk plugin's
     # `HelpdeskTicketDrop`, `JournalMessageDrop` and `ContactDrop`, and `ListDrop`, the
     # base of the already-loaded lists. See `IssueDrop`'s class comment.
+    #
+    # `QueryDrop` and `SiteDrop` were added on 2026-12-12 (build A, Jan's template review):
+    # `query` and `site` let a template build a link in Redmine's own terms instead of
+    # taking the drill URL apart.
     module Drops
       # The three bases and the twelve concrete drops.
       #
@@ -46,6 +50,7 @@ module RedmineReporterDashboards
         JournalDrop JournalsDrop
         IssueRelationDrop IssueRelationsDrop
         HelpdeskTicketDrop JournalMessageDrop ContactDrop
+        QueryDrop SiteDrop
       ].freeze
 
       # What the gem had and this layer deliberately does not, each with the reason
@@ -83,3 +88,5 @@ require_relative 'drops/issue_relation_drop'
 require_relative 'drops/helpdesk_ticket_drop'
 require_relative 'drops/issue_drop'
 require_relative 'drops/issues_drop'
+require_relative 'drops/query_drop'
+require_relative 'drops/site_drop'

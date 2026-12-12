@@ -185,6 +185,7 @@ nl:
   label_reporter_report_failed_assets: "Dit rapport is niet geproduceerd: een bestand waarnaar het verwijst kon niet worden opgenomen"
   label_reporter_report_refused: "Deze export is geweigerd"
   label_reporter_report_frame: "Rapportuitvoer"
+  text_reporter_link_refused: "Deze link is niet geopend, omdat hij niet naar een pagina van deze Redmine leidt:"
   label_reporter_report_diagnostic_code: "Code"
   label_reporter_report_diagnostic_line: "Regel"
   label_reporter_report_diagnostic_correlation_id: "Correlatie-id"

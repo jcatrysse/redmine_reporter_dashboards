@@ -185,6 +185,7 @@ ru:
   label_reporter_report_failed_assets: "Этот отчёт не был создан: не удалось встроить файл, на который он ссылается"
   label_reporter_report_refused: "Этот экспорт отклонён"
   label_reporter_report_frame: "Вывод отчёта"
+  text_reporter_link_refused: "Эта ссылка не открыта, потому что она не ведёт на страницу этого Redmine:"
   label_reporter_report_diagnostic_code: "Код"
   label_reporter_report_diagnostic_line: "Строка"
   label_reporter_report_diagnostic_correlation_id: "Идентификатор корреляции"

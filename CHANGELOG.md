@@ -52,6 +52,16 @@ without these parameters looks as before, apart from the first item below.
 
 ### Added
 
+- **Links work in a report on screen (build A, 2026-12-12).** A link, a drill-through bar or
+  cell and a `mailto:` in a report used to do nothing, or load the Redmine page inside the
+  small report box as a signed-out user. They now open the Redmine page in the same tab or a
+  new one, as the link asks. Only pages of this Redmine and `mailto:` are opened; anything
+  else is refused with a line under the report. A report can also open a Redmine page in a
+  dialog and refresh itself (`rrdDialog`, `rrdRefresh`), and templates get `query` (the saved
+  query: name, list URL, filters, sort) and `site` (this Redmine's root URL) to build links
+  with. See *Links, dialogs and refresh from a report* in `docs/template-authoring.md`. The
+  report frame's sandbox is unchanged.
+
 - **`label_format:` on `{% sql_aggregate %}`.** Period labels read "Jan 2026" or "Q1 2026" instead
   of `2026-01`, from a short list of safe directives. Only the label changes; drill-through
   links, counts and order do not.
@@ -59,6 +69,7 @@ without these parameters looks as before, apart from the first item below.
   unknown filter (`nl2br` is `newline_to_br`), an unknown accessor on a drop (`issue.assigned_to`
   is `issue.assignee`), and `contains` against a reference (`closed_statuses contains
   issue.status` is false for every issue). The import survey reports them as well.
+
 - **Report templates cover spent time.** Set a template's source to *Spent time* and the same
   tags report hours instead of issue counts, with eight dimensions from Redmine's own
   spent-time report.
