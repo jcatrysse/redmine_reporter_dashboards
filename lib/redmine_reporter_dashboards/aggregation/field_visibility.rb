@@ -148,6 +148,27 @@ module RedmineReporterDashboards
         [without_projects(scope, excluded, project_column: project_column), remaining]
       end
 
+      # A `period` axis over the DUE date (`date_field: due`) selects the issues whose due
+      # date falls in its window. Where the actor may not see the due date, even the hidden
+      # bucket would then reveal how many of that project's issues have a due date in the
+      # window, so those projects are left out and the author is told — the filter rule's
+      # answer, because that is what the axis does: it filters on the field. `on_time` needs
+      # no such rule: it selects nothing, and the kernel's hidden bucket takes every issue of
+      # the project whatever its due date. Answers [scope, hidden map of what remains].
+      def apply_due_period_rule(scope, hidden, diagnostics, group_by:, split_by:, date_field:, tag:,
+                                project_column: 'issues.project_id')
+        return [scope, hidden] unless hidden.key?('due_date') && date_field.to_s == 'due'
+        return [scope, hidden] unless [group_by, split_by].any? { |name| name.to_s.strip.casecmp('period').zero? }
+
+        excluded = projects_hiding(hidden, ['due_date'])
+        degrade(diagnostics, :aggregation_hidden_filter,
+                'the period axis over the due date filters on due_date, which is hidden from this ' \
+                "actor in #{excluded.length} project(s); their issues are left out",
+                tag: tag, fields: 'due_date', projects: excluded.length)
+        [without_projects(scope, excluded, project_column: project_column),
+         hidden.reject { |field, _| field == 'due_date' }]
+      end
+
       # `{% version_rollup %}`: per target version, so a hidden bucket has no row to live in.
       def apply_rollup_rule(scope, hidden, diagnostics)
         fields   = ROLLUP_FIELDS & hidden.keys

@@ -1,0 +1,2 @@
+      when 'year'
+        return nil unless (match = /\A(\d{4})\z/.match(text))

@@ -104,6 +104,7 @@ Open now: {{ stats.open_now }} — total: {{ stats.total }}
 | `day` | 30 | 90 |
 | `week` | 13 | 52 |
 | `month` (default) | 6 | 24 |
+| `quarter` | 4 | 12 |
 | `year` | 3 | 10 |
 
 **Result keys:** `labels`, `created`, `closed`, `open_at_end`, `open_now`, `total`, `period`,
@@ -158,6 +159,8 @@ over a custom field or a pseudo-dimension adds `dimension`, `field_name`, `multi
 | `cf_<id>` | An issue custom field by numeric id, e.g. `cf_92` |
 | `period` | Date bucket — see `period` / `periods` / `date_field` |
 | `age` | Age bucket — see `age_buckets` / `age_field` |
+| `open_closed` | `open` or `closed`, by the status's own *closed* flag — see *Open, closed, on time* |
+| `on_time` | Closed issues against their due date — see *Open, closed, on time* |
 | `flags` | Scalar governance counters. `group_by` only |
 | `completeness` | How much of a field list is filled in — see `fields` |
 
@@ -191,9 +194,9 @@ a typo cannot take down a dashboard or a PDF export.
 | `query_id` | – | Aggregate a saved query instead |
 | `group_by` | – | Dimension; switches to breakdown mode |
 | `split_by` | – | Second dimension; needs `group_by`, produces a crosstab |
-| `period` | `month` | `day` / `week` / `month` / `year` |
-| `periods` | 30 / 13 / 6 / 3 | Capped at 90 / 52 / 24 / 10 |
-| `date_field` | `created` | `created` or `closed` — what `period` buckets on |
+| `period` | `month` | `day` / `week` / `month` / `quarter` / `year` |
+| `periods` | 30 / 13 / 6 / 4 / 3 | Capped at 90 / 52 / 24 / 12 / 10 |
+| `date_field` | `created` | `created`, `closed` or `due` — what `period` buckets on |
 | `closed_statuses` | – | Status **names**, `;` or `,` separated. Omit to use the `is_closed` flag |
 | `sort` | `count` | `count` (desc), `label` (asc, natural), `position` (field order) |
 | `limit` | `0` | Keep the top N; the rest collapses into one `Other` row |
@@ -290,6 +293,41 @@ A crosstab feeds a stacked bar directly:
 
 `age_field` picks which date ages: `created`, `updated` or `due`. Untouched-for-90-days is
 `age_field: updated`; overdue-by-how-long is `age_field: due`.
+
+### Open, closed, on time
+
+`group_by: open_closed` counts every issue as `open` or `closed` by the **closed flag of its
+status** (Redmine's own, so it stays right when a status is renamed). Both buckets always
+appear, and a drill link uses Redmine's `open` / `closed` status operators.
+
+`group_by: on_time` answers "was it finished by its due date", per issue:
+
+| Bucket (`value`) | Which issues |
+|---|---|
+| `on_time` | closed, and the day it was closed (UTC) is on or before the due date |
+| `late` | closed after the due date |
+| `no_due_date` | closed, with no due date, so there is nothing to compare |
+| `open` | not closed. An issue that was closed and **reopened** is open: the status decides, not the stale closing date |
+| `unknown` | closed with no closing date at all (rows written behind Redmine's back). Appears only when one exists |
+
+The comparison is by **day**, not by time of day: closed at 15:00 on its due date is on time.
+"Completed on time per quarter" is one tag, no JavaScript:
+
+```liquid
+{% sql_aggregate group_by: period, period: quarter, periods: 4, date_field: closed,
+   split_by: on_time, label_format: "Q%q %Y", assign_to: kpi %}
+```
+
+`period: quarter` labels are `2026-Q1`; `date_field: due` buckets by due date and counts the
+**current period and the ones before it** only (a due date in a later period is not counted, so
+the axis never grows). `on_time` has **no drill URL**: an issue query cannot compare two dates of
+the same issue, and a link that opened a different set than the bucket counted would be worse
+than none. Where redmine_issue_field_visibility hides the due date from the reader, an `on_time`
+axis puts every issue of that project into one *Hidden* bucket, and a `date_field: due` axis
+leaves those projects out and says so in the diagnostics.
+
+On MariaDB with `ONLY_FULL_GROUP_BY` switched on (not its default), `open_closed` and `on_time`
+group on a CASE, like `age`, which MariaDB rejects; PostgreSQL and MySQL 8 accept them.
 
 ### Period labels
 

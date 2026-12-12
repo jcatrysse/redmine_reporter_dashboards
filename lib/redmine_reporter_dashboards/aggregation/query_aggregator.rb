@@ -66,6 +66,8 @@ module SqlAggregation
       'day'   => { max: 90,  default: 30, sql_format: '%Y-%m-%d', pg_format: 'YYYY-MM-DD'  },
       'week'  => { max: 52,  default: 13, sql_format: '%x-W%v',   pg_format: 'IYYY"-W"IW' },
       'month' => { max: 24,  default: 6,  sql_format: '%Y-%m',    pg_format: 'YYYY-MM'     },
+      'quarter' => { max: 12, default: 4, pg_format: 'YYYY-"Q"Q',
+                     mysql_expr: ->(column) { "CONCAT(YEAR(#{column}), '-Q', QUARTER(#{column}))" } },
       'year'  => { max: 10,  default: 3,  sql_format: '%Y',       pg_format: 'YYYY'        }
     }.freeze
 
@@ -110,12 +112,14 @@ module SqlAggregation
     # Protects a dashboard from someone grouping on a free-text custom field.
     MAX_DIMENSION_KEYS = 200
 
-    PERIOD_DATE_COLUMNS = { 'created' => 'issues.created_on', 'closed' => 'issues.closed_on' }.freeze
+    PERIOD_DATE_COLUMNS = { 'created' => 'issues.created_on', 'closed' => 'issues.closed_on',
+                            'due' => 'issues.due_date' }.freeze
     AGE_DATE_COLUMNS    = { 'created' => 'issues.created_on', 'updated' => 'issues.updated_on',
                             'due'     => 'issues.due_date' }.freeze
 
     # The IssueQuery filter name behind each date column, for drill-through.
-    PERIOD_FILTER_FIELDS = { 'created' => 'created_on', 'closed' => 'closed_on' }.freeze
+    PERIOD_FILTER_FIELDS = { 'created' => 'created_on', 'closed' => 'closed_on',
+                             'due' => 'due_date' }.freeze
     AGE_FILTER_FIELDS    = { 'created' => 'created_on', 'updated' => 'updated_on',
                              'due'     => 'due_date' }.freeze
 
@@ -809,12 +813,14 @@ module SqlAggregation
                               date_field: date_field, empty_label: empty_label)
       elsif pseudo == 'age'
         age_dimension(key, age_buckets: age_buckets, age_field: age_field, empty_label: empty_label)
+      elsif (extra = ::RedmineReporterDashboards::Aggregation::TemplateDimensions.resolve(pseudo, key, empty_label: empty_label))
+        extra
       elsif %w[flags completeness].include?(pseudo)
         Rails.logger.warn("[sql_aggregation] #{pseudo} is only valid as group_by, not as a dimension")
         nil
       else
         Rails.logger.warn("[sql_aggregation] unknown dimension #{key.inspect} — " \
-                          'expected a core field, cf_<id>, period or age')
+                          'expected a core field, cf_<id>, period, age, open_closed or on_time')
         nil
       end
     end
@@ -1216,6 +1222,8 @@ module SqlAggregation
         end.reverse
       when 'month'
         (0...n).map { |i| (today << i).strftime('%Y-%m') }.reverse
+      when 'quarter'
+        (0...n).map { |i| d = today << (i * 3); "#{d.year}-Q#{((d.month - 1) / 3) + 1}" }.reverse
       when 'year'
         (0...n).map { |i| (today << (i * 12)).strftime('%Y') }.reverse
       else
@@ -1261,6 +1269,7 @@ module SqlAggregation
               when 'day'   then today - back
               when 'week'  then (today - (back * 7)).beginning_of_week
               when 'month' then (today << back).beginning_of_month
+              when 'quarter' then (today << (back * 3)).beginning_of_quarter
               when 'year'  then (today << (back * 12)).beginning_of_year
               else              (today << back).beginning_of_month
               end
@@ -1334,7 +1343,7 @@ module SqlAggregation
         raise UnsupportedAdapterError,
               'period aggregation needs PostgreSQL or MySQL/MariaDB date formatting'
       else
-        "DATE_FORMAT(#{column}, '#{cfg[:sql_format]}')"
+        cfg[:mysql_expr] ? cfg[:mysql_expr].call(column) : "DATE_FORMAT(#{column}, '#{cfg[:sql_format]}')"
       end
     end
     private_class_method :date_format_sql
@@ -1698,6 +1707,11 @@ module SqlAggregation
         # cwyear/cweek, matching MySQL %x-%v and PostgreSQL IYYY-IW.
         monday = Date.commercial(match[1].to_i, match[2].to_i, 1)
         [monday, monday + 6]
+      when 'quarter'
+        return nil unless (match = /\A(\d{4})-Q([1-4])\z/.match(text))
+
+        first = Date.new(match[1].to_i, ((match[2].to_i - 1) * 3) + 1, 1)
+        [first, (first >> 3) - 1]
       when 'year'
         return nil unless (match = /\A(\d{4})\z/.match(text))
 
@@ -2192,12 +2206,18 @@ module SqlAggregation
 
       count = sanitize_periods(periods, cfg)
       filter_field = PERIOD_FILTER_FIELDS[field]
+      keys = build_labels(count, type)
 
       Dimension.new(
         name: name,
         sql: Arel.sql(date_format_sql(column, cfg)),
-        scope_filter: ->(scope) { scope.where("#{column} >= ?", period_from(count, type)) },
-        fixed_keys: build_labels(count, type),
+        scope_filter: lambda { |scope|
+          scope = scope.where("#{column} >= ?", period_from(count, type))
+          next scope unless field == 'due'
+
+          scope.where("#{column} <= ?", period_bucket_range(keys.last, type).last)
+        },
+        fixed_keys: keys,
         empty_label: empty_label.nil? ? DEFAULT_EMPTY_LABEL : empty_label.to_s,
         filter_field: filter_field,
         filter_for: ->(raws) { period_bucket_filter(filter_field, type, raws) }

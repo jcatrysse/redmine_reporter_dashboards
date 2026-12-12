@@ -1,0 +1,10 @@
+      elsif pseudo == 'age'
+        age_dimension(key, age_buckets: age_buckets, age_field: age_field, empty_label: empty_label)
+      elsif (extra = ::RedmineReporterDashboards::Aggregation::TemplateDimensions.resolve(pseudo, key, empty_label: empty_label))
+        extra
+      elsif %w[flags completeness].include?(pseudo)
+        Rails.logger.warn("[sql_aggregation] #{pseudo} is only valid as group_by, not as a dimension")
+        nil
+      else
+        Rails.logger.warn("[sql_aggregation] unknown dimension #{key.inspect} — " \
+                          'expected a core field, cf_<id>, period, age, open_closed or on_time')

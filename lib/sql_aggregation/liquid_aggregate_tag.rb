@@ -6,6 +6,7 @@ require_relative '../redmine_reporter_dashboards/liquid/tag_params'
 require_relative '../redmine_reporter_dashboards/aggregation/drill_through'
 require_relative '../redmine_reporter_dashboards/aggregation/field_visibility'
 require_relative '../redmine_reporter_dashboards/aggregation/period_labels'
+require_relative '../redmine_reporter_dashboards/aggregation/template_dimensions'
 
 module SqlAggregation
   # Liquid tag: {% sql_aggregate ... %}   (legacy alias: {% geo_aggregate ... %})
@@ -79,7 +80,7 @@ module SqlAggregation
                           age_buckets age_field date_field user_label of].freeze
 
     # group_by values that only the dimension path understands.
-    DIMENSION_GROUP_RE = /\A(?:cf_\d+|period|age|flags|completeness)\z/i
+    DIMENSION_GROUP_RE = /\A(?:cf_\d+|period|age|open_closed|on_time|flags|completeness)\z/i
 
     # Ceiling on rows x series before cell_urls stops building URLs. A crosstab
     # past this point is not a chart any more, and 200x200 URLs would be megabytes
@@ -424,6 +425,15 @@ module SqlAggregation
         measure:     measure_param(context),
         of:          str_param(@raw_params['of'], context)
       }
+      # A period axis over the DUE date filters on a field the actor may not see in some
+      # projects; those projects are left out (see FieldVisibility.apply_due_period_rule).
+      unless hidden.empty?
+        scope, hidden = FieldVisibility.apply_due_period_rule(
+          scope, hidden, RedmineReporterDashboards::Liquid::RenderContext.from(context)&.diagnostics,
+          group_by: group_by, split_by: split_by, date_field: args[:date_field], tag: 'sql_aggregate'
+        )
+      end
+
       # Only when something is hidden, so every other call is the one it always was.
       return SqlAggregation::QueryAggregator.dimension_breakdown(scope, **args) if hidden.empty?
 
