@@ -94,7 +94,10 @@ it is inside a `<script>` or `<style>`. After something it cannot follow (a `<sc
 or closed inside an `{% if %}` branch, `<svg>`, `<iframe>`, `<noscript>`, an end tag with
 attributes, a `| raw` value that leaves a comment or tag open), every later `| json` is
 HTML-escaped: the data block then fails visibly instead of the page becoming unsafe. Open and
-close a data block's `<script>` in the same place, outside any `{% if %}`.
+close a data block's `<script>` in the same place, outside any `{% if %}`. `| json` inside a
+`{% capture %}` is always escaped, because the capture can be printed anywhere: to keep JSON
+for a script, write `{% assign data = rows | json %}` and print `{{ data }}` inside the
+`<script>`.
 
 **`| escape` is now optional.** A value that is already escaped stays escaped once through
 `strip`, `upcase`, `downcase`, `capitalize`, `truncate`, `truncatewords` and `newline_to_br`,

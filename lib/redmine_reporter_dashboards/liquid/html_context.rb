@@ -205,9 +205,14 @@ module RedmineReporterDashboards
       def tag(char, i)
         case @state
         when :tag_open
-          if char.match?(/[A-Za-z0-9\-:]/) then @tag << char.downcase
-          elsif char == '>' then finish_tag
-          else @state = :tag
+          # A tag name runs to whitespace, `/` or `>`, whatever else it contains: `<script.x>`
+          # is an element called `script.x`, not a script (fourth review pass). NUL becomes
+          # U+FFFD in a browser; it is not modelled, so it taints.
+          if char == '>' then finish_tag
+          elsif char.match?(WS) || char == '/' then @state = :tag
+          else
+            taint! if char == "\0"
+            @tag << char.downcase
           end
         when :tag
           if char == '>' then finish_tag

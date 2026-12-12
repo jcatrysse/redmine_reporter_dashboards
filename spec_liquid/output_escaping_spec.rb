@@ -282,7 +282,11 @@ module RedmineReporterDashboards
           'a branch reset inside an attribute' => '<p title="{% if f %}"{% endif %} <script> ">',
           'a raw body opening a comment' => '{% raw %}<!--{% endraw %} <script> -->',
           'a safe value opening a comment' => '{{ "<!--" | raw }} <script> -->',
-          'a printed capture opening xmp' => '{% capture o %}<xmp>{% endcapture %}{{ o }}<script></xmp>'
+          'a printed capture opening xmp' => '{% capture o %}<xmp>{% endcapture %}{{ o }}<script></xmp>',
+          'a tag name that only starts with script (dot)' => '<script.x>',
+          'a tag name that only starts with script (underscore)' => '<script_x>',
+          'a tag name with a vertical tab' => "<script\v>",
+          'a tag name with a NUL' => "<script\0>"
         }.each do |label, prefix|
           it "is not fooled by #{label} (third pass)" do
             body = render("#{prefix}<div title=\"{{ v | json }}\"></div>", 'v' => breakout, 'f' => false)
