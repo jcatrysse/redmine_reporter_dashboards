@@ -39,6 +39,14 @@ module RedmineReporterDashboards
 
       attr_reader :raw, :usage, :span, :element_span, :origin, :candidates, :element_attributes
 
+      # Read from CSS (a `<style>` body or a `style` attribute), not from an element's own
+      # attribute. Such a reference is never left out in place of a failure: the scanner types
+      # a CSS `url()` by its extension, so `@import url(theme?v=2)` reads as an image
+      # (review of cadbc29, F2).
+      def from_css?
+        @from_css == true
+      end
+
       # `span` is the byte range of the value this reference was read from, so the
       # resolver can splice a replacement in without re-parsing. `element_span` is the
       # range of the whole element, present only where a structural rewrite is possible
@@ -46,8 +54,9 @@ module RedmineReporterDashboards
       # is what that element carried, so the resolver can refuse a structural rewrite that
       # would change the element's meaning rather than replicate HTML semantics.
       def initialize(raw:, usage:, span:, origin: Origin.new, element_span: nil,
-                     candidates: 1, element_attributes: nil)
+                     candidates: 1, element_attributes: nil, from_css: false)
         @raw = raw.to_s
+        @from_css = from_css ? true : false
         @usage = usage.to_sym
         raise ArgumentError, "#{usage.inspect} is not a usage: #{USAGES.inspect}" unless
           USAGES.include?(@usage)

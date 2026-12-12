@@ -967,6 +967,25 @@ module RedmineReporterDashboards
           expect(context.diagnostics.include?(:output_refused_script)).to be(false)
         end
       end
+
+      # Independent review of 2f45331..cadbc29, F1, red there: `</svg>` inside `<math>` closed
+      # foreign content in the reading but not in the browser, so `<![CDATA[` read as a bogus
+      # comment where the browser reads CDATA text, and a value landed in a live handler
+      # (measured in Chromium).
+      describe 'an end tag for a foreign element that is not open' do
+        it 'is ignored, so CDATA inside MathML still taints' do
+          body = render('<math></svg><![CDATA[><a href="]]><img src=x onerror={{ v }} ">', 'v' => 'alert(1)')
+
+          expect(body).not_to include('alert(1)')
+          expect(degraded?(:output_refused)).to be(true)
+        end
+
+        it 'closes the innermost element of that name and what is inside it' do
+          body = render('<svg><math></svg><p title="{{ v }}">x</p>', 'v' => '"a')
+
+          expect(body).to eq('<svg><math></svg><p title="&quot;a">x</p>')
+        end
+      end
     end
   end
 end

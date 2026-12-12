@@ -311,7 +311,7 @@ module RedmineReporterDashboards
       # Failure. Only an image in the document's own markup: a reference inside a stylesheet
       # fails the stylesheet, and the reference cap is a size problem, not this one.
       def mark_droppable_image(reference, state, mark)
-        return unless reference.usage == :image
+        return unless reference.usage == :image && !reference.from_css?
 
         added = state.refusals[mark..] || []
         return if added.empty? || added.any?(&:cap_exceeded?)

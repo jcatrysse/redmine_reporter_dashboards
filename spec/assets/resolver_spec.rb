@@ -181,6 +181,35 @@ module RedmineReporterDashboards
       end
 
       # ------------------------------------------------------------------
+      # An unresolvable IMAGE may be left out (decision of 2026-12-12, `Render::AssetBinding`):
+      # the refusal is recorded as before and only MARKED droppable. Never for a reference read
+      # from CSS: the scanner types a CSS `url()` by extension, so `@import url(theme?v=2)` and
+      # a font read as images (review of cadbc29, F2, red there).
+      describe 'which refusals may be left out' do
+        it 'an image element' do
+          result = resolver.call('<p>a<img src="https://third.example/x.png">b</p>')
+
+          expect(result).to be_images_only
+          expect(result.drawable_body).to eq("<p>a<img src=\"#{Resolver::BLANK_IMAGE}\">b</p>")
+          expect(result.body).to include('third.example')
+        end
+
+        {
+          'an @import url() without .css' => '<style>@import url("https://evil.example/theme?v=2");</style><p>x</p>',
+          'a font' => '<style>@font-face{src:url(https://evil.example/f?x)}</style><p>x</p>',
+          'a url() in a style attribute' => '<p style="background:url(https://evil.example/bg.png)">x</p>'
+        }.each do |label, html|
+          it "not #{label}" do
+            result = resolver.call(html)
+
+            expect(result).to be_refused
+            expect(result).to be_blocking
+            expect(result).not_to be_images_only
+          end
+        end
+      end
+
+      # ------------------------------------------------------------------
       describe ':bundled — the default' do
         it 'refuses a third-party URL and NAMES it' do
           result = resolver.call('<img src="https://third.example/tracker.png?id=1">')

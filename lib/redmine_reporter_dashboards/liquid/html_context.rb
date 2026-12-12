@@ -32,7 +32,15 @@ module RedmineReporterDashboards
       PLACEHOLDER = "\u0001"
       WS = /[ \t\n\r\f]/.freeze
 
-      attr_reader :state, :element, :attribute, :foreign_depth, :tag
+      attr_reader :state, :element, :attribute, :tag
+
+      # How many SVG/MathML elements are open. Kept as the elements themselves: an end tag for
+      # one that is not open is ignored by the browser (`<math></svg>` stays in MathML), and
+      # counting it closed foreign content early, after which `<![CDATA[` read as a bogus
+      # comment where the browser reads CDATA text (review of 2f45331..cadbc29, F1).
+      def foreign_depth
+        @foreign.length
+      end
 
       def initialize
         @state = :data
@@ -44,7 +52,7 @@ module RedmineReporterDashboards
         @js = JsLexer.new    # the current <script> element's JavaScript, read so far
         @script_tail = +''   # its last few characters, for markers cut between pieces
         @script_comment = false
-        @foreign_depth = 0
+        @foreign = []
         @carry = +''         # the end of the last piece, when it may begin a construct (see `feed`)
       end
 
@@ -224,8 +232,8 @@ module RedmineReporterDashboards
 
         if text[(i + 1), 7].to_s.upcase == '[CDATA['
           # In foreign content a CDATA section ends at `]]>`; in HTML it is a bogus comment.
-          taint! if @foreign_depth.positive?
-          @state = @foreign_depth.positive? ? :cdata : :bogus
+          taint! if foreign_depth.positive?
+          @state = foreign_depth.positive? ? :cdata : :bogus
           return i + 8
         end
 
@@ -264,7 +272,11 @@ module RedmineReporterDashboards
           return i + 1
         end
 
-        @foreign_depth -= 1 if FOREIGN.include?(@end_name) && @foreign_depth.positive?
+        # Closes the innermost open element of that name and everything inside it; an end tag
+        # for one that is not open changes nothing, as in the browser.
+        if FOREIGN.include?(@end_name) && (at = @foreign.rindex(@end_name))
+          @foreign.slice!(at..)
+        end
         @state = :end_tag
         i
       end
@@ -444,10 +456,10 @@ module RedmineReporterDashboards
         self_closing = @self_closing == true
         @self_closing = false
         taint! if TAINTING.include?(@tag)
-        return foreign_tag(self_closing) if @foreign_depth.positive?
+        return foreign_tag(self_closing) if foreign_depth.positive?
 
         if FOREIGN.include?(@tag)
-          @foreign_depth += 1 unless self_closing
+          @foreign << @tag unless self_closing
           @state = :data
         elsif RAW_TEXT.include?(@tag)
           @state = :rawtext
@@ -469,14 +481,14 @@ module RedmineReporterDashboards
       def foreign_tag(self_closing)
         @state = :data
         if BREAKOUT.include?(@tag)
-          @foreign_depth = 0
+          @foreign.clear
           return
         end
 
         # Inside SVG/MathML a script or style is markup with entities decoded, and an
         # integration point switches back to HTML parsing for its content: not modelled.
         taint! if %w[script style].include?(@tag) || INTEGRATION_POINTS.include?(@tag)
-        @foreign_depth += 1 if FOREIGN.include?(@tag) && !self_closing
+        @foreign << @tag if FOREIGN.include?(@tag) && !self_closing
       end
     end
 

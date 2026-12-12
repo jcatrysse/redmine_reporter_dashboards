@@ -380,7 +380,8 @@ module RedmineReporterDashboards
               usage = pattern == CSS_IMPORT ? :stylesheet : css_usage(match[group])
               references << Reference.new(
                 raw: match[group], usage: usage,
-                span: [from + match.begin(group), match[group].length], origin: origin
+                span: [from + match.begin(group), match[group].length], origin: origin,
+                from_css: true
               )
             end
             position = match.end(0)
