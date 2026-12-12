@@ -481,14 +481,30 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
 
   # A THIRD-PARTY URL UNDER `:bundled` IS A TYPED FAILURE NAMING THE URL, and NOT a blank
   # image — T-33's words, finally on the path that reaches a reader.
+  # CHANGED 2026-12-12: the fixture was an <img>, which is now LEFT OUT and named instead of
+  # failing the run (coordinator decision, docs/DECISIONS-2026-12-12-escaping.md section 5).
+  # The failure path this example is about still holds for a stylesheet, so it uses one.
   def test_a_third_party_url_is_a_named_failure_and_no_document_is_drawn
-    outcome = render('<p><img src="https://cdn.example.net/tracker.png"></p>')
+    outcome = render('<link rel="stylesheet" href="https://cdn.example.net/tracker.css"><p>x</p>')
 
     assert_not outcome.ok?
     assert_equal :asset_unresolved, outcome.diagnostic.code
     assert_equal :assets, outcome.diagnostic.origin
-    assert_includes outcome.diagnostic.message, 'https://cdn.example.net/tracker.png'
+    assert_includes outcome.diagnostic.message, 'https://cdn.example.net/tracker.css'
     assert_empty RecordingEngine.requests, 'no engine may run for a document that was refused'
+  end
+
+  # AND A THIRD-PARTY IMAGE is left out, named, and the report is drawn without it: never
+  # fetched, never a live URL in what the engine receives.
+  def test_a_third_party_image_is_left_out_named_and_the_report_drawn
+    outcome = render('<p>a<img src="https://cdn.example.net/tracker.png">b</p>')
+
+    assert outcome.ok?, "expected a drawn report, got #{outcome.diagnostic&.message.inspect}"
+    body = RecordingEngine.requests.first.body
+    assert_includes body, RedmineReporterDashboards::Assets::Resolver::BLANK_IMAGE
+    assert_not_includes body, 'cdn.example.net'
+    dropped = outcome.degradations.select { |d| d.capability == :asset_image_dropped }
+    assert_equal ['https://cdn.example.net/tracker.png'], dropped.map { |d| d.data['url'] }
   end
 
   # AN ATTACHMENT THE VIEWER MAY NOT SEE IS REFUSED, NOT EMBEDDED — the mapper's visibility
@@ -503,10 +519,22 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
     attachment = created_attachment(container: hidden, author: User.find_by!(login: 'dlopper'))
     assert_not attachment.visible?(@actor), 'precondition: really invisible'
 
+    # CHANGED 2026-12-12: an image the viewer may not see is now LEFT OUT rather than failing
+    # the run (decision section 5). What this example protects is that its BYTES never reach
+    # the engine, asserted directly; the refusal itself still holds for a stylesheet.
     outcome = render(%(<p><img src="/attachments/download/#{attachment.id}"></p>))
 
-    assert_not outcome.ok?
-    assert_equal :asset_unresolved, outcome.diagnostic.code
+    assert outcome.ok?
+    body = RecordingEngine.requests.first.body
+    assert_not_includes body, 'data:image/png;base64,', 'the hidden attachment must not be embedded'
+    assert_not_includes body, "/attachments/download/#{attachment.id}"
+    assert_includes outcome.degradations.map(&:capability), :asset_image_dropped
+
+    RecordingEngine.requests.clear
+    refused = render(%(<link rel="stylesheet" href="/attachments/download/#{attachment.id}"><p>x</p>))
+    assert_not refused.ok?
+    assert_equal :asset_unresolved, refused.diagnostic.code
+    assert_empty RecordingEngine.requests
   end
 
   # THE HTML PATH — the surface an author looks at FIRST, and the one F-16's first version
@@ -524,8 +552,11 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
 
   # AND THE HTML PATH REFUSES WHAT THE PDF PATH REFUSES. One surface silently dropping an
   # image while the other refuses the report would be two answers to one question.
+  # CHANGED 2026-12-12: the fixture was an <img>, which is now LEFT OUT and named instead of
+  # failing the run (coordinator decision, docs/DECISIONS-2026-12-12-escaping.md section 5).
+  # The failure path this example is about still holds for a stylesheet, so it uses one.
   def test_the_html_path_refuses_a_third_party_url_as_the_pdf_path_does
-    outcome = render_html('<p><img src="https://cdn.example.net/tracker.png"></p>')
+    outcome = render_html('<link rel="stylesheet" href="https://cdn.example.net/tracker.css"><p>x</p>')
 
     assert_not outcome.ok?
     assert_equal :asset_unresolved, outcome.diagnostic.code
@@ -636,11 +667,14 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
 
   # AND A DOCUMENT UNDER THE CAP WITH ONE BAD URL STILL GETS THE RESOLUTION MESSAGE. Without
   # this the example above passes against an implementation that says "too big" always.
+  # CHANGED 2026-12-12: the fixture was an <img>, which is now LEFT OUT and named instead of
+  # failing the run (coordinator decision, docs/DECISIONS-2026-12-12-escaping.md section 5).
+  # The failure path this example is about still holds for a stylesheet, so it uses one.
   def test_a_document_under_the_cap_still_names_the_url_it_could_not_resolve
-    outcome = render('<p><img src="https://cdn.example.net/tracker.png"></p>')
+    outcome = render('<link rel="stylesheet" href="https://cdn.example.net/tracker.css"><p>x</p>')
 
     assert_equal :asset_unresolved, outcome.diagnostic.code
-    assert_includes outcome.diagnostic.message, 'https://cdn.example.net/tracker.png'
+    assert_includes outcome.diagnostic.message, 'https://cdn.example.net/tracker.css'
     assert_not_includes outcome.diagnostic.message, 'too big'
   end
 
@@ -648,11 +682,14 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
   # `_degradations.html.erb` renders on the failure page too, deliberately, so this was a
   # panel with nothing in it — a run that collapsed an `srcset` before hitting a CDN lost
   # the first fact entirely.
+  # CHANGED 2026-12-12: the fixture was an <img>, which is now LEFT OUT and named instead of
+  # failing the run (coordinator decision, docs/DECISIONS-2026-12-12-escaping.md section 5).
+  # The failure path this example is about still holds for a stylesheet, so it uses one.
   def test_a_failed_run_still_carries_the_degradations_it_collected
     @template.update!(output: 'per_record')
     bodies = ['<p><img srcset="/attachments/download/16/testfile.png 1x, ' \
               '/attachments/download/16/testfile.png 2x"></p>',
-              '<p><img src="https://cdn.example.net/tracker.png"></p>']
+              '<link rel="stylesheet" href="https://cdn.example.net/tracker.css"><p>x</p>']
 
     outcome = render_per_record(bodies)
 
@@ -696,8 +733,11 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
   # AND THE FAIL-CLOSED HALF: the same broken adapter must refuse a reference by NAME
   # rather than passing the URL through to an engine that cannot embed it. Without this,
   # `rescue => []` would look identical to "declare everything".
+  # CHANGED 2026-12-12: the fixture was an <img>, which is now LEFT OUT and named instead of
+  # failing the run (coordinator decision, docs/DECISIONS-2026-12-12-escaping.md section 5).
+  # The failure path this example is about still holds for a stylesheet, so it uses one.
   def test_a_raising_engine_refuses_references_by_name_rather_than_passing_them_through
-    outcome = render('<p><img src="/attachments/download/16/testfile.png"></p>',
+    outcome = render('<link rel="stylesheet" href="/plugin_assets/redmine_reporter_dashboards/stylesheets/redmine_reporter_dashboards.css"><p>x</p>',
                      engine: RaisingEngine)
 
     assert_not outcome.ok?
@@ -732,15 +772,18 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
   # past the first section — and a mutation that aborted only on the FIRST section's
   # refusal survived, pushing a `Render::Failure` into the request list where
   # `Renderer#render` met it as a `NoMethodError`.
+  # CHANGED 2026-12-12: the fixture was an <img>, which is now LEFT OUT and named instead of
+  # failing the run (coordinator decision, docs/DECISIONS-2026-12-12-escaping.md section 5).
+  # The failure path this example is about still holds for a stylesheet, so it uses one.
   def test_a_refusal_in_a_later_document_refuses_the_whole_run
     @template.update!(output: 'per_record')
     bodies = ['<p><img src="/attachments/download/16/testfile.png"></p>',
-              '<p><img src="https://cdn.example.net/tracker.png"></p>']
+              '<link rel="stylesheet" href="https://cdn.example.net/tracker.css"><p>x</p>']
     outcome = render_per_record(bodies)
 
     assert_not outcome.ok?
     assert_equal :asset_unresolved, outcome.diagnostic.code
-    assert_includes outcome.diagnostic.message, 'https://cdn.example.net/tracker.png'
+    assert_includes outcome.diagnostic.message, 'https://cdn.example.net/tracker.css'
     assert_empty RecordingEngine.requests,
                  'nothing may be drawn when any document in the run was refused'
   end
