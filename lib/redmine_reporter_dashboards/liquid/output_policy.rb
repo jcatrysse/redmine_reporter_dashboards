@@ -192,8 +192,13 @@ module RedmineReporterDashboards
 
         existing, longer = html.value_head(HEAD)
         head = OutputEscaping.text_head(obj, context, HEAD + 1)
-        address = existing + head + value_rest(html, suffix)
         truncated = longer || head.length > HEAD
+        # A cut part is not followed by what comes after it: joining the template's rest to a
+        # truncated head read `aaa…a` + `/p` as relative (review round 8, F2).
+        address = if longer then existing
+                  elsif truncated then existing + head
+                  else existing + head + value_rest(html, suffix)
+                  end
         candidates = SRCSET_ATTRIBUTES.include?(html.attribute) ? srcset_urls(address) : [address]
         if candidates.all? { |candidate| safe_url?(candidate, truncated: truncated) } &&
            !(truncated && SRCSET_ATTRIBUTES.include?(html.attribute))

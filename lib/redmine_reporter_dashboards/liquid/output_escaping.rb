@@ -260,8 +260,15 @@ module RedmineReporterDashboards
           # A cut inside an unfinished entity (`&#` takes any number of zeros) would hide what it
           # decodes to: then the whole value is read (review round 7).
           raw = markup if raw.length < markup.length && raw.match?(OPEN_ENTITY_END)
-          strip_private(CGI.unescapeHTML(raw))[0, limit].to_s
-        when String then strip_private(obj[0, limit].to_s)
+          head = strip_private(CGI.unescapeHTML(raw))[0, limit].to_s
+          # A head shorter than the limit while there is more is not the start of the text (long
+          # entities, stripped characters): then the whole value is read (review round 8).
+          head.length < limit && raw.length < markup.length ? text_of(obj, context)[0, limit].to_s : head
+        when String
+          # Stripped AFTER the cut, U+E000 padding from ticket data emptied the head and hid a
+          # `javascript:` behind it (independent review, round 8, F1).
+          head = strip_private(obj[0, limit].to_s)
+          head.length < limit && obj[limit] ? strip_private(obj)[0, limit].to_s : head
         when Array
           head = +''
           obj.flatten.compact.each do |item|
@@ -340,11 +347,15 @@ module RedmineReporterDashboards
           count += piece.length
         end
         cut = head[0, want].to_s
-        if (cut.length < head.length || !scanner.eos?) && cut.match?(OPEN_ENTITY_END)
+        more = cut.length < head.length || !scanner.eos?
+        result = strip_private(CGI.unescapeHTML(cut))[0, limit].to_s
+        # Not the start of the text when cut inside an entity, or shorter than the limit while
+        # there is more (stripped characters, long entities): read the whole (review round 8).
+        if more && (cut.match?(OPEN_ENTITY_END) || result.length < limit)
           return capture_text(capture, :text, context)[0, limit].to_s
         end
 
-        strip_private(CGI.unescapeHTML(cut))[0, limit].to_s
+        result
       end
 
       # Markup with tokens in it, as text of one kind. `table` nil: no render, tokens are dropped.

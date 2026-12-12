@@ -816,6 +816,33 @@ module RedmineReporterDashboards
           expect(result.body).to eq('<a =1>' * 300)
         end
       end
+
+      # Independent review, round 8 (on 5e33888). Red there.
+      describe 'round 8' do
+        let(:pad) { "" * 3000 }
+
+        {
+          'href' => ['<a href="{{ u }}">x</a>', '<a href="#">x</a>'],
+          'an array in href' => ['<a href="{{ l }}">x</a>', '<a href="#">x</a>'],
+          'srcset' => ['<img srcset="{{ u }}">', '<img srcset="#">'],
+          'meta refresh' => ['<meta http-equiv="refresh" content="0;url={{ u }}">', '<meta http-equiv="refresh" content="0;url=">']
+        }.each do |label, (source, expected)|
+          it "F1: private-character padding from data does not hide a scheme: #{label}" do
+            u = pad + 'javascript:alert(1)'
+
+            expect(render(source, 'u' => u, 'l' => [u])).to eq(expected)
+          end
+        end
+
+        it 'F1: nor in an author capture' do
+          expect(render("{% capture c %}#{pad}javascript:{{ s }}{% endcapture %}<a href=\"{{ c }}\">x</a>", 's' => 'x'))
+            .to eq('<a href="#">x</a>')
+        end
+
+        it 'F2: a cut value is not joined to the text after it' do
+          expect(render('<a href="{{ u }}/p">x</a>', 'u' => "#{'a' * 3000}:alert(1)")).to eq('<a href="#/p">x</a>')
+        end
+      end
     end
   end
 end
