@@ -52,7 +52,11 @@ without these parameters looks as before, apart from the first item below.
   an unquoted attribute has spaces, quotes and `=` encoded. Each change is listed in the
   report's diagnostics. `| raw` is exempt. Your own literal addresses and scripts are never
   changed. A template that printed data as JavaScript code (`var x = {{ value }};`) now gets
-  an empty value there; write `{{ value | json }}`.
+  an empty value there, a custom-field number included (it is a string); write
+  `{{ value | json }}`. `href="tel:{{ phone }}"` (and `sms:`, `ftp:`, …) now gives `tel:#`. A
+  value in a tag or attribute name may only hold letters, digits, `_` and `-`. After markup the
+  plugin cannot follow (an `<svg>` holding a `<script>`, a `| raw` value that leaves a tag
+  open), every later value prints empty, except numbers.
 - **Security, breaking: everything a template prints is HTML-escaped (2026-12-12).** A ticket
   subject, description, note, custom field value, project or user name containing markup was
   printed as markup, and a subject with an `onerror` handler ran in the report of everyone who

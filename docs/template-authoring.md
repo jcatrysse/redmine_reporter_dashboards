@@ -138,7 +138,16 @@ drawn, and leaves a line in the report's diagnostics when it changed something:
 | A link or file address: `href`, `src`, `action`, `formaction`, `xlink:href`, `poster`, `srcset`, … | The value, if the address starts with `http:`, `https:`, `mailto:` or is relative (`/path`, `?query`, `#part`). Anything else (`javascript:`, `data:`, …) becomes `#`. Your own literal addresses are never changed. |
 | An event handler (`onclick="…"`), and `<script>` | Inside a `'…'` or `"…"` string: the value, escaped for JavaScript. As code: only `\| json`, and numbers. Anything else, or `\| json` inside a `"…"` string, is left out. |
 | `srcdoc` | Nothing: its value is a whole page. |
+| A tag or attribute name (`<a data-{{ x }}="…">`) | Only letters, digits, `_` and `-`; anything else is left out. |
+| After markup the plugin cannot follow (`<svg>` with a `<script>` in it, a `\| raw` value that leaves a tag open, a branch that opens a tag) | Nothing but numbers, for the rest of the report. |
 | An unquoted attribute (`class={{ x }}`) | The value with spaces, quotes, `=`, `<`, `>` and backticks encoded, so it stays one value. Quote your attributes anyway. |
+
+The address is judged as a whole, the way the browser will read it: what the template wrote
+around the value and other values printed into the same attribute count. `tel:`, `sms:`,
+`ftp:` and other schemes are not on the list, so `href="tel:{{ phone }}"` gives `tel:#`; print
+a phone number as text. A number taken from a custom field is a string, so in a script write
+`{{ field | json }}` (a quoted string) or put it inside quotes; written bare as code it is left
+out.
 
 So `<a href="{{ b.url }}">`, `<a href="mailto:{{ user.mail }}">`, `<a href="{{ contact.website }}">`
 and `onclick="show('{{ issue.subject }}')"` all work as written, and a `javascript:` address

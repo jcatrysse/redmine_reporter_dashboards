@@ -177,7 +177,13 @@ module RedmineReporterDashboards
 
         mark_tag(node, html)
         if node.is_a?(::Liquid::Raw)
-          html.taint! unless HtmlContext.neutral?(node.instance_variable_get(:@body))
+          body = node.instance_variable_get(:@body).to_s
+          # Liquid's own `{% raw %}` prints its body as it is: that is literal text and is read
+          # as such (review F4). A subclass (`{% mermaid %}`) prints something else built from
+          # it: read only as a placeholder, and it taints unless the body is neutral.
+          return html.feed(body) if node.instance_of?(::Liquid::Raw)
+
+          html.taint! unless HtmlContext.neutral?(body)
           return html.feed(HtmlContext::PLACEHOLDER)
         end
 
@@ -188,16 +194,9 @@ module RedmineReporterDashboards
         elsif node.is_a?(::Liquid::Capture)
           bodies.each { |body| walk(body, HtmlContext.new.tap(&:never_raw!)) }
         else
-          before = html.signature
-          changed = bodies.map { |body| walk_copy(body, html) }.any? { |after| after != before }
-          changed ? html.reset! : html.feed(HtmlContext::PLACEHOLDER)
+          copies = bodies.map { |body| html.dup.tap { |copy| walk(body, copy) } }
+          html.merge_branches!(copies)
         end
-      end
-
-      def walk_copy(body, html)
-        copy = html.dup
-        walk(body, copy)
-        copy.signature
       end
 
       # A block's bodies: Liquid 4 and 5 answer `nodelist` with either the nodes of its one
@@ -249,7 +248,9 @@ module RedmineReporterDashboards
 
       def mark_output(variable, html)
         variable.extend(EscapedOutput)
-        variable.instance_variable_set(:@rrd_site, html.site)
+        site = html.site
+        html.register_output(site)
+        variable.instance_variable_set(:@rrd_site, site)
       end
 
       def mark_tag(node, html)
@@ -276,11 +277,18 @@ module RedmineReporterDashboards
         # one placeholder: a literal that can open or close a tag, an attribute or a string
         # would move the HTML state behind the tokenizer's back (cross-review of 138969b,
         # `{% cycle '<div title="', '' %}<script>{{ x | json }}`). Such a literal taints.
-        if entries.any? { |entry| entry.is_a?(String) && entry.match?(/[<>"'`=&]/) }
-          state.taint!
-        end
-
+        # The cycle's own data entries print where the cycle is: the site is taken BEFORE its
+        # literals are accounted for, which only affect what comes after.
         site = state.site
+        state.register_output(site)
+
+        literals = entries.select { |entry| entry.is_a?(String) }
+        state.taint! if literals.any? { |entry| entry.match?(/[<>"'`=&]/) }
+        # A non-empty literal also changes the text of the attribute value or script it is in,
+        # which nobody can say at parse time (review F4: `onclick="f('{% cycle "'", "'" %}…`).
+        if literals.any? { |entry| !entry.empty? }
+          state.mark_uncertain!(value: state.in_value?, script: state.raw_text?)
+        end
         node.instance_variable_set(:@variables, entries.map do |entry|
           entry.respond_to?(:evaluate) ? EscapedExpression.new(entry, site) : entry
         end)
@@ -307,7 +315,8 @@ module RedmineReporterDashboards
       # Prints one output through the policy for the place it was found in (`@rrd_site`, from
       # `mark!`), then notes markup that could move the HTML state (render-time taint).
       def print(obj, site, context)
-        site = site.merge(raw_text: false) if site[:raw_text] && context.registers[REGISTER_TAINT]
+        # Render-time taint means the same as parse-time taint: nobody can say where this lands.
+        site = site.merge(raw_text: false, tainted: true) if context.registers[REGISTER_TAINT]
         OutputPolicy.print(obj, site, context).tap do |printed|
           note_markup(printed, context, in_tag: site[:in_tag] == true) unless site[:raw_text]
         end

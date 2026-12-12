@@ -224,8 +224,181 @@ module RedmineReporterDashboards
         body = render(%({% cycle '<div title="', '' %}<script>{{ s | json }}</script>">content</div>),
                       's' => ' onmouseover=alert(1) x=')
 
-        expect(body).not_to include('" onmouseover=alert(1)')
-        expect(body).to include('&quot; onmouseover=alert(1) x=&quot;')
+        # Since the output-policy review (F1) a tainted site prints nothing but numbers, so the
+        # value is left out rather than escaped: stricter than the escaped form this first had.
+        expect(body).not_to include('onmouseover')
+        expect(body).to eq(%(<div title="<script></script>">content</div>))
+      end
+
+      # ----------------------------------------------------------------
+      # The independent review of the output policy (fresh subagent, 2026-12-12). Every
+      # example here printed ticket data as code, an attribute or a scheme on ade2b30.
+      # ----------------------------------------------------------------
+
+      describe 'review F1: a tainted or foreign place refuses rather than escapes' do
+        {
+          'after an svg' => '<svg></svg><script>var n = {{ v }};</script>',
+          'after a capture that opens an svg' =>
+            '{% capture c %}<svg>{% endcapture %}{{ c }}</svg><script>var n = {{ v }};</script>',
+          'inside an svg script' => "<svg><script>var s = '{{ v }}';</script></svg>"
+        }.each do |label, source|
+          it label do
+            body = render(source, 'v' => "';alert(1)//")
+
+            expect(body).not_to include('alert(1)')
+          end
+        end
+
+        it 'reads an iframe and a noscript as raw text instead of tainting, so a later script still works' do
+          body = render("<iframe></iframe><noscript></noscript><script>var s = '{{ v }}';</script>", 'v' => 'a')
+
+          expect(body).to end_with("<script>var s = 'a';</script>")
+        end
+      end
+
+      describe 'review F2: a tag or attribute name position' do
+        {
+          'an attribute name suffix' => '<a data-{{ k }}="1">',
+          'a whole attribute' => '<a {{ k }}>',
+          'a tag name' => '<{{ k }} class="c">'
+        }.each do |label, source|
+          it "refuses anything but a name in #{label}" do
+            body = render(source, 'k' => 'x onclick=alert(1) y')
+
+            expect(body).not_to include('onclick')
+          end
+        end
+
+        it 'keeps a plain name' do
+          expect(render('<a data-{{ k }}="1">', 'k' => 'status-id')).to eq('<a data-status-id="1">')
+        end
+      end
+
+      describe 'review F3: the address is judged composed' do
+        it 'two values that together make a scheme' do
+          expect(render('<a href="{{ a }}{{ b }}">', 'a' => 'javascript', 'b' => ':alert(1)'))
+            .not_to include('javascript:alert')
+        end
+
+        it 'a value whose literal suffix makes the scheme' do
+          body = render('<a href="{{ s }}://{{ h }}/">', 's' => 'javascript', 'h' => '%0aalert(1)')
+
+          expect(body).not_to include('javascript:')
+        end
+
+        it 'an array whose elements make a scheme' do
+          expect(render('<a href="{{ a }}">', 'a' => ['javascript', ':alert(1)'])).to eq('<a href="#">')
+        end
+
+        it 'still composes a legitimate address from parts' do
+          expect(render('<a href="{{ base }}/issues/{{ id }}?x={{ q }}">', 'base' => 'https://r.example',
+                                                                           'id' => '7', 'q' => 'a:b'))
+            .to eq('<a href="https://r.example/issues/7?x=a:b">')
+        end
+      end
+
+      describe 'review F4: branches, raw bodies and cycles that change the text' do
+        it 'a branch that ends inside a JS string' do
+          body = render(%(<script>var s = '{% if a %}'{% endif %}{{ v }}';</script>), 'a' => true, 'v' => '+alert(1)//')
+
+          expect(body).not_to include('+alert(1)')
+        end
+
+        it 'the same in a handler' do
+          body = render(%(<b onclick="f('{% if a %}'{% endif %}{{ v }}')">), 'a' => true, 'v' => '+alert(1)//')
+
+          expect(body).not_to include('+alert(1)')
+        end
+
+        it 'a raw body holding a quote, read as the text it is' do
+          body = render(%(<script>var s = {% raw %}'{% endraw %}{{ v }}';</script>), 'v' => "';alert(1)//")
+
+          expect(body).not_to include("';alert(1)")
+        end
+
+        it 'a cycle literal inside a handler string' do
+          body = render(%(<b onclick="f('{% cycle "'", "'" %}{{ v }}')">), 'v' => '+alert(1)+')
+
+          expect(body).not_to include('+alert(1)+')
+        end
+
+        it 'a branch that could make a scheme' do
+          expect(render('<a href="{% if a %}javascript:{% endif %}{{ u }}">', 'a' => true, 'u' => 'alert(1)'))
+            .not_to include('alert(1)')
+        end
+
+        it 'a branch that only changes a class leaves a later link alone' do
+          body = render('<a class="{% if a %}on{% endif %}" href="{{ u }}">', 'a' => true, 'u' => '/issues/1')
+
+          expect(body).to eq('<a class="on" href="/issues/1">')
+        end
+
+        it 'a json loop inside a script keeps the next json' do
+          body = render('<script>var a = [{% for r in rows %}{{ r | json }},{% endfor %}]; var b = {{ b | json }};</script>',
+                        'rows' => [1, 2], 'b' => 'x')
+
+          expect(body).to eq('<script>var a = [1,2,]; var b = "x";</script>')
+        end
+      end
+
+      describe 'review F5: regex or division' do
+        it 'after a keyword' do
+          body = render("<script>function q(c){return /'/.test(c)} var n = {{ v }};</script>", 'v' => 'alert(1)')
+
+          expect(body).not_to include('alert(1)')
+        end
+
+        it 'a slash inside a character class' do
+          body = render(%(<script>s.replace(/[/'"]/g, ''); var n = {{ v }};</script>), 'v' => 'alert(1)')
+
+          expect(body).not_to include('alert(1)')
+        end
+
+        it 'still reads plain division as division' do
+          expect(render('<script>var h = w / 2; var s = {{ x | json }};</script>', 'x' => 'a'))
+            .to eq('<script>var h = w / 2; var s = "a";</script>')
+        end
+      end
+
+      describe 'review F6: HTML5 tokenizer corners' do
+        it '</ followed by a space is a bogus comment' do
+          body = render('</ <script>{{ v | json }}</script>', 'v' => '"x')
+
+          expect(body).not_to include('["x')
+          expect(body).not_to include('"\\"x"')
+        end
+
+        it 'a closing script tag cut by an output' do
+          body = render('<script>x = 1 </script{{ v }}', 'v' => 'x/;alert(1)//')
+
+          expect(body).not_to include('alert(1)')
+        end
+      end
+
+      describe 'review F7: entities the decoder does not read' do
+        it 'a semicolon-less quote in a handler' do
+          body = render('<img onerror="console.log(&quot{{ v | json }}&quot;)">', 'v' => ',alert(1))//')
+
+          expect(body).not_to include('alert')
+        end
+
+        it 'a named tab in an address' do
+          expect(render('<a href="java&Tab;{{ u }}">', 'u' => 'script:alert(1)')).not_to include('alert')
+        end
+      end
+
+      describe 'review F8: more places that take an address' do
+        it 'svg animation values' do
+          body = render('<svg><a><animate attributeName="href" to="{{ u }}"/></a></svg>', 'u' => 'javascript:alert(1)')
+
+          expect(body).not_to include('javascript:')
+        end
+
+        it 'a meta refresh' do
+          body = render('<meta http-equiv="refresh" content="0;url={{ u }}">', 'u' => 'javascript:alert(1)')
+
+          expect(body).not_to include('javascript:')
+        end
       end
     end
   end
