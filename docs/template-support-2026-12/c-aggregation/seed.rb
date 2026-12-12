@@ -29,22 +29,25 @@ today = Date.today
 # split something to split.
 48.times do |i|
   subject = format('Demo issue %02d', i + 1)
-  next if Issue.exists?(project_id: project.id, subject: subject)
-
   created = (today << (i % 14)) - ((i * 5) % 23)
   due     = i % 7 == 6 ? nil : created + 21 + ((i % 5) * 7)
   closed  = (i % 3) != 0
   closed_day = closed ? [(due || created + 30) + ((i % 5) * 4) - 8, today].min : nil
 
-  issue = Issue.new(project: project, tracker: tracker, subject: subject, author: manager,
-                    priority: priority, description: 'Synthetic demo issue.')
-  issue.status = closed ? closed_statuses[i % closed_statuses.length] : open_statuses[i % open_statuses.length]
-  issue.due_date = due
-  issue.save!
+  issue = Issue.find_by(project_id: project.id, subject: subject)
+  unless issue
+    issue = Issue.new(project: project, tracker: tracker, subject: subject, author: manager,
+                      priority: priority, description: 'Synthetic demo issue.')
+    issue.status = closed ? closed_statuses[i % closed_statuses.length] : open_statuses[i % open_statuses.length]
+    issue.due_date = due
+    issue.save!
+  end
   stamp = created.to_time.utc + 9.hours
-  issue.update_columns(created_on: stamp, updated_on: stamp,
-                       closed_on: closed_day && (closed_day.to_time.utc + 15.hours),
-                       start_date: created)
+  # update_all, not update_columns: the dates must land whatever callbacks ran on save, and the
+  # script must be able to repair rows an earlier run stamped with today.
+  Issue.where(id: issue.id).update_all(created_on: stamp, updated_on: stamp, start_date: created,
+                                       due_date: due,
+                                       closed_on: closed_day && (closed_day.to_time.utc + 15.hours))
 end
 
 def demo_template(name, project, author, body)
