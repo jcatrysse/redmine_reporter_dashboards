@@ -434,6 +434,8 @@ module SqlAggregation
     def report_label_format(outcome, pattern, context)
       return if outcome == :applied
 
+      pattern = pattern.to_s[0, 60]
+
       diagnostics = RedmineReporterDashboards::Liquid::RenderContext.from(context)&.diagnostics
       if outcome == :invalid
         degrade_here(diagnostics, :aggregation_label_format_invalid,

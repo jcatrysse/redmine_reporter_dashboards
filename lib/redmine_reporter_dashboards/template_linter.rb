@@ -296,7 +296,7 @@ module RedmineReporterDashboards
       # `contains issue.status.name` and `contains issue.status_id` are the correct spellings
       # and must not match, which is what the negative lookahead on `.` and `[` is for.
       Rule.new(id: 'liquid.contains_reference', severity: :error, scope: :liquid,
-               pattern: /\bcontains\s+[a-z_][a-z0-9_]*\s*\.\s*
+               pattern: /\bcontains\s+issue\s*\.\s*
                          (?:status|tracker|priority|category|version|target_version|project|
                             author|assignee|parent)\b(?!\s*[.\[])/xi,
                message: '`contains` compares with the object itself, and a reference drop ' \
@@ -844,12 +844,7 @@ module RedmineReporterDashboards
                           ::Liquid::StandardFilters.respond_to?(:public_instance_methods)
         return nil unless defined?(::Liquid::Context) && ::Liquid::Context.method_defined?(:strainer)
 
-        owned = RedmineReporterDashboards::Liquid::Filters
-        modules = %i[Output Aggregates Formatting Colors Grouping CustomFields].map do |name|
-          owned.const_defined?(name, false) ? owned.const_get(name, false) : nil
-        end
-        return nil if modules.any?(&:nil?)
-
+        modules = RedmineReporterDashboards::Liquid::Filters.modules
         names = ([::Liquid::StandardFilters] + modules).flat_map { |mod| mod.public_instance_methods.map(&:to_s) }
         strainer = ::Liquid::Context.new.strainer.class
         FilterSet.new(names, strainer.respond_to?(:invokable?) ? strainer : nil)
@@ -881,6 +876,11 @@ module RedmineReporterDashboards
         lambda do |body|
           failure = renderer.syntax_failure(body)
           failure && [failure.line, failure.detail.to_s]
+        rescue ::Liquid::Error => e
+          # `parse` rescues only SyntaxError; Liquid raises StackLevelError ("Nesting too deep")
+          # for a pathologically nested body, and that must be a finding, not a 500 on the
+          # page the author needs in order to fix it.
+          [nil, e.message.to_s]
         end
       end
 
@@ -951,7 +951,7 @@ module RedmineReporterDashboards
         variables = CHECKED_DROP_VARIABLES - rebound
         return [] if variables.empty?
 
-        pattern = /(?<![\w.])(#{variables.join('|')})\s*\.\s*([A-Za-z_][A-Za-z0-9_]*\??)/
+        pattern = /(?<![\w.\-])(#{variables.join('|')})\s*\.\s*([A-Za-z_][A-Za-z0-9_]*\??)/
         liquid.flat_map do |region_offset, region|
           each_match(mask_strings(region), pattern).filter_map do |match|
             variable = decode(match[1])
@@ -970,9 +970,19 @@ module RedmineReporterDashboards
       # Variables the template assigns or captures itself. After `{% assign issue = … %}`
       # nobody can say what `issue` is, so its accessors are not checked.
       def rebound_variables(liquid)
-        liquid.flat_map do |_offset, region|
-          decode(region[/\A\{%-?\s*(?:assign|capture)\s+([A-Za-z_][A-Za-z0-9_]*)/, 1].to_s)
-        end.reject(&:empty?).uniq
+        names = liquid.flat_map do |_offset, region|
+          source = decode(region)
+          found  = source.scan(/\b(?:assign|capture|increment|decrement)\s+([A-Za-z_][A-Za-z0-9_]*)/).flatten
+          # `{% for issue in buckets %}` rebinds `issue`; `{% for issue in issues %}` is the
+          # ordinary loop the drop is for, so only a collection that is not its plural does.
+          source.scan(/\b(?:for|tablerow)\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+([^\s%}]+)/) do |var, collection|
+            found << var unless collection.match?(/(?:\A|\.)#{Regexp.escape(var)}s\z/)
+          end
+          # `{% render 'x', issue: foo %}` passes a variable of that name into the snippet.
+          found.concat(source.scan(/\brender\b[^%}]*?[,\s]([A-Za-z_][A-Za-z0-9_]*)\s*:/).flatten)
+          found
+        end
+        names.reject(&:empty?).uniq
       end
 
       # The region with every quoted string blanked to spaces of the same length, so offsets

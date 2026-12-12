@@ -128,7 +128,10 @@ module RedmineReporterDashboards
           date = start_date(raw, period)
           map[raw] = render(date, pattern) if date
         end
-        return :collision if map.values.uniq.length != map.length
+        # The labels that stay (Other, the empty bucket) count too: a new label equal to one
+        # of them would merge two entries, and `cells` is keyed by label, so a count would vanish.
+        kept = entries.reject { |entry| map.key?(entry['value']) }.map { |entry| entry['label'] }
+        return :collision if (map.values + kept).uniq.length != map.values.length + kept.uniq.length
 
         map
       end

@@ -155,6 +155,25 @@ RSpec.describe RedmineReporterDashboards::Aggregation::PeriodLabels do
         expect(result).to eq(before)
       end
 
+      it 'refuses a label that equals one it keeps, instead of merging two entries (review B2)' do
+        mixed = { 'buckets' => [bucket('2026-01', 3), { 'label' => 'Other', 'count' => 1, 'value' => nil }] }
+        before = Marshal.load(Marshal.dump(mixed))
+
+        expect(apply(mixed, 'Other')).to eq(:ineffective)
+        expect(mixed).to eq(before)
+      end
+
+      it 'refuses the same collision on the split axis, where cells are keyed by label' do
+        result = { 'series' => %w[2026-01 Other],
+                   'series_entries' => [bucket('2026-01', 0), { 'label' => 'Other', 'value' => nil }],
+                   'rows' => [{ 'label' => 'Bug', 'value' => '1', 'counts' => [3, 4],
+                                'cells' => { '2026-01' => 3, 'Other' => 4 } }] }
+        before = Marshal.load(Marshal.dump(result))
+
+        expect(apply(result, 'Other', group: false, split: true)).to eq(:ineffective)
+        expect(result).to eq(before)
+      end
+
       it 'refuses an invalid format, and changes nothing' do
         before = Marshal.load(Marshal.dump(result))
 

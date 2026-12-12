@@ -100,6 +100,15 @@ module RedmineReporterDashboards
         expect(found.map(&:line)).to eq([4])
       end
 
+      it 'reports a body nested too deep for Liquid instead of raising (review B1)' do
+        body  = ('{% if a %}' * 200) + ('{% endif %}' * 200)
+        found = nil
+
+        expect { found = findings(body, 'liquid.parse_error') }.not_to raise_error
+        expect(found.length).to eq(1)
+        expect(found.first.message).to include('Nesting too deep')
+      end
+
       it 'says nothing for a template that parses' do
         expect(findings("{% for issue in issues %}{{ issue.subject }}{% endfor %}", 'liquid.parse_error')).to eq([])
       end

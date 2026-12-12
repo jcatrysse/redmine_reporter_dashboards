@@ -927,6 +927,11 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
       expect(contains("names contains issue.status['name']")).to eq([])
     end
 
+    it 'does not flag a hash row whose status is a string (review F4)' do
+      expect(contains('allowed contains row.status')).to eq([])
+      expect(contains('names contains row.project')).to eq([])
+    end
+
     it 'does not flag a plain string contains' do
       expect(contains("issue.subject contains 'urgent'")).to eq([])
     end
@@ -1044,6 +1049,24 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
         expect(only(lint(body), 'liquid.unknown_accessor').length).to eq(1)
       end
 
+      it 'treats a loop over something else as rebinding the variable (review F1)' do
+        expect(only(lint('{% for issue in buckets %}{{ issue.label }}{% endfor %}'), 'liquid.unknown_accessor'))
+          .to eq([])
+        expect(only(lint('{% for issue in project.issues %}{{ issue.assigned_to }}{% endfor %}'),
+                    'liquid.unknown_accessor').length).to eq(1)
+      end
+
+      it 'treats increment, tablerow and render arguments as rebinding too' do
+        ['{% increment issue %}{{ issue.x }}', '{% tablerow issue in rows %}{{ issue.x }}{% endtablerow %}',
+         "{% render 'row', issue: foo %}{{ issue.x }}"].each do |body|
+          expect(only(lint(body), 'liquid.unknown_accessor')).to eq([]), body
+        end
+      end
+
+      it 'does not mistake a hyphenated name for the drop (review F3)' do
+        expect(only(lint('{{ my-issue.title }}'), 'liquid.unknown_accessor')).to eq([])
+      end
+
       it 'does not check a variable it has no declaration for' do
         expect(only(lint('{{ version.nope }} {{ user.nope }}'), 'liquid.unknown_accessor')).to eq([])
       end
@@ -1076,6 +1099,12 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
         nolines = ->(_body) { [nil, 'Liquid syntax error: Unknown tag \'frob\''] }
 
         expect(only(lint('{% frob %}', syntax_check: nolines), 'liquid.parse_error').map(&:line)).to eq([1])
+      end
+
+      it 'turns a parser that raises (nesting too deep) into a finding, not a crash (review B1)' do
+        deep = ->(_body) { [nil, 'Liquid error: Nesting too deep'] }
+
+        expect(only(lint('{% if a %}' * 3, syntax_check: deep), 'liquid.parse_error').length).to eq(1)
       end
 
       it 'is off without a parser' do
