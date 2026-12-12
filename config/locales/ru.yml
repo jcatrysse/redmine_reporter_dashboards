@@ -19,6 +19,8 @@ ru:
   label_reporter_widget_report_by_issues: "Отчёт по задачам"
   label_reporter_widget_report_by_spent_time: "Отчёт по трудозатратам"
   text_reporter_widget_no_templates: "Пока нет ни одного шаблона отчёта, который может использовать этот виджет. Сводные шаблоны отчётов создаются в разделе «Отчёты», а для проекта должен быть включён модуль «Отчёты»."
+  text_reporter_widget_not_set_up: "Ещё не настроено."
+  text_reporter_widget_not_set_up_editor: "Ещё не настроено. Выберите шаблон отчёта в разделе «Опции»."
   label_move_left: Переместить влево
   label_move_right: Переместить вправо
   label_move_up: Переместить вверх
@@ -317,7 +319,7 @@ ru:
   text_reporter_degradation_aggregation_measure_unknown: "%{measure} — не та величина, которую может вычислить отчёт о трудозатратах."
   text_reporter_degradation_aggregation_dimension_unavailable: "Для группировки по %{group_by} каждая запись должна быть связана со своей задачей, а это даёт только сохранённый запрос по трудозатратам. Выберите его для этого отчёта."
   text_reporter_degradation_aggregation_sort_unsupported: "Сортировка по %{sort} для трудозатрат недоступна, поэтому группы упорядочены по величине."
-  text_reporter_degradation_aggregation_axis_truncated: "У %{group_by} слишком много значений: показано %{kept}, а %{folded} объединены."
+  text_reporter_degradation_aggregation_axis_truncated: "По %{group_by}: показано %{kept}, ещё %{folded} в «(other)»."
   text_reporter_degradation_aggregation_params_unsupported: "%{params} нельзя использовать в отчёте о трудозатратах. Остальная часть агрегации вычислена."
   text_reporter_degradation_aggregation_query_id_unresolved: "Для query_id: %{query_id} не найдено сохранённого запроса, поэтому ничего не подсчитано. Помните: значение в кавычках — это буквальный текст; напишите его без кавычек, чтобы прочитать переменную."
   text_reporter_degradation_aggregation_source_unsupported: "Источник данных этого отчёта (%{source}) не может быть сведён тегом %{tag}."

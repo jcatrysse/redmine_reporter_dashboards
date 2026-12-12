@@ -12,13 +12,14 @@
   `Reporting::ReportScope` answers "this project's visible issues" for a nil query id and
   the project's subtree for a real one, so the honest condition is the template alone.
 
-  `user` rather than `User.current`, EVERYWHERE INCLUDING THE QUERY PICKER (INV-1). The
-  helper passes the actor explicitly and `WidgetReport` requires one. `Query.visible` takes
-  its actor as an optional first argument and falls back to `User.current` when none is
-  given (`redmine/app/models/query.rb:385`), so the picker below used to read it ambiently
-  — the same answer on this surface today, and exactly the silent drift the module header
-  warns about for "a future scheduled or shared surface". Found by the independent review
-  of T-26a and fixed rather than annotated.
+  `user` rather than `User.current` (INV-1). The helper passes the actor explicitly and
+  `WidgetReport` requires one.
+
+  THE QUERY PICKER IS NO LONGER HERE (UX decision 4, 2026-12-12). An unconfigured widget
+  draws `_report_unconfigured`, and the settings form is fetched when an editor clicks
+  Options (`ReporterProjectPagesHelper#reporter_report_settings_form`), which still passes
+  the actor to `Query.visible` explicitly: without it core falls back to `User.current`
+  (`redmine/app/models/query.rb:385`), the drift the independent review of T-26a found.
 %>
 <%
   block ||= 'report_by_issues'
@@ -32,14 +33,9 @@
   <%= render partial: 'reporter_project_pages/report',
              locals: { block: block, widget: widget, user: user,
                        project: project, tab: tab } %>
-<% elsif editable %>
-  <%= render partial: 'reporter_project_pages/report_settings',
-             locals: { block: block, settings: settings, report_type: :issues,
-                       queries: IssueQuery.visible(user).where(project_id: [nil, project.id]).sorted,
-                       report_templates: RedmineReporterDashboards::WidgetReport.templates_for(
-                         project: project, actor: user, source: 'issues'
-                       ),
-                       project: project, tab: tab } %>
 <% else %>
-  <p class="nodata"><%= l(:label_no_data) %></p>
+  <%# UX decision 4: no settings form on a page view; see the partial. %>
+  <%= render partial: 'reporter_project_pages/report_unconfigured',
+             locals: { block: block, report_type: :issues, editable: editable,
+                       project: project, tab: tab } %>
 <% end %>

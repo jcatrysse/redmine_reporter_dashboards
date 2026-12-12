@@ -154,6 +154,28 @@
   // frame stuck at its CSS floor with nothing in any log.
   initReportFrameAutoHeight();
 
+  // UX DECISION 4 — THE OPTIONS TOGGLE OF AN UNCONFIGURED REPORT WIDGET fetches its form over
+  // XHR (`report_settings.js.erb` inserts it, or shows/hides it once it is there). Two guards
+  // the server cannot give (independent review of build 2):
+  //   * ONE REQUEST AT A TIME per toggle. A double click sent two; the second answer found the
+  //     form the first had just inserted and hid it again.
+  //   * A REFUSAL IS NOT SILENT. A 403/404 (the widget was removed, the permission withdrawn,
+  //     the tab deleted) used to do nothing at all; the page is reloaded instead, so the reader
+  //     sees the dashboard as it now is.
+  var OPTIONS = 'a.reporter-report-options';
+  $(document).on('ajax:beforeSend', OPTIONS, function () {
+    var $link = $(this);
+    if ($link.data('rrdLoading')) { return false; }
+    $link.data('rrdLoading', true);
+    return true;
+  });
+  $(document).on('ajax:complete', OPTIONS, function () {
+    $(this).removeData('rrdLoading');
+  });
+  $(document).on('ajax:error', OPTIONS, function () {
+    window.location.reload();
+  });
+
   $(document).ready(function () {
     initSettingsToggle();
     requestHeights();

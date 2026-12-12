@@ -74,4 +74,133 @@ RSpec.describe RedmineReporterDashboards::ReportFrame do
     expect(document).to include(policy)
     expect(document).to include('<p>hello</p>')
   end
+
+  # ------------------------------------------------------------------------------------
+  # UX decision 2c (Jan, 2026-12-12) — `font-src` for one directory, built per request.
+  # The constant above is untouched and is still the whole policy without a request; every
+  # example below is about what a REQUEST may and may not add to it.
+  # ------------------------------------------------------------------------------------
+  describe 'the per-request font source' do
+    def request_for(base_url, script_name = '')
+      Struct.new(:base_url, :script_name).new(base_url, script_name)
+    end
+
+    def directive_in(full_policy, name)
+      full_policy.split(';').map(&:strip).find { |part| part.start_with?("#{name} ") }
+    end
+
+    it 'names exactly one directory on the host that served the page' do
+      source = described_class.font_source(request_for('https://redmine.example.com'))
+
+      expect(source).to eq('https://redmine.example.com/reporter_dashboards/fonts/')
+      expect(directive_in(described_class.policy(source), 'font-src'))
+        .to eq('font-src https://redmine.example.com/reporter_dashboards/fonts/')
+    end
+
+    it 'keeps a port and a sub-URI, so an installation under /redmine still loads its fonts' do
+      source = described_class.font_source(request_for('http://10.0.0.5:3000', '/redmine/'))
+
+      expect(source).to eq('http://10.0.0.5:3000/redmine/reporter_dashboards/fonts/')
+    end
+
+    # CSP's host-source grammar has no brackets: Chrome ignores such a source and then blocks
+    # the font. So an IPv6 literal gives no font-src and no @font-face (independent review).
+    it 'gives no font source for a bracketed IPv6 literal, which CSP cannot express' do
+      expect(described_class.font_source(request_for('http://[::1]:3000'))).to be_nil
+    end
+
+    it 'changes nothing else in the policy' do
+      source = described_class.font_source(request_for('https://redmine.example.com'))
+
+      expect(described_class.policy(source))
+        .to eq("#{policy}; font-src https://redmine.example.com/reporter_dashboards/fonts/")
+      expect(described_class.policy(source)).not_to include("'self'")
+      expect(described_class.policy(source)).not_to include('connect-src')
+      expect(described_class.policy(source).scan('http').length).to eq(1)
+    end
+
+    # THE HOST HEADER IS THE CLIENT'S. Each of these would put a second source or a second
+    # directive into the policy if it were copied in; each gives no font-src at all.
+    [
+      ['a directive injection', 'https://evil.example; script-src *'],
+      ['a second source', 'https://redmine.example.com https://evil.example'],
+      ['a wildcard', 'https://*'],
+      ['a quote', %(https://redmine.example.com"onload="x)],
+      ['a path', 'https://redmine.example.com/x'],
+      ['a scheme that is not http(s)', 'javascript://redmine.example.com'],
+      ['data:', 'data:'],
+      ['a newline', "https://redmine.example.com\nfont-src *"],
+      ['userinfo', 'https://user@redmine.example.com'],
+      ['an empty host', 'https://'],
+      ['nothing', '']
+    ].each do |what, base_url|
+      it "gives no font-src for #{what}" do
+        source = described_class.font_source(request_for(base_url))
+
+        expect(source).to be_nil
+        expect(described_class.policy(source)).to eq(policy)
+        expect(described_class.font_faces(source)).to eq('')
+      end
+    end
+
+    it 'gives no font-src for a script name that is not a plain path' do
+      ["/x'y", '/x y', '/x;font-src *', '//evil.example', '/x/../y?', '/x/..', '/./x',
+       '/..'].each do |script|
+        expect(described_class.font_source(request_for('https://redmine.example.com', script)))
+          .to be_nil, script.inspect
+      end
+    end
+
+    it 'gives no font-src without a request at all' do
+      expect(described_class.font_source(nil)).to be_nil
+      expect(described_class.document('<p>x</p>')).to include(%(content="#{policy}"))
+    end
+
+    # `policy` re-checks what it is handed rather than trusting the caller to have used
+    # `font_source`, because it is the method that writes into a security policy.
+    it 'refuses a source that font_source did not build' do
+      ['https://evil.example/', 'https://evil.example/reporter_dashboards/fonts/; script-src *',
+       "https://a/reporter_dashboards/fonts/\nx", 'https://evil.example/x/../reporter_dashboards/fonts/']
+        .each do |forged|
+        expect(described_class.policy(forged)).to eq(policy), forged.inspect
+        expect(described_class.font_faces(forged)).to eq(''), forged.inspect
+      end
+    end
+
+    it 'declares the four faces by PATH, under the family the screen stylesheet asks for' do
+      source = described_class.font_source(request_for('https://redmine.example.com', '/rm'))
+      faces = described_class.font_faces(source)
+
+      expect(faces.scan('@font-face').length).to eq(4)
+      described_class::FONT_FACES.each_key do |file|
+        expect(faces).to include(%(src:url("/rm/reporter_dashboards/fonts/#{file}") format("woff2")))
+      end
+      # The origin is the client's word and goes into the policy only: a forged one must not
+      # be able to point the frame at another host's font file.
+      expect(faces).not_to include('redmine.example.com')
+      expect(faces).not_to include('http')
+      expect(faces.scan('font-family:"Noto Sans"').length).to eq(4)
+      expect(faces).to include('font-display:swap')
+      expect(faces.scan('</style>').length).to eq(1)
+    end
+
+    it 'puts the policy and the faces in the document, before the stylesheet' do
+      document = described_class.document('<p>x</p>', request: request_for('https://h.example'))
+
+      expect(document).to include('font-src https://h.example/reporter_dashboards/fonts/"')
+      expect(document.index('@font-face')).to be < document.index('redmine_reporter_dashboards — the report stylesheet')
+    end
+  end
+
+  # Decisions 2d and 2e on the document. The ELEMENT (`frameborder="0"`, the unchanged
+  # sandbox) needs Rails' tag helper and is asserted on the rendered dashboard and my-page
+  # instead (`reporter_project_pages_controller_test.rb`, `reporter_dashboards_my_page_block_test.rb`).
+  describe 'the frame on screen' do
+    it 'uses the screen stylesheet, not the print one' do
+      document = described_class.document('<p>x</p>')
+
+      expect(document).to include(RedmineReporterDashboards::ReportStylesheet.screen_css)
+      expect(document).not_to include("#{RedmineReporterDashboards::ReportStylesheet.css}\n</style>")
+    end
+  end
 end

@@ -106,6 +106,14 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
                  'allow-same-origin would let template JavaScript read the viewer session'
     assert_includes frame['srcdoc'], "ISSUES=#{Issue.visible(@jsmith).count}"
     assert_no_match(/translation missing/i, response.body)
+    # UX decisions 2b/2c on my-page too: no border of its own, and a `font-src` for THIS
+    # request's font directory only — the partial passes `request`, not a setting.
+    assert_equal '0', frame['frameborder']
+    assert_includes frame['srcdoc'], "font-src #{host_base}/reporter_dashboards/fonts/\""
+  end
+
+  def host_base
+    "http://#{host}"
   end
 
   # T-43, §Findings M-4 — THE VIEW'S OWN COMMENT MUST NOT BE THE PAGE.
@@ -274,7 +282,8 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
     get '/my/page'
 
     assert_response :success
-    assert_select "#block-#{BLOCK} p.nodata",
+    # Grey `em.info` since UX decision 3 (2026-12-12); was `p.nodata`.
+    assert_select "#block-#{BLOCK} em.info",
                   text: I18n.t(:text_reporter_widget_no_templates)
     assert_select "#block-#{BLOCK} select", 0
     assert_no_match(/translation missing/i, response.body)
@@ -359,7 +368,8 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
     log = capturing_rails_log { get '/my/page' }
 
     assert_response :success
-    assert_select "#block-#{BLOCK} p.nodata",
+    # A real warning since UX decision 3 (2026-12-12); was `p.nodata`.
+    assert_select "#block-#{BLOCK} p.warning",
                   text: I18n.t(:error_reporter_widget_render_failed)
     assert_includes log, 'rrd probe failure'
   end
@@ -375,7 +385,8 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
     get '/my/page'
 
     assert_response :success
-    assert_select "#block-#{BLOCK} p.nodata",
+    # A real warning since UX decision 3 (2026-12-12); was `p.nodata`.
+    assert_select "#block-#{BLOCK} p.warning",
                   text: I18n.t(:error_reporter_widget_render_failed)
   end
 

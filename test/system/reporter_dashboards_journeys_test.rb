@@ -85,6 +85,37 @@ class ReporterDashboardsJourneysSystemTest < ReporterDashboardsSystemTestCase
     end
   end
 
+  # UX DECISION 4 (2026-12-12): AN UNCONFIGURED REPORT WIDGET'S FORM IS NOT ON THE PAGE. Core's
+  # Options toggle fetches it over XHR on the first click and only shows or hides it after
+  # that. That script is what this example is for: the controller suite asserts the toggle's
+  # markup and the action's answer separately, and neither can tell whether a browser joins
+  # them up — or whether the form it inserts still saves.
+  def test_the_report_widget_options_load_on_click_toggle_and_save
+    tab = create_tab('Reports')
+    tab.update!(layout: [['report_by_issues']])
+    visit project_reporter_page_path(@project, tab: tab.id)
+
+    assert_selector '#reporter-block-report_by_issues em.info'
+    assert_no_selector '#report_by_issues-settings form', visible: :all
+    find('#reporter-block-report_by_issues a.icon-settings').click
+    assert_selector '#report_by_issues-settings form', count: 1, visible: true
+    find('#reporter-block-report_by_issues a.icon-settings').click
+    assert_no_selector '#report_by_issues-settings', visible: true
+    find('#reporter-block-report_by_issues a.icon-settings').click
+    assert_selector '#report_by_issues-settings form', count: 1, visible: true
+
+    within('#report_by_issues-settings') do
+      select @template.name, from: 'settings[report_by_issues][report_template_id]'
+      find('input[type=submit]').click
+    end
+
+    assert_selector '#reporter-block-report_by_issues iframe.reporter-report-frame', wait: 30
+    eventually('the template chosen in the fetched form was not stored') do
+      stored = tab.reload.block_settings('report_by_issues').to_h
+      [stored['report_template_id'], stored[:report_template_id]].compact.first.to_s == @template.id.to_s
+    end
+  end
+
   # --- sharing --------------------------------------------------------------------------
 
   def test_revoking_a_share_link_takes_the_confirmation_and_stops_the_url_serving

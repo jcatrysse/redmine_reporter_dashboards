@@ -141,6 +141,10 @@ run_gate chrome_no_design_tokens bash -c \
 run_gate no_html_safe bash -c \
   "$GATES_DIR/no_html_safe_selftest.sh && $GATES_DIR/no_html_safe.sh"
 
+# The notice rule, decision 2026-12-12. Self-test first, like its neighbours.
+run_gate notice_classes bash -c \
+  "$GATES_DIR/notice_classes_selftest.sh && $GATES_DIR/notice_classes.sh"
+
 run_gate single_parse "$GATES_DIR/single_parse.sh"
 
 # T-43, §Findings M-4. Its self-test runs first, for the reason every self-test here does:

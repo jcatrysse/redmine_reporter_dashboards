@@ -19,6 +19,8 @@ it:
   label_reporter_widget_report_by_issues: "Report delle segnalazioni"
   label_reporter_widget_report_by_spent_time: "Report del tempo dedicato"
   text_reporter_widget_no_templates: "Non esiste ancora un modello di report utilizzabile da questo widget. I modelli di report combinati si creano in «Report» e questo progetto deve avere il modulo «Report» attivo."
+  text_reporter_widget_not_set_up: "Non ancora configurato."
+  text_reporter_widget_not_set_up_editor: "Non ancora configurato. Scegli un modello di report in Opzioni."
   label_move_left: Sposta a sinistra
   label_move_right: Sposta a destra
   label_move_up: Sposta su
@@ -317,7 +319,7 @@ it:
   text_reporter_degradation_aggregation_measure_unknown: "%{measure} non è una misura che un report sul tempo impiegato possa calcolare."
   text_reporter_degradation_aggregation_dimension_unavailable: "Il raggruppamento per %{group_by} richiede che ogni voce sia collegata alla sua segnalazione, cosa che solo una query salvata sul tempo impiegato fornisce. Selezionane una per questo report."
   text_reporter_degradation_aggregation_sort_unsupported: "L'ordinamento per %{sort} non è disponibile per il tempo impiegato, quindi i gruppi sono ordinati per dimensione."
-  text_reporter_degradation_aggregation_axis_truncated: "%{group_by} ha troppi valori da mostrare: ne sono elencati %{kept} e %{folded} sono stati raggruppati."
+  text_reporter_degradation_aggregation_axis_truncated: "Per %{group_by}: %{kept} elencati, altri %{folded} in \"(other)\"."
   text_reporter_degradation_aggregation_params_unsupported: "%{params} non può essere usato in un report sul tempo impiegato. Il resto dell'aggregazione è stato calcolato."
   text_reporter_degradation_aggregation_query_id_unresolved: "Nessuna query salvata trovata per query_id: %{query_id}, quindi non è stato conteggiato nulla. Ricorda che un valore tra virgolette è testo letterale: scrivilo senza virgolette per leggere una variabile."
   text_reporter_degradation_aggregation_source_unsupported: "L'origine dati di questo report (%{source}) non può essere riepilogata da %{tag}."

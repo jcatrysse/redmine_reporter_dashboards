@@ -77,6 +77,13 @@ module RedmineReporterDashboards
     # root; this is the same string object.
     FONT_FAMILY = Charts::SvgRenderer::FONT_FAMILY
 
+    # THE FACE ON SCREEN, and it is deliberately NOT the one above (UX decisions 2c and 2d,
+    # Jan, 2026-12-12). On screen the report sits inside a Redmine page set in Noto Sans; on
+    # paper it matches core's own PDF exports, which are FreeSans, i.e. Helvetica/Arial
+    # metrics. So the print face stays shared with `SvgRenderer` by identity, and the screen
+    # face is shared, by identity too, with the Chart.js emitter's screen output.
+    SCREEN_FONT_FAMILY = Layout::SCREEN_FONT_FAMILY
+
     LINE_HEIGHT = Layout::LINE_HEIGHT_RATIO
 
     # §9b.4: "orphans/widows 3".
@@ -121,6 +128,39 @@ module RedmineReporterDashboards
       # being one SOURCE, which no race can change.
       def style_element
         @style_element ||= "<style>\n#{css}\n</style>".freeze
+      end
+
+      # THE SCREEN VARIANT — UX decisions 2b, 2d and 2e (Jan, 2026-12-12). Only `ReportFrame`
+      # uses it; the PDF binding (`ReportRun#pdf_document`) keeps `css` above, byte for byte.
+      #
+      # It is the print stylesheet PLUS one block appended after it, not a second design: the
+      # type scale, the page-break rules and the mermaid states are the same rules, and the
+      # appended block only changes what a reader on screen should see differently — Redmine's
+      # face, Redmine's colours, core's `table.list` look and no `.rrd-card` borders. Later in
+      # the cascade at the same specificity, so it wins over the print rules; and a template's
+      # own `<style>` is later still (it is in the body), so the template still wins over this.
+      def screen_css
+        @screen_css ||= "#{BANNER}\n#{strip_comments([build, redmine_screen].join("\n"))}".freeze
+      end
+
+      def screen_style_element
+        @screen_style_element ||= "<style>\n#{screen_css}\n</style>".freeze
+      end
+
+      # UX decision 2c — Redmine's Noto Sans for the screen face above. NOT memoised and NOT
+      # in `screen_css`: the URL is the request's own host, so it differs per request, and a
+      # `url(` in the shared stylesheet is what the asset scanner would try to resolve. The
+      # frame adds it at display time, after resolution, and only with a `directory` it has
+      # validated (`ReportFrame.font_faces`): a PATH on the page's own origin, never a host.
+      # `faces` is its `FONT_FACES` table. The family
+      # name is the one `SCREEN_FONT_FAMILY` asks for first, and `font-display: swap` shows
+      # the fallback face at once rather than invisible text while the file arrives.
+      def font_face_element(directory, faces)
+        rules = faces.map do |file, (weight, style)|
+          %(@font-face{font-family:"Noto Sans";font-style:#{style};font-weight:#{weight};) +
+            %(font-display:swap;src:url("#{directory}#{file}") format("woff2");})
+        end
+        "<style>\n#{rules.join("\n")}\n</style>\n"
       end
 
       private
@@ -334,6 +374,47 @@ module RedmineReporterDashboards
           /* A refused diagram has an EMPTY body, so without a minimum it would be an
              invisible element and the gap INV-4 objects to would be back. */
           .rrd-mermaid[data-rd-mermaid-state="refused"] { min-height: 1.5em; }
+        CSS
+      end
+
+      # THE SCREEN VARIANT'S OWN RULES (see `screen_css`). Every selector is a single element
+      # or class, the specificity of the print rule it follows, so a template's own `<style>`
+      # still overrides it the way it overrides the print rules.
+      #
+      # `.rrd-card` LOSES ITS BORDER ON SCREEN (2b): inside a dashboard box that already has
+      # Redmine's edge, a second frame per section was the "box in a box" the review measured.
+      # The page-break rule on it is untouched, and the PDF keeps the border.
+      #
+      # THE TABLE IS CORE'S `table.list` (application.css 7.0, `table.list` and its `th`/`td`):
+      # a 1px rule above and below, a grey head with a 2px rule under it, a 1px rule between
+      # rows. Alignment is NOT copied — `table.list td` centres, which suits an issue list and
+      # not a report column; the print rules' left/right alignment stays.
+      def redmine_screen
+        <<~CSS
+          /* --- screen: Redmine's face, colours and table look -------------------------- */
+
+          body { font-family: #{SCREEN_FONT_FAMILY}; color: #{Palette::SCREEN_TEXT}; }
+
+          h1, h2, h3, h4 { font-family: #{SCREEN_FONT_FAMILY}; color: #{Palette::SCREEN_HEADING}; }
+
+          small, .rrd-muted, figcaption { color: #{Palette::SCREEN_MUTED}; }
+
+          a { color: #{Palette::SCREEN_LINK}; text-decoration: none; }
+          a:hover, a:active { color: #{Palette::SCREEN_LINK_HOVER}; text-decoration: underline; }
+
+          table {
+            border-top: 1px solid #{Palette::SCREEN_RULE};
+            border-bottom: 1px solid #{Palette::SCREEN_RULE};
+          }
+          th, td { border-bottom: 0; border-top: 1px solid #{Palette::SCREEN_RULE}; }
+          th {
+            background: #{Palette::SCREEN_TABLE_HEAD};
+            border-top: 0;
+            border-bottom: 2px solid #{Palette::SCREEN_RULE};
+            padding: 4px 6px;
+          }
+
+          .rrd-card { border: 0; padding: 0; }
         CSS
       end
 

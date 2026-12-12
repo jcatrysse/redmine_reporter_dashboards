@@ -261,6 +261,39 @@ RSpec.describe RedmineReporterDashboards::Charts do
       described_class.new(C::ChartLayout.for(spec_for(**overrides)), output: output).config
     end
 
+    # UX decisions 2c/2d (2026-12-12): on SCREEN every font Chart.js draws carries Redmine's
+    # face; on PRINT none does, so a PDF that falls back to Chart.js is drawn exactly as before.
+    def fonts_in(node, found = [])
+      case node
+      when Hash
+        found << node['font'] if node['font'].is_a?(Hash)
+        node.each_value { |value| fonts_in(value, found) }
+      when Array then node.each { |value| fonts_in(value, found) }
+      end
+      found
+    end
+
+    it 'sets the screen face on every font of the screen output, for every family' do
+      %i[bar line pie stacked_bar].each do |type|
+        fonts = fonts_in(config_for(type: type, title: 'T', x_title: 'X', y_title: 'Y'))
+
+        expect(fonts).not_to be_empty, type.to_s
+        fonts.each do |font|
+          expect(font['family']).to be(C::ChartLayout::SCREEN_FONT_FAMILY), type.to_s
+          expect(font['size']).to be_a(Integer), type.to_s
+        end
+      end
+    end
+
+    it 'sets no face at all on the print output' do
+      %i[bar line pie stacked_bar].each do |type|
+        fonts = fonts_in(config_for(type: type, title: 'T', output: :pdf))
+
+        expect(fonts).not_to be_empty, type.to_s
+        expect(fonts.map { |font| font.key?('family') }.uniq).to eq([false]), type.to_s
+      end
+    end
+
     # THE ENTIRE CLASS OF THE ESCAPING DEFECT, asserted as an absence. A JS array literal
     # is what `verification-liquid-js-escaping.md` measured; there must not be one.
     it 'puts data in a JSON block and never in JavaScript' do

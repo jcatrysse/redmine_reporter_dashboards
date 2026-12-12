@@ -90,6 +90,18 @@
   min-height: 20em;
 }
 
+/* UX decision 2b (Jan, 2026-12-12) - NO RESIZE GRIP IN A WIDGET. The frame sizes itself to
+   its content over postMessage, so the grip only ever mattered with JavaScript off, and in a
+   dashboard box it was a stray mark in the corner of every report. The template page and the
+   preview keep it. The frame's own border is gone too, but not from here: `ReportFrame`
+   writes `frameborder="0"` on the element, because this file declares no border. Same
+   specificity as the rules above, so it stays below them. The template's own page shows the
+   report the same way (decision 8), hence `--bare`, which keeps the page's taller floor. */
+.reporter-report-frame--widget,
+.reporter-report-frame--bare {
+  resize: none;
+}
+
 /* T-37 - the lint panel's excerpt cell. LAYOUT ONLY, and that is enforced rather than
    observed: `script/gates/chrome_no_design_tokens.sh` refuses a colour, a typeface, a
    font size, a line height, a custom property or an @font-face anywhere in this file, so

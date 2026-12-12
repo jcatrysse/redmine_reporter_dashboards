@@ -19,6 +19,8 @@ en:
   label_reporter_widget_report_by_issues: "Issue report"
   label_reporter_widget_report_by_spent_time: "Spent time report"
   text_reporter_widget_no_templates: "There is no report template this widget can use yet. Combined report templates are created under Reports, and this project needs the Reports module enabled."
+  text_reporter_widget_not_set_up: "Not set up yet."
+  text_reporter_widget_not_set_up_editor: "Not set up yet. Choose a report template under Options."
   label_move_left: Move left
   label_move_right: Move right
   label_move_up: Move up
@@ -317,7 +319,7 @@ en:
   text_reporter_degradation_aggregation_measure_unknown: "%{measure} is not something a spent-time report can measure."
   text_reporter_degradation_aggregation_dimension_unavailable: "Grouping by %{group_by} needs each entry linked to its issue, which only a saved spent-time query provides. Pick one for this report."
   text_reporter_degradation_aggregation_sort_unsupported: "Sorting by %{sort} is not available for spent time, so the buckets are ordered by size."
-  text_reporter_degradation_aggregation_axis_truncated: "%{group_by} has too many values to show: %{kept} are listed and %{folded} were folded together."
+  text_reporter_degradation_aggregation_axis_truncated: "By %{group_by}: %{kept} listed, %{folded} more under \"(other)\"."
   text_reporter_degradation_aggregation_params_unsupported: "%{params} cannot be used in a spent-time report. The rest of the aggregation was computed."
   text_reporter_degradation_aggregation_query_id_unresolved: "No saved query was found for query_id: %{query_id}, so nothing was counted. Remember that a quoted value is literal text — write it without quotes to read a variable."
   text_reporter_degradation_aggregation_source_unsupported: "The data source of this report (%{source}) cannot be summarised by %{tag}."

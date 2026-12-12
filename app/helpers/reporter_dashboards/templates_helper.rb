@@ -222,13 +222,16 @@ module ReporterDashboards
     # argument only ever reaches the `class` attribute.
     def reporter_report_frame(section,
                               css_class: ::RedmineReporterDashboards::ReportFrame::PAGE_CHROME)
+      # `request:` gives the frame its font directory's origin (UX decision 2c) and nothing
+      # else; see `ReportFrame::FONT_PATH`.
       ::RedmineReporterDashboards::ReportFrame.frame(
-        section.body, title: l(:label_reporter_report_frame), css_class: css_class
+        section.body, title: l(:label_reporter_report_frame), css_class: css_class,
+                      request: request
       )
     end
 
     def reporter_sandboxed_document(body)
-      ::RedmineReporterDashboards::ReportFrame.document(body)
+      ::RedmineReporterDashboards::ReportFrame.document(body, request: request)
     end
 
     # §9b.2: "preview of 50 of 1 284" — never silently truncated.

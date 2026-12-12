@@ -19,6 +19,8 @@ pt:
   label_reporter_widget_report_by_issues: "Relatório de tarefas"
   label_reporter_widget_report_by_spent_time: "Relatório de tempo gasto"
   text_reporter_widget_no_templates: "Ainda não existe nenhum modelo de relatório que este widget possa usar. Os modelos de relatório combinados são criados em Relatórios, e este projeto precisa do módulo Relatórios ativado."
+  text_reporter_widget_not_set_up: "Ainda não configurado."
+  text_reporter_widget_not_set_up_editor: "Ainda não configurado. Escolha um modelo de relatório em Opções."
   label_move_left: Mover para a esquerda
   label_move_right: Mover para a direita
   label_move_up: Mover para cima
@@ -317,7 +319,7 @@ pt:
   text_reporter_degradation_aggregation_measure_unknown: "%{measure} não é algo que um relatório de tempo gasto possa medir."
   text_reporter_degradation_aggregation_dimension_unavailable: "Agrupar por %{group_by} exige que cada registo esteja ligado à sua tarefa, o que só uma consulta guardada de tempo gasto fornece. Escolha uma para este relatório."
   text_reporter_degradation_aggregation_sort_unsupported: "Ordenar por %{sort} não está disponível para tempo gasto, pelo que os grupos ficam ordenados por tamanho."
-  text_reporter_degradation_aggregation_axis_truncated: "%{group_by} tem demasiados valores para mostrar: %{kept} estão listados e %{folded} foram agrupados."
+  text_reporter_degradation_aggregation_axis_truncated: "Por %{group_by}: %{kept} listados, mais %{folded} em \"(other)\"."
   text_reporter_degradation_aggregation_params_unsupported: "%{params} não pode ser usado num relatório de tempo gasto. O resto da agregação foi calculado."
   text_reporter_degradation_aggregation_query_id_unresolved: "Não foi encontrada nenhuma consulta guardada para query_id: %{query_id}, pelo que nada foi contado. Recorde que um valor entre aspas é texto literal — escreva-o sem aspas para ler uma variável."
   text_reporter_degradation_aggregation_source_unsupported: "A fonte de dados deste relatório (%{source}) não pode ser resumida por %{tag}."

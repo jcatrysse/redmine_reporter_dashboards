@@ -67,7 +67,13 @@ module RedmineReporterDashboards
     #
     # `lang:` is a seam, not a feature: it defaults to the installation's language and
     # exists so a spec can assert the markup without stubbing a global. No caller passes it.
-    def self.wrap(body, head: '', lang: default_language)
+    #
+    # `stylesheet:` is the one thing the two bindings now choose differently (UX decision
+    # 2d, Jan, 2026-12-12): the PDF keeps the print stylesheet and passes nothing, the frame
+    # passes `ReportStylesheet.screen_style_element`. Both are built in `ReportStylesheet`
+    # from the same rules, so this is still one assembler and one source of CSS.
+    def self.wrap(body, head: '', lang: default_language,
+                  stylesheet: ReportStylesheet.style_element)
       # A BLANK `lang` IS WORSE THAN NO ATTRIBUTE — it tells a screen reader "no language"
       # explicitly. `LANGUAGE_TAG` guards the SETTING; this guards the SEAM, which an
       # independent review found still admitted `lang: nil` and `lang: ''`.
@@ -75,7 +81,7 @@ module RedmineReporterDashboards
       "<!DOCTYPE html>\n" \
         "<html lang=\"#{escape_attribute(lang)}\"><head><meta charset=\"utf-8\">\n" \
         "#{head}" \
-        "#{ReportStylesheet.style_element}\n" \
+        "#{stylesheet}\n" \
         "</head><body>#{body}</body></html>\n"
     end
 
