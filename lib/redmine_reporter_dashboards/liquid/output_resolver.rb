@@ -27,13 +27,15 @@ module RedmineReporterDashboards
       # to finish a name or an attribute value.
       SUFFIX = /[^\uE000]{0,4096}/.freeze
 
-      MAX_DEPTH = 32
-
-      def initialize(context, limit: nil)
+      # `limit`: characters of resolved output; `score`: tokens resolved, the class's render score
+      # (a capture doubling itself per row passes no Liquid limit, since Liquid sees two tokens
+      # per row, and would otherwise resolve millions of tokens before the length limit trips).
+      def initialize(context, limit: nil, score: nil)
         @context = context
         @limit = limit
+        @score = score
+        @resolved = 0
         @active = {}
-        @depth = 0
         @html = HtmlContext.new
         @out = +''
         @count = 0 # characters written; `@out.length` is O(n) on a multi-byte String
@@ -53,19 +55,36 @@ module RedmineReporterDashboards
       # document is a multi-byte String, where a character offset costs O(offset): matching from
       # a position, `index` and slicing at every token made 40 000 outputs take a minute
       # (measured). The scanner works on byte offsets.
+      #
+      # A STACK, NOT RECURSION. A capture printed inside the document is read as markup with its
+      # own tokens, and a capture accumulated in a loop nests one level per row: recursion hit
+      # Ruby's stack on a long loop. Each frame is a scanner and the id it belongs to; an id that
+      # is still on the stack is not expanded again (a capture naming itself).
       def process(text)
-        scanner = StringScanner.new(text)
-        until scanner.eos?
+        stack = [[StringScanner.new(text), nil]]
+        until stack.empty?
+          scanner, = stack.last
+          if scanner.eos?
+            _, id = stack.pop
+            @active.delete(id) if id
+            next
+          end
+
           chunk = scanner.scan_until(OutputEscaping::TOKEN)
           if chunk.nil?
             literal(scanner.rest)
-            break
+            scanner.terminate
+            next
           end
 
           token = scanner.matched
           id = scanner[1].to_i
           literal(chunk[0, chunk.length - token.length])
-          output(id, scanner.check(SUFFIX).to_s)
+          nested = output(id, scanner.check(SUFFIX).to_s)
+          next if nested.nil?
+
+          @active[id] = true
+          stack.push([StringScanner.new(nested), id])
         end
       end
 
@@ -82,22 +101,21 @@ module RedmineReporterDashboards
         @html.feed(text)
       end
 
+      # Prints a non-capture result; returns a capture's text for the caller to read on.
       def output(id, suffix)
-        return if id >= @outputs.length || @active[id] || @depth >= MAX_DEPTH
+        # No depth cap: a capture accumulated in a loop nests one level per row, and a cap
+        # silently dropped rows (review round 4). `@active` stops self-reference and the
+        # streaming length limit stops growth.
+        return nil if id >= @outputs.length || @active[id]
+
+        @resolved += 1
+        raise ::Liquid::MemoryError, 'Memory limits exceeded' if @score && @resolved > @score
 
         printed = OutputPolicy.decide(@outputs[id], @html, suffix, @context)
-        if OutputEscaping.live_tokens?(printed)
-          @active[id] = true
-          @depth += 1
-          begin
-            process(printed.to_s)
-          ensure
-            @depth -= 1
-            @active.delete(id)
-          end
-        else
-          literal(printed.to_s)
-        end
+        return printed.to_s if OutputEscaping.live_tokens?(printed)
+
+        literal(printed.to_s)
+        nil
       end
     end
   end

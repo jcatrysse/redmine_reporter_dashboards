@@ -556,6 +556,44 @@ module RedmineReporterDashboards
           expect(result.code).to eq(:resource_limit)
         end
       end
+
+      describe 'round 4' do
+        it 'a token from data stays dead through escape and append onto a capture' do
+          body = render('{% capture c %}<i>{{ a }}</i>{% endcapture %}{% assign e = s | escape %}{{ c | append: e }}',
+                        'a' => 'A', 's' => "\uE0000\uE001")
+
+          expect(body).to eq('<i>A</i>0')
+        end
+
+        it 'an accumulated capture keeps every row' do
+          body = render('{% for r in rows %}{% capture acc %}{{ acc }}<li>{{ r }}</li>{% endcapture %}{% endfor %}{{ acc }}',
+                        'rows' => (1..40).map { |n| "r#{n}" })
+
+          expect(body.scan('<li>').length).to eq(40)
+          expect(body).to start_with('<li>r1</li>')
+        end
+
+        it 'a very long accumulated capture is neither recursion nor a stack error, printed or as json' do
+          source = '{% for r in rows %}{% capture acc %}{{ acc }}<li>{{ r }}</li>{% endcapture %}{% endfor %}' \
+                   '{{ acc }}<script>var a = {{ acc | json }};</script>'
+          body = render(source, 'rows' => (1..5000).map(&:to_s))
+
+          expect(body.scan('<li>').length).to eq(5000)
+          expect(body.scan('\\u003cli\\u003e').length).to eq(5000) # inside the JSON text
+        end
+
+        it 'a capture that doubles itself per row is a typed resource failure, quickly' do
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          result = TemplateRenderer.new(policy: ExecutionPolicy.widget).render(
+            '{% capture acc %}x{% endcapture %}{% for r in (1..40) %}{% capture acc %}{{ acc }}{{ acc }}{% endcapture %}{% endfor %}{{ acc }}',
+            render_context: context
+          )
+
+          expect(result).to be_failure
+          expect(result.code).to eq(:resource_limit)
+          expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 3
+        end
+      end
     end
   end
 end

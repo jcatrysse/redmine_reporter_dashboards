@@ -180,8 +180,11 @@ module RedmineReporterDashboards
           end
         end
 
+        # Also drops U+E000/U+E001, the characters escape-by-default uses for its output tokens:
+        # this tag's text reaches the document directly, and a ticket value in it must not
+        # imitate a token (`OutputEscaping`).
         def escape(text)
-          text.gsub('&', '&amp;').gsub('<', '&lt;').gsub('>', '&gt;')
+          text.gsub(/[\uE000-\uE001]/, '').gsub('&', '&amp;').gsub('<', '&lt;').gsub('>', '&gt;')
         end
 
         # T-38 — "every `SvgRenderer` AND MERMAID output carries `<title>`/`<desc>`".
