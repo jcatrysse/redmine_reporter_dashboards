@@ -91,7 +91,8 @@
   <% widget.outcome.sections.each do |section| %>
     <%= reporter_report_frame(section,
                               css_class: RedmineReporterDashboards::ReportFrame::WIDGET_CHROME,
-                              refresh: :page, template: widget.template) %>
+                              refresh: :page, template: widget.template,
+                              place: "tab#{tab.id}/#{block}") %>
   <% end %>
 <% else %>
   <%# A report that could not be produced is something the reader must know: a real

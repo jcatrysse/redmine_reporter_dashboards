@@ -450,10 +450,14 @@ module RedmineReporterDashboards
       # What one frame shows, stable across requests: the template and the record of its
       # section (`combined` for a report over many). Not its position, which moves when a
       # record stops matching.
-      def identity(template, section)
+      #
+      # `place:` is the widget or block the frame belongs to (a my-page block name, or the
+      # project page's tab and block), so one template shown by two widgets on a page gives two
+      # keys. Without it two such frames collide and the parent refuses to refresh either.
+      def identity(template, section, place: nil)
         record = section.job&.record
         subject = record ? "#{record.class.name}-#{record.id}" : 'combined'
-        "template-#{template.id}:#{subject}"
+        "template-#{template.id}#{"@#{place}" if place.present?}:#{subject}"
       end
 
       # Redmine's path prefix with a trailing slash (`/` or `/redmine/`), or nil. The same
