@@ -721,12 +721,13 @@ module SqlAggregation
         return nil
       end
 
-      SqlAggregation::DrillThrough.build(
+      built = SqlAggregation::DrillThrough.build(
         query,
         max_url_length: int_param(@raw_params['drill_max_url'], context,
                                   default: SqlAggregation::DrillThrough::DEFAULT_MAX_URL_LENGTH),
         inherit: drill_inherit(context)
       )
+      built && TemplateOptions::QueryAwareBuilder.new(built, query)
     end
 
     # all (default) — filters, columns, grouping, totals and sort order

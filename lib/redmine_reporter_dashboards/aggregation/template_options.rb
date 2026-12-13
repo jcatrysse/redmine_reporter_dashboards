@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'date'
+require 'delegate'
 require_relative 'period_labels'
 
 module RedmineReporterDashboards
@@ -24,6 +25,26 @@ module RedmineReporterDashboards
       # A year of days times a century: far past any reporting window, and a bound that keeps
       # `Date - n` away from the range a database date type accepts.
       MAX_CLOSED_WITHIN_DAYS = 36_500
+
+      # The URL builder plus the report query's own filter on a field. `DrillThrough` is a frozen
+      # kernel file (G7), so what Build F needs to know about the query lives here: a link that adds
+      # an open/closed status operator REPLACES the query's status filter, so the caller must
+      # intersect with it (`Restriction#apply`).
+      class QueryAwareBuilder < ::SimpleDelegator
+        def initialize(builder, query)
+          super(builder)
+          @query = query
+        end
+
+        # {'operator', 'values'} of the query's filter on `field`, or nil.
+        def inherited_filter(field)
+          options = (@query.respond_to?(:filters) ? @query.filters : nil).to_h.transform_keys(&:to_s)[field.to_s]
+          return nil if options.nil?
+
+          { 'operator' => (options[:operator] || options['operator']).to_s,
+            'values' => Array(options[:values] || options['values']).map(&:to_s) }
+        end
+      end
 
       module_function
 

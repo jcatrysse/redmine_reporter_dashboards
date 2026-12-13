@@ -151,13 +151,20 @@ module RrdGolden
       { id: 'quarter-labels', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'build_labels and period_from know quarter.' },
       { id: 'quarter-sql', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'date_format_sql uses a per-period MySQL expression.' },
       { id: 'quarter-range', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'period_bucket_range inverts a quarter key.' },
-      { id: 'due-window', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'a due-date period axis ends at the current period.' }
+      { id: 'due-window', file: KERNEL, reason: TEMPLATE_CAPABILITIES + 'a due-date period axis ends at the current period.' },
+      # CURATOR DECISION 2026-12-13 (docs/DECISIONS-2026-12-13-timezone.md, Jan: "Tijdzone gebruiker"):
+      # timestamps are bucketed in the time zone of the render actor, as Redmine core groups a
+      # timestamp column. Three hunks, appended LAST so their baseline text is the text the earlier
+      # entries leave (the reconstruction applies entries in order). RATCHET 9 to 12.
+      { id: 'zone-aggregate', file: KERNEL, reason: TIME_ZONE + 'the time series buckets created_on and closed_on in the actor zone.' },
+      { id: 'zone-period-axis', file: KERNEL, reason: TIME_ZONE + 'the period axis buckets a timestamp column in the actor zone and leaves the due DATE alone.' },
+      { id: 'zone-helpers', file: KERNEL, reason: TIME_ZONE + 'zoned_timestamp_sql, zone_conversion_supported?, stored_zone_identifier and zone_identifier: the conversion to the actor zone as core does it, explicit from UTC under default_timezone :utc, probed once on MySQL/MariaDB.' }
     ].freeze
 
     # The ratchet. Like AdapterOverlay's, it is the COMMITTED SIZE of ENTRIES and not a
     # budget: the spec fails when ENTRIES is longer AND when RATCHET is larger, so
     # neither a smuggled hunk nor a ratchet left high after one is removed can pass.
-    RATCHET = 9
+    RATCHET = 12
 
     class << self
       def entries_for(current_path)

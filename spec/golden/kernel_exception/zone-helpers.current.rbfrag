@@ -70,4 +70,3 @@
         "CONVERT_TZ(#{column}, '#{stored_zone_identifier}', '#{id}')"
       end
     end
-
