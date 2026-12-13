@@ -665,4 +665,81 @@ class ReporterDashboardsAggregateOptionsTest < ActiveSupport::TestCase
     assert_match(/\[closed\|\]/, out)
     assert_match(/\[total\|http/, out)
   end
+
+  # --- review of 61ded50: the UTC fallback ---------------------------------------------------
+
+  def without_conversion
+    kernel = SqlAggregation::QueryAggregator.singleton_class
+    kernel.send(:alias_method, :__real_supported2, :zone_conversion_supported?)
+    kernel.send(:define_method, :zone_conversion_supported?) { false }
+    yield
+  ensure
+    kernel.send(:alias_method, :zone_conversion_supported?, :__real_supported2)
+    kernel.send(:remove_method, :__real_supported2)
+  end
+
+  def test_under_the_utc_fallback_the_links_say_their_bounds_in_utc_and_return_the_counted_issues
+    edge_issues
+    as_zone('Pacific/Auckland') do
+      without_conversion do
+        expected = expected_by(:month, nil) # counted in UTC
+        out = render('{% sql_aggregate period: month, periods: 12, drill: true, assign_to: s %}' \
+                     '{% for l in s.labels %}{% assign i = forloop.index0 %}[{{ l }}|{{ s.created[i] }}|{{ s.created_urls[i] }}]{% endfor %}',
+                     actor: @admin)
+        cells = out.scan(/\[(\d{4}-\d{2})\|(\d+)\|([^\]]*)\]/)
+        assert_equal 12, cells.length
+        cells.each do |label, count, url|
+          assert_equal expected[label].length, count.to_i, "#{label} count (UTC)"
+          next if count.to_i.zero?
+
+          assert_match(/T00:00:00Z|T00%3A00%3A00Z/, url, "#{label} link is in UTC")
+          assert_equal expected[label].sort, ids_of(url), "#{label} link for an Auckland viewer"
+        end
+      end
+    end
+  end
+
+  def test_the_window_link_is_a_utc_instant_under_the_fallback
+    set(@d, closed_on: Time.utc(2026, 12, 7, 10, 30))
+    set(@e, closed_on: Time.utc(2026, 12, 7, 11, 30))
+    as_zone('Pacific/Auckland') do
+      without_conversion do
+        out = render('{% sql_aggregate group_by: open_closed, closed_within_days: 5, drill: true, assign_to: s %}' \
+                     '{% for b in s.buckets %}[{{ b.value }}|{{ b.count }}|{{ b.url }}]{% endfor %}', actor: @admin)
+        count, url = out.scan(/\[closed\|(\d+)\|([^\]]*)\]/).first
+        assert_equal 2, count.to_i # counted in UTC: both closings are inside 2026-12-07 00:00 UTC
+        assert_equal names(@d, @e), ids_of(url)
+      end
+    end
+  end
+
+  def test_a_partial_timezone_table_counts_in_utc_for_the_zone_it_cannot_convert
+    templ = RedmineReporterDashboards::Aggregation::TemplateOptions
+    seen = []
+    real_pair = templ.method(:pair_convertible?)
+    real_family = templ.method(:mysql_family?)
+    kernel = SqlAggregation::QueryAggregator.singleton_class
+    kernel.send(:alias_method, :__real_supported3, :zone_conversion_supported?)
+    kernel.send(:define_method, :zone_conversion_supported?) { true }
+    templ.define_singleton_method(:mysql_family?) { true }
+    templ.define_singleton_method(:pair_convertible?) { |source, dest| seen << dest; dest == 'Europe/Brussels' }
+    templ::PROBE_CACHE.clear
+    degraded = []
+    diagnostics = Object.new
+    diagnostics.define_singleton_method(:degrade) { |code, **data| degraded << [code, data[:zone]] }
+    brussels = Struct.new(:time_zone).new(ActiveSupport::TimeZone['Europe/Brussels'])
+    auckland = Struct.new(:time_zone).new(ActiveSupport::TimeZone['Pacific/Auckland'])
+    templ.with_actor_zone(brussels, diagnostics) { assert_equal 'Europe/Brussels', Time.zone.name }
+    templ.with_actor_zone(auckland, diagnostics) { assert_equal 'UTC', Time.zone.name }
+    templ.with_actor_zone(auckland, diagnostics) { assert_equal 'UTC', Time.zone.name } # cached: one probe per pair
+
+    assert_equal [[:aggregation_timezone_unsupported, 'Pacific/Auckland']] * 2, degraded
+    assert_equal %w[Europe/Brussels Pacific/Auckland], seen
+  ensure
+    templ.define_singleton_method(:mysql_family?, &real_family)
+    templ.define_singleton_method(:pair_convertible?, &real_pair)
+    kernel.send(:alias_method, :zone_conversion_supported?, :__real_supported3)
+    kernel.send(:remove_method, :__real_supported3)
+    templ::PROBE_CACHE.clear
+  end
 end

@@ -185,7 +185,8 @@ module SqlAggregation
         return ''
       end
       scope = TemplateOptions.narrow(scope, state: state, closed_days: closed_days, today: today) if state || closed_days
-      restriction = TemplateOptions::Restriction.new(state: state, closed_days: closed_days, today: today)
+      utc_links = TemplateOptions.utc_fallback?(RedmineReporterDashboards::Liquid::RenderContext.from(context)&.actor)
+      restriction = TemplateOptions::Restriction.new(state: state, closed_days: closed_days, today: today, utc_links: utc_links)
 
       drill     = bool_param(@raw_params['drill'], context)
       breakdown = breakdown_mode?
@@ -203,7 +204,7 @@ module SqlAggregation
       drill_label = ''
       if drill
         t2 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        apply_drill(result, context, breakdown, restriction, series_keys)
+        apply_drill(result, context, breakdown, restriction, series_keys, utc_links)
         # Separate from the aggregation: building the filter list costs one
         # available_filters pass, and a large crosstab a URL per cell.
         drill_label = " drill=#{elapsed_ms(t2)}ms"
@@ -635,7 +636,7 @@ module SqlAggregation
     # could be resolved — base_url, drill_degraded, one url per bucket / row /
     # series entry / stage, and cell_urls plus cell_urls_truncated for a crosstab.
     # Never raises: a failure here must not cost the template its counts.
-    def apply_drill(result, context, breakdown, restriction = nil, series_keys = nil)
+    def apply_drill(result, context, breakdown, restriction = nil, series_keys = nil, utc_links = false)
       restriction ||= TemplateOptions::Restriction.new(state: nil, closed_days: nil, today: Time.now.utc.to_date)
       builder = drill_builder(context)
       if builder.nil?
@@ -644,7 +645,7 @@ module SqlAggregation
       end
 
       unless breakdown
-        return apply_series_drill(result, context, builder, restriction, series_keys)
+        return apply_series_drill(result, context, builder, restriction, series_keys, utc_links)
       end
 
       result['drill_available'] = true
@@ -692,7 +693,7 @@ module SqlAggregation
     # explicit `closed_statuses` the closed URLs are left out: the count follows those names,
     # the link can only follow Redmine's `is_closed` flag, and a link that returns another
     # set than the bar counted is worse than none.
-    def apply_series_drill(result, context, builder, restriction, series_keys)
+    def apply_series_drill(result, context, builder, restriction, series_keys, utc_links = false)
       keys = Array(series_keys)
       if keys.length * 2 > MAX_DRILL_CELLS
         Rails.logger.warn("[sql_aggregate] #{keys.length} periods exceed the #{MAX_DRILL_CELLS} drill-through cap — no URLs")
@@ -700,7 +701,7 @@ module SqlAggregation
         return result
       end
 
-      urls = TemplateOptions::TimeSeriesDrill.urls(builder, keys, result['period'], restriction)
+      urls = TemplateOptions::TimeSeriesDrill.urls(builder, keys, result['period'], restriction, utc_links: utc_links)
       if closed_statuses(context).any?
         Rails.logger.warn('[sql_aggregate] drill: true with an explicit closed_statuses — closed_urls left out, ' \
                           "the link can only follow Redmine's is_closed flag")

@@ -346,7 +346,7 @@ ru:
   text_reporter_degradation_aggregation_label_format_invalid: "Значение label_format \"%{pattern}\" недопустимо, поэтому подписи периодов оставлены без изменений. Используйте директивы %Y %y %G %m %B %b %d %e %V %q и обычный текст не длиннее 40 символов."
   text_reporter_degradation_aggregation_label_format_ineffective: "Значение label_format \"%{pattern}\" не применено: нужна ось периодов, и у каждого периода должна быть своя подпись. Подписи оставлены без изменений."
   text_reporter_degradation_aggregation_option_invalid: "%{param}: «%{value}» не является допустимым значением, поэтому ничего не было подсчитано."
-  text_reporter_degradation_aggregation_timezone_unsupported: "Эта база данных не может преобразовать даты в ваш часовой пояс (%{zone}), поэтому отчёт считает в UTC."
+  text_reporter_degradation_aggregation_timezone_unsupported: "Эта база данных не может преобразовать даты в ваш часовой пояс (%{zone}), поэтому подсчёт в этом отчёте выполняется по UTC."
   label_reporter_aggregation_hidden: "Скрыто"
   label_reporter_aggregation_net: "Сальдо (создано минус закрыто)"
   label_reporter_aggregation_on_time: "В срок"

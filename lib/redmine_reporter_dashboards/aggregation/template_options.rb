@@ -60,7 +60,7 @@ module RedmineReporterDashboards
       # have CONVERT_TZ answer NULL and drop rows.
       def with_actor_zone(actor, diagnostics = nil)
         zone = actor_zone(actor)
-        if zone && !::SqlAggregation::QueryAggregator.zone_conversion_supported?
+        if zone && !zone_convertible?(zone)
           diagnostics&.degrade(:aggregation_timezone_unsupported,
                                detail: "this database cannot convert to #{zone.name}; counted in UTC",
                                zone: zone.name)
@@ -68,6 +68,47 @@ module RedmineReporterDashboards
           zone = nil
         end
         ::Time.use_zone(zone || 'UTC') { yield }
+      end
+
+      # True when the REPORT's counts are in UTC although its user has a zone of their own: the
+      # fallback above. A link then has to say its bounds in UTC (`utc_links`), because Redmine
+      # reads a plain date in the viewer's zone and the count was not made there.
+      def utc_fallback?(actor)
+        !actor_zone(actor).nil? && (::Time.zone.nil? || ::Time.zone.name == 'UTC')
+      end
+
+      # The kernel's own check (adapter, and MySQL's tables at all) AND, on MySQL/MariaDB, this
+      # actor's zone as a SOURCE/DESTINATION PAIR: the named-zone tables can be partial (Brussels
+      # converts, Auckland answers NULL), and a NULL bucket drops rows without a word. Cached per
+      # pair. Outside the kernel on purpose.
+      def zone_convertible?(zone)
+        return false unless ::SqlAggregation::QueryAggregator.zone_conversion_supported?
+
+        id = ::ActiveSupport::TimeZone.find_tzinfo(zone.name).identifier
+        return true unless mysql_family?
+
+        pair = [::SqlAggregation::QueryAggregator.stored_zone_identifier, id]
+        PROBE_LOCK.synchronize do
+          PROBE_CACHE.fetch(pair) { PROBE_CACHE[pair] = pair_convertible?(*pair) }
+        end
+      rescue StandardError
+        false
+      end
+
+      PROBE_CACHE = {}
+      PROBE_LOCK = Mutex.new
+
+      def mysql_family?
+        ::ActiveRecord::Base.connection.adapter_name.to_s.match?(/mysql|maria|trilogy/i)
+      end
+
+      # Overridable seam: one conversion on the database, non-NULL or not. `source` is a validated
+      # identifier or "+00:00"; `destination` a validated IANA id.
+      def pair_convertible?(source, destination)
+        return false unless ::SqlAggregation::QueryAggregator::ZONE_IDENTIFIER.match?(destination)
+
+        !::ActiveRecord::Base.connection
+                             .select_value("SELECT CONVERT_TZ('2020-01-01 00:00:00', '#{source}', '#{destination}')").nil?
       end
 
       # The actor's own zone when it is not UTC, else nil.
@@ -145,7 +186,9 @@ module RedmineReporterDashboards
       class Restriction
         attr_reader :state, :closed_days
 
-        def initialize(state:, closed_days:, today:)
+        # `utc_links: true` writes the window's bound as an exact UTC instant (see `utc_fallback?`).
+        def initialize(state:, closed_days:, today:, utc_links: false)
+          @utc_links = utc_links
           @state = state
           @closed_days = closed_days
           @cutoff = closed_days ? (today - closed_days) : nil
@@ -186,7 +229,8 @@ module RedmineReporterDashboards
         # `closed_on >= the cutoff day`, a plain date in the viewer's zone, which is the zone the
         # window was counted in.
         def closed_window_filter
-          { 'field' => 'closed_on', 'operator' => '>=', 'values' => [@cutoff.strftime('%Y-%m-%d')] }
+          { 'field' => 'closed_on', 'operator' => '>=',
+            'values' => [@utc_links ? TimeSeriesDrill.utc_start(@cutoff) : @cutoff.strftime('%Y-%m-%d')] }
         end
 
         # An `o` or `c` operator REPLACES the report query's own status filter in the link, so a
@@ -263,7 +307,7 @@ module RedmineReporterDashboards
       module TimeSeriesDrill
         module_function
 
-        def urls(builder, keys, period, restriction)
+        def urls(builder, keys, period, restriction, utc_links: false)
           created = []
           closed = []
           keys.each do |key|
@@ -273,8 +317,8 @@ module RedmineReporterDashboards
               closed << nil
               next
             end
-            created << url(builder, [range_filter('created_on', range)], restriction)
-            closed << url(builder, [range_filter('closed_on', range),
+            created << url(builder, [range_filter('created_on', range, utc_links)], restriction)
+            closed << url(builder, [range_filter('closed_on', range, utc_links),
                                     { 'field' => 'status_id', 'operator' => 'c', 'values' => [''] }], restriction)
           end
           { 'created_urls' => created, 'closed_urls' => closed }
@@ -289,9 +333,17 @@ module RedmineReporterDashboards
         # in the actor's zone, which in an interactive render is the viewer. A mailed or scheduled
         # report is counted for its render-as user; a recipient in another zone may see an edge
         # difference after opening a link.
-        def range_filter(field, range)
-          { 'field' => field, 'operator' => '><',
-            'values' => [range.first.strftime('%Y-%m-%d'), range.last.strftime('%Y-%m-%d')] }
+        def range_filter(field, range, utc_links = false)
+          values = if utc_links
+                     [utc_start(range.first), "#{range.last.strftime('%Y-%m-%d')}T23:59:59Z"]
+                   else
+                     [range.first.strftime('%Y-%m-%d'), range.last.strftime('%Y-%m-%d')]
+                   end
+          { 'field' => field, 'operator' => '><', 'values' => values }
+        end
+
+        def utc_start(date)
+          "#{date.strftime('%Y-%m-%d')}T00:00:00Z"
         end
 
         # [first day, last day] of the period a label names, nil for a label that is not one.
