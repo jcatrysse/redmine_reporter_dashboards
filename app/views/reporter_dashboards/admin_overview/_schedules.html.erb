@@ -1,0 +1,61 @@
+<%#
+  Build G — every report schedule, across projects.
+
+  Pause and resume are the schedule's own `enabled` column, written by a PATCH (core's
+  lock/unlock link shape in the user list); delete is a DELETE with core's confirmation. Each
+  carries `back_url` so the administrator lands on the same tab, filter and page.
+
+  Recipients are Redmine users: a schedule has no external addresses to mark (see
+  `reporter_admin_schedule_recipients`).
+%>
+<% if @schedules.any? %>
+  <div class="autoscroll">
+  <table class="list">
+    <thead>
+      <tr>
+        <th><%= l(:field_project) %></th>
+        <th><%= l(:field_redmine_reporter_dashboards_schedule_template) %></th>
+        <th><%= l(:label_reporter_schedule_recipients) %></th>
+        <th><%= l(:field_redmine_reporter_dashboards_schedule_repeat) %></th>
+        <th><%= l(:label_reporter_schedule_next_run) %></th>
+        <th><%= l(:label_reporter_schedule_last_run) %></th>
+        <th><%= l(:field_redmine_reporter_dashboards_schedule_consecutive_failures) %></th>
+        <th><%= l(:field_redmine_reporter_dashboards_schedule_enabled) %></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% back_url = reporter_admin_back_url('schedules') %>
+      <% @schedules.each do |schedule| %>
+        <tr id="reporter-admin-schedule-<%= schedule.id %>">
+          <td><%= reporter_admin_project_link(schedule.project_id, schedule.project) %></td>
+          <td class="name"><%= reporter_admin_schedule_link(schedule) %></td>
+          <td><%= reporter_admin_schedule_recipients(schedule) %></td>
+          <td><%= reporter_schedule_repeat_label(schedule) %></td>
+          <td><%= format_date(schedule.next_run_on_or_nil) || '-' %></td>
+          <td><%= reporter_schedule_last_run(schedule) %></td>
+          <td><%= schedule.consecutive_failures_or_zero %></td>
+          <td><%= reporter_admin_yes_no(schedule.enabled) %></td>
+          <td class="buttons">
+            <% if schedule.enabled %>
+              <%= link_to reporter_dashboard_icon('lock', l(:button_disable)),
+                          reporter_dashboards_admin_schedule_path(schedule, schedule: { enabled: 0 },
+                                                                  back_url: back_url),
+                          method: :patch, class: 'icon icon-lock' %>
+            <% else %>
+              <%= link_to reporter_dashboard_icon('unlock', l(:button_activate)),
+                          reporter_dashboards_admin_schedule_path(schedule, schedule: { enabled: 1 },
+                                                                  back_url: back_url),
+                          method: :patch, class: 'icon icon-unlock' %>
+            <% end %>
+            <%= delete_link reporter_dashboards_admin_schedule_path(schedule, back_url: back_url) %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  </div>
+  <span class="pagination"><%= reporter_admin_pagination(@schedule_pages, 'schedules') %></span>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>

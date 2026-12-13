@@ -34,6 +34,11 @@
   pressed Preview lands at the top of the page and the answer to "what happened" must not
   be below the fold.
 %>
+<%# WHERE THE BUTTONS GO, decided once: the project's routes, or Administration -> Reports'
+    for a global template (Build G), which sets `@editor_targets` itself. `@preview_base`
+    and not `@template` decides between Save and Create — see the contextual block below. %>
+<% editor_targets = @editor_targets || reporter_template_editor_targets(@project, @preview_base) %>
+
 <h2><%= l(:label_preview) %><% if @template.name.present? %>: <%= @template.name %><% end %></h2>
 
 <div class="contextual">
@@ -42,9 +47,8 @@
       the original — which also means it is never `persisted?` and a link built from it
       would have nowhere to go. The first version of this block tested `@template` and
       therefore never rendered at all. %>
-  <% if @preview_base %>
-    <%= link_to l(:label_reporter_template),
-                project_reporter_template_path(@project, @preview_base),
+  <% if editor_targets[:record_url] %>
+    <%= link_to l(:label_reporter_template), editor_targets[:record_url],
                 class: 'icon icon-list' %>
   <% end %>
 </div>
@@ -62,19 +66,7 @@
 <%# THE EDITOR, carrying the content that was just previewed rather than what is stored.
     Save posts to the record when there is one and to the collection when there is not, so
     an unsaved draft previewed twice is still unsaved. %>
-<% if @preview_base %>
-  <%= render partial: 'editor',
-             locals: { url: project_reporter_template_path(@project, @preview_base),
-                       method: :patch,
-                       preview_url: preview_project_reporter_template_path(@project, @preview_base),
-                       submit_label: l(:button_save) } %>
-<% else %>
-  <%= render partial: 'editor',
-             locals: { url: project_reporter_templates_path(@project),
-                       method: :post,
-                       preview_url: preview_project_reporter_templates_path(@project),
-                       submit_label: l(:button_create) } %>
-<% end %>
+<%= render partial: 'editor', locals: editor_targets.except(:record_url) %>
 
 <% if @outcome %>
   <% if @outcome.truncated? %>

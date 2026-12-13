@@ -118,6 +118,26 @@ module ReporterDashboards
       end
     end
 
+    # WHERE THE EDITOR'S BUTTONS GO ON THE PREVIEW PAGE, for a template inside a project.
+    #
+    # `base` is the stored template being previewed, or nil for an unsaved draft. The
+    # preview page is also rendered by Administration -> Reports for a GLOBAL template
+    # (Build G); that controller sets `@editor_targets` from
+    # `AdminOverviewHelper#reporter_admin_editor_targets`, which answers the same keys, and
+    # the page reads whichever it was given. `record_url` is the link back to the stored
+    # template, nil for a draft.
+    def reporter_template_editor_targets(project, base)
+      targets = { cancel_url: project_reporter_templates_path(project) }
+      return targets.merge(url: project_reporter_templates_path(project), method: :post,
+                           preview_url: preview_project_reporter_templates_path(project),
+                           submit_label: l(:button_create), record_url: nil) if base.nil?
+
+      targets.merge(url: project_reporter_template_path(project, base), method: :patch,
+                    preview_url: preview_project_reporter_template_path(project, base),
+                    submit_label: l(:button_save),
+                    record_url: project_reporter_template_path(project, base))
+    end
+
     # THE HEADLINE IS TRANSLATED AND THE MESSAGE IS NOT, and the split is the point.
     #
     # A diagnostic's `message` is written where the failure happened — in `BatchGuard`, in

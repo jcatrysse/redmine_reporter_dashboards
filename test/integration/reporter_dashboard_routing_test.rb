@@ -55,6 +55,39 @@ class ReporterDashboardRoutingTest < Redmine::RoutingTest
     should_route 'POST /admin/reporter_dashboards/preflight' => 'reporter_preflight#run'
   end
 
+  # Build G — Administration -> Reports. One GET lists; everything that changes state is
+  # POST, PATCH or DELETE, pinned here per path because a functional test generates the path
+  # from the action and would never see the verb drift.
+  def test_admin_overview_routes
+    controller = 'reporter_dashboards/admin_overview'
+    should_route 'GET /admin/reporter_dashboards' => "#{controller}#index"
+    should_route 'GET /admin/reporter_dashboards/templates/new' => "#{controller}#new_template"
+    should_route 'POST /admin/reporter_dashboards/templates' => "#{controller}#create_template"
+    should_route 'POST /admin/reporter_dashboards/templates/preview' => "#{controller}#preview_template"
+    should_route 'PATCH /admin/reporter_dashboards/templates/7/preview' =>
+                 "#{controller}#preview_template", id: '7'
+    should_route 'GET /admin/reporter_dashboards/templates/7/edit' => "#{controller}#edit_template", id: '7'
+    should_route 'PATCH /admin/reporter_dashboards/templates/7' => "#{controller}#update_template", id: '7'
+    should_route 'PATCH /admin/reporter_dashboards/schedules/7' => "#{controller}#update_schedule", id: '7'
+    should_route 'DELETE /admin/reporter_dashboards/schedules/7' => "#{controller}#destroy_schedule", id: '7'
+    should_route 'POST /admin/reporter_dashboards/share_links/7/revoke' =>
+                 "#{controller}#revoke_share_link", id: '7'
+  end
+
+  def test_admin_overview_state_changes_are_never_a_get
+    assert_equal ['GET'], verbs_for('/admin/reporter_dashboards')
+    assert_equal ['POST'], verbs_for('/admin/reporter_dashboards/templates')
+    assert_equal ['POST'], verbs_for('/admin/reporter_dashboards/templates/preview')
+    assert_equal ['POST|PATCH'], verbs_for('/admin/reporter_dashboards/templates/:id/preview')
+    assert_equal ['PATCH'], verbs_for('/admin/reporter_dashboards/templates/:id')
+    assert_equal %w[DELETE PATCH], verbs_for('/admin/reporter_dashboards/schedules/:id').sort
+    assert_equal ['POST'], verbs_for('/admin/reporter_dashboards/share_links/:id/revoke')
+    # `templates/preview` must not be read as an update of a template whose id is "preview".
+    assert_equal 'preview_template',
+                 Rails.application.routes.recognize_path('/admin/reporter_dashboards/templates/preview',
+                                                         method: :post)[:action]
+  end
+
   # T-28 — THE ONLY ROUTE IN THIS PLUGIN OUTSIDE A PROJECT, and the only one an anonymous
   # visitor reaches. The token alphabet is `SecureRandom.urlsafe_base64`'s, so the
   # constraint has to accept `-` and `_` — a constraint that quietly rejected them would

@@ -1,0 +1,40 @@
+<%#
+  Build G — Administration -> Reports. The plugin across every project, on one page.
+
+  Redmine's own chrome only: the admin layout, `render_tabs`, `fieldset`, `table.list`,
+  `p.nodata` and core's paginator. No plugin stylesheet is loaded and none is needed.
+
+  ONE PROJECT FILTER FOR ALL FOUR LISTS, above the tabs, because "what does this project
+  have" is the question it answers: a filter per tab would let the templates and the share
+  links of one screen describe two different projects.
+%>
+<h2><%= l(:label_reporter_admin_overview) %></h2>
+
+<%= form_tag(reporter_dashboards_admin_path, method: :get, id: 'reporter-admin-filter') do %>
+  <%= hidden_field_tag 'tab', @tab, id: nil %>
+  <fieldset class="box">
+    <legend><%= l(:label_filter_plural) %></legend>
+    <label for="project_id"><%= l(:field_project) %></label>
+    <%= select_tag 'project_id',
+                   project_tree_options_for_select(@filter_projects,
+                                                   selected: @filter_project,
+                                                   include_blank: l(:label_project_all)) %>
+    <%= submit_tag l(:button_apply), name: nil %>
+    <%= link_to l(:button_clear), reporter_dashboards_admin_path(tab: @tab) %>
+  </fieldset>
+<% end %>
+
+<%= render_tabs reporter_admin_tabs, @tab %>
+
+<%# The filter lands on the tab the reader is LOOKING at, which core's `showTab` changes
+    without a request; the hidden field above only knows the tab the page was served with. %>
+<%= javascript_tag do %>
+  document.getElementById('reporter-admin-filter').addEventListener('submit', function (event) {
+    var selected = document.querySelector('div.tabs a.selected');
+    if (selected && selected.id.indexOf('tab-') === 0) {
+      event.target.querySelector("input[name='tab']").value = selected.id.slice(4);
+    }
+  });
+<% end %>
+
+<% html_title l(:label_reporter_admin_overview) %>

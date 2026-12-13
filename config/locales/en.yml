@@ -31,6 +31,7 @@ en:
   # T-14 - the render preflight (admin page). Keyed on Check#id, never on the
   # English title the render layer carries: the id is a contract, the title is prose.
   label_reporter_preflight: "Render preflight"
+  label_reporter_admin_overview: "Reports"
   text_reporter_preflight_intro: "Renders a probe document through every installed render engine and reports what actually arrived in the PDF: page breaks, the page-number footer, background colours, an inline image and the JavaScript path. These are the questions that a present, healthy engine can still answer wrongly."
   text_reporter_preflight_takes_a_moment: "This starts a real engine and waits for a real document, so it takes a few seconds per engine."
   button_reporter_preflight_run: "Run preflight"

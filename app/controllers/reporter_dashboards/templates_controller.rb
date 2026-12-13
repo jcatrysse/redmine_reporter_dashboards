@@ -27,7 +27,6 @@ module ReporterDashboards
     Render = RedmineReporterDashboards::Render
     Archive = RedmineReporterDashboards::Archive
     Template = RedmineReporterDashboards::Template
-    TemplateLinter = RedmineReporterDashboards::TemplateLinter
     StarterGallery = RedmineReporterDashboards::StarterGallery
 
     # DECLARED, because Redmine sets `include_all_helpers = false`
@@ -37,6 +36,11 @@ module ReporterDashboards
     # it lives in the dashboard's helper; without this line the views 500 on it, and they
     # did.
     helper :reporter_project_pages
+
+    # The strong parameters, the visibility rule, the lint, the preview copy and the preview
+    # render, shared with Administration -> Reports, which edits global templates through
+    # the same editor (Build G). See `TemplateAuthoring`.
+    include TemplateAuthoring
 
     before_action :find_project_by_project_id
     before_action :require_reports_module
@@ -133,7 +137,7 @@ module ReporterDashboards
     # applied to an unsaved copy — so nothing is written, and an author who has not saved
     # still sees their own work.
     def preview
-      @template = preview_subject
+      @template = preview_subject(@project)
       # THE LINT IS OF WHAT WAS SUBMITTED, and it happens BEFORE the blocking-error return
       # below: a template refused for a bad page size still shows its findings, because the
       # page it lands on is the editor and an author fixing one problem should not have the
@@ -151,13 +155,7 @@ module ReporterDashboards
       # useless at the moment §9b.2 says it is worth most.
       return render(:preview, status: :unprocessable_entity) if preview_blocking_errors?
 
-      @outcome = Reporting::ReportRun.preview(template: @template,
-                                              actor: User.current,
-                                              scope: report_scope,
-                                              query: @query,
-                                              guard: batch_guard,
-                                              logger: Rails.logger).call(pdf: true)
-      @diagnostic = @outcome.diagnostic
+      run_preview(@project)
       # A FAILED PREVIEW IS STILL A 200. It is the editor answering "here is what your
       # template does", and what it does is fail — that is the answer, not an error in
       # serving the page. §9b.2 puts the diagnostics view "in the editor, next to the
@@ -362,79 +360,6 @@ module ReporterDashboards
       render_404
     end
 
-    # ------------------------------------------------------------------ params
-
-    # Strong params. `visibility` and `role_ids` are NOT in the list — they are applied by
-    # `apply_visibility` after a permission check, the way core's
-    # `update_query_from_params` does it. `source` IS in the list from T-31 on — it names a
-    # TABLE rather than an identity, and both tables are read through their own `visible`
-    # scope, so the `render_as_user_id` reasoning in HANDOVER §1 does not transfer. An
-    # independent review confirmed it: a non-owner PATCHing `source` onto somebody else's
-    # public template gets 403 and the column does not move.
-    def template_params
-      # `failure_document` IS SAFE TO PERMIT, and it is worth saying why rather than
-      # assuming it. HANDOVER §1's rule is that a field NAMING A USER is a privilege field
-      # and `permit` is not a filter; this one names no identity, widens no visibility and
-      # selects no engine — it decides whether a refusal answers with a page or with a PDF
-      # saying the same three facts. The action already requires an authoring permission on
-      # this template.
-      # `source` IS PERMITTED FROM T-31 ON, and it was not before because there was only
-      # one. It names a TABLE, not an identity: both sources resolve through their model's
-      # own `visible` scope, so an author choosing `time_entries` gets exactly the hours
-      # they may already read in the time-entry list. The model's `inclusion:` validation
-      # and `ReportRun`'s closed-set check are what stop a third value.
-      permitted = %i[name description content source output orientation page_size margins
-                     enabled]
-      permitted << :failure_document if Template.failure_document_supported?
-      # Two plain strings, parsed against a closed token set and length-capped by the model.
-      # They name no identity and select no engine; an install without migration 011 has no
-      # column, so they are not permitted there rather than raising on assignment.
-      permitted.push(:page_header, :page_footer) if Template.page_furniture_supported?
-      params.require(:template).permit(*permitted)
-    end
-
-    # Core's rule (`queries_controller.rb:139`) applied to templates: without
-    # `manage_public_…` the visibility is forced to PRIVATE rather than the request being
-    # rejected. Rejecting would be worse for the common case — a member without the
-    # permission simply cannot publish — and forcing is the behaviour an administrator
-    # already knows from saved queries.
-    def apply_visibility(template)
-      unless template.visibility_editable_by?(User.current)
-        template.visibility = Template::VISIBILITY_PRIVATE
-        template.role_ids = []
-        return
-      end
-
-      attributes = params[:template] || {}
-      template.visibility = attributes[:visibility].to_i if attributes.key?(:visibility)
-      template.role_ids = Array(attributes[:role_ids]).reject(&:blank?)
-    end
-
-    # A saved template is previewed as a COPY carrying the editor's content, so the stored
-    # row cannot be modified by a preview even by accident — `dup` drops the id, so
-    # nothing downstream can save it either. `@preview_base` is kept separately because
-    # the view needs it to address the record the copy no longer identifies.
-    #
-    # --- THE ROLE LIST IS CARRIED OVER, AND WITHOUT THIS IT WAS A DATA LOSS (T-37) ---
-    #
-    # `dup` drops the id, and a HABTM reads through the id, so `subject.roles` on the copy
-    # is EMPTY however many roles the stored template has. That cost nothing while the
-    # preview page had no form on it. T-37 put the editor there, so the visibility
-    # fieldset would have rendered every role UNTICKED — and pressing Save from the preview
-    # page would then have cleared the role list of a `visibility: roles` template, quietly,
-    # on a page whose entire purpose is that it changes nothing until you save.
-    #
-    # Assigning `role_ids` on an unsaved record builds the association in memory only;
-    # nothing here writes, which `assert_no_difference` on the join table asserts.
-    def preview_subject
-      subject = (@preview_base || Template.new).dup
-      subject.project_id = @project.id
-      subject.author_id = @preview_base&.author_id || User.current.id
-      subject.role_ids = @preview_base.role_ids if @preview_base
-      subject.attributes = template_params if params[:template].present?
-      subject
-    end
-
     # ------------------------------------------------------------------ T-37, the gallery
 
     # FR-73 — *"New template offers a starter gallery"*, and the mechanism is one GET.
@@ -473,17 +398,6 @@ module ReporterDashboards
 
     # ------------------------------------------------------------------ T-37, the lint
 
-    # FR-71 — THE FINDINGS THE EDITOR SHOWS, FROM THE LINTER THE RAKE TASK RUNS.
-    #
-    # One call, in one place, so `new`, `edit`, the two 422s and `preview` cannot come to
-    # lint different things. `TemplateLinter.analyse` is the whole of it: the panel adds no
-    # rule, suppresses none, and re-orders nothing —
-    # `test/functional/reporter_dashboards_lint_parity_test.rb` runs this path and
-    # `rake reporter_dashboards:lint_templates` over one fixture and compares the finding
-    # lists, which is the assertion T-37's `Accept:` line asks for.
-    #
-    # `@template.content.to_s` because a brand-new template's content is nil and a body of
-    # nil is a template with no findings rather than a missing panel.
     # T-48, §Findings **M-10** — ON THE SHOW PAGE, AND ONLY FOR SOMEBODY WHO MAY EDIT.
     #
     # M-10 asked for a server-side scan that would make a refused external asset visible on
@@ -517,10 +431,6 @@ module ReporterDashboards
       lint_editor
     end
 
-    def lint_editor
-      @lint = TemplateLinter.analyse(@template.content.to_s)
-    end
-
     # ------------------------------------------------------------------ running
 
     def run(pdf: false)
@@ -528,7 +438,7 @@ module ReporterDashboards
       # reading both in one argument list made the binding depend on keyword evaluation
       # order — reorder the two keywords and the report silently loses its query, with
       # nothing raising anywhere.
-      scope = report_scope
+      scope = report_scope(@project)
 
       @outcome = Reporting::ReportRun.new(template: @template,
                                           actor: User.current,
@@ -566,51 +476,6 @@ module ReporterDashboards
       return :unprocessable_entity if REFUSAL_ORIGINS.include?(@diagnostic.origin)
 
       :internal_server_error
-    end
-
-    # T-31: WHICH TABLE, DECIDED BY THE TEMPLATE'S OWN `source` COLUMN — and decided in
-    # `Reporting::ReportScope`, not here.
-    #
-    # It used to be decided here, and `ScheduledDelivery` decided it separately and got it
-    # wrong: a `source: time_entries` schedule rendered `Issue.visible` and mailed the issue
-    # count as a success. Two callers answering the same question is what produced that, so
-    # there is one answer now and this method is the thin half of it — the side effect on
-    # `@query`, which the view needs for its picker.
-    #
-    # THE SCOPE THE PICKER OFFERS IS STILL THE SCOPE THE TEMPLATE RESOLVES THROUGH (T-23's
-    # `Accept:`): the picker lists queries this actor may already open, and `ReportScope`
-    # starts from the model's own `visible` scope either way, so the relation handed to the
-    # render is visibility-scoped before it leaves that module — which is what INV-1/INV-3
-    # ask of the application layer.
-    #
-    # `@report_project_ids` IS THE OTHER SIDE EFFECT, and it is here for the same reason
-    # `@query` is: the view needs to know which projects the rows could come from, and only
-    # this method knows whether a query resolved. `show` and `preview` hand it to
-    # `reporter_time_entry_visibility_notice`, which would otherwise ask about `@project`
-    # alone over a report bounded to its whole subtree (T-51).
-    def report_scope
-      scope, @query = Reporting::ReportScope.build(template: @template,
-                                                   actor: User.current,
-                                                   project: @project,
-                                                   query_id: params[:query_id])
-      @report_project_ids = Reporting::ReportScope.bound_project_ids(project: @project,
-                                                                     query: @query)
-      scope
-    end
-
-    # The attributes `Reporting::ReportRun` reads on its way to a `DocumentRequest`. An
-    # invalid value in any of them raises rather than degrading, so these are the ones a
-    # preview has to refuse; everything else is the author's business until they save.
-    PREVIEW_BLOCKING_ATTRIBUTES = %i[margins page_size orientation output source].freeze
-
-    def preview_blocking_errors?
-      @template.validate
-
-      (@template.errors.attribute_names & PREVIEW_BLOCKING_ATTRIBUTES).any?
-    end
-
-    def batch_guard
-      Render::BatchGuard.new(logger: Rails.logger)
     end
 
     def render_show(status)

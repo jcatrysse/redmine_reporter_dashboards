@@ -394,7 +394,8 @@ module RedmineReporterDashboards
 
       it 'sees every controller in the plugin' do
         expect(ControllerSource.all.map(&:name))
-          .to eq(%w[reporter_dashboards/fonts reporter_dashboards/mail reporter_dashboards/schedules
+          .to eq(%w[reporter_dashboards/admin_overview
+                    reporter_dashboards/fonts reporter_dashboards/mail reporter_dashboards/schedules
                     reporter_dashboards/settings_tab
                     reporter_dashboards/share_links reporter_dashboards/shares
                     reporter_dashboards/templates

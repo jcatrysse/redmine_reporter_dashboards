@@ -31,6 +31,7 @@ nl:
   # T-14 - the render preflight (admin page). Keyed on Check#id, never on the
   # English title the render layer carries: the id is a contract, the title is prose.
   label_reporter_preflight: "Rendercontrole"
+  label_reporter_admin_overview: "Rapporten"
   text_reporter_preflight_intro: "Rendert een proefdocument door elke geïnstalleerde render-engine en rapporteert wat er werkelijk in de PDF is aangekomen: pagina-einden, de voettekst met paginanummers, achtergrondkleuren, een ingebedde afbeelding en het JavaScript-pad. Precies deze vragen kan een aanwezige, ogenschijnlijk gezonde engine alsnog verkeerd beantwoorden."
   text_reporter_preflight_takes_a_moment: "Hierbij wordt een echte engine gestart die een echt document oplevert, dus dit duurt enkele seconden per engine."
   button_reporter_preflight_run: "Controle uitvoeren"

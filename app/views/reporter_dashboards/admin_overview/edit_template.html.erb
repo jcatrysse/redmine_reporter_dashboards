@@ -1,0 +1,11 @@
+<%# Build G — a GLOBAL report template, in the same editor a project template uses. %>
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
+<% end %>
+
+<h2><%= link_to l(:label_reporter_admin_overview), reporter_dashboards_admin_path(tab: 'templates') %>
+  &#187; <%= @template.name_was.presence || @template.name %> (<%= l(:label_reporter_template_global) %>)</h2>
+
+<%= render partial: 'editor', locals: reporter_admin_editor_targets(@template, nil).except(:record_url) %>
+
+<% html_title l(:label_reporter_template) %>

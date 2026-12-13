@@ -10,6 +10,17 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Administration → Reports (build G, 2026-12-13)
+
+- **One administration page for the whole plugin.** Administration → Reports lists report
+  templates, schedules, sent reports and share links across every project, filterable by
+  project. An administrator can pause, resume and delete a schedule and revoke a share link
+  there, without opening the project.
+- **Global templates can be created and edited in the UI.** They used to be editable only from
+  inside some project and creatable only by the rake import. The preview asks which project to
+  take its data from.
+- No new permission, setting, table or migration.
+
 ### Data, drill-through and documentation gaps (build F, 2026-12-12)
 
 What 36 production report templates could not say before. All of it is optional and adds no

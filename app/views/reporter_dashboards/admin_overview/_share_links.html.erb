@@ -1,0 +1,62 @@
+<%#
+  Build G — every share link, across projects, revoked and expired ones included (for the
+  reason `ShareLink.for_template` gives: a revoked link is what somebody most wants to
+  confirm is revoked).
+
+  Revoke is a POST with core's confirmation, through `ShareLink#revoke!` — the call the
+  project page makes, so `revoked_at` is the same trail either way. An administrator may
+  revoke any link (`ShareLink#revocable_by?`), so the button is drawn on every link that is
+  not revoked yet, expired ones included, as the project page does.
+
+  The token is never shown: only its digest is stored, and this list has nothing to show.
+%>
+<% if @share_links.any? %>
+  <div class="autoscroll">
+  <table class="list">
+    <thead>
+      <tr>
+        <th><%= l(:field_project) %></th>
+        <th><%= l(:label_reporter_template) %></th>
+        <th><%= l(:field_reporter_share_link_created_by) %></th>
+        <th><%= l(:field_reporter_share_link_public) %></th>
+        <th><%= l(:field_reporter_share_link_expires_at) %></th>
+        <th><%= l(:field_reporter_share_link_uses) %></th>
+        <th><%= l(:label_reporter_share_link_state) %></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% back_url = reporter_admin_back_url('share_links') %>
+      <% @share_links.each do |link| %>
+        <tr id="reporter-admin-share-link-<%= link.id %>">
+          <td><%= reporter_admin_project_link(link.project_id, link.project) %></td>
+          <td><%= link.template ? reporter_admin_template_link(link.template) : '' %></td>
+          <td><%= link.created_by ? link_to_user(link.created_by) : '' %></td>
+          <td><%= reporter_admin_yes_no(link.public_link?) %></td>
+          <td><%= format_time(link.expires_at) %></td>
+          <td>
+            <% if link.max_uses %>
+              <%= "#{link.use_count} / #{link.max_uses}" %>
+            <% else %>
+              <%= link.use_count %>
+            <% end %>
+          </td>
+          <td><%= l(:"label_reporter_share_link_state_#{link.refusal || :live}") %></td>
+          <td class="buttons">
+            <% unless link.revoked? %>
+              <%= link_to reporter_dashboard_icon('del', l(:button_reporter_share_link_revoke)),
+                          revoke_reporter_dashboards_admin_share_link_path(link, back_url: back_url),
+                          method: :post,
+                          data: { confirm: l(:text_reporter_share_link_revoke_confirm) },
+                          class: 'icon icon-del' %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  </div>
+  <span class="pagination"><%= reporter_admin_pagination(@share_link_pages, 'share_links') %></span>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>

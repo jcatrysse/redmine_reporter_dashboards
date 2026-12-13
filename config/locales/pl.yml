@@ -31,6 +31,7 @@ pl:
   # T-14 - the render preflight (admin page). Keyed on Check#id, never on the
   # English title the render layer carries: the id is a contract, the title is prose.
   label_reporter_preflight: "Kontrola wstępna renderowania"
+  label_reporter_admin_overview: "Raporty"
   text_reporter_preflight_intro: "Renderuje dokument testowy w każdym zainstalowanym silniku renderującym i raportuje, co faktycznie trafiło do pliku PDF: podziały stron, stopkę z numerem strony, kolory tła, obraz osadzony w dokumencie oraz działanie JavaScriptu. To właśnie te pytania zainstalowany i pozornie sprawny silnik może nadal rozstrzygnąć błędnie."
   text_reporter_preflight_takes_a_moment: "Uruchamia to prawdziwy silnik i czeka na prawdziwy dokument, dlatego trwa kilka sekund na każdy silnik."
   button_reporter_preflight_run: "Uruchom kontrolę wstępną"

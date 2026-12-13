@@ -150,6 +150,28 @@ The first visit creates a default tab.
 | `share_reporter_dashboards_reports` | Create share links |
 | `publish_reporter_dashboards_reports` | Make a share link public |
 
+### Administration → Reports
+
+**Administration → Reports** (administrators only, no permission to grant) shows the plugin
+across every project on one page, in four tabs, each paginated and narrowed by one project
+filter:
+
+- **Report templates**: project or *Global*, visibility, author, last update, and where each
+  is used (project dashboard blocks, schedules, share links that still work). **Global
+  templates are created and edited here**, in the same editor as a project template; the
+  preview asks which project to take its data from. A project template opens on its project's
+  page.
+- **Report schedules**: recipients, repeat, next and last run, consecutive failures, enabled.
+  **Disable** pauses a schedule and **Activate** resumes it (the schedule's own *Enabled*
+  setting; a resumed schedule runs from its next occurrence and does not catch up). **Delete**
+  removes it with its run history.
+- **Sent reports**: every ad-hoc report mail, with its recipient count and how many were
+  external addresses. Read only.
+- **Share links**: creator, public or not, expiry, opens, state. **Revoke** stops a link, the
+  same as on the project page.
+
+My-page widgets are not counted under "where used": they live in each user's preferences.
+
 ### Two permissions that deserve a second look
 
 **The four authoring permissions execute code.** A template is Liquid that runs on your

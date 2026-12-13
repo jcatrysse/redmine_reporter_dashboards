@@ -586,7 +586,21 @@ module RedmineReporterDashboards
              'one. What guards it is the token itself: `find_link` resolves it by digest ' \
              'with a constant-time comparison and refuses on its own when nothing matches.'
       }
-    }.freeze
+    }.merge(
+      # Build G (Jan, 2026-12-13) — Administration -> Reports. One reason for every action:
+      # the page spans EVERY project, and Redmine has no role grant above a project, so the
+      # only holder it can have is an administrator. Global templates are admin-only by the
+      # same construction (`Template#editable_by?`).
+      %w[index new_template create_template edit_template update_template preview_template
+         update_schedule destroy_schedule revoke_share_link].to_h do |action|
+        ["reporter_dashboards/admin_overview##{action}",
+         { guard: :require_admin,
+           why: 'Build G. The plugin across every project on one page: templates (and the ' \
+                'global ones, which have no project to hold a permission in), schedules, ' \
+                'sent mail and share links. Redmine has no role grant above a project, so ' \
+                'this belongs to whoever administers the installation.' }]
+      end
+    ).freeze
 
     class << self
       def registered_names

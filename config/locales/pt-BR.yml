@@ -31,6 +31,7 @@ pt-BR:
   # T-14 - the render preflight (admin page). Keyed on Check#id, never on the
   # English title the render layer carries: the id is a contract, the title is prose.
   label_reporter_preflight: "Verificação prévia de renderização"
+  label_reporter_admin_overview: "Relatórios"
   text_reporter_preflight_intro: "Renderiza um documento de teste em cada mecanismo de renderização instalado e informa o que realmente chegou ao PDF: quebras de página, o rodapé com o número da página, as cores de fundo, uma imagem incorporada e o caminho do JavaScript. São justamente as perguntas que um mecanismo presente e aparentemente saudável ainda pode responder de forma errada."
   text_reporter_preflight_takes_a_moment: "Isso inicia um mecanismo real e aguarda um documento real, portanto leva alguns segundos por mecanismo."
   button_reporter_preflight_run: "Executar verificação"

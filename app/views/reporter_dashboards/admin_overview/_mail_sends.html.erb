@@ -1,0 +1,40 @@
+<%#
+  Build G — every ad-hoc report mail, across projects. Read only.
+
+  The project audit (`mail/index`) lists each recipient's address; this list counts them, with
+  the external ones said beside the count in the audit's own word. The template column is the
+  STORED name, as in the audit, so a renamed or deleted template does not rewrite what was
+  sent.
+%>
+<% if @mail_sends.any? %>
+  <div class="autoscroll">
+  <table class="list">
+    <thead>
+      <tr>
+        <th><%= l(:field_project) %></th>
+        <th><%= l(:label_reporter_template) %></th>
+        <th><%= l(:field_user) %></th>
+        <th><%= l(:label_date) %></th>
+        <th><%= l(:label_reporter_adhoc_mail_recipients) %></th>
+        <th><%= l(:field_status) %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @mail_sends.each do |mail_send| %>
+        <tr id="reporter-admin-mail-send-<%= mail_send.id %>">
+          <td><%= reporter_admin_project_link(mail_send.project_id, @mail_send_projects[mail_send.project_id]) %></td>
+          <td><%= mail_send.template_name.presence || l(:label_reporter_adhoc_mail) %></td>
+          <td><%= link_to_user(@mail_send_users[mail_send.author_id]).presence ||
+                  l(:label_reporter_adhoc_mail_user_gone) %></td>
+          <td><%= format_time(mail_send.created_at) %></td>
+          <td><%= reporter_admin_mail_recipients(mail_send) %></td>
+          <td><%= reporter_mail_status_label(mail_send) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  </div>
+  <span class="pagination"><%= reporter_admin_pagination(@mail_send_pages, 'mail_sends') %></span>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>

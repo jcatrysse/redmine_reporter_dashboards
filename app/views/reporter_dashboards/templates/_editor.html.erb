@@ -13,6 +13,11 @@
     url / method     where Save goes: POST to the collection, or PATCH to the record
     preview_url      where the Preview button goes, which needs the id when there is one
     submit_label     Create or Save
+    cancel_url       where Cancel goes (Build G); the project's template list when absent
+    preview_projects only for a GLOBAL template, edited from Administration -> Reports
+    preview_project  (Build G): a global template has no project to take data from, so the
+                     administrator picks one for the preview. Absent for a project template,
+                     whose preview reads the project in the URL
 
   Everything else — the fields, the buttons, the lint panel and their order — is here, so
   the three surfaces cannot come to disagree about which controls an author has.
@@ -44,7 +49,14 @@
                    name: 'preview',
                    formaction: preview_url,
                    formmethod: 'post' %>
-    <%= link_to l(:button_cancel), project_reporter_templates_path(@project) %>
+    <% if local_assigns[:preview_projects] %>
+      <%= label_tag 'preview_project_id', l(:field_project) %>
+      <%= select_tag 'preview_project_id',
+                     project_tree_options_for_select(preview_projects,
+                                                     selected: local_assigns[:preview_project]) %>
+    <% end %>
+    <%= link_to l(:button_cancel),
+                local_assigns.fetch(:cancel_url) { project_reporter_templates_path(@project) } %>
   </p>
 <% end %>
 

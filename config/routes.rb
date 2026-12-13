@@ -68,6 +68,23 @@ match 'projects/:project_id/reporter/templates/:id/preview', to: 'reporter_dashb
 get 'admin/reporter_dashboards/preflight', to: 'reporter_preflight#show', as: 'reporter_preflight'
 post 'admin/reporter_dashboards/preflight', to: 'reporter_preflight#run', as: 'run_reporter_preflight'
 
+# Build G — Administration -> Reports, the plugin across every project, admin only (the
+# controller requires it per action). The overview is the one GET that lists; every route
+# that changes something is POST, PATCH or DELETE. Global templates only: a project
+# template is edited on its project's page, so there is no second edit form for it here.
+# The two `preview` routes are declared before `templates/:id` so that a PATCH to
+# `templates/preview` is not read as an update of a template whose id is "preview".
+get 'admin/reporter_dashboards', to: 'reporter_dashboards/admin_overview#index', as: 'reporter_dashboards_admin'
+get 'admin/reporter_dashboards/templates/new', to: 'reporter_dashboards/admin_overview#new_template', as: 'new_reporter_dashboards_admin_template'
+post 'admin/reporter_dashboards/templates', to: 'reporter_dashboards/admin_overview#create_template', as: 'reporter_dashboards_admin_templates'
+post 'admin/reporter_dashboards/templates/preview', to: 'reporter_dashboards/admin_overview#preview_template', as: 'preview_reporter_dashboards_admin_templates'
+match 'admin/reporter_dashboards/templates/:id/preview', to: 'reporter_dashboards/admin_overview#preview_template', via: [:post, :patch], as: 'preview_reporter_dashboards_admin_template'
+get 'admin/reporter_dashboards/templates/:id/edit', to: 'reporter_dashboards/admin_overview#edit_template', as: 'edit_reporter_dashboards_admin_template'
+patch 'admin/reporter_dashboards/templates/:id', to: 'reporter_dashboards/admin_overview#update_template', as: 'reporter_dashboards_admin_template'
+patch 'admin/reporter_dashboards/schedules/:id', to: 'reporter_dashboards/admin_overview#update_schedule', as: 'reporter_dashboards_admin_schedule'
+delete 'admin/reporter_dashboards/schedules/:id', to: 'reporter_dashboards/admin_overview#destroy_schedule'
+post 'admin/reporter_dashboards/share_links/:id/revoke', to: 'reporter_dashboards/admin_overview#revoke_share_link', as: 'revoke_reporter_dashboards_admin_share_link'
+
 # SQL aggregation statistics JSON endpoint — no format default; the controller
 # always renders JSON via render json: so no .json suffix needed, and omitting
 # the default keeps params[:format] nil so Redmine's session auth is not bypassed.

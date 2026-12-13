@@ -1,0 +1,53 @@
+<%#
+  Build G — every report template, global and per project.
+
+  A GLOBAL template is created and edited here, and only here: it has no project whose page
+  could own it. A PROJECT template links to its project's page; there is no second edit form
+  for it. "Used by" is three counts, each one query for the whole page (the controller's
+  `load_templates`): project dashboard blocks, schedules, and share links that still work.
+%>
+<div class="contextual">
+  <%= link_to reporter_dashboard_icon('add', l(:label_reporter_template_new)),
+              new_reporter_dashboards_admin_template_path, class: 'icon icon-add' %>
+</div>
+
+<% if @templates.any? %>
+  <div class="autoscroll">
+  <table class="list">
+    <thead>
+      <tr>
+        <th><%= l(:field_name) %></th>
+        <th><%= l(:field_project) %></th>
+        <th><%= l(:field_visible) %></th>
+        <th><%= l(:field_author) %></th>
+        <th><%= l(:field_updated_on) %></th>
+        <th><%= l(:label_reporter_project_page) %></th>
+        <th><%= l(:label_reporter_schedule_plural) %></th>
+        <th><%= "#{l(:label_reporter_share_link_plural)} (#{l(:label_reporter_share_link_state_live)})" %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @templates.each do |template| %>
+        <tr id="reporter-admin-template-<%= template.id %>">
+          <td class="name">
+            <%= reporter_admin_template_link(template) %>
+            <% unless template.enabled %>
+              <span class="tag"><%= l(:label_reporter_template_disabled) %></span>
+            <% end %>
+          </td>
+          <td><%= reporter_admin_project_link(template.project_id, template.project) %></td>
+          <td><%= reporter_template_visibility_label(template) %></td>
+          <td><%= template.author ? link_to_user(template.author) : '' %></td>
+          <td><%= format_time(template.updated_at) %></td>
+          <td><%= @template_block_counts[template.id].to_i %></td>
+          <td><%= @template_schedule_counts[template.id].to_i %></td>
+          <td><%= @template_link_counts[template.id].to_i %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  </div>
+  <span class="pagination"><%= reporter_admin_pagination(@template_pages, 'templates') %></span>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>

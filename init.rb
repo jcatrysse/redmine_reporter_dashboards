@@ -130,6 +130,14 @@ Redmine::Plugin.register :redmine_reporter_dashboards do
   # branch targets, Jan 2026-10-07). It replaced `checked`; file-type icons such as
   # application-pdf were ruled out earlier because they draw dark beside the menu's line icons.
   # The functional test asserts the id against the running Redmine's sprite.
+  #
+  # Build G (Jan, 2026-12-13): Administration -> Reports, the plugin's templates, schedules,
+  # sent mail and share links across every project, on one page. Registered first so it sits
+  # above the preflight it belongs with. `summary`, from the same sprite, is a line icon
+  # like `stats` and is not used by any other administration entry.
+  menu :admin_menu, :reporter_dashboards_admin_overview,
+       { controller: 'reporter_dashboards/admin_overview', action: 'index' },
+       caption: :label_reporter_admin_overview, icon: 'summary'
   menu :admin_menu, :reporter_dashboards_preflight,
        { controller: 'reporter_preflight', action: 'show' },
        caption: :label_reporter_preflight, icon: 'stats'
