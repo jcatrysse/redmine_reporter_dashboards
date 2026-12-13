@@ -455,38 +455,156 @@ class ReporterDashboardsAggregateOptionsTest < ActiveSupport::TestCase
 
   # --- review round 2 --------------------------------------------------------------------
 
-  def test_a_period_link_carries_exact_utc_bounds_for_a_viewer_in_another_time_zone
-    # 2026-12-01 00:30 UTC is 13:30 on the 1st in Auckland, 2026-11-30 23:30 UTC is 12:30 on the 1st:
-    # a date-only link would put both in December for that viewer; the count has only the first.
-    edge = issue('EDGE', IssueStatus.find(1), '2026-11-30', nil, nil)
-    set(edge, created_on: Time.utc(2026, 11, 30, 23, 30))
-    late = issue('LATE', IssueStatus.find(1), '2026-12-01', nil, nil)
-    set(late, created_on: Time.utc(2026, 12, 1, 0, 30))
-    @admin.pref.update!(time_zone: 'Pacific/Auckland')
-    out = render('{% sql_aggregate period: month, periods: 2, drill: true, assign_to: s %}' \
-                 '{% for l in s.labels %}{% assign i = forloop.index0 %}[{{ l }}|{{ s.created[i] }}|{{ s.created_urls[i] }}]{% endfor %}')
-    _label, count, url = out.scan(/\[(2026-12)\|(\d+)\|([^\]]*)\]/).first
+  # --- the actor's time zone (curator decision 2026-12-13) --------------------------------------
+  #
+  # Counts bucket a timestamp by the LOCAL day of the render actor, the way Redmine core groups a
+  # timestamp column, and every link is plain dates read in the same zone. The expectations are
+  # computed in Ruby (`in_time_zone`), an implementation independent of the SQL under test, and
+  # every link is opened as an IssueQuery for that same actor.
 
-    assert_match(/2026-12-01T00%3A00%3A00Z/, url.gsub(':', '%3A'))
-    assert_equal count.to_i, ids_of(url).length
-    assert_includes ids_of(url), 'LATE'
-    assert_not_includes ids_of(url), 'EDGE'
+  ZONES = [nil, 'Europe/Brussels', 'Pacific/Auckland'].freeze
+
+  def as_zone(zone)
+    @admin.pref.update!(time_zone: zone)
+    @admin = User.find(@admin.id)
+    yield
   ensure
     @admin.pref.update!(time_zone: nil)
+    @admin = User.find(@admin.id)
   end
 
-  def test_the_closed_window_link_is_an_exact_utc_instant
-    set(@e, closed_on: Time.utc(2026, 12, 7, 0, 10)) # right after the 5-day cutoff, 2026-12-07 00:00 UTC
-    set(@d, closed_on: Time.utc(2026, 12, 6, 23, 50)) # right before it
-    @admin.pref.update!(time_zone: 'Pacific/Auckland')
-    out = render('{% sql_aggregate group_by: open_closed, closed_within_days: 5, drill: true, assign_to: s %}' \
-                 '{% for b in s.buckets %}[{{ b.value }}|{{ b.count }}|{{ b.url }}]{% endfor %}')
-    count, url = out.scan(/\[closed\|(\d+)\|([^\]]*)\]/).first
+  def local_period(time, zone, period)
+    local = time.in_time_zone(zone || 'UTC')
+    period == :quarter ? "#{local.year}-Q#{((local.month - 1) / 3) + 1}" : local.strftime('%Y-%m')
+  end
 
-    assert_equal 1, count.to_i
-    assert_equal names(@e), ids_of(url)
-  ensure
-    @admin.pref.update!(time_zone: nil)
+  # Issues at the instants where UTC and the zones disagree: end of Feb (month), end of March right
+  # after Brussels starts DST (quarter), end of October right after it ends (DST back), and the
+  # December edge.
+  def edge_issues
+    return @edge if @edge
+
+    @edge = {
+      'Z1' => Time.utc(2026, 2, 28, 23, 30), 'Z2' => Time.utc(2026, 3, 31, 22, 30),
+      'Z3' => Time.utc(2026, 10, 31, 22, 30), 'Z4' => Time.utc(2026, 12, 1, 0, 30),
+      'Z5' => Time.utc(2026, 11, 30, 23, 30)
+    }
+    @edge.each do |name, at|
+      record = issue(name, IssueStatus.find(1), '2026-01-01', nil, nil)
+      set(record, created_on: at)
+    end
+    @edge
+  end
+
+  def expected_by(period, zone)
+    edge_issues
+    Issue.where('subject LIKE ?', "#{TAG}%").pluck(:subject, :created_on).each_with_object(Hash.new { |h, k| h[k] = [] }) do |(subject, at), out|
+      out[local_period(at, zone, period)] << subject.delete_prefix(TAG)
+    end
+  end
+
+  def test_the_time_series_buckets_and_links_follow_the_actors_zone_across_month_and_dst_edges
+    ZONES.each do |zone|
+      as_zone(zone) do
+        expected = expected_by(:month, zone)
+        out = render('{% sql_aggregate period: month, periods: 12, drill: true, assign_to: s %}' \
+                     '{% for l in s.labels %}{% assign i = forloop.index0 %}[{{ l }}|{{ s.created[i] }}|{{ s.created_urls[i] }}]{% endfor %}',
+                     actor: @admin)
+        cells = out.scan(/\[(\d{4}-\d{2})\|(\d+)\|([^\]]*)\]/)
+        assert_equal 12, cells.length, "#{zone.inspect}: #{out[0, 200]}"
+        cells.each do |label, count, url|
+          assert_equal expected[label].length, count.to_i, "#{zone.inspect} #{label} count"
+          next if count.to_i.zero?
+
+          assert_equal expected[label].sort, ids_of(url), "#{zone.inspect} #{label} link"
+        end
+      end
+    end
+  end
+
+  def test_the_period_dimension_buckets_a_month_and_a_quarter_in_the_actors_zone
+    ZONES.each do |zone|
+      as_zone(zone) do
+        { month: 'period: month, periods: 12', quarter: 'period: quarter, periods: 4' }.each do |kind, params|
+          expected = expected_by(kind, zone)
+          out = render("{% sql_aggregate group_by: period, #{params}, drill: true, assign_to: s %}" \
+                       '{% for b in s.buckets %}[{{ b.value }}|{{ b.count }}|{{ b.url }}]{% endfor %}', actor: @admin)
+          cells = out.scan(/\[(\d{4}-[Q\d]+)\|(\d+)\|([^\]]*)\]/)
+          assert_operator cells.length, :>, 0, "#{zone.inspect} #{kind}"
+          cells.each do |label, count, url|
+            assert_equal expected[label].length, count.to_i, "#{zone.inspect} #{kind} #{label} count"
+            assert_equal expected[label].sort, ids_of(url), "#{zone.inspect} #{kind} #{label} link" unless count.to_i.zero?
+          end
+        end
+      end
+    end
+  end
+
+  def test_the_march_and_october_dst_edges_land_in_the_right_quarter_and_month_for_brussels
+    as_zone('Europe/Brussels') do
+      edge_issues
+      quarters = expected_by(:quarter, 'Europe/Brussels')
+      months = expected_by(:month, 'Europe/Brussels')
+
+      assert_includes quarters['2026-Q2'], 'Z2' # 22:30 UTC on Mar 31 is 00:30 CEST on Apr 1 (+2, DST started Mar 29)
+      assert_includes months['2026-10'], 'Z3'   # 22:30 UTC on Oct 31 is 23:30 CET (+1, DST ended Oct 25): still October
+      assert_includes months['2026-03'], 'Z1'   # 23:30 UTC on Feb 28 is 00:30 on Mar 1 (+1)
+    end
+  end
+
+  def test_the_closed_window_starts_at_local_midnight_and_its_link_returns_the_counted_issues
+    set(@d, closed_on: Time.utc(2026, 12, 7, 10, 30)) # before 2026-12-08 00:00 Auckland (= 2026-12-07 11:00 UTC)
+    set(@e, closed_on: Time.utc(2026, 12, 7, 11, 30)) # after it
+    template = '{% sql_aggregate group_by: open_closed, closed_within_days: 5, drill: true, assign_to: s %}' \
+               '{% for b in s.buckets %}[{{ b.value }}|{{ b.count }}|{{ b.url }}]{% endfor %}'
+    { nil => %w[D E], 'Pacific/Auckland' => %w[E] }.each do |zone, expected|
+      as_zone(zone) do
+        out = render(template, actor: @admin)
+        count, url = out.scan(/\[closed\|(\d+)\|([^\]]*)\]/).first
+        assert_equal expected.length, count.to_i, "#{zone.inspect} count"
+        assert_equal expected, ids_of(url), "#{zone.inspect} link"
+      end
+    end
+  end
+
+  def test_on_time_judges_the_day_a_closing_happened_in_the_actors_zone
+    set(@d, closed_on: Time.utc(2026, 12, 9, 23, 30), due_date: Date.new(2026, 12, 9)) # on time in UTC, late for anyone east of it
+    template = '{% sql_aggregate group_by: on_time, assign_to: s %}{% for b in s.buckets %}[{{ b.value }}:{{ b.count }}]{% endfor %}'
+    as_zone(nil) { assert_match(/\[on_time:3\]\[late:0\]/, render(template, actor: @admin)) }
+    %w[Europe/Brussels Pacific/Auckland].each do |zone|
+      as_zone(zone) { assert_match(/\[on_time:2\]\[late:1\]/, render(template, actor: @admin), zone) }
+    end
+  end
+
+  def test_the_zone_is_restored_whichever_way_the_block_leaves
+    before = Time.zone
+    zone = ActiveSupport::TimeZone['Pacific/Auckland']
+    actor = Struct.new(:time_zone).new(zone)
+    RedmineReporterDashboards::Aggregation::TemplateOptions.with_actor_zone(actor) { assert_equal 'Pacific/Auckland', Time.zone.name }
+    assert_equal before, Time.zone
+    assert_raises(RuntimeError) do
+      RedmineReporterDashboards::Aggregation::TemplateOptions.with_actor_zone(actor) { raise 'boom' }
+    end
+    assert_equal before, Time.zone
+  end
+
+  def test_a_database_that_cannot_convert_counts_in_utc_and_says_so
+    degraded = []
+    diagnostics = Object.new
+    diagnostics.define_singleton_method(:degrade) { |code, **data| degraded << [code, data] }
+    actor = Struct.new(:time_zone).new(ActiveSupport::TimeZone['Pacific/Auckland'])
+    kernel = SqlAggregation::QueryAggregator.singleton_class
+    kernel.send(:alias_method, :__real_supported, :zone_conversion_supported?)
+    kernel.send(:define_method, :zone_conversion_supported?) { false }
+    begin
+      RedmineReporterDashboards::Aggregation::TemplateOptions.with_actor_zone(actor, diagnostics) do
+        assert_equal 'UTC', Time.zone.name
+      end
+    ensure
+      kernel.send(:alias_method, :zone_conversion_supported?, :__real_supported)
+      kernel.send(:remove_method, :__real_supported)
+    end
+    assert_equal [:aggregation_timezone_unsupported], degraded.map(&:first)
   end
 
   def saved_query(statuses)

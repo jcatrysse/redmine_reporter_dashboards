@@ -346,6 +346,7 @@ pl:
   text_reporter_degradation_aggregation_label_format_invalid: "Format label_format \"%{pattern}\" jest niedozwolony, dlatego etykiety okresów pozostawiono bez zmian. Użyj dyrektyw %Y %y %G %m %B %b %d %e %V %q oraz zwykłego tekstu o długości do 40 znaków."
   text_reporter_degradation_aggregation_label_format_ineffective: "Nie zastosowano formatu label_format \"%{pattern}\": wymaga on osi okresów, a każdy okres musi mieć własną etykietę. Etykiety pozostawiono bez zmian."
   text_reporter_degradation_aggregation_option_invalid: "%{param}: \"%{value}\" nie jest prawidłową wartością, więc niczego nie policzono."
+  text_reporter_degradation_aggregation_timezone_unsupported: "Ta baza danych nie potrafi przeliczyć dat na Twoją strefę czasową (%{zone}), więc ten raport liczy w UTC."
   label_reporter_aggregation_hidden: "Ukryte"
   label_reporter_aggregation_net: "Saldo (utworzone minus zamknięte)"
   label_reporter_aggregation_on_time: "Na czas"

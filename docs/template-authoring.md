@@ -447,10 +447,10 @@ appear, and a drill link uses Redmine's `open` / `closed` status operators.
 
 | Bucket (`value`) | Which issues |
 |---|---|
-| `on_time` | closed, and the day it was closed (UTC) is on or before the due date |
+| `on_time` | closed, and the day it was closed (in the report user's time zone) is on or before the due date |
 | `late` | closed after the due date |
 | `no_due_date` | closed, with no due date, so there is nothing to compare |
-| `open_past_due` | not closed, with a due date before **today** (UTC). An issue that was closed and **reopened** is open: the status decides, not the stale closing date |
+| `open_past_due` | not closed, with a due date before **today** (in the report user's time zone). An issue that was closed and **reopened** is open: the status decides, not the stale closing date |
 | `open_not_due` | every other open issue: due today or later, **or with no due date at all** (it is not late, and has nothing to be late against) |
 | `unknown` | closed with no closing date at all (rows written behind Redmine's back). Appears only when one exists |
 
@@ -498,8 +498,8 @@ switch (a general `where:` or `exclude:`) is not part of the tag.
 
 `closed_within_days: N` keeps **every open issue** and, of the closed ones, **only those closed
 in the last N days**: the report of open issues with their age next to what was finished
-recently. N is a whole number from 1 to 36500. A day is a UTC day, as for `on_time`: with N = 7
-the window starts at 00:00 UTC seven days ago. An issue that is closed but has no closing date
+recently. N is a whole number from 1 to 36500. A day is a day in the report user's time zone, as for `on_time`: with N = 7
+the window starts at 00:00 local time seven days ago. An issue that is closed but has no closing date
 is outside every window.
 
 ```liquid
@@ -517,14 +517,22 @@ changes nothing; with `state: closed` it is the only thing that counts.
 
 Both parameters apply to every mode, the time series included.
 
-Links keep to what was counted in two ways. **Time:** the count buckets on the UTC day, so a period
-or window link carries exact UTC instants (`2026-03-01T00:00:00Z` to `2026-03-31T23:59:59Z`), and a
-viewer in any time zone gets the same list; the one residual is an issue stamped inside the final
-second (23:59:59.5). The filter list in Redmine shows such a value as typed. **Status:** a link that
-needs *open* or *closed* is intersected with the status filter of the report's own query: a query
-that allows only *Resolved* gives a closed link with `status = Resolved`, and a link whose side the
-query excludes (a closed link under an open-only query) is left out, because it would be empty.
-Where a query's status filter is a kind that is not a set of statuses, the link is left out too.
+**Time zones.** Timestamps (created, updated, closed) are counted by the day in the time zone of
+the **report user**, the way Redmine groups a timestamp column in its own issue list, and "today" is
+that user's today. A link carries plain dates, which Redmine reads in the same zone, so a bar and
+its link agree. Three consequences. Counts near midnight can differ from what an earlier version
+printed, which counted on the UTC day. Two readers in different zones can see different counts for
+the same report (as in Redmine). A **mailed or scheduled** report is counted for the user it is
+rendered as, so a recipient in another zone who opens a link can see an edge difference. A user
+without a time zone setting counts in UTC. Date columns (the due date, the start date) have no
+time and are not converted. If the database cannot convert (MySQL/MariaDB without its time zone
+tables) the report counts in UTC and the page says so.
+
+**Status.** A link that needs *open* or *closed* is intersected with the status filter of the
+report's own query: a query that allows only *Resolved* gives a closed link with
+`status = Resolved`, and a link whose side the query excludes (a closed link under an open-only
+query) is left out, because it would be empty. Where a query's status filter is a kind that is not
+a set of statuses, the link is left out too.
 
 ### Linking a time series
 
@@ -853,7 +861,7 @@ One row per version, sorted by name, with a `None` row for issues with no target
 | `.cost` | `{ "<field_id>" => float }` per numeric custom field |
 | `.url` | The version's issue list, the same address as `.version.issues_url`; `nil` for `None` |
 | `.completed_percent` | 0-100, from **this rollup's issues**: a closed issue counts 100, an open one its done ratio. Not `version.completed_percent`, which reads all of the version's issues whatever the viewer may see |
-| `.elapsed_percent` | 0-100: how much of the time from the earliest start date among these issues to the version's own due date (else the latest issue due date) has passed today (UTC). `nil` without both dates |
+| `.elapsed_percent` | 0-100: how much of the time from the earliest start date among these issues to the version's own due date (else the latest issue due date) has passed today (in the report user's time zone). `nil` without both dates |
 | `.cost_<field_id>` | One flat key per cost field that has a value somewhere (`.cost_20`), `0.0` where this version has none. Absent for a field that was refused (hidden from the viewer, or not a numeric issue field) |
 
 The flat keys exist so a rollup is a chart as it stands, because a template cannot set keys on

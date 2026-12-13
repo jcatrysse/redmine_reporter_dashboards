@@ -2233,10 +2233,10 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
         expect(res['drill_available']).to be(true)
         expect(res['created_urls'].length).to eq(2)
         expect(res['created_urls'][0]).to include('f%5B%5D=created_on', 'op%5Bcreated_on%5D=%3E%3C',
-                                                  'v%5Bcreated_on%5D%5B%5D=2026-02-01T00%3A00%3A00Z',
-                                                  'v%5Bcreated_on%5D%5B%5D=2026-02-28T23%3A59%3A59Z')
+                                                  'v%5Bcreated_on%5D%5B%5D=2026-02-01',
+                                                  'v%5Bcreated_on%5D%5B%5D=2026-02-28')
         # `closed_on` survives a reopen, so the closed set is the period AND a closed status NOW.
-        expect(res['closed_urls'][1]).to include('op%5Bclosed_on%5D=%3E%3C', 'v%5Bclosed_on%5D%5B%5D=2026-03-31T23%3A59%3A59Z',
+        expect(res['closed_urls'][1]).to include('op%5Bclosed_on%5D=%3E%3C', 'v%5Bclosed_on%5D%5B%5D=2026-03-31',
                                                  'op%5Bstatus_id%5D=c')
       end
 

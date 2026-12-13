@@ -346,6 +346,7 @@ es:
   text_reporter_degradation_aggregation_label_format_invalid: "label_format \"%{pattern}\" no está permitido, por lo que las etiquetas de los periodos se han dejado como estaban. Use las directivas %Y %y %G %m %B %b %d %e %V %q y texto sin formato de un máximo de 40 caracteres."
   text_reporter_degradation_aggregation_label_format_ineffective: "label_format \"%{pattern}\" no se ha aplicado: necesita un eje de periodo y cada periodo debe tener su propia etiqueta. Las etiquetas se han dejado como estaban."
   text_reporter_degradation_aggregation_option_invalid: "%{param}: \"%{value}\" no es un valor válido, así que no se contó nada."
+  text_reporter_degradation_aggregation_timezone_unsupported: "Esta base de datos no puede convertir las fechas a su zona horaria (%{zone}), así que este informe cuenta en UTC."
   label_reporter_aggregation_hidden: "Oculto"
   label_reporter_aggregation_net: "Neto (creadas menos cerradas)"
   label_reporter_aggregation_on_time: "A tiempo"

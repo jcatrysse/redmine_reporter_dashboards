@@ -148,6 +148,25 @@ module SqlAggregation
       Rails.logger.info("[sql_aggregate] scope resolved via #{scope_class_label(scope)} in #{elapsed_ms(t0)}ms")
       t1 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
+      # THE ACTOR'S TIME ZONE (curator decision 2026-12-13, docs/DECISIONS-2026-12-13-timezone.md):
+      # everything below counts timestamps in the zone of the render actor, so a bar, its drill
+      # link and what that user sees in Redmine agree. The zone is set for the block only and
+      # restored on every way out of it, including an exception.
+      render_context = RedmineReporterDashboards::Liquid::RenderContext.from(context)
+      TemplateOptions.with_actor_zone(render_context&.actor, render_context&.diagnostics) do
+        render_in_zone(context, scope, assign_to, t0, t1)
+      end
+    rescue => e
+      Rails.logger.error("[sql_aggregate] #{e.class}: #{e.message}\n#{e.backtrace.first(5).join("\n")}")
+      context.scopes.last[assign_to] = empty_result
+      ''
+    end
+
+    private
+
+    # The body of `render`, run inside the actor's time zone. `return ''` leaves the block, and the
+    # zone is restored by `with_actor_zone` whichever way it leaves.
+    def render_in_zone(context, scope, assign_to, t0, t1)
       # Render-time state stays on the stack: Liquid parses a template once and
       # may render the same tag instance again, concurrently and with different
       # assigns, so nothing that depends on `context` may be memoised on self.
@@ -159,7 +178,7 @@ module SqlAggregation
       # `state:` and `closed_within_days:` (build F, F3/F4) narrow the scope BEFORE any mode
       # runs, so every result, the time series included, counts the same issues; the drill
       # restriction below says the same thing to the URL builder.
-      today = Time.now.utc.to_date
+      today = TemplateOptions.local_today
       state, closed_days = scope_options(context)
       if state == :invalid || closed_days == :invalid
         context.scopes.last[assign_to] = empty_result
@@ -194,13 +213,7 @@ module SqlAggregation
                         "(total #{elapsed_ms(t0)}ms)#{drill_label} #{mode_label(context)}")
       context.scopes.last[assign_to] = result
       ''
-    rescue => e
-      Rails.logger.error("[sql_aggregate] #{e.class}: #{e.message}\n#{e.backtrace.first(5).join("\n")}")
-      context.scopes.last[assign_to] = empty_result
-      ''
     end
-
-    private
 
     # [scope, hidden]: the projects in which redmine_issue_field_visibility hides each core
     # field from the render actor, after the filter rule has left out the projects whose

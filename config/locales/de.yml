@@ -346,6 +346,7 @@ de:
   text_reporter_degradation_aggregation_label_format_invalid: "label_format \"%{pattern}\" ist nicht erlaubt, deshalb bleiben die Zeitraumbezeichnungen unverändert. Erlaubt sind die Platzhalter %Y %y %G %m %B %b %d %e %V %q und einfacher Text mit höchstens 40 Zeichen."
   text_reporter_degradation_aggregation_label_format_ineffective: "label_format \"%{pattern}\" wurde nicht angewendet: Es braucht eine Zeitraumachse, und jeder Zeitraum muss eine eigene Bezeichnung erhalten. Die Bezeichnungen bleiben unverändert."
   text_reporter_degradation_aggregation_option_invalid: "%{param}: \"%{value}\" ist kein gültiger Wert, daher wurde nichts gezählt."
+  text_reporter_degradation_aggregation_timezone_unsupported: "Diese Datenbank kann Daten nicht in Ihre Zeitzone (%{zone}) umrechnen, daher zählt dieser Bericht in UTC."
   label_reporter_aggregation_hidden: "Versteckt"
   label_reporter_aggregation_net: "Netto (erstellt minus geschlossen)"
   label_reporter_aggregation_on_time: "Pünktlich"

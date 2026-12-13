@@ -52,6 +52,7 @@ RSpec.describe RrdGolden::KernelException do
       build_c = %r{docs/DECISIONS-2026-12-12-aggregation\.md}
       %w[quarter-config due-columns dimension-hook quarter-labels quarter-sql quarter-range
          due-window].each { |id| grants[id] = build_c }
+      %w[zone-aggregate zone-period-axis zone-helpers].each { |id| grants[id] = %r{docs/DECISIONS-2026-12-13-timezone\.md} }
       described_class::ENTRIES.each do |entry|
         grant = grants[entry[:id]]
         expect(grant).not_to be_nil, "#{entry[:id]} has no grant: argue for it and add one here"

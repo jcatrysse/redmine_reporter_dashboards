@@ -346,6 +346,7 @@ hu:
   text_reporter_degradation_aggregation_label_format_invalid: "A(z) \"%{pattern}\" label_format nem engedélyezett, ezért az időszakcímkék változatlanok maradtak. Használható direktívák: %Y %y %G %m %B %b %d %e %V %q, valamint legfeljebb 40 karakternyi egyszerű szöveg."
   text_reporter_degradation_aggregation_label_format_ineffective: "A(z) \"%{pattern}\" label_format nem lett alkalmazva: időszaktengelyre van szükség, és minden időszaknak saját címkét kell kapnia. A címkék változatlanok maradtak."
   text_reporter_degradation_aggregation_option_invalid: "%{param}: a(z) \"%{value}\" nem érvényes érték, ezért nem történt számlálás."
+  text_reporter_degradation_aggregation_timezone_unsupported: "Ez az adatbázis nem tudja a dátumokat az Ön időzónájára (%{zone}) átszámítani, ezért a jelentés UTC szerint számol."
   label_reporter_aggregation_hidden: "Rejtett"
   label_reporter_aggregation_net: "Nettó (létrehozott mínusz lezárt)"
   label_reporter_aggregation_on_time: "Időben"

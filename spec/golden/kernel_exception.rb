@@ -107,6 +107,8 @@ module RrdGolden
     # and keeps the plan.
     TEMPLATE_CAPABILITIES = 'CURATOR DECISION 2026-12-12 (docs/DECISIONS-2026-12-12-aggregation.md, build C): '
 
+    TIME_ZONE = "CURATOR DECISION 2026-12-13 (docs/DECISIONS-2026-12-13-timezone.md, bucket timestamps in the actor's time zone): "
+
     ENTRIES = [
       { id: 'grouped-counts', file: KERNEL,
         reason: 'DEFECT D-1: a counted axis is read through `grouped_counts` — SELECT ' \

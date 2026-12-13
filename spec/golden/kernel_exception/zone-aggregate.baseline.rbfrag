@@ -1,0 +1,16 @@
+      created_raw = base
+        .where('issues.created_on >= ?', from)
+        .group(date_format_sql('issues.created_on', cfg))
+        .count(DISTINCT_ISSUES)
+
+      # Guard against empty closed_ids: WHERE status_id IN () / NOT IN () produces
+      # 1=0 / 1=1 which is technically correct but makes intent opaque.
+      if closed_ids.empty?
+        closed_raw = {}
+        open_count = base.count(DISTINCT_ISSUES)
+      else
+        closed_raw = base
+          .where(status_id: closed_ids)
+          .where('issues.closed_on IS NOT NULL')
+          .where('issues.closed_on >= ?', from)
+          .group(date_format_sql('issues.closed_on', cfg))

@@ -67,7 +67,7 @@ RSpec.describe RedmineReporterDashboards::Aggregation::TemplateOptions do
 
     it 'adds the cutoff on the closed side and nothing on the open side' do
       expect(restriction(days: 5).apply([status_c]))
-        .to eq([status_c, { 'field' => 'closed_on', 'operator' => '>=', 'values' => ['2026-12-07T00:00:00Z'] }])
+        .to eq([status_c, { 'field' => 'closed_on', 'operator' => '>=', 'values' => ['2026-12-07'] }])
       expect(restriction(days: 5).apply([status_o])).to eq([status_o])
     end
 
@@ -90,7 +90,7 @@ RSpec.describe RedmineReporterDashboards::Aggregation::TemplateOptions do
     end
 
     it 'is not fooled by an unfinished status filter: the limit is N days, not N + 1' do
-      expect(restriction(days: 1).apply([status_c]).last['values']).to eq(['2026-12-11T00:00:00Z'])
+      expect(restriction(days: 1).apply([status_c]).last['values']).to eq(['2026-12-11'])
     end
   end
 

@@ -27,6 +27,44 @@ module RedmineReporterDashboards
 
       module_function
 
+      # Runs the block with `Time.zone` set to the render actor's zone (curator decision
+      # 2026-12-13): the kernel buckets timestamps, and computes today and the window starts, in
+      # `Time.zone`. THE ACTOR IS AN ARGUMENT, never `User.current`. An actor without a zone
+      # counts in UTC, as core's `column::date` does. `Time.use_zone` is Rails' block-scoped setting
+      # and restores the previous zone in an `ensure`, on an exception too; it is not state parked
+      # on the thread beyond the block, which is what `no_thread_local.sh` forbids.
+      #
+      # When the database cannot convert (MySQL/MariaDB without the named-zone tables, or
+      # ActiveRecord.default_timezone not UTC) the report counts in UTC and says so, rather than
+      # have CONVERT_TZ answer NULL and drop rows.
+      def with_actor_zone(actor, diagnostics = nil)
+        zone = actor_zone(actor)
+        if zone && !::SqlAggregation::QueryAggregator.zone_conversion_supported?
+          diagnostics&.degrade(:aggregation_timezone_unsupported,
+                               detail: "this database cannot convert to #{zone.name}; counted in UTC",
+                               zone: zone.name)
+          Rails.logger.warn("[sql_aggregate] time zone #{zone.name} unsupported by this database — counting in UTC")
+          zone = nil
+        end
+        ::Time.use_zone(zone || 'UTC') { yield }
+      end
+
+      # The actor's own zone when it is not UTC, else nil.
+      def actor_zone(actor)
+        zone = actor.respond_to?(:time_zone) ? actor.time_zone : nil
+        return nil if zone.nil?
+
+        id = ::ActiveSupport::TimeZone.find_tzinfo(zone.name).identifier
+        %w[UTC Etc/UTC].include?(id) ? nil : zone
+      rescue StandardError
+        nil
+      end
+
+      # Today in the zone in force (the actor's, inside `with_actor_zone`).
+      def local_today
+        ::Time.zone ? ::Time.zone.today : ::Time.now.utc.to_date
+      end
+
       # `open` / `closed` (any case, surrounding space ignored), nil for "not given", and
       # :invalid for anything else, which the caller refuses rather than guesses at.
       def parse_state(value)
@@ -36,11 +74,11 @@ module RedmineReporterDashboards
         STATES.include?(text) ? text : :invalid
       end
 
-      # The UTC day `days` before `today`, as a UTC midnight: the same clock `on_time` and the
-      # period axes compare `closed_on` on.
+      # Midnight, in the zone in force, of the day `days` before `today`: the same clock the period
+      # axes and `on_time` bucket `closed_on` on.
       def cutoff_time(today, days)
         day = today - days
-        Time.utc(day.year, day.month, day.day)
+        ::Time.zone ? ::Time.zone.local(day.year, day.month, day.day) : Time.utc(day.year, day.month, day.day)
       end
 
       # `state` narrows to Redmine's own `is_closed` flag on the status, in a SUBQUERY so no
@@ -124,11 +162,10 @@ module RedmineReporterDashboards
 
         private
 
-        # `closed_on >= 00:00 UTC of the cutoff day`: an exact UTC instant, so a viewer in another
-        # time zone gets the list the count used (Redmine reads a date-only value in the viewer's
-        # zone). Redmine accepts an ISO timestamp in a date filter.
+        # `closed_on >= the cutoff day`, a plain date in the viewer's zone, which is the zone the
+        # window was counted in.
         def closed_window_filter
-          { 'field' => 'closed_on', 'operator' => '>=', 'values' => [TimeSeriesDrill.utc_start(@cutoff)] }
+          { 'field' => 'closed_on', 'operator' => '>=', 'values' => [@cutoff.strftime('%Y-%m-%d')] }
         end
 
         # An `o` or `c` operator REPLACES the report query's own status filter in the link, so a
@@ -227,16 +264,13 @@ module RedmineReporterDashboards
           list.nil? ? nil : builder.url_for(list)
         end
 
-        # Exact UTC bounds, because the count buckets on the UTC day while Redmine reads a date-only
-        # filter value in the VIEWER's zone: first instant of the first day to the last whole second
-        # of the last day (a timestamp in the final second, 23:59:59.x, is the one residual).
+        # Plain dates: Redmine reads a date filter in the viewer's zone, and the counts are now made
+        # in the actor's zone, which in an interactive render is the viewer. A mailed or scheduled
+        # report is counted for its render-as user; a recipient in another zone may see an edge
+        # difference after opening a link.
         def range_filter(field, range)
           { 'field' => field, 'operator' => '><',
-            'values' => [utc_start(range.first), "#{range.last.strftime('%Y-%m-%d')}T23:59:59Z"] }
-        end
-
-        def utc_start(date)
-          "#{date.strftime('%Y-%m-%d')}T00:00:00Z"
+            'values' => [range.first.strftime('%Y-%m-%d'), range.last.strftime('%Y-%m-%d')] }
         end
 
         # [first day, last day] of the period a label names, nil for a label that is not one.

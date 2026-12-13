@@ -73,10 +73,13 @@ module RedmineReporterDashboards
       # The open split compares `due_date` (a DATE) with TODAY'S UTC DAY, which the code computes
       # and quotes as a date literal: no template value is in the statement.
       def self.on_time_sql(today)
+        # The DAY it was closed, in the zone in force (the render actor's; curator decision
+        # 2026-12-13): a closing at 23:30 UTC is the next day for a viewer east of Greenwich.
+        zoned_closed_on = QueryAggregator.zoned_timestamp_sql('issues.closed_on')
         "CASE WHEN issue_statuses.is_closed THEN " \
           "(CASE WHEN issues.closed_on IS NULL THEN '#{ON_TIME_UNKNOWN}' " \
           "WHEN issues.due_date IS NULL THEN 'no_due_date' " \
-          "WHEN CAST(issues.closed_on AS DATE) <= issues.due_date THEN 'on_time' " \
+          "WHEN CAST(#{zoned_closed_on} AS DATE) <= issues.due_date THEN 'on_time' " \
           "ELSE 'late' END) " \
           "WHEN issues.due_date < DATE '#{today.strftime('%Y-%m-%d')}' THEN 'open_past_due' " \
           "ELSE 'open_not_due' END"
@@ -121,7 +124,7 @@ module RedmineReporterDashboards
       def on_time(name, empty_label:)
         QueryAggregator::Dimension.new(
           name: name,
-          sql: Arel.sql(on_time_sql(Time.now.utc.to_date)),
+          sql: Arel.sql(on_time_sql(Time.zone ? Time.zone.today : Time.now.utc.to_date)),
           scope_filter: ->(scope) { scope.joins(:status) },
           fixed_keys: ON_TIME_KEYS.dup,
           label_map: lambda { |_raws|

@@ -346,6 +346,7 @@ zh:
   text_reporter_degradation_aggregation_label_format_invalid: "label_format \"%{pattern}\" 不被允许，因此周期标签保持不变。请使用 %Y %y %G %m %B %b %d %e %V %q 以及不超过 40 个字符的普通文本。"
   text_reporter_degradation_aggregation_label_format_ineffective: "label_format \"%{pattern}\" 未被应用：它需要周期坐标轴，且每个周期必须有各自的标签。标签保持不变。"
   text_reporter_degradation_aggregation_option_invalid: "%{param}：\"%{value}\"不是有效值，因此没有统计任何内容。"
+  text_reporter_degradation_aggregation_timezone_unsupported: "此数据库无法将日期转换为您的时区（%{zone}），因此本报告按 UTC 统计。"
   label_reporter_aggregation_hidden: "隐藏"
   label_reporter_aggregation_net: "净值（新建减去关闭）"
   label_reporter_aggregation_on_time: "按时"

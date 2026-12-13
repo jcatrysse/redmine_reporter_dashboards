@@ -27,8 +27,8 @@ setting; the first item changes what an existing template prints.
   (aligned with `labels`) open the issues created or closed in each period. `open_at_end` and
   `net` have no link, and `on_time` still has none except the new *open, past due* bucket.
 - **`closed_within_days: N`** keeps every open issue and only the issues closed in the last N days
-  (UTC days). **`state: open|closed`** counts one side only. Both apply to every mode, and the
-  links carry the same restriction (exact UTC instants, and intersected with the saved query's own
+  (days in the report user's time zone). **`state: open|closed`** counts one side only. Both apply to every mode, and the
+  links carry the same restriction (plain dates in the report user's time zone, and intersected with the saved query's own
   status filter, which now also holds for the `open_closed` and `flags` links), or are left out where
   one query cannot say it.
 - **`on_time` splits the open bucket** into `open_past_due` and `open_not_due` (the old `open`
@@ -45,6 +45,18 @@ setting; the first item changes what an existing template prints.
   what an attachment behind Redmine's login does in a PDF (an attachment you may see is embedded
   under every policy), what a refused image does, what refresh and dialogs really do, heading
   colour in a coloured banner, and what a capture holds when `| escape` is used inside it.
+
+### Upgrade note: timestamps are counted in the report user's time zone (2026-12-13)
+
+Period axes (`created`, `closed`, `updated`), the time series, `closed_within_days`, `on_time` and
+"today" now use the time zone of the user the report is rendered for, as Redmine itself does, and
+no longer the UTC day. **Counts near midnight, and at month, quarter and year edges, can differ from
+before for a user whose zone is not UTC**; a user with no zone setting counts in UTC as before.
+Drill links are plain dates read in the same zone, so bars and links agree. Two readers in
+different zones can see different counts; a mailed or scheduled report uses the zone of the user
+it is rendered as. On MySQL/MariaDB without the named time zone tables the report counts in UTC and
+shows a notice (not verified here: only PostgreSQL was run). The aggregation kernel carries three
+declared hunks for this (`docs/DECISIONS-2026-12-13-timezone.md`).
 
 ### Fixes after the second cross-review
 

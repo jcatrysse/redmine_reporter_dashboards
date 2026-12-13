@@ -251,7 +251,7 @@ module SqlAggregation
 
       created_raw = base
         .where('issues.created_on >= ?', from)
-        .group(date_format_sql('issues.created_on', cfg))
+        .group(date_format_sql(zoned_timestamp_sql('issues.created_on'), cfg))
         .count(DISTINCT_ISSUES)
 
       # Guard against empty closed_ids: WHERE status_id IN () / NOT IN () produces
@@ -264,7 +264,7 @@ module SqlAggregation
           .where(status_id: closed_ids)
           .where('issues.closed_on IS NOT NULL')
           .where('issues.closed_on >= ?', from)
-          .group(date_format_sql('issues.closed_on', cfg))
+          .group(date_format_sql(zoned_timestamp_sql('issues.closed_on'), cfg))
           .count(DISTINCT_ISSUES)
         open_count = base.where.not(status_id: closed_ids).count(DISTINCT_ISSUES)
       end
@@ -1348,6 +1348,77 @@ module SqlAggregation
     end
     private_class_method :date_format_sql
 
+    # --- THE ACTOR'S TIME ZONE (curator decision 2026-12-13) ---------------------------------
+    #
+    # A timestamp column (created_on, closed_on, updated_on) is bucketed by the LOCAL day of the
+    # zone the caller set as `Time.zone` — the render actor's, set explicitly by the tag around
+    # the aggregation, never read from `User.current` here — the way Redmine core groups a
+    # timestamp column (`Redmine::Database.timestamp_to_date`). `current_date`, `period_from` and
+    # `beginning_of_day` already follow `Time.zone`, so the window, the labels and the buckets
+    # agree. DATE columns (due_date, start_date) are never converted.
+    #
+    # PostgreSQL converts explicitly FROM UTC, so the answer does not depend on the session zone
+    # (core's `col::timestamptz` does). MySQL/MariaDB needs the named-zone tables for
+    # CONVERT_TZ, which answers NULL without them and would drop rows silently: it is probed
+    # once and `zone_conversion_supported?` lets the caller fall back to UTC and say so.
+    ZONE_IDENTIFIER = %r{\A[A-Za-z][A-Za-z0-9_+\-]*(?:/[A-Za-z0-9_+\-]+)*\z}
+
+    def self.zone_identifier
+      zone = Time.zone
+      return nil if zone.nil?
+
+      id = ActiveSupport::TimeZone.find_tzinfo(zone.name).identifier
+      return nil if %w[UTC Etc/UTC].include?(id)
+
+      ZONE_IDENTIFIER.match?(id) ? id : nil
+    rescue StandardError
+      nil
+    end
+
+    def self.zone_conversion_supported?
+      case adapter_family
+      when :postgresql then true
+      when :mysql
+        return @mysql_zone_tables unless @mysql_zone_tables.nil?
+
+        @mysql_zone_tables = !ActiveRecord::Base.connection
+                                                .select_value("SELECT CONVERT_TZ('2020-01-01 00:00:00', '#{stored_zone_identifier}', 'Europe/Brussels')").nil?
+      else false
+      end
+    rescue StandardError
+      false
+    end
+
+    # The zone timestamps are STORED in, for MySQL's CONVERT_TZ: UTC under
+    # `default_timezone = :utc`, else what Redmine core assumes (`Rails.application.config.time_zone`;
+    # Redmine itself sets `default_timezone = :local`).
+    def self.stored_zone_identifier
+      return '+00:00' if ActiveRecord.default_timezone == :utc
+
+      id = ActiveSupport::TimeZone.find_tzinfo(Rails.application.config.time_zone.to_s).identifier
+      %w[UTC Etc/UTC].include?(id) || !ZONE_IDENTIFIER.match?(id) ? '+00:00' : id
+    rescue StandardError
+      '+00:00'
+    end
+
+    # PostgreSQL: explicit from UTC under `default_timezone = :utc`, so the answer does not depend on
+    # the session zone; under `:local` (Redmine's own setting) the stored value is read in the
+    # session zone exactly as core's `Redmine::Database.timestamp_to_date` does.
+    def self.zoned_timestamp_sql(column)
+      id = zone_identifier
+      return column if id.nil? || !zone_conversion_supported?
+
+      if postgresql?
+        if ActiveRecord.default_timezone == :utc
+          "((#{column} AT TIME ZONE 'UTC') AT TIME ZONE '#{id}')"
+        else
+          "(#{column}::timestamptz AT TIME ZONE '#{id}')"
+        end
+      else
+        "CONVERT_TZ(#{column}, '#{stored_zone_identifier}', '#{id}')"
+      end
+    end
+
     # ------------------------------------------------------------------
     # Dimension helpers — grouping and result assembly
     # ------------------------------------------------------------------
@@ -2210,7 +2281,7 @@ module SqlAggregation
 
       Dimension.new(
         name: name,
-        sql: Arel.sql(date_format_sql(column, cfg)),
+        sql: Arel.sql(date_format_sql(field == 'due' ? column : zoned_timestamp_sql(column), cfg)),
         scope_filter: lambda { |scope|
           scope = scope.where("#{column} >= ?", period_from(count, type))
           next scope unless field == 'due'

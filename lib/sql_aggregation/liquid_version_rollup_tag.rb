@@ -6,6 +6,7 @@ require_relative '../redmine_reporter_dashboards/liquid/render_context'
 require_relative '../redmine_reporter_dashboards/liquid/tag_params'
 require_relative '../redmine_reporter_dashboards/liquid/drops'
 require_relative '../redmine_reporter_dashboards/aggregation/field_visibility'
+require_relative '../redmine_reporter_dashboards/aggregation/template_options'
 
 module SqlAggregation
   # Liquid tag: {% version_rollup ... %}
@@ -102,10 +103,17 @@ module SqlAggregation
       statuses = str_param(@raw_params['closed_statuses'], context).split(/[;,]/).map(&:strip).reject(&:empty?)
       cost_ids = str_param(@raw_params['cost_fields'], context).split(/[;,]/).map(&:to_i).reject(&:zero?)
 
-      rows = SqlAggregation::QueryAggregator.version_rollup(
-        scope, closed_statuses: statuses, cost_field_ids: cost_ids
-      )
-      rows = decorate_with_versions(rows, context)
+      # The render actor's time zone, as for `sql_aggregate` (curator decision 2026-12-13): the
+      # kernel's `overdue_open` and `elapsed_percent` read today in it.
+      render_context = RedmineReporterDashboards::Liquid::RenderContext.from(context)
+      rows = RedmineReporterDashboards::Aggregation::TemplateOptions.with_actor_zone(
+        render_context&.actor, render_context&.diagnostics
+      ) do
+        found = SqlAggregation::QueryAggregator.version_rollup(
+          scope, closed_statuses: statuses, cost_field_ids: cost_ids
+        )
+        decorate_with_versions(found, context)
+      end
 
       Rails.logger.info("[version_rollup] #{rows.size} versions aggregated in #{elapsed_ms(t0)}ms")
       context.scopes.last[assign_to] = rows
@@ -162,7 +170,7 @@ module SqlAggregation
       drop_context = RedmineReporterDashboards::Liquid::RenderContext.from(context)
 
       cost_keys = rows.flat_map { |row| row['cost'].keys }.uniq
-      today     = Time.now.utc.to_date
+      today     = Time.zone ? Time.zone.today : Time.now.utc.to_date
 
       rows.each do |row|
         version        = versions[row['version_id']]
