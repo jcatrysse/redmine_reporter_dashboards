@@ -524,4 +524,27 @@ class ReporterDashboardsAggregateOptionsTest < ActiveSupport::TestCase
     assert_match(/closed_on/, closed_url)
     assert_equal names(@d, @e), ids_of(closed_url)
   end
+
+  # --- round 3: Build C's open_closed / flags links against the saved query's status filter -----
+
+  def test_an_open_closed_link_is_intersected_with_the_saved_querys_statuses_without_any_new_option
+    set(@f, status_id: 6)
+    query = saved_query([5])
+    out = render("{% sql_aggregate query_id: #{query.id}, group_by: open_closed, drill: true, assign_to: s %}" \
+                 '{% for b in s.buckets %}[{{ b.value }}|{{ b.count }}|{{ b.url }}]{% endfor %}')
+    closed_url = out[/\[closed\|\d+\|([^\]]*)\]/, 1]
+
+    assert_match(/op%5Bstatus_id%5D=%3D/, closed_url)
+    assert_equal names(@d, @e), ids_of(closed_url)
+    assert_match(/\[open\|0\|\]/, out) # the query allows no open status: nothing to link to
+  end
+
+  def test_the_closed_stage_of_flags_is_left_out_under_an_open_only_query
+    query = saved_query([1])
+    out = render("{% sql_aggregate query_id: #{query.id}, group_by: flags, drill: true, assign_to: s %}" \
+                 '{% for st in s.stages %}[{{ st.key }}|{{ st.url }}]{% endfor %}')
+
+    assert_match(/\[closed\|\]/, out)
+    assert_match(/\[total\|http/, out)
+  end
 end

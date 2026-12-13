@@ -29,7 +29,8 @@ setting; the first item changes what an existing template prints.
 - **`closed_within_days: N`** keeps every open issue and only the issues closed in the last N days
   (UTC days). **`state: open|closed`** counts one side only. Both apply to every mode, and the
   links carry the same restriction (exact UTC instants, and intersected with the saved query's own
-  status filter), or are left out where one query cannot say it.
+  status filter, which now also holds for the `open_closed` and `flags` links), or are left out where
+  one query cannot say it.
 - **`on_time` splits the open bucket** into `open_past_due` and `open_not_due` (the old `open`
   key is gone; labels *Open, past due* and *Open, not yet due*), and a due-date cohort no longer
   lists the *No due date* series, which is zero there by construction.

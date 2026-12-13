@@ -799,7 +799,7 @@ module SqlAggregation
     # `whole: true` is the report itself (no element filter), which is a valid URL when the
     # restriction can say its state, and absent when it cannot.
     def restricted_url(builder, restriction, descriptors, whole: false)
-      list = restriction.apply(descriptors, builder.inherited_filter('status_id'))
+      list = restriction.apply(descriptors, builder.inherited_filter('status_id'), narrow: true)
       return nil if list.nil?
       return builder.base_url if whole && list.empty?
 

@@ -2150,8 +2150,16 @@ RSpec.describe SqlAggregation::LiquidAggregateTag do
         expect(res['stages'][2]['url']).to include('f%5B%5D=due_date')
       end
 
-      it 'links the closed stage with the closed operator' do
-        expect(res['stages'][3]['url']).to include('op%5Bstatus_id%5D=c')
+      it 'leaves the closed stage unlinked under an open-only report query (build F: the link would replace the filter and list closed issues the count excluded)' do
+        expect(res['stages'][3]['url']).to be_nil
+        expect(res['stages'][1]['url']).to include('op%5Bassigned_to_id%5D=%2A') # other stages unchanged
+      end
+
+      it 'links the closed stage with the closed operator when the query allows any status' do
+        query.filters = { 'status_id' => { operator: '*', values: [''] } }
+
+        expect(render('group_by: flags, drill: true, assign_to: stats', result: flags_with_stages)['stages'][3]['url'])
+          .to include('op%5Bstatus_id%5D=c')
       end
 
       it 'warns that an explicit closed_statuses can disagree with the closed stage' do
