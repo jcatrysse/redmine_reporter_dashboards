@@ -954,7 +954,10 @@
       menuReply(frame, shown);
     }
     function onComplete(event, xhr, settings) {
-      if (!settings || settings.url !== target.href) { return; }
+      // The URL WITHOUT ITS QUERY. A `get` request has the serialised form appended to
+      // `settings.url` by jQuery (`...context_menu?ids%5B%5D=1`), a `post` does not, and which
+      // one core's `contextMenuShow` sends is core's business. The path stays strict.
+      if (!settings || String(settings.url).split(/[?#]/)[0] !== target.href) { return; }
       finish(xhr.status >= 200 && xhr.status < 300 && menuVisible());
     }
     $(document).on('ajaxComplete', onComplete);

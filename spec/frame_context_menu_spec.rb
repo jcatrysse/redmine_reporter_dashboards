@@ -148,7 +148,13 @@ RSpec.describe 'the report frame context menu bridge' do
           if (message.finish !== undefined) {
             // core's `success` has filled and shown the menu by the time `ajaxComplete` runs.
             if (message.finish < 300) { menuEl.innerHTML = '<ul></ul>'; menuEl.style.display = 'block'; }
-            ajaxHandlers.slice().forEach(function (h) { h({}, { status: message.finish }, { url: pending && pending.url }); });
+            ajaxHandlers.slice().forEach(function (h) { // As jQuery reports it: a GET has the serialised form appended to the URL, a POST
+            // has not, and another request on the page (not ours) has another URL.
+            var style = message.style || 'query';
+            var url = style === 'bare' ? pending.url
+                    : style === 'other' ? '#{FrameContextMenuSpecSupport::ORIGIN}/somewhere/else'
+                    : pending.url + '?ids%5B%5D=1&ids%5B%5D=3&back_url=%2Fprojects%2Fdemo%23x';
+            h({}, { status: message.finish }, { url: pending && url }); });
             return;
           }
           if (message.run) { message.run(); return; }
@@ -206,6 +212,30 @@ RSpec.describe 'the report frame context menu bridge' do
     out = parent("[#{menu_message('[]')}]")
 
     expect(out['frameBlurs']).to be_nil
+  end
+
+  # core's request carries the ids in the query when it is a GET (jQuery appends them to
+  # `settings.url`), and not when it is a POST. Either way it is OUR request.
+  it 'recognises its own request however core sends it' do
+    %w[query bare].each do |style|
+      out = parent("[#{menu_message('[1]')}, { finish: 200, style: '#{style}' }]")
+
+      expect(out['results']).to eq([true]), style
+    end
+  end
+
+  it 'does not take another request on the page for its own' do
+    out = parent("[#{menu_message('[1]')}, { finish: 200, style: 'other' }, { advance: 9000 }]")
+
+    expect(out['results']).to eq([false])
+  end
+
+  it 'sets the owner and the guard from a request answered with a query string' do
+    out = parent("[#{menu_message('[1]')}, { finish: 200 }, { run: function () { out.during = menuEl.style.pointerEvents; } }, " \
+                 "{ source: F, data: { rrdContextMenuHide: true } }]")
+
+    expect(out['during']).to eq('none')
+    expect(out['hides']).to eq(1)
   end
 
   it 'replaces the hidden form on the next request rather than adding one' do
