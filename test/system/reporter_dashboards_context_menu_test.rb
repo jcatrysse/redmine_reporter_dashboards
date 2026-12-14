@@ -93,7 +93,10 @@ class ReporterDashboardsContextMenuSystemTest < ReporterDashboardsSystemTestCase
     right_click_first_row
     assert_selector '#context-menu', visible: :visible
 
-    within_report { first('tr.row').click }
+    # A point the menu does not cover: the right-click was at the row's centre and the menu opens
+    # there, to the right and below. The far right of the row is clear of it, so this does not
+    # depend on how long the pointer guard lasts.
+    within_report { first('tr.row').click(x: 300, y: 0) }
 
     assert_no_selector '#context-menu', visible: :visible
   end
