@@ -18,6 +18,21 @@ messages, which carry the reasoning for every non-obvious decision.
 Each of these produced a green run that meant nothing. They are ordered by how easily
 they fool you.
 
+**A STALE `public/assets/.manifest.json` MAKES THE SYSTEM SUITE RUN YESTERDAY'S JAVASCRIPT.**
+2026-12-14, builds H1 and H3. `.codex/start_server.sh` precompiles assets for its production
+server, and Propshaft then serves `public/assets/.manifest.json` in EVERY environment that
+finds it, the test environment included. A system run after a later change to
+`redmine_reporter_dashboards.js` therefore loads the digest compiled at server start: H3's four
+context-menu tests failed 4 of 4 here (the bridge branch was simply not in the served file)
+and passed 4 of 4 in a harness with fresh assets. The tell is in one command:
+
+    grep -c rrdContextMenu redmine/public/assets/plugin_assets/redmine_reporter_dashboards/redmine_reporter_dashboards-*.js
+
+Before a system run in a checkout that has served the e2e server, run
+`RAILS_ENV=test bundle exec rake assets:precompile` (or move `public/assets` aside), and
+re-run it after every change to a plugin asset. A system test that PASSES against stale
+assets proves nothing about the current file either.
+
 **A PRECONDITION LEFT PROBABILISTIC IS A RED BUILD WAITING FOR A SEED, AND IT SAT ONE LINE
 ABOVE A COMMENT ABOUT NOT RELYING ON THAT COINCIDENCE.** 2026-08-14, found by reading CI.
 
