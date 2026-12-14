@@ -719,7 +719,9 @@
 
   function menuBackUrl(frame, root) {
     var raw = frame.getAttribute('data-rrd-back-url');
-    if (typeof raw !== 'string' || raw === '' || raw.length > MAX_URL_LENGTH) { return null; }
+    if (typeof raw !== 'string' || raw.length > MAX_URL_LENGTH || raw.charAt(0) !== '/' || raw.charAt(1) === '/') {
+      return null;
+    }
     return allowedUrl(window.location.origin + raw, root).refused ? null : raw;
   }
 
@@ -792,6 +794,11 @@
 
     try {
       window.contextMenuShow(synthetic);
+      // Keyboard focus stays in the frame after a right-click in it, and then Escape goes to
+      // the frame and never reaches this page. The menu belongs to the page, so focus goes
+      // there. A later click in the report takes it back (`activated` asks for that).
+      if (typeof frame.blur === 'function') { frame.blur(); }
+      if (typeof window.focus === 'function') { window.focus(); }
     } catch (e) {
       warn('context menu failed: ' + (e && e.message ? e.message : e), frame);
       finish(false);

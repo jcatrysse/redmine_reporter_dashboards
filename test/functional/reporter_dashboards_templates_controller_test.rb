@@ -322,6 +322,22 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
   # UX decision 8 (Jan, 2026-12-12): the template page shows the report as the widget does —
   # no `.box` around the frame, no border on it, no resize grip — in the screen stylesheet,
   # with `font-src` for this request's font directory only.
+  # BUILD H3 — the template's own page cannot show Redmine's context menu: no attribute, so the
+  # parent answers `shown: false` and the report keeps its own menu. RED-by-design on a build
+  # that passed `context_menu: true` here.
+  def test_the_template_page_frame_has_no_context_menu_url
+    template = create_template(content: '<p>hello</p>')
+    grant(:view_reporter_dashboards_reports)
+
+    get :show, params: { project_id: @project.identifier, id: template.id }
+
+    assert_response :success
+    frame = css_select('iframe.reporter-report-frame--bare').first
+    assert frame
+    assert_nil frame['data-rrd-context-menu']
+    assert_nil frame['data-rrd-back-url']
+  end
+
   def test_the_report_page_shows_the_frame_bare_in_the_screen_stylesheet
     template = create_template(content: '<p>hello</p>')
     grant(:view_reporter_dashboards_reports)

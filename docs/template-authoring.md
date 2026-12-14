@@ -749,6 +749,94 @@ is run again from what was posted: the same text, run again, not new data.
 <button type="button" onclick="parent.postMessage({ rrdRefresh: true }, '*')">Refresh</button>
 ```
 
+### Redmine's context menu
+
+A right-click on issue rows can open **Redmine's own issue context menu**: status, assignee,
+priority, edit and the rest, with the same permissions as the issue list. Redmine's script cannot
+run inside the report (the frame has no session and no jQuery), so the page shows the menu and
+the report only says which issues and where.
+
+```
+{ rrdContextMenu: { ids: [12, 15], x: <clientX>, y: <clientY> } }   open the menu
+{ rrdContextMenuHide: true }                                        close it
+```
+
+The page answers `{ rrdContextMenuResult: { shown: true } }` once the menu is on screen, or
+`{ shown: false }` when it will not be shown. Use that to fall back to your own menu, or to the
+browser's, so a right-click never does nothing.
+
+What the page does with it, and why you cannot change it:
+
+- **The menu is Redmine's.** Which actions are offered, and for which issues, is decided by
+  Redmine for the reader, from the ids. A reader without edit rights gets the reduced menu, and
+  ids the reader cannot see are refused by Redmine. Nothing in the report widens that.
+- **The address is the page's.** The report sends ids and a point, never a URL.
+- **`ids`** are positive whole numbers, repeated ones are dropped, **at most 200**. More than that,
+  or anything that is not a whole number, is refused and answered `shown: false`: the menu would
+  otherwise offer a bulk action on a set you did not mean.
+- **`x`, `y`** are the pointer position in the report (`clientX`, `clientY`). A point outside the
+  report is moved to its edge. The page adds the report's position and the page scroll, and
+  Redmine's own logic flips the menu near the right and bottom edges.
+- **Like a link it needs the reader**: a right-click in the report (focus plus a recent press).
+  At most a few menus per second. A message on a timer is refused.
+- **Where it is shown:** a signed-in reader, on the project dashboard and on My page. Not on the
+  template's own page, the preview, a share link or a PDF, and not for an anonymous reader. There
+  the answer is `shown: false`. A page that does not know this message answers nothing at all, so
+  fall back after a moment (the snippet waits 1.5 seconds) and not only on `shown: false`.
+- **Closing it.** The page closes the menu on a click in the page, on Escape, and on scroll or
+  resize. **A click inside the report does not reach the page**, so send `rrdContextMenuHide` on
+  your own clicks (and on Escape in the report). After a right-click the page takes the keyboard
+  focus, so Escape reaches it; a click in the report takes it back.
+- After an action in the menu Redmine returns to this page, as it does from the issue list.
+  "Delete" is not offered here: Redmine only shows it on the issue list.
+
+Copy-paste: mark the rows with `data-issue-id`, keep a selection, ask on `contextmenu`.
+
+```liquid
+<table>
+{% for issue in issues %}
+  <tr data-issue-id="{{ issue.id }}"><td>{{ issue.id }}</td><td>{{ issue.subject }}</td></tr>
+{% endfor %}
+</table>
+<script>
+  var rows = Array.prototype.slice.call(document.querySelectorAll('tr[data-issue-id]'));
+  function selected() {
+    return rows.filter(function (r) { return r.classList.contains('selected'); })
+               .map(function (r) { return Number(r.getAttribute('data-issue-id')); });
+  }
+  function hideMenu() { parent.postMessage({ rrdContextMenuHide: true }, '*'); }
+
+  document.addEventListener('click', function (event) {
+    hideMenu();                                    // clicks here never reach the page
+    var row = event.target.closest('tr[data-issue-id]');
+    if (!row) { return; }
+    if (!(event.ctrlKey || event.metaKey)) {
+      rows.forEach(function (r) { r.classList.remove('selected'); });
+    }
+    row.classList.toggle('selected');
+  });
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { hideMenu(); } });
+
+  document.addEventListener('contextmenu', function (event) {
+    var row = event.target.closest('tr[data-issue-id]');
+    if (!row) { return; }                          // elsewhere: the browser's own menu
+    event.preventDefault();
+    if (!row.classList.contains('selected')) {     // right-click on an unselected row selects it
+      rows.forEach(function (r) { r.classList.remove('selected'); });
+      row.classList.add('selected');
+    }
+    parent.postMessage({ rrdContextMenu: { ids: selected(), x: event.clientX, y: event.clientY } }, '*');
+  });
+
+  window.addEventListener('message', function (event) {
+    var result = event.data && event.data.rrdContextMenuResult;
+    if (result && result.shown === false) {
+      // Redmine's menu cannot be shown here: show your own, or nothing.
+    }
+  });
+</script>
+```
+
 ### Building links with `query` and `site`
 
 `query` is the saved query the report is built on, or empty when there is none or the

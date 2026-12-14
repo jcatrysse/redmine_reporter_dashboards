@@ -471,6 +471,23 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
     assert_includes nested.text, '»'
   end
 
+  # BUILD H3 — the my-page widget's frame carries Redmine's context menu URL and the page to
+  # come back to, and the page carries core's own menu assets (`my/page.html.erb` renders
+  # `context_menu`). RED on e83f926: no attribute.
+  def test_the_widget_frame_carries_the_context_menu_url_and_the_way_back
+    Role.find(1).add_permission!(:view_reporter_dashboards_reports)
+    configure_block(my_page_template)
+
+    get '/my/page'
+
+    assert_response :success
+    frame = css_select("#block-#{BLOCK} iframe.reporter-report-frame--widget").first
+    assert frame
+    assert_equal '/issues/context_menu', frame['data-rrd-context-menu']
+    assert_equal '/my/page', frame['data-rrd-back-url']
+    assert_select 'script[src*="context_menu"]', minimum: 1
+  end
+
   # THE STORED PROJECT COMES BACK SELECTED, which is what makes the picker a setting rather
   # than a one-way door. It also pins the key type: `settings[:project_id]` is read with a
   # symbol and core stores the hash from `params`, so a plain-String-keyed hash here would
