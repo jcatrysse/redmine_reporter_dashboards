@@ -213,6 +213,7 @@
   //   { rrdOpen: <url>, newTab: <bool> }   open a Redmine page, or a mailto:
   //   { rrdDialog: <url> }                 open a Redmine page in core's modal
   //   { rrdRefresh: true }                 render this report again
+  //   (build H3 adds the context menu, below)
   //
   // and gets `{ rrdDialogClosed: true }` back when its dialog closes.
   //
@@ -627,6 +628,216 @@
     }
   }
 
+  // ------------------------------------------------------------------------------------
+  // BUILD H3 (2026-12-14) — REDMINE'S OWN ISSUE CONTEXT MENU, ON A RIGHT-CLICK IN A REPORT.
+  //
+  // core's `context_menu.js` cannot run in the frame (opaque origin, no jQuery, no session), so
+  // the PAGE shows it:
+  //
+  //   { rrdContextMenu: { ids: [<issue ids>], x: <clientX>, y: <clientY> } }   open it
+  //   { rrdContextMenuHide: true }                                            close it
+  //
+  // and the report gets `{ rrdContextMenuResult: { shown: <bool> } }` back once the menu is
+  // up, or is not going to be, so it can fall back to its own menu or the browser's.
+  //
+  // WHAT THE FRAME CONTROLS: the issue ids, and a point INSIDE ITS OWN RECTANGLE (clamped to
+  // it, so a report cannot place the menu over the rest of the page). WHAT IT DOES NOT:
+  //   * the URL: server-rendered on the frame (`data-rrd-context-menu`, written by
+  //     `ReportFrame.frame` for a signed-in reader on a surface that can show the menu) and
+  //     checked again with `allowedUrl`; a frame without it gets `shown: false`;
+  //   * what is offered: Redmine's `ContextMenus::IssuesController` decides, for the reader,
+  //     from the ids (it refuses ids the reader cannot see). Nothing here widens that.
+  //   * the way back: `back_url` is the server-rendered page (`data-rrd-back-url`).
+  // Same gate as a link: the reader must be working in THIS report (focus plus a fresh
+  // activation; a right-click is a mouse press) and the rate is bounded. More than
+  // MENU_MAX_IDS ids is refused whole, never cut, so the menu never offers a bulk action on a
+  // set the report did not mean.
+  var MENU_MAX_IDS = 200;
+  var MENU_MAX_ID = 2147483647;
+  var MENU_BURST = 4;
+  var MENU_PER_SECOND = 2;
+  var MENU_HIDE_BURST = 20;
+  var MENU_HIDE_PER_SECOND = 10;
+  var MENU_TIMEOUT_MS = 8000;
+  var MENU_FORM_ID = 'rrd-context-menu-form';
+
+  function menuReply(frame, shown) {
+    if (frame.contentWindow) {
+      frame.contentWindow.postMessage({ rrdContextMenuResult: { shown: shown === true } }, '*');
+    }
+  }
+
+  // The ids as a list of distinct positive integers, or null (not a list, empty, too many,
+  // or an element that is not a plain positive integer: a string, a float, 0, NaN, a boolean).
+  function menuIds(raw) {
+    if (!Array.isArray(raw) || raw.length === 0 || raw.length > MENU_MAX_IDS) { return null; }
+    var seen = {};
+    var ids = [];
+    for (var index = 0; index < raw.length; index += 1) {
+      var id = raw[index];
+      if (typeof id !== 'number' || id % 1 !== 0 || id < 1 || id > MENU_MAX_ID) { return null; }
+      if (!seen[id]) { seen[id] = true; ids.push(id); }
+    }
+    return ids;
+  }
+
+  function menuMenuElement() {
+    return document.getElementById('context-menu');
+  }
+
+  function menuVisible() {
+    var menu = menuMenuElement();
+    return !!menu && menu.style.display !== 'none' && menu.innerHTML !== '';
+  }
+
+  function hideMenu() {
+    if (menuVisible() && typeof window.contextMenuHide === 'function') { window.contextMenuHide(); }
+  }
+
+  // A fresh form each time: jQuery caches `.data('cm-url')` on first read, so reusing one
+  // would keep an old URL, and rebuilding it costs nothing. The page has at most one.
+  function menuForm(url, backUrl, ids) {
+    var old = document.getElementById(MENU_FORM_ID);
+    if (old && old.parentNode) { old.parentNode.removeChild(old); }
+    var form = document.createElement('form');
+    form.id = MENU_FORM_ID;
+    form.hidden = true;
+    form.setAttribute('data-cm-url', url);
+    function field(name, value) {
+      var input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = name;
+      input.value = String(value);
+      form.appendChild(input);
+      return input;
+    }
+    for (var index = 0; index < ids.length; index += 1) { field('ids[]', ids[index]); }
+    if (backUrl) { field('back_url', backUrl); }
+    document.body.appendChild(form);
+    return form.querySelector('input');
+  }
+
+  function menuBackUrl(frame, root) {
+    var raw = frame.getAttribute('data-rrd-back-url');
+    if (typeof raw !== 'string' || raw === '' || raw.length > MAX_URL_LENGTH) { return null; }
+    return allowedUrl(window.location.origin + raw, root).refused ? null : raw;
+  }
+
+  function showContextMenu(frame, spec) {
+    var root = siteRoot(frame);
+    var raw = frame.getAttribute('data-rrd-context-menu');
+    var ids = spec && typeof spec === 'object' ? menuIds(spec.ids) : null;
+    var x = spec ? spec.x : undefined;
+    var y = spec ? spec.y : undefined;
+
+    if (!raw || raw.charAt(0) !== '/' || raw.charAt(1) === '/') {
+      warn('context menu refused: this report cannot show it here', frame);
+      return false;
+    }
+    var target = allowedUrl(window.location.origin + raw, root);
+    if (target.refused) {
+      warn('context menu refused, ' + target.refused, frame);
+      return false;
+    }
+    if (!ids) {
+      warn('context menu refused: ids must be 1 to ' + MENU_MAX_IDS + ' positive integers', frame);
+      return false;
+    }
+    if (typeof x !== 'number' || typeof y !== 'number' || !isFinite(x) || !isFinite(y)) {
+      warn('context menu refused: x and y must be numbers', frame);
+      return false;
+    }
+    if (typeof window.contextMenuShow !== 'function' || !menuMenuElement()) {
+      warn('context menu refused: Redmine\'s context menu is not on this page', frame);
+      return false;
+    }
+    var rect = frame.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.height > 0)) { return false; }
+
+    var clientX = rect.left + Math.min(Math.max(x, 0), rect.width);
+    var clientY = rect.top + Math.min(Math.max(y, 0), rect.height);
+    var input = menuForm(target.href, menuBackUrl(frame, root), ids);
+    var synthetic = {
+      pageX: clientX + (window.pageXOffset || 0),
+      pageY: clientY + (window.pageYOffset || 0),
+      clientX: clientX,
+      clientY: clientY,
+      target: input,
+      preventDefault: function () {},
+      stopPropagation: function () {}
+    };
+
+    // One answer per request, whichever comes first: the request finishing (core's `success`
+    // has already filled and positioned the menu by the time `ajaxComplete` runs), or the
+    // timeout. A newer request answers the older one `false`.
+    var state = pageMenuState();
+    if (state.finish) { state.finish(false); }
+    var done = false;
+    var timer = null;
+    function finish(shown) {
+      if (done) { return; }
+      done = true;
+      window.clearTimeout(timer);
+      $(document).off('ajaxComplete', onComplete);
+      if (state.finish === finish) { state.finish = null; }
+      menuReply(frame, shown);
+    }
+    function onComplete(event, xhr, settings) {
+      if (!settings || settings.url !== target.href) { return; }
+      finish(xhr.status >= 200 && xhr.status < 300 && menuVisible());
+    }
+    $(document).on('ajaxComplete', onComplete);
+    timer = window.setTimeout(function () { finish(false); }, MENU_TIMEOUT_MS);
+    state.finish = finish;
+
+    try {
+      window.contextMenuShow(synthetic);
+    } catch (e) {
+      warn('context menu failed: ' + (e && e.message ? e.message : e), frame);
+      finish(false);
+    }
+    return true;
+  }
+
+  function pageMenuState() {
+    return window.rrdContextMenuState || (window.rrdContextMenuState = { finish: null });
+  }
+
+  function handleContextMenuMessage(frame, data) {
+    if (data.rrdContextMenuHide === true) {
+      if (take(frame, 'menu-hide', MENU_HIDE_BURST, MENU_HIDE_PER_SECOND)) { hideMenu(); }
+      return;
+    }
+    var started = gate(frame, 'menu', MENU_BURST, MENU_PER_SECOND) &&
+                  showContextMenu(frame, data.rrdContextMenu);
+    // Started: `showContextMenu` answers when the request ends. Otherwise answer now.
+    if (!started) { menuReply(frame, false); }
+  }
+
+  // The page's own ways to close it. core already hides it on a click in the page; the rest
+  // is added here, once. Clicks and keys INSIDE the frame never reach this page, which is why
+  // a report sends `rrdContextMenuHide` on its own clicks (docs/template-authoring.md).
+  function initContextMenuHiding() {
+    if (!window.addEventListener || window.rrdContextMenuHidingReady) { return; }
+    window.rrdContextMenuHidingReady = true;
+
+    function inMenu(node) {
+      var menu = menuMenuElement();
+      return !!menu && !!node && typeof menu.contains === 'function' && menu.contains(node);
+    }
+    document.addEventListener('click', function (event) {
+      if (!inMenu(event.target)) { hideMenu(); }
+    }, true);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' || event.key === 'Esc') { hideMenu(); }
+    }, true);
+    window.addEventListener('scroll', function (event) {
+      if (!inMenu(event.target)) { hideMenu(); }
+    }, true);
+    window.addEventListener('resize', hideMenu);
+  }
+  initContextMenuHiding();
+
   function initReportFrameMessages() {
     if (!window.addEventListener || window.rrdFrameAutoHeightReady) {
       return;
@@ -655,6 +866,8 @@
         handleDialog(frame, data);
       } else if (data.rrdRefresh === true) {
         handleRefresh(frame);
+      } else if (data.rrdContextMenu !== undefined || data.rrdContextMenuHide === true) {
+        handleContextMenuMessage(frame, data);
       }
     });
   }
