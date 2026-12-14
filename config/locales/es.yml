@@ -496,3 +496,24 @@ es:
 # elsewhere in this file, because a bare count needs no noun agreement in any of the twelve.
   label_reporter_settings_tab: "Informes y paneles"
   text_reporter_settings_dashboard_tabs: "Pestañas del panel en este proyecto: %{count}."
+
+# --- Build H2: extra lists, several saved queries per dashboard block (Jan, 2026-12-14) ---
+# The error_* values complete the sentence that starts with the field name
+# ("Extra lists can hold at most 5 lists"), as Rails' full messages do.
+  field_redmine_reporter_dashboards_template_extra_lists: "Listas adicionales"
+  label_reporter_extra_lists_advanced: "Listas adicionales (avanzado)"
+  label_reporter_extra_lists: "Listas adicionales"
+  label_reporter_extra_list_name: "Nombre"
+  label_reporter_extra_list_label: "Etiqueta"
+  text_reporter_extra_lists_info: "Solo es necesario cuando un informe muestra varias listas de peticiones. Cada lista recibe su propia consulta guardada, elegida en la configuración del bloque del panel que muestra el informe."
+  text_reporter_extra_lists_usage: "Nombre: minúsculas, dígitos y _, empezando por una letra. En la plantilla: {% for issue in queries.nombre %}, o query_slot: nombre en sql_aggregate."
+  text_reporter_extra_list_choose: "Elija una consulta para '%{label}' en la configuración de este bloque."
+  text_reporter_degradation_extra_list_unset: "No se ha elegido ninguna consulta para la lista '%{label}', por lo que está vacía."
+  text_reporter_degradation_extra_list_unavailable: "La lista '%{label}' está vacía aquí: su consulta se elige en la configuración de un bloque del panel."
+  text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} no es una lista adicional de esta plantilla, por lo que no se contó nada."
+  error_reporter_extra_lists_too_many: "pueden contener como máximo %{max} listas"
+  error_reporter_extra_lists_name: "tienen un nombre no válido \"%{name}\": use minúsculas, dígitos y _, empezando por una letra, como máximo 31 caracteres"
+  error_reporter_extra_lists_label_blank: "necesitan una etiqueta para \"%{name}\""
+  error_reporter_extra_lists_label_long: "tienen una etiqueta de más de %{max} caracteres para \"%{name}\""
+  error_reporter_extra_lists_duplicate: "declaran \"%{name}\" más de una vez"
+  error_reporter_extra_lists_issues_only: "solo están disponibles en plantillas sobre peticiones"

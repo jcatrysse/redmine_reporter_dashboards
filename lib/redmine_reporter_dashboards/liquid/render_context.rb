@@ -72,7 +72,7 @@ module RedmineReporterDashboards
       SOURCES = %i[issues time_entries].freeze
 
       attr_reader :actor, :scope, :query, :correlation_id, :diagnostics, :budget, :batch,
-                  :charts, :output, :source, :project
+                  :charts, :output, :source, :project, :lists
 
       # actor          the user the render is FOR. Required (INV-1).
       # scope          an ActiveRecord issue relation, already visibility-scoped by
@@ -126,7 +126,7 @@ module RedmineReporterDashboards
       # two things that name a project explicitly — the saved query's, then the template's.
       def initialize(actor:, scope: nil, query: nil, correlation_id: nil,
                      diagnostics: nil, budget: nil, batch: nil, charts: nil,
-                     output: :html, source: :issues, project: nil)
+                     output: :html, source: :issues, project: nil, lists: nil)
         if actor.nil?
           raise ArgumentError,
                 'a RenderContext needs an actor (INV-1: never ambient User.current)'
@@ -139,6 +139,10 @@ module RedmineReporterDashboards
 
         @actor = actor
         @project = project
+        # Build H2 — `{ name => ExtraLists::Slot }` for the template's declared extra lists,
+        # resolved ONCE by `ReportRun` for the render actor. Empty for the 99% of templates
+        # that declare none. Read by `queries.<name>` and `query_slot:`.
+        @lists = (lists || {}).dup.freeze
         @source = source.to_sym
         @scope = scope
         @query = query
@@ -204,7 +208,8 @@ module RedmineReporterDashboards
         self.class.new(actor: @actor, scope: @scope, query: @query,
                        correlation_id: @correlation_id, diagnostics: @diagnostics,
                        budget: @budget, batch: other_batch, charts: @charts,
-                       output: @output, source: @source, project: @project)
+                       output: @output, source: @source, project: @project,
+                       lists: @lists)
       end
 
       # The output binding is chosen by whoever is producing the document, and it is a
@@ -219,7 +224,8 @@ module RedmineReporterDashboards
         self.class.new(actor: @actor, scope: @scope, query: @query,
                        correlation_id: @correlation_id, diagnostics: @diagnostics,
                        budget: @budget, batch: @batch, charts: @charts,
-                       output: other_output, source: @source, project: @project)
+                       output: other_output, source: @source, project: @project,
+                       lists: @lists)
       end
 
       def with_budget(other_budget)
@@ -228,7 +234,8 @@ module RedmineReporterDashboards
                        budget: other_budget,
                        batch: Batch.new(actor: @actor, scope: @scope,
                                         diagnostics: @diagnostics, budget: other_budget),
-                       charts: @charts, output: @output, source: @source, project: @project)
+                       charts: @charts, output: @output, source: @source, project: @project,
+                       lists: @lists)
       end
 
       # The one register lookup the owned path performs. Returns nil when there is no

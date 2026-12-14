@@ -3,6 +3,7 @@
 require 'securerandom'
 
 require_relative 'diagnostic'
+require_relative '../extra_lists'
 require_relative 'attachment_mapper'
 require_relative '../charts'
 require_relative '../report_document'
@@ -212,7 +213,8 @@ module RedmineReporterDashboards
       #         DB-less suite, and the branches worth driving here are the PRECEDENCE ones.
       def initialize(template:, actor:, scope:, guard:, query: nil, output_class: :report,
                      limit: nil, engine: nil, logger: nil, template_renderer: nil,
-                     asset_resolver: nil, engine_preference: FROM_SETTINGS)
+                     asset_resolver: nil, engine_preference: FROM_SETTINGS,
+                     extra_list_ids: nil, extra_list_surface: :none)
         unless OUTPUT_CLASSES.include?(output_class)
           raise ArgumentError, "#{output_class.inspect} is not a report output class"
         end
@@ -230,6 +232,31 @@ module RedmineReporterDashboards
         @template_renderer = template_renderer
         @asset_resolver = asset_resolver
         @engine_preference = engine_preference
+        @extra_list_ids = extra_list_ids
+        @extra_list_surface = EXTRA_LIST_SURFACES.include?(extra_list_surface) ? extra_list_surface : :none
+      end
+
+      # Build H2 — WHERE THIS RUN IS, as far as extra lists are concerned, because that
+      # decides what an unconfigured list says and nothing else:
+      #
+      #   :none     PDF export, schedules, mail, share links, the template's own page. There
+      #             is no picker here and none is built (the brief): every declared list is
+      #             empty, and a degradation says the list is filled in a dashboard block.
+      #   :block    a dashboard block. The block's own partial prints the actionable notice
+      #             ("Choose a query for … in this block's settings") above the report, so
+      #             the run records nothing and the reader is not told twice.
+      #   :chosen   queries were chosen somewhere this run cannot point at: the editor's
+      #             preview (pickers of its own) and a block's PDF export. An unset list
+      #             records a degradation naming it.
+      EXTRA_LIST_SURFACES = %i[none block chosen].freeze
+
+      # `{ name => ExtraLists::Slot }`, resolved ONCE per run for the run's actor, and empty
+      # for a template that declares no lists — the case for nearly everybody.
+      def extra_list_slots
+        @extra_list_slots ||= begin
+          lists = template.respond_to?(:extra_lists) ? Array(template.extra_lists) : []
+          ::RedmineReporterDashboards::ExtraLists.resolve(lists, @extra_list_ids, actor)
+        end
       end
 
       # ONE DIAGNOSTICS COLLECTOR FOR THE WHOLE RUN, and it was one per job — which meant
@@ -257,11 +284,12 @@ module RedmineReporterDashboards
       # entry points drops is a port that only half the callers have.
       def self.preview(template:, actor:, scope:, guard:, query: nil, engine: nil,
                        logger: nil, template_renderer: nil, asset_resolver: nil,
-                       engine_preference: FROM_SETTINGS)
+                       engine_preference: FROM_SETTINGS, extra_list_ids: {})
         new(template: template, actor: actor, scope: scope, guard: guard, query: query,
             output_class: :preview, limit: PREVIEW_MAX_ISSUES, engine: engine,
             logger: logger, template_renderer: template_renderer,
-            asset_resolver: asset_resolver, engine_preference: engine_preference)
+            asset_resolver: asset_resolver, engine_preference: engine_preference,
+            extra_list_ids: extra_list_ids, extra_list_surface: :chosen)
       end
 
       # `pdf: false` renders HTML only — the report view, and the fast half of a preview.
@@ -275,6 +303,8 @@ module RedmineReporterDashboards
         # default branch (the shape T-25's review found reporting success while mailing one
         # person's view of the data to a list chosen for somebody else's).
         return failed(unknown_source_diagnostic, 0, started) unless known_source?
+
+        record_unconfigured_lists
 
         total = count_scope
 
@@ -410,7 +440,9 @@ module RedmineReporterDashboards
           source: template.source.to_sym,
           # T-47 — the project this report is FOR, for the drill-through builder and for
           # nothing else. See `report_project`.
-          project: report_project
+          project: report_project,
+          # Build H2 — the extra lists, for `queries.<name>` and `query_slot:`.
+          lists: extra_list_slots
         )
       end
 
@@ -463,7 +495,30 @@ module RedmineReporterDashboards
                                              .new(scope_for_render, context: context)
         end
 
+        # Build H2 — `queries` exists ONLY for a template that declares extra lists, so a
+        # template that does not (or that assigns its own `queries`) renders as before. The
+        # same `limit` as the main list: the preview's bound, or none.
+        unless extra_list_slots.empty?
+          assigns['queries'] = drops::QueriesDrop.new(extra_list_slots, context: context,
+                                                                        limit: limit)
+        end
+
         assigns
+      end
+
+      # Build H2 — an unconfigured list is EMPTY AND SAYS SO (INV-4): never a silent blank.
+      # Recorded once per run, before any job, so a per-record run does not repeat it per
+      # document. On a block the partial says it instead — see `EXTRA_LIST_SURFACES`.
+      def record_unconfigured_lists
+        return if @extra_list_surface == :block
+
+        code = @extra_list_surface == :chosen ? :extra_list_unset : :extra_list_unavailable
+        extra_list_slots.each_value do |slot|
+          next if slot.configured?
+
+          diagnostics.degrade(code, detail: "extra list #{slot.name} has no query here",
+                                    label: slot.label)
+        end
       end
 
       def project_drop(context)

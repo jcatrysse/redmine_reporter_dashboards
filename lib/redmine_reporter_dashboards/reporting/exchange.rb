@@ -69,6 +69,18 @@ module RedmineReporterDashboards
       # them visibly (`assignable` logs every dropped field). A bump would instead make every
       # older install refuse every new bundle over two optional strings.
 
+      # Build H2 — `extra_lists` (migration 013), and it is OPTIONAL IN BOTH DIRECTIONS,
+      # which is why it is not in `EXPORTED_FIELDS`. It is WRITTEN only when the template
+      # declares at least one list, so the export of every other template stays
+      # byte-identical to what this plugin wrote before; and it is READ only when present,
+      # so a bundle without it imports exactly as before. `FORMAT_VERSION` stays 1 for the
+      # reason the paragraph above gives for 011: an older install reading a newer bundle
+      # keeps the template and loses only its lists (its `attributes_from` slices the
+      # fields it knows), and the editor's linter then names every `queries.<name>` the
+      # template uses without declaring. A bump would make every older install refuse
+      # every new bundle, including the ones that carry no lists at all.
+      OPTIONAL_LIST_FIELD = 'extra_lists'
+
       # THE CLOSED TYPE MAP. `technical-spec.md` §7b.2 asks for
       # `{'issue' => …, 'issue_list' => …, 'time_entries' => …}`; the three class names
       # are here as well because a bundle exported by the base plugin carries the CLASS
@@ -141,10 +153,13 @@ module RedmineReporterDashboards
         # from BOTH the export and the re-export still round-trips byte-identically. A
         # second list would have made that failure mode permanent rather than a one-off.
         def attributes(template)
-          EXPORTED_FIELDS.each_with_object({}) do |field, hash|
+          fields = EXPORTED_FIELDS.each_with_object({}) do |field, hash|
             reader = DEGRADING_READERS.fetch(field, field)
             hash[field] = template.respond_to?(reader) ? template.public_send(reader) : nil
           end
+          lists = template.respond_to?(:extra_lists) ? Array(template.extra_lists) : []
+          fields[OPTIONAL_LIST_FIELD] = lists.map(&:to_h) if lists.any?
+          fields
         end
 
         # Canonical bytes for the download. `JSON.pretty_generate` and a trailing newline
@@ -234,6 +249,7 @@ module RedmineReporterDashboards
         def attributes_from(node)
           attributes = node.slice(*EXPORTED_FIELDS)
           attributes.merge!(resolved_type(node))
+          attributes.merge!(extra_lists_from(node))
 
           if attributes['name'].to_s.strip.empty?
             raise InvalidBundle, 'the template in this file has no name'
@@ -249,6 +265,22 @@ module RedmineReporterDashboards
         end
 
         private
+
+        # A list of `{name, label}` objects, or refused. Not validated beyond its SHAPE
+        # here: the names and labels go through the model's own validation on save, so an
+        # import and the form refuse the same things with the same sentences.
+        def extra_lists_from(node)
+          return {} unless node.key?(OPTIONAL_LIST_FIELD)
+
+          value = node[OPTIONAL_LIST_FIELD]
+          return {} if value.nil?
+          unless value.is_a?(Array) && value.all? { |entry| entry.is_a?(Hash) }
+            raise InvalidBundle,
+                  "'#{OPTIONAL_LIST_FIELD}' in this file must be a list of name and label pairs"
+          end
+
+          { OPTIONAL_LIST_FIELD => value.map { |entry| entry.slice('name', 'label') } }
+        end
 
         # JSON first, YAML second, and the ORDER is not an optimisation. Every JSON
         # document is also valid YAML, so trying YAML first would route our own canonical

@@ -51,6 +51,7 @@ module RedmineReporterDashboards
         IssueRelationDrop IssueRelationsDrop
         HelpdeskTicketDrop JournalMessageDrop ContactDrop
         QueryDrop SiteDrop
+        QueriesDrop
       ].freeze
 
       # What the gem had and this layer deliberately does not, each with the reason
@@ -89,4 +90,5 @@ require_relative 'drops/helpdesk_ticket_drop'
 require_relative 'drops/issue_drop'
 require_relative 'drops/issues_drop'
 require_relative 'drops/query_drop'
+require_relative 'drops/queries_drop'
 require_relative 'drops/site_drop'

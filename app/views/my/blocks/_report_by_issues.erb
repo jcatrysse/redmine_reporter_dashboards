@@ -78,8 +78,37 @@
       `UserPreference#clear_unused_block_settings` throws the template and query away with
       it. %>
   <% if rrd_widget && !rrd_widget.project_unavailable %>
+    <%# Build H2 — A TEMPLATE WITH EXTRA LISTS GETS CORE'S OPTIONS TOGGLE, AND ONLY SUCH A
+        TEMPLATE. Its lists are chosen in this block's settings and its notice tells the
+        reader to go there, so the settings must be reachable while the report shows —
+        which, for this block, they otherwise are not (see T-52's note above). It is the
+        same gear and the same hidden panel as core's own issues block
+        (`my/blocks/_issues.erb`). A template without extra lists renders exactly as
+        before: no gear, no panel. %>
+    <% rrd_has_lists = rrd_widget.template.extra_lists.any? %>
+    <% if rrd_has_lists %>
+      <div class="contextual">
+        <%= link_to_function sprite_icon('settings', l(:label_options)),
+                             "$('##{block}-options').toggle();",
+                             class: 'icon-only icon-settings', title: l(:label_options) %>
+      </div>
+    <% end %>
     <%= render partial: 'reporter_dashboards/widgets/my_report',
                locals: { block: block, widget: rrd_widget, user: rrd_actor } %>
+    <% if rrd_has_lists %>
+      <div id="<%= block %>-options" style="display:none;">
+        <%= render partial: 'reporter_dashboards/widgets/my_report_settings',
+                   locals: { block: block, settings: settings, report_type: :issues,
+                             heading: false,
+                             queries: IssueQuery.visible(rrd_actor).sorted,
+                             report_templates: RedmineReporterDashboards::WidgetReport.templates_for(
+                               project: nil, actor: rrd_actor, source: 'issues'
+                             ),
+                             projects: RedmineReporterDashboards::WidgetReport.projects_for(
+                               actor: rrd_actor
+                             ) } %>
+      </div>
+    <% end %>
   <% else %>
     <% if rrd_widget %>
       <p class="warning"><%= l(:text_reporter_widget_project_unavailable) %></p>

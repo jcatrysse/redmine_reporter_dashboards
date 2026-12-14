@@ -702,14 +702,23 @@ module RedmineReporterDashboards
       # passed as arguments rather than memoised in an ivar: this is a module, its
       # singleton is shared by every Puma thread, and a memo on it would be a race
       # between two authors' templates.
-      def analyse(body, knowledge: runtime_knowledge)
+      #
+      # `extra_lists:` (build H2) is the list NAMES the template declares, or nil for a
+      # caller that does not know them (the import survey, the rake task, the gallery
+      # check). Only the editor passes it, and only then are the two extra-list rules asked.
+      def analyse(body, knowledge: runtime_knowledge, extra_lists: nil)
         text, truncated = bound(body.to_s)
         text = scannable(text)
         scripts = script_regions(text)
         liquid  = liquid_regions_with_offsets(text)
+        findings = findings_for(text, truncated, scripts, liquid, knowledge)
+        unless extra_lists.nil?
+          findings = (findings + extra_list_findings(text, liquid, extra_lists))
+                     .sort_by { |finding| [finding.line, finding.rule] }
+        end
 
         Analysis.new(
-          findings: findings_for(text, truncated, scripts, liquid, knowledge),
+          findings: findings,
           usage: usage_for(liquid),
           charts: charts_for(text),
           lines: text.count("\n") + 1,
@@ -791,6 +800,62 @@ module RedmineReporterDashboards
         found += runtime_findings(text, liquid, knowledge, truncated)
         found << truncation_finding(text) if truncated
         collapse(found).sort_by { |finding| [finding.line, finding.rule] }
+      end
+
+      # ----------------------------------------------------------------
+      # Extra lists (build H2)
+      # ----------------------------------------------------------------
+
+      EXTRA_LIST_USE_RE  = /(?<![\w.\-])queries\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/
+      EXTRA_LIST_SLOT_RE = /\bquery_slot\s*:\s*(?:"([^"]*)"|'([^']*)'|([A-Za-z_][A-Za-z0-9_]*))/
+
+      # Two warnings, both about the "Extra lists (advanced)" section of the same form:
+      #
+      #   extra_lists.undeclared   `queries.<x>` or `query_slot: x` for a list the template
+      #                            does not declare — it renders as nothing, silently.
+      #   extra_lists.unused       a declared list nothing reads — every block owner is
+      #                            asked to choose a query that changes nothing.
+      #
+      # Warnings, not errors: the template renders either way, and the second one is a
+      # normal state while an author is still writing. A template that rebinds `queries`
+      # itself (`{% assign queries = … %}`) is not checked for the first rule, because the
+      # variable is then not ours.
+      def extra_list_findings(text, liquid, declared)
+        declared = Array(declared).map(&:to_s)
+        rebound = rebound_variables(liquid).include?('queries')
+        used = {}
+        found = []
+
+        liquid.each do |region_offset, region|
+          uses = []
+          unless rebound
+            each_match(mask_strings(region), EXTRA_LIST_USE_RE).each do |match|
+              uses << [decode(match[1]), match.begin(1)]
+            end
+          end
+          each_match(region, EXTRA_LIST_SLOT_RE).each do |match|
+            group = (1..3).find { |index| match[index] }
+            uses << [decode(match[group]), match.begin(group)] if group
+          end
+
+          uses.each do |name, offset|
+            used[name] = true
+            next if declared.include?(name)
+
+            found << finding('extra_lists.undeclared', :warning, text, region_offset + offset,
+                             "`#{name}` is not an extra list this template declares, so it " \
+                             'is always empty. Declare it under "Extra lists (advanced)", or ' \
+                             'correct the name.')
+          end
+        end
+
+        (declared - used.keys).each do |name|
+          found << finding('extra_lists.unused', :warning, text, 0,
+                           "The extra list `#{name}` is declared but the template never reads " \
+                           "it. Use `queries.#{name}` or `query_slot: #{name}`, or remove it " \
+                           'from "Extra lists (advanced)".')
+        end
+        collapse(found)
       end
 
       # One finding per (rule, line), carrying how many times it matched there.

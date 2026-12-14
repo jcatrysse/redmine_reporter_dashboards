@@ -26,6 +26,24 @@ module ReporterDashboards
     # preview has to refuse; everything else is the author's business until they save.
     PREVIEW_BLOCKING_ATTRIBUTES = %i[margins page_size orientation output source].freeze
 
+    # Build H2 — the preview's extra-list pickers, `preview_list_query_ids[<name>]`, as a
+    # plain `{ name => digits }` Hash. Anything else is dropped: a non-hash parameter, a key
+    # that is not a list name, a value that is not a short run of digits. Which of the
+    # remaining ids the author may actually see is `ExtraLists.resolve`'s question, asked
+    # with `IssueQuery.visible(actor)` like every other query id this plugin reads.
+    def self.preview_list_query_ids(params)
+      raw = params[:preview_list_query_ids]
+      return {} unless raw.respond_to?(:to_unsafe_h)
+
+      raw.to_unsafe_h.each_with_object({}) do |(name, value), out|
+        next unless name.to_s.match?(RedmineReporterDashboards::ExtraLists::NAME_RE)
+        next unless value.is_a?(String) && value.match?(/\A\d{1,10}\z/)
+
+        out[name.to_s] = value
+        break out if out.size >= RedmineReporterDashboards::ExtraLists::MAX_LISTS
+      end
+    end
+
     private
 
     # Strong params. `visibility` and `role_ids` are NOT in the list — they are applied by
@@ -54,6 +72,10 @@ module ReporterDashboards
       # They name no identity and select no engine; an install without migration 011 has no
       # column, so they are not permitted there rather than raising on assignment.
       permitted.push(:page_header, :page_footer) if Template.page_furniture_supported?
+      # Build H2 — the rows of the "Extra lists (advanced)" section, posted as an indexed
+      # hash of `{name, label}`. Two scalar keys per row and nothing else; the model
+      # validates the values.
+      permitted << { extra_lists: %i[name label] } if Template.extra_lists_supported?
       params.require(:template).permit(*permitted)
     end
 
@@ -135,7 +157,8 @@ module ReporterDashboards
     # `@template.content.to_s` because a brand-new template's content is nil and a body of
     # nil is a template with no findings rather than a missing panel.
     def lint_editor
-      @lint = TemplateLinter.analyse(@template.content.to_s)
+      @lint = TemplateLinter.analyse(@template.content.to_s,
+                                     extra_lists: @template.extra_list_names)
     end
 
     # T-31: WHICH TABLE, DECIDED BY THE TEMPLATE'S OWN `source` COLUMN — and decided in
@@ -188,7 +211,9 @@ module ReporterDashboards
                                               scope: report_scope(project),
                                               query: @query,
                                               guard: batch_guard,
-                                              logger: Rails.logger).call(pdf: true)
+                                              logger: Rails.logger,
+                                              extra_list_ids: TemplateAuthoring.preview_list_query_ids(params))
+                                     .call(pdf: true)
       @diagnostic = @outcome.diagnostic
     end
   end

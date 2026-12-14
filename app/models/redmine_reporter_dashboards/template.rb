@@ -175,6 +175,7 @@ module RedmineReporterDashboards
     # itself uses, so it is already translated in all nine locales and reads identically
     # to the one an administrator sees on the saved-query form.
     validate :roles_present_when_visible_to_roles
+    validate :extra_lists_well_formed, if: -> { self.class.extra_lists_supported? }
 
     # Mirrors `Query`'s `after_save` (`app/models/query.rb:280-284`) — and then closes a hole
     # in it, deliberately.
@@ -506,6 +507,38 @@ module RedmineReporterDashboards
       self.class.page_furniture_supported? ? self[:page_footer] : nil
     end
 
+    # --- BUILD H2: EXTRA LISTS (migration 013) ---
+    #
+    # Read through `Compat.column_present?` like 008's and 011's columns (§7 rule 5): an
+    # install one migration behind has no lists and no section on the form, and nothing
+    # raises. `ExtraLists` owns the shape; the model owns storage and validation.
+    def self.extra_lists_supported?
+      RedmineReporterDashboards::Compat.column_present?(table_name, :extra_lists)
+    end
+
+    # The declared lists, as `ExtraLists::List`, in the author's order. Always an Array.
+    def extra_lists
+      return [] unless self.class.extra_lists_supported?
+
+      RedmineReporterDashboards::ExtraLists.parse(self[:extra_lists])
+    end
+
+    # Accepts what the form posts (a hash of rows, or an array), what a bundle carries (an
+    # array of `{name, label}`) and what a spec writes. Blank rows are dropped; the rest is
+    # stored as given and VALIDATED on save, so an author sees their own typo back rather
+    # than having it silently corrected.
+    def extra_lists=(value)
+      return unless self.class.extra_lists_supported?
+
+      self[:extra_lists] = RedmineReporterDashboards::ExtraLists.dump(
+        RedmineReporterDashboards::ExtraLists.parse(value)
+      )
+    end
+
+    def extra_list_names
+      extra_lists.map(&:name)
+    end
+
     # The two texts as `PageFurniture` for a `DocumentRequest`, nil for "none". `values`
     # resolves `{{project}}` and `{{template}}`. A text that no longer parses (a token set
     # narrowed by a later release, a row written around validation) yields nil rather
@@ -553,6 +586,22 @@ module RedmineReporterDashboards
     # message is Rails' own :too_long, as ReporterProjectTab's is. Only a value being changed
     # is measured, so a row stored before this rule (impossible on MySQL anyway) stays savable.
     TEXT_COLUMNS = %w[content description].freeze
+
+    # Build H2. Every message names the list, because the section holds up to five rows and
+    # "a name is invalid" would leave the author to guess which. Extra lists feed ISSUE
+    # queries, so they are refused on a time-entry template rather than offered pickers
+    # whose choices could not match the block's own query picker.
+    def extra_lists_well_formed
+      lists = extra_lists
+      return if lists.empty?
+
+      if source.to_s != 'issues'
+        errors.add(:extra_lists, l(:error_reporter_extra_lists_issues_only))
+      end
+      RedmineReporterDashboards::ExtraLists.errors_for(lists).each do |key, values|
+        errors.add(:extra_lists, l(key, **values))
+      end
+    end
 
     def text_fits_its_column
       TEXT_COLUMNS.each do |name|

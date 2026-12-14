@@ -193,6 +193,12 @@ module RedmineReporterDashboards
             return from_query_id(raw_params['query_id'], liquid_context, render_context.actor)
           end
 
+          # Build H2 — `query_slot: <name>`, the extra list a dashboard block filled. After
+          # `query_id:` so a tag that names both keeps the explicit id it always had.
+          if raw_params.key?('query_slot')
+            return from_query_slot(raw_params['query_slot'], liquid_context, render_context)
+          end
+
           Binding.new(scope: render_context.scope, query: render_context.query,
                       source: :render_context)
         end
@@ -222,6 +228,29 @@ module RedmineReporterDashboards
           query = visible_query(param, liquid_context, actor)
           degrade_unresolved(param, liquid_context) if query.nil?
           Binding.new(scope: query&.base_scope, query: query, source: :query_id)
+        end
+
+        # Build H2 — THE SAME BINDING AS `query_id:`, through the slot. The query was
+        # resolved once for the run by `ExtraLists.resolve` with `IssueQuery.visible(actor)`,
+        # i.e. `visible_query`'s own lookup, so this hands the tag exactly what
+        # `from_query_id` would for that id: the query's `base_scope` and the query.
+        #
+        # An undeclared name and a declared list with no query here both bind NO scope —
+        # the tag then answers its empty result, as for an unresolvable `query_id:` — and
+        # both are recorded (INV-4). Never the render context's own scope: a slot that
+        # silently fell back to the main list would print the main list's figures under the
+        # extra list's heading.
+        def from_query_slot(param, liquid_context, render_context)
+          name = TagParams.resolve(param, liquid_context).to_s
+          slot = render_context.lists[name]
+          if slot.nil?
+            log("query_slot: #{name.inspect} is not an extra list this template declares — skipping")
+            render_context.diagnostics&.degrade(:aggregation_query_slot_unknown, query_slot: name)
+            return Binding.new(scope: nil, query: nil, source: :query_slot)
+          end
+
+          query = slot.query
+          Binding.new(scope: query&.base_scope, query: query, source: :query_slot)
         end
 
         def visible_query(param, liquid_context, actor)

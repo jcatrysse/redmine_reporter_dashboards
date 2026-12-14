@@ -495,3 +495,24 @@ zh:
 # elsewhere in this file, because a bare count needs no noun agreement in any of the twelve.
   label_reporter_settings_tab: "报表与仪表板"
   text_reporter_settings_dashboard_tabs: "本项目的仪表板标签页数：%{count}。"
+
+# --- Build H2: extra lists, several saved queries per dashboard block (Jan, 2026-12-14) ---
+# The error_* values complete the sentence that starts with the field name
+# ("Extra lists can hold at most 5 lists"), as Rails' full messages do.
+  field_redmine_reporter_dashboards_template_extra_lists: "额外列表"
+  label_reporter_extra_lists_advanced: "额外列表（高级）"
+  label_reporter_extra_lists: "额外列表"
+  label_reporter_extra_list_name: "名称"
+  label_reporter_extra_list_label: "标签"
+  text_reporter_extra_lists_info: "仅当一个报表显示多个问题列表时才需要。每个列表有自己的已保存查询，在显示该报表的仪表板区块设置中选择。"
+  text_reporter_extra_lists_usage: "名称：小写字母、数字和 _，以字母开头。在模板中：{% for issue in queries.name %}，或在 sql_aggregate 中使用 query_slot: name。"
+  text_reporter_extra_list_choose: "请在此区块的设置中为“%{label}”选择一个查询。"
+  text_reporter_degradation_extra_list_unset: "列表“%{label}”没有选择查询，因此为空。"
+  text_reporter_degradation_extra_list_unavailable: "列表“%{label}”在此处为空：其查询在仪表板区块的设置中选择。"
+  text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} 不是此模板的额外列表，因此未统计任何内容。"
+  error_reporter_extra_lists_too_many: "最多只能包含 %{max} 个列表"
+  error_reporter_extra_lists_name: "名称“%{name}”无效：请使用小写字母、数字和 _，以字母开头，最多 31 个字符"
+  error_reporter_extra_lists_label_blank: "需要为“%{name}”填写标签"
+  error_reporter_extra_lists_label_long: "中“%{name}”的标签超过 %{max} 个字符"
+  error_reporter_extra_lists_duplicate: "多次声明了“%{name}”"
+  error_reporter_extra_lists_issues_only: "仅适用于关于问题的模板"

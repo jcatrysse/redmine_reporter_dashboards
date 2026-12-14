@@ -18,10 +18,14 @@
   kind, and that is not something this plugin can change — so every value is validated
   where it is READ instead (`Template.visible`, `IssueQuery.visible(user)`), never here.
 %>
+<%# `heading: false` when the form sits in the Options panel UNDER a rendered report
+    (build H2), where the report's own heading already names the block. %>
+<% if local_assigns.fetch(:heading, true) %>
 <h3>
   <%= l(report_type == :issues ? :label_reporter_widget_report_by_issues
                               : :label_reporter_widget_report_by_spent_time) %>
 </h3>
+<% end %>
 
 <div id="<%= block %>-settings">
   <% if report_templates.empty? %>
@@ -75,6 +79,11 @@
           </label>
         </p>
       </div>
+      <%# Build H2 — the extra lists of the chosen template; renders nothing for a template
+          without any. %>
+      <%= render partial: 'reporter_dashboards/widgets/extra_lists_settings',
+                 locals: { block: block, settings: settings, queries: queries,
+                           report_templates: report_templates } %>
       <p>
         <%= submit_tag l(:button_save) %>
       </p>

@@ -47,6 +47,11 @@ module RedmineReporterDashboards
     # Digits only, and short enough that no reader's `to_i` is ever handed a
     # thousand-digit number.
     INTEGER_KEYS       = %w[limit days query_id report_template_id].freeze
+    # Build H2 — one saved query per declared extra list, stored flat as
+    # `query_id_<list name>` (`ExtraLists.setting_key`). Same rule as `query_id`: digits or
+    # blank. A prefix rather than a list of keys, because the names are the template
+    # author's; `KEY_RE` and `MAX_KEY_LENGTH` still bound what the prefix can match.
+    INTEGER_KEY_PREFIX = 'query_id_'
     MAX_INTEGER_DIGITS = 10
 
     # Redmine column / group-by names: `status`, `spent_hours`, `cf_12`,
@@ -125,7 +130,7 @@ module RedmineReporterDashboards
 
       # nil means "drop this key"; NIL_SETTING means "store it as nil".
       def sanitize_value(key, value, block)
-        if INTEGER_KEYS.include?(key)
+        if INTEGER_KEYS.include?(key) || key.start_with?(INTEGER_KEY_PREFIX)
           integer_value(key, value, block)
         elsif NAME_LIST_KEYS.include?(key)
           name_list_value(key, value, block)

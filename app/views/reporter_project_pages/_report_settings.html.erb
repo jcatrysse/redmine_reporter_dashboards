@@ -18,6 +18,12 @@
   offering it alone would be a control with nothing to apply to. Grey `em.info` and not a
   yellow box (decision 3): it explains, it does not warn.
 %>
+<%# Build H2 — READ WITH EITHER KEY SHAPE. `BlockSettings` stores string keys, and this form
+    read symbol keys, so it never preselected a stored choice. That did not show while the
+    form existed only for an UNCONFIGURED widget; with the Options toggle on a configured
+    widget whose template declares extra lists, it would have reopened blank and a Save
+    would have cleared the template. %>
+<% settings = (settings || {}).to_h.with_indifferent_access %>
 <% if report_templates.empty? %>
   <em class="info"><%= l(:text_reporter_widget_no_templates) %></em>
 <% else %>
@@ -36,6 +42,11 @@
         </label>
       </p>
     </div>
+    <%# Build H2 — the extra lists of the chosen template; renders nothing for a template
+        without any. %>
+    <%= render partial: 'reporter_dashboards/widgets/extra_lists_settings',
+               locals: { block: block, settings: settings, queries: queries,
+                         report_templates: report_templates } %>
     <p>
       <%= submit_tag l(:button_save) %>
     </p>
