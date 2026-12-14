@@ -231,6 +231,38 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
     assert_select "##{BLOCK}-settings", 0
   end
 
+  # m5 — a reader who cannot open the block's settings is not told to go there.
+  def test_a_reader_without_the_manage_permission_gets_the_non_actionable_sentence
+    role = Role.find(1)
+    role.remove_permission!(:manage_reporter_project_page)
+    tab = ReporterProjectTab.create!(project: @project, title: 'H2', layout: [[BLOCK]],
+                                     settings: { BLOCK => { 'report_template_id' => @with_lists.id } })
+
+    get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
+
+    assert_response :success
+    assert_select "#reporter-block-#{BLOCK} p.reporter-extra-list-unset",
+                  text: l(:text_reporter_degradation_extra_list_unset, label: 'Lessons')
+    assert_select "#reporter-block-#{BLOCK} a.reporter-report-options", 0
+  end
+
+  # m4 — the preview offers what a block in this project could offer: not another project's
+  # queries.
+  def test_the_preview_pickers_offer_this_projects_and_global_queries_only
+    elsewhere = IssueQuery.new(name: 'Elsewhere', project: Project.find(2), user: @admin,
+                               visibility: Query::VISIBILITY_PUBLIC)
+    elsewhere.filters = {}
+    elsewhere.add_filter('status_id', '*', [''])
+    elsewhere.save!
+
+    get "/projects/#{@project.identifier}/reporter/templates/#{@with_lists.id}/edit"
+
+    assert_select 'select[name=?] option[value=?]', 'preview_list_query_ids[lessons]',
+                  @lessons.id.to_s
+    assert_select 'select[name=?] option[value=?]', 'preview_list_query_ids[lessons]',
+                  elsewhere.id.to_s, 0
+  end
+
   private
 
   def issue_query(name, ids, user: @admin, visibility: Query::VISIBILITY_PUBLIC)

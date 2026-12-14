@@ -517,4 +517,5 @@ nl:
   error_reporter_extra_lists_label_long: "hebben een label langer dan %{max} tekens voor \"%{name}\""
   error_reporter_extra_lists_duplicate: "declareren \"%{name}\" meer dan eens"
   error_reporter_extra_lists_issues_only: "zijn alleen beschikbaar voor sjablonen over issues"
+  error_reporter_extra_lists_reserved: "kunnen de naam \"%{name}\" niet gebruiken: die naam gebruikt het sjabloon al"
   label_reporter_preview_with: "Voorbeeld met:"

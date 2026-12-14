@@ -212,7 +212,8 @@ module ReporterDashboards
                                               query: @query,
                                               guard: batch_guard,
                                               logger: Rails.logger,
-                                              extra_list_ids: TemplateAuthoring.preview_list_query_ids(params))
+                                              extra_list_ids: TemplateAuthoring.preview_list_query_ids(params),
+                                              extra_list_project: project)
                                      .call(pdf: true)
       @diagnostic = @outcome.diagnostic
     end

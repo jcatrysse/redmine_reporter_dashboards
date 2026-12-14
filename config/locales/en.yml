@@ -517,4 +517,5 @@ en:
   error_reporter_extra_lists_label_long: "have a label longer than %{max} characters for \"%{name}\""
   error_reporter_extra_lists_duplicate: "declare \"%{name}\" more than once"
   error_reporter_extra_lists_issues_only: "are only available on templates about issues"
+  error_reporter_extra_lists_reserved: "cannot use the name \"%{name}\": it is a name the template already uses"
   label_reporter_preview_with: "Preview with:"

@@ -518,4 +518,5 @@ pl:
   error_reporter_extra_lists_label_long: "mają etykietę dłuższą niż %{max} znaków dla „%{name}”"
   error_reporter_extra_lists_duplicate: "deklarują „%{name}” więcej niż raz"
   error_reporter_extra_lists_issues_only: "są dostępne tylko w szablonach dotyczących zagadnień"
+  error_reporter_extra_lists_reserved: "nie mogą używać nazwy „%{name}”: szablon już jej używa"
   label_reporter_preview_with: "Podgląd z:"

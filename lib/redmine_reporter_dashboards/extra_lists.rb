@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'json'
+require_relative 'reporting/report_scope'
 
 module RedmineReporterDashboards
   # Build H2 (Jan, 2026-12-14) — EXTRA LISTS: a template names up to five saved-query slots,
@@ -26,6 +27,13 @@ module RedmineReporterDashboards
     NAME_RE = /\A[a-z][a-z0-9_]{0,30}\z/
     MAX_LABEL = 60
 
+    # Names a list may not take (independent review, m2). The template's own variables —
+    # `query_slot: project` would read the `project` drop rather than the word — and the two
+    # public methods every drop answers, which Liquid would call instead of looking the list
+    # up (`queries.to_s`).
+    RESERVED_NAMES = %w[issues issue time_entries time_entry project user query queries
+                        template site to_s inspect].freeze
+
     # THE BLOCK SETTING KEY. Flat, because `BlockSettings` refuses nested hashes on the
     # project dashboard (and that refusal is a control, not an accident). `query_id_` plus
     # a 31-character name is exactly `BlockSettings::MAX_KEY_LENGTH` (40), and the name
@@ -42,9 +50,34 @@ module RedmineReporterDashboards
     # One resolved slot. `query` is nil when the list is not configured here: unset, gone,
     # or not visible to the render actor — the three are deliberately one state, so an id
     # cannot be probed for existence through the notice.
-    Slot = Struct.new(:list, :query, keyword_init: true) do
+    #
+    # `actor` and `project_ids` are the run's (independent review of H2, M1/M2): the rows are
+    # `Issue.visible(actor)` explicitly, and bounded to the same projects as the report's
+    # main list. See `#scope`.
+    Slot = Struct.new(:list, :query, :actor, :project_ids, keyword_init: true) do
       def name
         list.name
+      end
+
+      # The query's rows for THIS run, unordered — what `query_slot:` aggregates over.
+      #
+      # TWO BOUNDS THE QUERY ALONE DOES NOT CARRY, both found by the independent review:
+      #
+      #   * THE ACTOR, EXPLICITLY (INV-1). `IssueQuery#base_scope` is `Issue.visible` with no
+      #     argument, i.e. whoever `User.current` is. The run actor's own visibility condition
+      #     is ANDed on, so the rows are never more than the actor may see, whoever the
+      #     ambient user is. (Today every surface that fills a list runs with the viewer as
+      #     `User.current`; this makes it true by construction rather than by coincidence.)
+      #   * THE REPORT'S PROJECT BOUND. The main list of a project block counts that project
+      #     (and its subtree when Redmine includes subprojects); a global saved query picked
+      #     for an extra list would otherwise count every project in reach, and the report
+      #     would print two different scopes under one heading (§Findings S-14's shape).
+      #     `ReportScope.bound_project_ids` is asked for the bound, so the two cannot drift.
+      def scope
+        return nil if query.nil? || actor.nil?
+
+        relation = query.base_scope.where(::Issue.visible_condition(actor))
+        project_ids.nil? ? relation : relation.where(project_id: project_ids)
       end
 
       def label
@@ -94,6 +127,9 @@ module RedmineReporterDashboards
           unless list.name.match?(NAME_RE)
             errors << [:error_reporter_extra_lists_name, { name: list.name.slice(0, 40) }]
           end
+          if RESERVED_NAMES.include?(list.name)
+            errors << [:error_reporter_extra_lists_reserved, { name: list.name }]
+          end
           if list.label.empty?
             errors << [:error_reporter_extra_lists_label_blank, { name: list.name.slice(0, 40) }]
           elsif list.label.length > MAX_LABEL
@@ -130,12 +166,19 @@ module RedmineReporterDashboards
       # `IssueQuery.visible(actor).find_by(id:)`, with the actor explicit (INV-1). A nil
       # actor is refused rather than passed down, because `Query.visible` reads
       # `User.current` when handed none (HANDOVER §1, decision #1).
-      def resolve(lists, ids, actor)
+      #
+      # `project:` is the project the report's ROWS are bounded to (nil: unbounded, as on a
+      # My page block with no project chosen). The bound per slot is
+      # `ReportScope.bound_project_ids` for that slot's query, the same call the main list's
+      # bound comes from.
+      def resolve(lists, ids, actor, project: nil)
         return {} if lists.nil? || lists.empty?
 
         lists.each_with_object({}) do |list, out|
           raw = ids && (ids[list.name] || ids[list.name.to_sym])
-          out[list.name] = Slot.new(list: list, query: visible_query(raw, actor))
+          query = visible_query(raw, actor)
+          bound = query && Reporting::ReportScope.bound_project_ids(project: project, query: query)
+          out[list.name] = Slot.new(list: list, query: query, actor: actor, project_ids: bound)
         end
       end
 
@@ -144,10 +187,11 @@ module RedmineReporterDashboards
       # (sort clause, the joins that sort clause needs, `issues.id DESC` as the tie-break
       # core adds), minus the grouping order, which a template list does not show.
       #
-      # `base_scope` is the query's filters over `Issue.visible`, which is the scope the
-      # `query_id:` path and the main `issues` list both start from.
-      def ordered_scope(query)
-        scope = query.base_scope
+      # The rows are `Slot#scope`: the query's filters, the actor's visibility, the report's
+      # project bound.
+      def ordered_scope(slot)
+        query = slot.query
+        scope = slot.scope
         order = Array(query.sort_clause).map(&:to_s).reject { |clause| clause.strip.empty? }
         tie = "#{::Issue.table_name}.id DESC"
         order << tie unless order.include?(tie) || order.include?("#{::Issue.table_name}.id ASC")

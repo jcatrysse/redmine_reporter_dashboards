@@ -516,4 +516,5 @@ zh:
   error_reporter_extra_lists_label_long: "中“%{name}”的标签超过 %{max} 个字符"
   error_reporter_extra_lists_duplicate: "多次声明了“%{name}”"
   error_reporter_extra_lists_issues_only: "仅适用于关于问题的模板"
+  error_reporter_extra_lists_reserved: "不能使用名称“%{name}”：模板已在使用该名称"
   label_reporter_preview_with: "预览使用："

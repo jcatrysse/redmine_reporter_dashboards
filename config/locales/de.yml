@@ -517,4 +517,5 @@ de:
   error_reporter_extra_lists_label_long: "haben eine Bezeichnung mit mehr als %{max} Zeichen für \"%{name}\""
   error_reporter_extra_lists_duplicate: "deklarieren \"%{name}\" mehr als einmal"
   error_reporter_extra_lists_issues_only: "sind nur für Vorlagen über Tickets verfügbar"
+  error_reporter_extra_lists_reserved: "können den Namen \"%{name}\" nicht verwenden: die Vorlage verwendet ihn bereits"
   label_reporter_preview_with: "Vorschau mit:"

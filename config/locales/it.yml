@@ -517,4 +517,5 @@ it:
   error_reporter_extra_lists_label_long: "hanno un'etichetta più lunga di %{max} caratteri per \"%{name}\""
   error_reporter_extra_lists_duplicate: "dichiarano \"%{name}\" più di una volta"
   error_reporter_extra_lists_issues_only: "sono disponibili solo per i modelli sulle segnalazioni"
+  error_reporter_extra_lists_reserved: "non possono usare il nome \"%{name}\": il modello lo usa già"
   label_reporter_preview_with: "Anteprima con:"

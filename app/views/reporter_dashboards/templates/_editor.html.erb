@@ -64,7 +64,13 @@
       Preview button only; Save ignores them, because a template stores which lists exist,
       never which query a particular block chose. Absent for a template without extra lists. %>
   <% if RedmineReporterDashboards::Template.extra_lists_supported? && @template.extra_lists.any? %>
-    <% rrd_preview_queries = IssueQuery.visible(User.current).sorted.to_a %>
+    <%# THE SAME CHOICES A BLOCK IN THIS PROJECT OFFERS (independent review, m4): the
+        project's queries and the global ones, so the preview cannot render a list a block
+        here could never be configured with. An administrator's global template previews in
+        the project they picked. %>
+    <% rrd_preview_project = @project || @preview_project %>
+    <% rrd_preview_queries = IssueQuery.visible(User.current).sorted %>
+    <% rrd_preview_queries = rrd_preview_queries.where(project_id: [nil, rrd_preview_project.id]) if rrd_preview_project %>
     <p id="reporter-preview-lists">
       <strong><%= l(:label_reporter_preview_with) %></strong>
       <% @template.extra_lists.each do |rrd_list| %>

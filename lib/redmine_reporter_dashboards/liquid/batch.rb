@@ -120,7 +120,7 @@ module RedmineReporterDashboards
         return @ids if defined?(@ids)
 
         @budget.check!(:batch_ids)
-        rows = @scope.nil? ? [] : @scope.reorder(nil).limit(@limit + 1).pluck(:id)
+        rows = @scope.nil? ? [] : id_relation.pluck(:id)
         if rows.length > @limit
           @truncated = true
           rows = rows.first(@limit)
@@ -130,6 +130,23 @@ module RedmineReporterDashboards
         end
         @ids = rows.freeze
       end
+
+      # THE ROWS THE COLLECTION WALKS, AND IN ITS ORDER (build H2). An unordered scope is
+      # walked with `find_each`, so any N rows are the same N rows and the id set takes no
+      # order. An ORDERED scope (an extra list, in its saved query's sort) is walked top N
+      # first — so an id set taken `reorder(nil)` could hold a different N, and every batched
+      # value of a rendered row outside it would read as blank or 0.0 with nothing saying so.
+      # A limit the scope already carries (the preview's) is kept for the same reason
+      # `CollectionDrop#ordered_limit` keeps it.
+      def id_relation
+        unless @scope.respond_to?(:order_values) && !@scope.order_values.empty?
+          return @scope.reorder(nil).limit(@limit + 1)
+        end
+
+        own = @scope.respond_to?(:limit_value) ? @scope.limit_value : nil
+        @scope.limit([@limit + 1, own].compact.min)
+      end
+      private :id_relation
 
       def truncated?
         ids # resolving is what decides it

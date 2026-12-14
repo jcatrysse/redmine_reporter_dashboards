@@ -67,7 +67,7 @@ module RedmineReporterDashboards
         def scope_for(slot)
           return ::Issue.none unless slot.configured?
 
-          scope = ::RedmineReporterDashboards::ExtraLists.ordered_scope(slot.query)
+          scope = ::RedmineReporterDashboards::ExtraLists.ordered_scope(slot)
           @limit ? scope.limit(@limit) : scope
         end
       end

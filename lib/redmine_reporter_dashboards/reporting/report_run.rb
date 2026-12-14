@@ -214,7 +214,8 @@ module RedmineReporterDashboards
       def initialize(template:, actor:, scope:, guard:, query: nil, output_class: :report,
                      limit: nil, engine: nil, logger: nil, template_renderer: nil,
                      asset_resolver: nil, engine_preference: FROM_SETTINGS,
-                     extra_list_ids: nil, extra_list_surface: :none)
+                     extra_list_ids: nil, extra_list_surface: :none,
+                     extra_list_project: nil)
         unless OUTPUT_CLASSES.include?(output_class)
           raise ArgumentError, "#{output_class.inspect} is not a report output class"
         end
@@ -233,6 +234,9 @@ module RedmineReporterDashboards
         @asset_resolver = asset_resolver
         @engine_preference = engine_preference
         @extra_list_ids = extra_list_ids
+        # The project the report's rows are bounded to (nil: unbounded), so an extra list is
+        # bounded the way the main list is (independent review of H2, M1).
+        @extra_list_project = extra_list_project
         @extra_list_surface = EXTRA_LIST_SURFACES.include?(extra_list_surface) ? extra_list_surface : :none
       end
 
@@ -255,7 +259,8 @@ module RedmineReporterDashboards
       def extra_list_slots
         @extra_list_slots ||= begin
           lists = template.respond_to?(:extra_lists) ? Array(template.extra_lists) : []
-          ::RedmineReporterDashboards::ExtraLists.resolve(lists, @extra_list_ids, actor)
+          ::RedmineReporterDashboards::ExtraLists.resolve(lists, @extra_list_ids, actor,
+                                                          project: @extra_list_project)
         end
       end
 
@@ -284,12 +289,14 @@ module RedmineReporterDashboards
       # entry points drops is a port that only half the callers have.
       def self.preview(template:, actor:, scope:, guard:, query: nil, engine: nil,
                        logger: nil, template_renderer: nil, asset_resolver: nil,
-                       engine_preference: FROM_SETTINGS, extra_list_ids: {})
+                       engine_preference: FROM_SETTINGS, extra_list_ids: {},
+                       extra_list_project: nil)
         new(template: template, actor: actor, scope: scope, guard: guard, query: query,
             output_class: :preview, limit: PREVIEW_MAX_ISSUES, engine: engine,
             logger: logger, template_renderer: template_renderer,
             asset_resolver: asset_resolver, engine_preference: engine_preference,
-            extra_list_ids: extra_list_ids, extra_list_surface: :chosen)
+            extra_list_ids: extra_list_ids, extra_list_surface: :chosen,
+            extra_list_project: extra_list_project)
       end
 
       # `pdf: false` renders HTML only — the report view, and the fast half of a preview.

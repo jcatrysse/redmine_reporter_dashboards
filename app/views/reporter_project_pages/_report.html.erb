@@ -105,8 +105,11 @@
     or not visible to the viewer: one state, so an id cannot be probed). The block's
     settings are where it is fixed, so the sentence says so. Empty for a template that
     declares no extra lists, which is nearly every template. %>
+<%# Only someone who can open this block's settings is told to go there (independent review,
+    m5); every other reader is told the list is empty and why, in the same words as the
+    preview. %>
 <% Array(widget.unset_lists).each do |rrd_label| %>
-  <p class="warning reporter-extra-list-unset"><%= l(:text_reporter_extra_list_choose, label: rrd_label) %></p>
+  <p class="warning reporter-extra-list-unset"><%= l(local_assigns[:list_options] ? :text_reporter_extra_list_choose : :text_reporter_degradation_extra_list_unset, label: rrd_label) %></p>
 <% end %>
 
 <% if widget.outcome.ok? %>

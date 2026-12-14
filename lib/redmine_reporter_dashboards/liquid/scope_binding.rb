@@ -230,10 +230,10 @@ module RedmineReporterDashboards
           Binding.new(scope: query&.base_scope, query: query, source: :query_id)
         end
 
-        # Build H2 — THE SAME BINDING AS `query_id:`, through the slot. The query was
-        # resolved once for the run by `ExtraLists.resolve` with `IssueQuery.visible(actor)`,
-        # i.e. `visible_query`'s own lookup, so this hands the tag exactly what
-        # `from_query_id` would for that id: the query's `base_scope` and the query.
+        # Build H2 — the binding of an extra list. The query was resolved once for the run by
+        # `ExtraLists.resolve` with `IssueQuery.visible(actor)`, `visible_query`'s own lookup;
+        # its rows are `Slot#scope`, which is the query's `base_scope` bounded the way the
+        # report's main list is (actor and project).
         #
         # An undeclared name and a declared list with no query here both bind NO scope —
         # the tag then answers its empty result, as for an unresolvable `query_id:` — and
@@ -249,8 +249,9 @@ module RedmineReporterDashboards
             return Binding.new(scope: nil, query: nil, source: :query_slot)
           end
 
-          query = slot.query
-          Binding.new(scope: query&.base_scope, query: query, source: :query_slot)
+          # `Slot#scope`: the query's filters with the run actor's visibility and the report's
+          # project bound applied (independent review of H2, M1/M2) — nil when unconfigured.
+          Binding.new(scope: slot.scope, query: slot.query, source: :query_slot)
         end
 
         def visible_query(param, liquid_context, actor)

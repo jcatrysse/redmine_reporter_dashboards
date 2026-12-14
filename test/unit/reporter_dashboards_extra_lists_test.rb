@@ -217,6 +217,74 @@ class ReporterDashboardsExtraListsTest < ActiveSupport::TestCase
                  l(:text_reporter_extra_list_choose, label: 'Risks')
   end
 
+  # ------------------------------------------------------------------ independent review
+
+  # M2 — THE ROWS ARE THE RUN ACTOR'S, WHOEVER `User.current` IS. `IssueQuery#base_scope` reads
+  # `Issue.visible` with no argument; with the ambient user an administrator and the actor
+  # jsmith, the extra list must still hold only what jsmith may see. Failed before the review
+  # fix: the hidden issue was listed.
+  def test_the_rows_follow_the_run_actor_not_the_ambient_user
+    viewer = User.generate!
+    hidden = Issue.where.not(id: Issue.visible(viewer).select(:id)).order(:id).first
+    assert hidden, 'precondition: some issue a non-member cannot see'
+    assert Issue.visible(viewer).exists?(id: 1), 'precondition: issue 1 is in a public project'
+    query = issue_query('Global', [1, hidden.id], project: nil)
+    template = saved_template(content: '{% for i in queries.lessons %}{{ i.id }},{% endfor %}' \
+                                       '|{% sql_aggregate query_slot: lessons, group_by: status, ' \
+                                       'assign_to: s %}{{ s.total }}')
+
+    User.current = @admin
+    outcome = ReportRun.new(template: template, actor: viewer, scope: Issue.visible(viewer),
+                            guard: guard, output_class: :widget,
+                            extra_list_ids: { 'lessons' => query.id.to_s },
+                            extra_list_surface: :block).call
+
+    assert_equal '1,|1', outcome.sections.first.body.strip
+  end
+
+  # M1 — AN EXTRA LIST IS BOUNDED TO THE REPORT'S PROJECT, LIKE THE MAIN LIST. A global query
+  # picked on project 1's dashboard must not count issues of an unrelated project. Failed
+  # before the review fix: the other project's issue was listed.
+  def test_an_extra_list_is_bounded_to_the_reports_project
+    outside = Issue.visible(@admin).where.not(project_id: @project.self_and_descendants.ids)
+                   .order(:id).first
+    assert outside, 'precondition: an issue outside project 1 and its subtree'
+    query = issue_query('Global', [1, outside.id], project: nil, sort: [%w[id asc]])
+    template = saved_template(content: '{% for i in queries.lessons %}{{ i.id }},{% endfor %}')
+
+    User.current = @admin
+    bounded = ReportRun.new(template: template, actor: @admin, scope: Issue.visible(@admin),
+                            guard: guard, output_class: :widget,
+                            extra_list_ids: { 'lessons' => query.id.to_s },
+                            extra_list_surface: :block, extra_list_project: @project).call
+    unbounded = report_run(template, ids: { 'lessons' => query.id.to_s }, surface: :block).call
+
+    assert_equal '1,', bounded.sections.first.body.strip
+    assert_equal "1,#{outside.id},", unbounded.sections.first.body.strip,
+                 'with no project (a My page block with none chosen) the list is unbounded'
+  end
+
+  # M3 — THE BATCH'S ID SET FOLLOWS AN ORDERED SCOPE'S ORDER AND LIMIT. Before the fix it took
+  # `reorder(nil)`, so the rows an ordered list renders and the rows whose values were
+  # prefetched could differ.
+  def test_the_batch_id_set_follows_an_ordered_scope
+    scope = Issue.where(id: [1, 2, 3]).order(id: :desc)
+    batch = RedmineReporterDashboards::Liquid::Batch.new(actor: @admin, scope: scope, limit: 2)
+
+    assert_equal [3, 2], batch.ids
+    assert_equal [3], RedmineReporterDashboards::Liquid::Batch.new(actor: @admin,
+                                                                  scope: scope.limit(1)).ids
+  end
+
+  # m2 — names that would shadow a template variable or a drop method are refused.
+  def test_reserved_names_are_refused
+    %w[issues project query to_s inspect].each do |name|
+      template = build_template(extra_lists: [{ 'name' => name, 'label' => 'X' }])
+      assert_not template.valid?, "#{name} must be refused"
+      assert_includes template.errors.full_messages.join, 'already uses'
+    end
+  end
+
   # ------------------------------------------------------------------ exchange
 
   def test_export_omits_the_key_for_a_template_without_lists
@@ -304,8 +372,9 @@ class ReporterDashboardsExtraListsTest < ActiveSupport::TestCase
     template
   end
 
-  def issue_query(name, ids, user: @admin, visibility: Query::VISIBILITY_PUBLIC, sort: nil)
-    query = IssueQuery.new(name: name, project: @project, user: user, visibility: visibility)
+  def issue_query(name, ids, user: @admin, visibility: Query::VISIBILITY_PUBLIC, sort: nil,
+                  project: @project)
+    query = IssueQuery.new(name: name, project: project, user: user, visibility: visibility)
     query.filters = {}
     query.add_filter('status_id', '*', [''])
     query.add_filter('issue_id', '=', [ids.join(',')])

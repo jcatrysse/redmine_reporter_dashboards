@@ -517,4 +517,5 @@ fr:
   error_reporter_extra_lists_label_long: "ont un libellé de plus de %{max} caractères pour « %{name} »"
   error_reporter_extra_lists_duplicate: "déclarent « %{name} » plus d'une fois"
   error_reporter_extra_lists_issues_only: "ne sont disponibles que pour les modèles portant sur des demandes"
+  error_reporter_extra_lists_reserved: "ne peuvent pas utiliser le nom « %{name} » : le modèle l'utilise déjà"
   label_reporter_preview_with: "Aperçu avec :"
