@@ -61,11 +61,15 @@ module RedmineReporterDashboards
 
       # The value as stored: parsed, then generated again, so what is kept is what the JSON
       # parser understood rather than the bytes that arrived. nil when it is not JSON.
+      #
+      # SIZE FIRST, then parse: a 4 MB body is refused before the parser sees it (independent
+      # review F4). `GeneratorError` is rescued with the parse errors, because `1e400` PARSES
+      # (to Infinity) and only fails to generate: unrescued it was a 500 (review F1).
       def canonical(raw)
-        return nil unless raw.is_a?(String)
+        return nil unless raw.is_a?(String) && raw.bytesize <= MAX_VALUE_BYTES
 
         JSON.generate(JSON.parse(raw))
-      rescue JSON::ParserError, JSON::NestingError, EncodingError
+      rescue JSON::ParserError, JSON::NestingError, JSON::GeneratorError, EncodingError
         nil
       end
 
@@ -80,6 +84,10 @@ module RedmineReporterDashboards
         begin
           result = nil
           transaction do
+            # THE USER'S ROW IS THE LOCK, so two concurrent writes of new keys cannot both
+            # count 49 and both insert (independent review F2). A lock on the state rows
+            # would take nothing while the scope is still empty.
+            User.where(id: user.id).lock.pluck(:id)
             where(user_id: user.id, scope_key: scope.scope_key)
               .where.not(template_id: scope.template_id).delete_all
             row = find_or_initialize_by(user_id: user.id, scope_key: scope.scope_key, key: key)
@@ -107,6 +115,8 @@ module RedmineReporterDashboards
       def prune(prefix_scope, template_ids)
         kept = template_ids.keys
         prefix_scope.where.not(scope_key: kept).delete_all
+        # A block with no template (nil) keeps nothing: its rows are all deleted. The
+        # independent review (F6) suspected the opposite; the unit test pins this answer.
         template_ids.each do |scope_key, template_id|
           rows = prefix_scope.where(scope_key: scope_key)
           rows = rows.where.not(template_id: template_id) if template_id

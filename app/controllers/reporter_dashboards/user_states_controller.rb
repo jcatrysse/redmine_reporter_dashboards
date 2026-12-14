@@ -12,9 +12,14 @@ module ReporterDashboards
   # --- WHAT GUARDS IT ---
   #
   #   * A LOGGED-IN USER, by session. Anonymous answers 401 and never reaches storage.
-  #     Every route here is `format: false`, so `params[:format]` is never `json` and
-  #     Redmine's API-key authentication (`api_request?`) does not apply: only the
-  #     browser session the parent page runs in can reach this.
+  #     THE SESSION IS THE ONLY WAY IN BECAUSE THIS CONTROLLER NEVER DECLARES
+  #     `accept_api_auth`, and that is the control. `format: false` on the routes keeps a
+  #     `.json` suffix out, but a `?format=json` query parameter still sets
+  #     `params[:format]`, and core's `api_request?` is then true: it skips the session
+  #     (`find_current_user`) AND the CSRF check (`verify_authenticity_token`). With no
+  #     `accept_api_auth`, an API key is then not read either, so the request is anonymous
+  #     and gets 401 (independent review F3; the flow test asserts it). ADDING
+  #     `accept_api_auth` HERE WOULD OPEN WRITES WITHOUT CSRF to anyone holding a key.
   #   * THE SCOPE IS THE SERVER'S. `UserStateScope.resolve` derives it from the block name
   #     and tab id, and asks whether this user may currently see that block, with the same
   #     rules the page renders by. A block the user cannot see answers 404, as a block that
@@ -42,13 +47,14 @@ module ReporterDashboards
                  end
 
     before_action :require_state_user
-    before_action :find_scope
-    before_action :find_state_key, only: [:show, :update, :destroy]
-
+    # Before the scope and key checks, so a write refused by them still counts (independent
+    # review F5): probing blocks one may not see is throttled like writing to one.
     rate_limit to: WRITE_LIMIT, within: WRITE_WINDOW, store: RATE_STORE,
                by: -> { User.current.id },
                with: -> { render_state_error('rate_limited', :too_many_requests) },
                only: [:update, :destroy, :reset]
+    before_action :find_scope
+    before_action :find_state_key, only: [:show, :update, :destroy]
 
     def index
       keys = states.order(:key).pluck(:key)

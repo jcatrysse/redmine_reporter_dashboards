@@ -88,6 +88,19 @@ class ReporterDashboardsUserStateTest < ActiveSupport::TestCase
     assert_equal 'value_too_large', State.write(@jsmith, @scope, 'k', padded).last
   end
 
+  # Infinity parses and does not generate (independent review F1: it was a 500).
+  def test_a_number_json_cannot_represent_is_an_invalid_value
+    %w[1e400 -1e400 [1e999]].each do |raw|
+      assert_equal 'invalid_value', State.write(@jsmith, @scope, 'k', raw).last, raw
+    end
+  end
+
+  # Refused before the parser runs (review F4): a body far over the limit is not parsed.
+  def test_an_oversized_value_is_refused_without_being_parsed
+    JSON.expects(:parse).never
+    assert_equal 'value_too_large', State.write(@jsmith, @scope, 'k', "[#{'1,' * 10_000}1]").last
+  end
+
   # ------------------------------------------------------------------ the count
 
   def test_50_keys_per_scope_and_the_51st_is_refused
@@ -231,6 +244,14 @@ class ReporterDashboardsUserStateTest < ActiveSupport::TestCase
     @tab.destroy
 
     assert_equal [lookalike.scope_key], State.pluck(:scope_key)
+  end
+
+  def test_clearing_the_template_of_a_block_deletes_its_rows
+    State.write(@jsmith, @scope, 'k', '1')
+
+    @tab.update!(settings: { 'report_by_issues' => {} })
+
+    assert_equal 0, State.count
   end
 
   def test_deleting_the_template_deletes_its_rows

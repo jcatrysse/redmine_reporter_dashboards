@@ -174,9 +174,9 @@ get 'reporter_dashboards/fonts/:file', to: 'reporter_dashboards/fonts#show', as:
 # controller derives the project from the tab (`UserStateScope`). The block and the tab are
 # query parameters, never a scope string: the server decides the scope.
 #
-# `format: false` ON EVERY LINE, and it is a security property rather than tidiness: with no
-# format, `params[:format]` is never `json`, so Redmine's API-key authentication does not
-# apply and only the browser session can reach these. The key is a parameter too, not a path
+# `format: false` ON EVERY LINE keeps a `.json` suffix out of the path. It is NOT what keeps
+# API keys out: `?format=json` still sets the format. That is the controller's missing
+# `accept_api_auth` (see `UserStatesController`). The key is a parameter, not a path
 # segment, because a key may contain a dot.
 get 'reporter_dashboards/user_state', to: 'reporter_dashboards/user_states#index', as: 'reporter_dashboards_user_state', format: false
 delete 'reporter_dashboards/user_state', to: 'reporter_dashboards/user_states#reset', format: false

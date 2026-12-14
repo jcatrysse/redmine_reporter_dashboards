@@ -122,8 +122,9 @@ class ReporterDashboardsUserStateFlowTest < Redmine::IntegrationTest
     assert_equal 1, State.where(user_id: @admin.id).count
   end
 
-  # The API key is NOT a way in: every route is `format: false`, so `.json` is no route at all
-  # and `params[:format]` can never switch on Redmine's API authentication.
+  # The API key is NOT a way in. `.json` is no route (`format: false`), and `?format=json`,
+  # which does switch on core's `api_request?`, meets a controller with no `accept_api_auth`:
+  # the key is not read and the request is anonymous (independent review F3).
   def test_an_api_key_does_not_authenticate
     with_settings rest_api_enabled: '1' do
       key = @jsmith.api_key
@@ -132,7 +133,41 @@ class ReporterDashboardsUserStateFlowTest < Redmine::IntegrationTest
 
       get BASE, params: @block.merge(key: key), headers: { 'X-Redmine-API-Key' => key }
       assert_response :unauthorized
+
+      get BASE, params: @block.merge(format: 'json', key: key)
+      assert_response :unauthorized
     end
+  end
+
+  # `?format=json` skips core's CSRF check (`api_request?`), and must not therefore become a
+  # write without a token: it also drops the session, so the write is anonymous.
+  def test_format_json_does_not_turn_a_session_write_into_one_without_csrf
+    log_user('jsmith', 'jsmith')
+    with_forgery_protection do
+      put "#{BASE}/value", params: @block.merge(format: 'json', state_key: 'k', value: '1')
+    end
+
+    assert_response :unauthorized
+    assert_equal 0, State.count
+  end
+
+  def test_a_refused_write_still_counts_towards_the_rate_limit
+    log_user('jsmith', 'jsmith')
+    Controller::WRITE_LIMIT.times do
+      put "#{BASE}/value", params: { block: 'report_by_issues', tab: 0, state_key: 'k', value: '1' }
+      assert_response :not_found
+    end
+
+    put "#{BASE}/value", params: @block.merge(state_key: 'k', value: '1')
+    assert_response :too_many_requests
+  end
+
+  def test_a_value_json_cannot_generate_is_refused_not_a_500
+    log_user('jsmith', 'jsmith')
+    put "#{BASE}/value", params: @block.merge(state_key: 'k', value: '[1e400]')
+
+    assert_response :unprocessable_content
+    assert_equal 'invalid_value', json['error']
   end
 
   # ------------------------------------------------------------------ CSRF and rate

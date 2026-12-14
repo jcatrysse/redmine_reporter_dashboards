@@ -167,11 +167,14 @@ RSpec.describe 'the report frame user-state bridge' do
 
   # ------------------------------------------------------------------ refused without a request
 
+  # With a real message after it, so the example cannot pass on a page that answers nothing.
   it 'ignores a message from a window that is not one of our frames' do
-    out = run("[#{msg("{ op: 'get', key: 'k', id: 1 }", source: 'stranger')}]")
+    out = run("[#{msg("{ op: 'get', key: 'stolen', id: 1 }", source: 'stranger')},
+               #{msg("{ op: 'get', key: 'mine', id: 2 }")}]")
 
-    expect(out['xhr']).to be_empty
-    expect(out['posted']).to be_empty
+    expect(out['xhr'].map { |x| x['url'] }).to eq(
+      ["#{FrameUserStateSpecSupport::ORIGIN}/reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=mine"]
+    )
   end
 
   it 'answers unavailable, without a request, when the frame has no state URL' do
@@ -237,10 +240,11 @@ RSpec.describe 'the report frame user-state bridge' do
     expect(results(out)).to eq([{ 'id' => 2, 'ok' => false, 'error' => 'value_too_large' }])
   end
 
-  it 'drops an id that is not a short string or a finite number' do
-    out = run("[#{msg("{ op: 'reset', id: { evil: 1 } }")}, #{msg("{ op: 'reset', id: '#{'x' * 65}' }")}]")
+  it 'drops an id that is not a short string or a finite number, and keeps one that is' do
+    out = run("[#{msg("{ op: 'reset', id: { evil: 1 } }")}, #{msg("{ op: 'reset', id: '#{'x' * 65}' }")},
+               #{msg("{ op: 'reset', id: '#{'x' * 64}' }")}]")
 
-    expect(results(out).map { |r| r.key?('id') ? r['id'] : :absent }).to all(be_nil.or(eq(:absent)))
+    expect(results(out).map { |r| r['id'] }).to eq([nil, nil, 'x' * 64])
   end
 
   # ------------------------------------------------------------------ how often
