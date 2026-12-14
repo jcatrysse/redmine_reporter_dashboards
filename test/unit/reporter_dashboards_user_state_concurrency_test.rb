@@ -15,7 +15,10 @@ class ReporterDashboardsUserStateConcurrencyTest < ActiveSupport::TestCase
   fixtures :projects, :users
 
   State = RedmineReporterDashboards::UserState
-  THREADS = 6
+  # Three: with the main thread that is four connections, inside the default pool of five. A
+  # thread that cannot get a connection would never arrive, and the barrier would wait for
+  # ever (HANDOVER §1), so arriving is in an `ensure` and the pool size is asserted.
+  THREADS = 3
 
   def setup
     @jsmith = User.find_by!(login: 'jsmith')
@@ -34,6 +37,8 @@ class ReporterDashboardsUserStateConcurrencyTest < ActiveSupport::TestCase
   end
 
   def test_parallel_new_keys_never_exceed_the_cap
+    assert_operator ActiveRecord::Base.connection_pool.size, :>, THREADS,
+                    'precondition: every thread needs its own connection'
     (State::MAX_KEYS_PER_SCOPE - 1).times { |i| State.write(@jsmith, @scope, "seed#{i}", '1') }
 
     arrived = Queue.new
@@ -41,10 +46,14 @@ class ReporterDashboardsUserStateConcurrencyTest < ActiveSupport::TestCase
     results = Queue.new
     threads = THREADS.times.map do |n|
       Thread.new do
-        ActiveRecord::Base.connection_pool.with_connection do
-          arrived << :ready
-          go.pop
-          results << State.write(@jsmith, @scope, "new#{n}", '1').last
+        begin
+          ActiveRecord::Base.connection_pool.with_connection do
+            arrived << :ready
+            go.pop
+            results << State.write(@jsmith, @scope, "new#{n}", '1').last
+          end
+        ensure
+          arrived << :gave_up
         end
       end
     end
