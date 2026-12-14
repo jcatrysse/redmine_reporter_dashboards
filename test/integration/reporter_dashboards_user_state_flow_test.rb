@@ -170,6 +170,18 @@ class ReporterDashboardsUserStateFlowTest < Redmine::IntegrationTest
     assert_equal 'invalid_value', json['error']
   end
 
+  # Review F7, decided by Jan, 2026-12-14: allowed. A closed project is read-only for its
+  # data; the reader's own remembered state is not project data.
+  def test_a_reader_may_save_their_own_state_in_a_closed_project
+    @project.update_column(:status, Project::STATUS_CLOSED)
+    log_user('jsmith', 'jsmith')
+
+    put "#{BASE}/value", params: @block.merge(state_key: 'k', value: '1')
+
+    assert_response :success
+    assert_equal 1, State.count
+  end
+
   # ------------------------------------------------------------------ CSRF and rate
 
   def test_a_write_without_the_csrf_token_is_refused

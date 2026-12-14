@@ -482,7 +482,9 @@ configure and no permission for it: a reader can store values only in a block th
 only for themselves, at most 50 keys of 16 KB per block, and at most 60 writes a minute
 (counted in the Rails cache; without one, per server process). The rows go when the user, the
 block, its tab or its template is deleted, and a reader clears their own with *Reset my saved
-layout* under the block. No administration page shows what readers stored.
+layout* under the block. No administration page shows what readers stored. A reader may also
+save their own state in a block of a closed project (decided by Jan, 2026-12-14: allowed); the
+project's own data stays read-only.
 
 ## E-mail settings
 

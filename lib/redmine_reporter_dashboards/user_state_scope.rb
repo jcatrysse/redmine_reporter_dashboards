@@ -23,6 +23,10 @@ module RedmineReporterDashboards
   #   * the block's stored template resolves through `WidgetReport.template_for`, which is
   #     `Template.visible(actor)` — so a template the actor may no longer read has no state.
   #
+  # A CLOSED PROJECT STILL STORES A READER'S OWN STATE: decided by Jan, 2026-12-14: allowed.
+  # `:view_reporter_project_page` is a read permission, so core lets it through on a closed
+  # project, and starring a row writes nothing to the project. Project data stays read-only.
+  #
   # The actor is always passed in (INV-1). Nothing here reads `User.current`.
   module UserStateScope
     Scope = Struct.new(:scope_key, :template_id, keyword_init: true)
