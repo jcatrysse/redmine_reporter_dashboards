@@ -74,6 +74,29 @@ module ReporterDashboards
       template.role_ids = Array(attributes[:role_ids]).reject(&:blank?)
     end
 
+    # THE VISIBILITY AND THE SAVE, AS ONE WRITE (Jan, 2026-12-14).
+    #
+    # `role_ids=` on a PERSISTED record writes the join rows at once, before validation
+    # runs, so a rejected update used to keep its new role list while every other field
+    # stayed as it was: a 422 that had half-applied. Both the assignment and the save now
+    # sit in one transaction that rolls back unless the save succeeds. `requires_new`
+    # makes it a savepoint, so the rollback still happens when this is nested in an outer
+    # transaction (a test's, or a future caller's); a plain nested `transaction` would
+    # swallow `ActiveRecord::Rollback` and keep the rows.
+    #
+    # The in-memory association keeps what was submitted, so the 422 re-render shows the
+    # author their own choice rather than the stored one. On a new record nothing was
+    # written early, and the same path keeps the four call sites alike.
+    def save_with_visibility(template)
+      saved = false
+      Template.transaction(requires_new: true) do
+        apply_visibility(template)
+        saved = template.save
+        raise ActiveRecord::Rollback unless saved
+      end
+      saved
+    end
+
     # A saved template is previewed as a COPY carrying the editor's content, so the stored
     # row cannot be modified by a preview even by accident — `dup` drops the id, so
     # nothing downstream can save it either. `@preview_base` is kept separately because

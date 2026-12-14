@@ -95,9 +95,7 @@ module ReporterDashboards
       # `TemplatesController#create`, with the project fixed at none.
       @template.project_id = nil
       @template.author_id = User.current.id
-      apply_visibility(@template)
-
-      if @template.save
+      if save_with_visibility(@template)
         flash[:notice] = l(:notice_successful_create)
         redirect_to reporter_dashboards_admin_path(tab: 'templates')
       else
@@ -112,9 +110,7 @@ module ReporterDashboards
 
     def update_template
       @template.attributes = template_params
-      apply_visibility(@template)
-
-      if @template.save
+      if save_with_visibility(@template)
         flash[:notice] = l(:notice_successful_update)
         redirect_to reporter_dashboards_admin_path(tab: 'templates')
       else

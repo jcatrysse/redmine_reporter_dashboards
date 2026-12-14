@@ -94,9 +94,7 @@ module ReporterDashboards
       # request able to set them could grant itself both.
       @template.project_id = @project.id
       @template.author_id = User.current.id
-      apply_visibility(@template)
-
-      if @template.save
+      if save_with_visibility(@template)
         flash[:notice] = l(:notice_successful_create)
         redirect_to project_reporter_template_path(@project, @template)
       else
@@ -115,9 +113,7 @@ module ReporterDashboards
 
     def update
       @template.attributes = template_params
-      apply_visibility(@template)
-
-      if @template.save
+      if save_with_visibility(@template)
         flash[:notice] = l(:notice_successful_update)
         redirect_to project_reporter_template_path(@project, @template)
       else

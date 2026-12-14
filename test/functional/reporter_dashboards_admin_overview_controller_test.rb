@@ -553,4 +553,45 @@ class ReporterDashboardsAdminOverviewControllerTest < ActionController::TestCase
     assert_nil global.reload.project_id
     assert_equal '<p>{{ project.name }}</p>', global.content, 'a preview writes nothing'
   end
+
+  # A REJECTED UPDATE WRITES NOTHING, THE ROLE LIST INCLUDED (Jan, 2026-12-14): the same
+  # rule as the project editor, through the shared `save_with_visibility`.
+  def test_a_rejected_global_update_leaves_the_role_list_as_it_was
+    managers = Role.find(1)
+    auditors = Role.create!(name: 'Auditors', permissions: [:view_issues])
+    global = Template.new(project: nil, author_id: @jsmith.id, name: 'Global overview',
+                          content: '<p>x</p>', source: 'issues', output: 'combined',
+                          visibility: Template::VISIBILITY_ROLES)
+    global.roles = [managers]
+    global.save!
+    as_admin
+    change = { visibility: Template::VISIBILITY_ROLES, role_ids: [auditors.id.to_s] }
+
+    patch :update_template, params: { id: global.id, template: change.merge(name: '') }
+
+    assert_response :unprocessable_entity
+    assert_equal [managers.id], global.reload.role_ids
+    assert_equal 'Global overview', global.name
+
+    patch :update_template, params: { id: global.id, template: change.merge(name: 'Renamed') }
+
+    assert_redirected_to reporter_dashboards_admin_path(tab: 'templates')
+    assert_equal [auditors.id], global.reload.role_ids
+  end
+
+  # On create nothing is written before the save, so a rejected create leaves no join row.
+  def test_a_rejected_global_create_writes_no_role_rows
+    as_admin
+    assert_no_difference -> { Template.count } do
+      post :create_template, params: { template: { name: '', content: '<p>x</p>',
+                                                   source: 'issues', output: 'combined',
+                                                   visibility: Template::VISIBILITY_ROLES,
+                                                   role_ids: ['1'] } }
+    end
+    assert_response :unprocessable_entity
+    joined = Template.connection.select_value(
+      'SELECT COUNT(*) FROM reporter_dashboards_templates_roles'
+    ).to_i
+    assert_equal 0, joined
+  end
 end

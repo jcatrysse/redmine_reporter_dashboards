@@ -873,6 +873,33 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_equal 'Renamed', template.reload.name
   end
 
+  # A REJECTED UPDATE WRITES NOTHING, THE ROLE LIST INCLUDED (Jan, 2026-12-14). `role_ids=`
+  # on a persisted record writes the join rows before validation, so the 422 used to keep
+  # the new roles while the name stayed. Then the valid save of the same change goes
+  # through, so the fix cannot pass by refusing every role change.
+  def test_a_rejected_update_leaves_the_role_list_as_it_was
+    auditors = Role.create!(name: 'Auditors', permissions: [:view_issues])
+    template = create_template(author: @jsmith, visibility: Template::VISIBILITY_ROLES,
+                               roles: [@role])
+    grant(:view_reporter_dashboards_reports, :edit_own_reporter_dashboards_templates,
+          :manage_public_reporter_dashboards_templates)
+    change = { visibility: Template::VISIBILITY_ROLES, role_ids: [auditors.id.to_s] }
+
+    patch :update, params: { project_id: @project.identifier, id: template.id,
+                             template: template_params(change.merge(name: '')) }
+
+    assert_response :unprocessable_entity
+    assert_equal [@role.id], template.reload.role_ids.sort
+    assert_equal 'Report', template.name
+    assert_select 'input[name=?][value=?][checked]', 'template[role_ids][]', auditors.id.to_s
+
+    patch :update, params: { project_id: @project.identifier, id: template.id,
+                             template: template_params(change.merge(name: 'Renamed')) }
+
+    assert_redirected_to project_reporter_template_path(@project, template)
+    assert_equal [auditors.id], template.reload.role_ids
+  end
+
   # THE CASE THAT LOOKS RIGHT UNTIL IT IS TRIED — T-23's `Accept:` says so in as many
   # words. "Own" is `author_id`, and no permission grant can see a record.
   def test_edit_own_cannot_edit_a_template_somebody_else_authored
