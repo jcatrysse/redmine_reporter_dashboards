@@ -80,9 +80,10 @@ module ReporterDashboards
     # runs, so a rejected update used to keep its new role list while every other field
     # stayed as it was: a 422 that had half-applied. Both the assignment and the save now
     # sit in one transaction that rolls back unless the save succeeds. `requires_new`
-    # makes it a savepoint, so the rollback still happens when this is nested in an outer
-    # transaction (a test's, or a future caller's); a plain nested `transaction` would
-    # swallow `ActiveRecord::Rollback` and keep the rows.
+    # makes it a savepoint even inside a JOINABLE outer transaction, where a plain nested
+    # `transaction` would swallow `ActiveRecord::Rollback` and keep the rows. (The test
+    # fixtures' transaction is non-joinable, so the tests pass without it; they are not
+    # the reason it is here.)
     #
     # The in-memory association keeps what was submitted, so the 422 re-render shows the
     # author their own choice rather than the stored one. On a new record nothing was

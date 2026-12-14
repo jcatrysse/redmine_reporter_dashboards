@@ -579,19 +579,21 @@ class ReporterDashboardsAdminOverviewControllerTest < ActionController::TestCase
     assert_equal [auditors.id], global.reload.role_ids
   end
 
-  # On create nothing is written before the save, so a rejected create leaves no join row.
+  # A GUARD, NOT A REGRESSION TEST: on create nothing is written before the save, so this
+  # passed before the fix too. It pins that a rejected create leaves no join row.
   def test_a_rejected_global_create_writes_no_role_rows
     as_admin
-    assert_no_difference -> { Template.count } do
+    joined = lambda do
+      Template.connection.select_value(
+        'SELECT COUNT(*) FROM reporter_dashboards_templates_roles'
+      ).to_i
+    end
+    assert_no_difference [-> { Template.count }, joined] do
       post :create_template, params: { template: { name: '', content: '<p>x</p>',
                                                    source: 'issues', output: 'combined',
                                                    visibility: Template::VISIBILITY_ROLES,
                                                    role_ids: ['1'] } }
     end
     assert_response :unprocessable_entity
-    joined = Template.connection.select_value(
-      'SELECT COUNT(*) FROM reporter_dashboards_templates_roles'
-    ).to_i
-    assert_equal 0, joined
   end
 end
