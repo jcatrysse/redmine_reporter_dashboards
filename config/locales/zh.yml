@@ -495,3 +495,7 @@ zh:
 # elsewhere in this file, because a bare count needs no noun agreement in any of the twelve.
   label_reporter_settings_tab: "报表与仪表板"
   text_reporter_settings_dashboard_tabs: "本项目的仪表板标签页数：%{count}。"
+# Build H1 (2026-12-14) — per-user state of a report block: the reset link under the block.
+  label_reporter_user_state_reset: "重置我保存的布局"
+  text_reporter_user_state_reset_confirm: "这将清除您在此报表中保存的内容，例如布局和已标星的行。是否继续？"
+  notice_reporter_user_state_reset: "您在此报表中保存的布局已重置。"

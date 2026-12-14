@@ -123,6 +123,15 @@ module RedmineReporterDashboards
              dependent: :destroy,
              inverse_of: :template
 
+    # Build H1 — what readers remembered inside this template's blocks. `:delete_all`: a
+    # remembered layout means nothing without the template it was a layout of, and there
+    # is no callback on the rows to run.
+    has_many :user_states,
+             class_name: 'RedmineReporterDashboards::UserState',
+             foreign_key: 'template_id',
+             dependent: :delete_all,
+             inverse_of: :template
+
     # T-32 — the ad-hoc mail audit, and `:nullify` for exactly the reason above one
     # sentence stronger. A document is a thing; an audit row is a RECORD OF SOMETHING THAT
     # HAPPENED, and deleting a template must not be able to delete the evidence that it

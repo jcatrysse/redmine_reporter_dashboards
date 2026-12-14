@@ -497,3 +497,7 @@ pl:
 # elsewhere in this file, because a bare count needs no noun agreement in any of the twelve.
   label_reporter_settings_tab: "Raporty i pulpity"
   text_reporter_settings_dashboard_tabs: "Karty pulpitu w tym projekcie: %{count}."
+# Build H1 (2026-12-14) — per-user state of a report block: the reset link under the block.
+  label_reporter_user_state_reset: "Przywróć mój zapisany układ"
+  text_reporter_user_state_reset_confirm: "Spowoduje to usunięcie tego, co zapisano w tym raporcie, np. układu i oznaczonych wierszy. Kontynuować?"
+  notice_reporter_user_state_reset: "Zapisany układ tego raportu został przywrócony do domyślnego."

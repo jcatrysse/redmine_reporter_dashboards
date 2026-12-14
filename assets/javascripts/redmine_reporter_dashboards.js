@@ -627,6 +627,164 @@
     }
   }
 
+  // ------------------------------------------------------------------------------------
+  // BUILD H1 (2026-12-14) — PER-USER STATE, THE PARENT HALF.
+  //
+  // The frame is an opaque origin: no cookies, no localStorage, and that stays. A template
+  // that wants to remember something for this reader (a column layout, starred rows) ASKS:
+  //
+  //   { rrdState: { op: 'get'|'set'|'delete'|'list', key: <string>, value: <JSON>, id: <id> } }
+  //
+  // and gets exactly one answer, posted to THAT frame's window and no other:
+  //
+  //   { rrdStateResult: { id: <id>, ok: <bool>, value: <JSON>, error: <code> } }
+  //
+  // WHAT MAKES IT SAFE, all of it on this side of the boundary:
+  //
+  //   * WHO. `frameFor` (object identity), as for every other bridge message.
+  //   * WHICH BLOCK. The frame element's `data-rrd-state`, the endpoint URL with the block's
+  //     identity in its query, written by the SERVER into this page. The report can neither
+  //     read nor change it. No attribute (a share link, a PDF, the preview, an anonymous
+  //     reader) answers `unavailable` without a request. The server derives the scope again
+  //     from that identity and checks the reader may see the block; nothing the frame sends
+  //     names a scope, a user or a URL.
+  //   * WHAT. `op` from a closed list; `key` matches the server's own pattern; `value` is
+  //     whatever `JSON.stringify` makes of it, at most STATE_MAX_VALUE characters. It is
+  //     DATA: stored as JSON, returned as JSON, never put into the page.
+  //   * HOW OFTEN. A token bucket per frame for reads and another for writes, and at most
+  //     STATE_MAX_PENDING requests in flight per frame. The server limits writes per user too.
+  //   * CSRF. Writes carry the page's own token; the frame never sees it.
+  var STATE_OPS = { get: 'GET', set: 'PUT', 'delete': 'DELETE', list: 'GET' };
+  var STATE_KEY = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
+  var STATE_MAX_VALUE = 16 * 1024;
+  var STATE_MAX_ID = 64;
+  var STATE_READ_BURST = 20;
+  var STATE_READ_PER_SECOND = 10;
+  var STATE_WRITE_BURST = 10;
+  var STATE_WRITE_PER_SECOND = 2;
+  var STATE_MAX_PENDING = 8;
+  var STATE_TIMEOUT_MS = 15000;
+  var STATE_PATH = 'reporter_dashboards/user_state';
+
+  function replyState(frame, id, ok, value, error) {
+    if (!frame.contentWindow) { return; }
+    var result = { id: id, ok: ok };
+    if (ok) { result.value = value === undefined ? null : value; } else { result.error = error; }
+    frame.contentWindow.postMessage({ rrdStateResult: result }, '*');
+  }
+
+  // The endpoint for this frame, or null. Re-checked rather than trusted, although the server
+  // wrote it: same origin, under Redmine's root, exactly the state path.
+  function stateUrl(frame) {
+    var raw = frame.getAttribute('data-rrd-state');
+    var root = siteRoot(frame);
+    if (!raw || !root || typeof window.URL !== 'function') { return null; }
+    var url;
+    try {
+      url = new window.URL(raw, window.location.href);
+    } catch (e) {
+      return null;
+    }
+    if (url.origin !== window.location.origin || url.pathname !== root + STATE_PATH) { return null; }
+    return url;
+  }
+
+  function stateId(id) {
+    if (typeof id === 'number' && isFinite(id)) { return id; }
+    if (typeof id === 'string' && id.length <= STATE_MAX_ID) { return id; }
+    return undefined;
+  }
+
+  function csrfToken() {
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') : null;
+  }
+
+  function sendState(frame, id, op, url, body) {
+    var state = frame.rrdState || (frame.rrdState = { pending: 0 });
+    state.pending += 1;
+    var done = false;
+    function finish(ok, value, error) {
+      if (done) { return; }
+      done = true;
+      state.pending -= 1;
+      replyState(frame, id, ok, value, error);
+    }
+
+    var request = new window.XMLHttpRequest();
+    request.open(STATE_OPS[op], url.href, true);
+    request.timeout = STATE_TIMEOUT_MS;
+    request.setRequestHeader('Accept', 'application/json');
+    request.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+    if (STATE_OPS[op] !== 'GET') {
+      var token = csrfToken();
+      if (token) { request.setRequestHeader('X-CSRF-Token', token); }
+    }
+    if (body !== null) { request.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded'); }
+    request.ontimeout = function () { finish(false, null, 'timeout'); };
+    request.onerror = function () { finish(false, null, 'failed'); };
+    request.onload = function () {
+      var answer = null;
+      try {
+        answer = JSON.parse(request.responseText);
+      } catch (e) {
+        answer = null;
+      }
+      if (answer && answer.ok === true) {
+        finish(true, answer.value, null);
+      } else if (answer && typeof answer.error === 'string') {
+        finish(false, null, answer.error);
+      } else {
+        finish(false, null, request.status === 401 || request.status === 403 || request.status === 404 ? 'unavailable' : 'failed');
+      }
+    };
+    request.send(body);
+  }
+
+  function handleState(frame, message) {
+    if (!message || typeof message !== 'object') { return; }
+    var id = stateId(message.id);
+    var op = message.op;
+    if (typeof op !== 'string' || !Object.prototype.hasOwnProperty.call(STATE_OPS, op)) {
+      replyState(frame, id, false, null, 'invalid_request');
+      return;
+    }
+
+    var url = stateUrl(frame);
+    if (!url) { replyState(frame, id, false, null, 'unavailable'); return; }
+
+    var write = op === 'set' || op === 'delete';
+    var allowed = write ? take(frame, 'state-write', STATE_WRITE_BURST, STATE_WRITE_PER_SECOND)
+                        : take(frame, 'state-read', STATE_READ_BURST, STATE_READ_PER_SECOND);
+    if (!allowed) { replyState(frame, id, false, null, 'rate_limited'); return; }
+    if (frame.rrdState && frame.rrdState.pending >= STATE_MAX_PENDING) {
+      replyState(frame, id, false, null, 'rate_limited');
+      return;
+    }
+
+    var body = null;
+    if (op !== 'list') {
+      if (typeof message.key !== 'string' || !STATE_KEY.test(message.key)) {
+        replyState(frame, id, false, null, 'invalid_key');
+        return;
+      }
+      url.pathname += '/value';
+      url.searchParams.set('state_key', message.key);
+    }
+    if (op === 'set') {
+      var json;
+      try {
+        json = JSON.stringify(message.value);
+      } catch (e) {
+        json = undefined;
+      }
+      if (typeof json !== 'string') { replyState(frame, id, false, null, 'invalid_value'); return; }
+      if (json.length > STATE_MAX_VALUE) { replyState(frame, id, false, null, 'value_too_large'); return; }
+      body = 'value=' + encodeURIComponent(json);
+    }
+    sendState(frame, id, op, url, body);
+  }
+
   function initReportFrameMessages() {
     if (!window.addEventListener || window.rrdFrameAutoHeightReady) {
       return;
@@ -655,6 +813,8 @@
         handleDialog(frame, data);
       } else if (data.rrdRefresh === true) {
         handleRefresh(frame);
+      } else if (data.rrdState !== undefined) {
+        handleState(frame, data.rrdState);
       }
     });
   }

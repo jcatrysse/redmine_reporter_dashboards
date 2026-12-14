@@ -496,3 +496,7 @@ pt-BR:
 # elsewhere in this file, because a bare count needs no noun agreement in any of the twelve.
   label_reporter_settings_tab: "Relatórios e painéis"
   text_reporter_settings_dashboard_tabs: "Abas do painel neste projeto: %{count}."
+# Build H1 (2026-12-14) — per-user state of a report block: the reset link under the block.
+  label_reporter_user_state_reset: "Redefinir meu layout salvo"
+  text_reporter_user_state_reset_confirm: "Isso apaga o que você salvou neste relatório, como o layout e as linhas marcadas. Continuar?"
+  notice_reporter_user_state_reset: "Seu layout salvo para este relatório foi redefinido."

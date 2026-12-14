@@ -44,6 +44,12 @@ class ReporterProjectTab < RedmineReporterDashboards::Compat.base_record
   # that are no longer on the dashboard are dropped either way.
   before_validation :clear_unused_block_settings
 
+  # Build H1 — what readers remembered inside this tab's report blocks follows the block: a
+  # block taken off the tab, or pointed at another template, loses it; a deleted tab (and a
+  # deleted project, through `ProjectPatch`'s `dependent: :destroy`) loses all of it.
+  after_save :prune_user_states, if: -> { saved_change_to_layout? || saved_change_to_settings? }
+  after_destroy :purge_user_states
+
   # Pure getter: returns the layout as a normalized ordered Array of rows, each
   # row an ordered Array of block ids. Legacy region-hash layouts are converted
   # on the fly (see RowLayout). Does NOT write to self.layout — callers that
@@ -94,6 +100,14 @@ class ReporterProjectTab < RedmineReporterDashboards::Compat.base_record
   end
 
   private
+
+  def prune_user_states
+    RedmineReporterDashboards::UserState.prune_tab(self)
+  end
+
+  def purge_user_states
+    RedmineReporterDashboards::UserState.purge_tab(id)
+  end
 
   # Only while the title is being changed. Stripping unconditionally would mark a
   # stored title that merely has surrounding whitespace as changed, which would in turn

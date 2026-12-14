@@ -1,0 +1,100 @@
+<style>
+  .demo-list { width: 100%; border-collapse: collapse; }
+  .demo-list th, .demo-list td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #e4e4e4; }
+  .demo-star { border: 0; background: none; cursor: pointer; font-size: 18px; line-height: 1; color: #bbb; padding: 0 4px; }
+  .demo-star[aria-pressed="true"] { color: #e6a700; }
+  .demo-note { color: #666; font-size: 12px; margin: 8px 0 0; }
+  .demo-note.demo-off { color: #8a6d00; }
+</style>
+<h2>Open work, starred first</h2>
+<table class="demo-list">
+  <thead><tr><th></th><th>Issue</th><th>Status</th><th>Assignee</th></tr></thead>
+  <tbody id="demo-rows">
+  {% for issue in issues limit: 8 %}
+    <tr data-id="{{ issue.id }}">
+      <td><button type="button" class="demo-star" aria-pressed="false" title="Star">&#9733;</button></td>
+      <td>#{{ issue.id }} {{ issue.subject }}</td>
+      <td>{{ issue.status.name }}</td>
+      <td>{{ issue.assigned_to.name }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="demo-note" id="demo-note">Loading your stars...</p>
+<script>
+  // The helper from docs/template-authoring.md, "Remembering things per user".
+  var rrdState = (function () {
+    var pending = {};
+    var next = 0;
+    window.addEventListener('message', function (event) {
+      if (event.source !== window.parent) { return; }
+      var result = event.data && event.data.rrdStateResult;
+      if (!result || !pending[result.id]) { return; }
+      var call = pending[result.id];
+      delete pending[result.id];
+      clearTimeout(call.timer);
+      if (result.ok) { call.resolve(result.value); } else { call.reject(new Error(result.error)); }
+    });
+    function ask(op, key, value) {
+      return new Promise(function (resolve, reject) {
+        if (window.parent === window) { reject(new Error('unavailable')); return; }
+        next += 1;
+        var id = 'rrd-' + next;
+        var timer = setTimeout(function () { delete pending[id]; reject(new Error('timeout')); }, 5000);
+        pending[id] = { resolve: resolve, reject: reject, timer: timer };
+        window.parent.postMessage({ rrdState: { op: op, key: key, value: value, id: id } }, '*');
+      });
+    }
+    return {
+      get: function (key) { return ask('get', key); },
+      set: function (key, value) { return ask('set', key, value); },
+      remove: function (key) { return ask('delete', key); },
+      list: function () { return ask('list'); }
+    };
+  }());
+
+  // The example: starred rows, remembered for this reader in this block.
+  (function () {
+    var rows = document.getElementById('demo-rows');
+    var note = document.getElementById('demo-note');
+    var starred = [];
+    var saving = true;
+
+    function paint() {
+      var list = Array.prototype.slice.call(rows.querySelectorAll('tr'));
+      list.forEach(function (row) {
+        var on = starred.indexOf(Number(row.getAttribute('data-id'))) !== -1;
+        row.querySelector('.demo-star').setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      list.sort(function (a, b) {
+        var sa = starred.indexOf(Number(a.getAttribute('data-id'))) !== -1 ? 0 : 1;
+        var sb = starred.indexOf(Number(b.getAttribute('data-id'))) !== -1 ? 0 : 1;
+        return sa - sb;
+      }).forEach(function (row) { rows.appendChild(row); });
+    }
+
+    rows.addEventListener('click', function (event) {
+      var button = event.target.closest('.demo-star');
+      if (!button) { return; }
+      var id = Number(button.closest('tr').getAttribute('data-id'));
+      var at = starred.indexOf(id);
+      if (at === -1) { starred.push(id); } else { starred.splice(at, 1); }
+      paint();
+      if (saving) {
+        rrdState.set('starred', starred).catch(function () {
+          note.textContent = 'Your stars could not be saved just now.';
+        });
+      }
+    });
+
+    rrdState.get('starred').then(function (value) {
+      starred = Array.isArray(value) ? value.filter(function (id) { return typeof id === 'number'; }) : [];
+      note.textContent = starred.length ? starred.length + ' starred, saved for you.' : 'Star a row to keep it on top. Stars are saved for you.';
+      paint();
+    }).catch(function () {
+      saving = false;
+      note.className = 'demo-note demo-off';
+      note.textContent = 'Stars are not saved in this view (a shared link, a preview or a PDF). They last until you close it.';
+    });
+  }());
+</script>

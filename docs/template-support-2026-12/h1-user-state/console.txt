@@ -1,0 +1,20 @@
+[request] GET /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+[response] 200 /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+[request] PUT /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+[response] 200 /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+[request] PUT /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+[response] 200 /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+[request] PUT /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+[response] 200 /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+--- reload ---
+[request] GET /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+[response] 200 /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+[note after reload] 3 starred, saved for you.
+[confirm] This forgets what you saved in this report, such as its layout and starred rows. Continue?
+[request] POST /reporter_dashboards/user_state?block=report_by_issues&tab=4
+[response] 302 /reporter_dashboards/user_state?block=report_by_issues&tab=4
+[request] GET /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+[response] 200 /reporter_dashboards/user_state/value?block=report_by_issues&tab=4&state_key=starred
+[flash] Your saved layout for this report was reset.
+--- preview ---
+[preview note] Stars are not saved in this view (a shared link, a preview or a PDF). They last until you close it.

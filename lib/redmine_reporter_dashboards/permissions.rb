@@ -587,6 +587,22 @@ module RedmineReporterDashboards
              'with a constant-time comparison and refuses on its own when nothing matches.'
       }
     }.merge(
+      # Build H1 (Jan, 2026-12-14) — the per-user state of a report block. One reason for
+      # every action, because one guard decides all five: the BLOCK, not the action.
+      %w[index show update destroy reset].to_h do |action|
+        ["reporter_dashboards/user_states##{action}",
+         { guard: :find_scope,
+           why: 'Build H1. A reader\'s own remembered values for one report block, and the ' \
+                'block is either on their my-page (no project, so no role to hold a ' \
+                'permission in) or on a project dashboard tab. `find_scope` asks ' \
+                '`UserStateScope.resolve`, which applies the PAGE\'s own rules for that ' \
+                'kind of block: the block is in this user\'s my-page layout, or in the ' \
+                'tab\'s layout with :view_reporter_project_page on its project and ' \
+                ':view_time_entries for the spent-time block, and its template is ' \
+                'Template.visible to this user. `require_state_user` refuses anonymous ' \
+                'first, and every row read or written is the current user\'s own.' }]
+      end
+    ).merge(
       # Build G (Jan, 2026-12-13) — Administration -> Reports. One reason for every action:
       # the page spans EVERY project, and Redmine has no role grant above a project, so the
       # only holder it can have is an administrator. Global templates are admin-only by the

@@ -133,6 +133,7 @@ require File.dirname(__FILE__) + '/redmine_reporter_dashboards/liquid/drop_refer
 # model, so it is a plain lib module rather than anything in `reporting/`.
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/starter_gallery'
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/project_page'
+require File.dirname(__FILE__) + '/redmine_reporter_dashboards/user_state_scope'
 
 module RedmineReporterDashboards
   # Patches into Redmine core. The list is the list, and each entry's kind matters:
@@ -152,6 +153,8 @@ module RedmineReporterDashboards
     redmine_reporter_dashboards/patches/project_patch
     redmine_reporter_dashboards/patches/role_patch
     redmine_reporter_dashboards/patches/projects_helper_patch
+    redmine_reporter_dashboards/patches/user_patch
+    redmine_reporter_dashboards/patches/user_preference_patch
   ].freeze
 
   # THE REPORTER PDF PATCH IS GONE (T-26a, 2026-08-12), and `REPORTER_PATCH_FILES` with it.

@@ -166,3 +166,20 @@ delete 'projects/:project_id/reporter/templates/:template_id/shares', to: 'repor
 # two together). `format: false` so `.woff2` stays part of the file name instead of being
 # read as a response format; the constraint lets the dot through and stops at a slash.
 get 'reporter_dashboards/fonts/:file', to: 'reporter_dashboards/fonts#show', as: 'reporter_dashboards_font', format: false, constraints: { file: /[^\/]+/ }
+
+# Build H1 (Jan, 2026-12-14) — per-user state of one report block, JSON, for the PARENT page
+# to call on a report frame's behalf (`{ rrdState: … }` in `redmine_reporter_dashboards.js`).
+#
+# OUTSIDE A PROJECT because a my-page block has none; a project block names its tab, and the
+# controller derives the project from the tab (`UserStateScope`). The block and the tab are
+# query parameters, never a scope string: the server decides the scope.
+#
+# `format: false` ON EVERY LINE, and it is a security property rather than tidiness: with no
+# format, `params[:format]` is never `json`, so Redmine's API-key authentication does not
+# apply and only the browser session can reach these. The key is a parameter too, not a path
+# segment, because a key may contain a dot.
+get 'reporter_dashboards/user_state', to: 'reporter_dashboards/user_states#index', as: 'reporter_dashboards_user_state', format: false
+delete 'reporter_dashboards/user_state', to: 'reporter_dashboards/user_states#reset', format: false
+get 'reporter_dashboards/user_state/value', to: 'reporter_dashboards/user_states#show', as: 'reporter_dashboards_user_state_value', format: false
+put 'reporter_dashboards/user_state/value', to: 'reporter_dashboards/user_states#update', format: false
+delete 'reporter_dashboards/user_state/value', to: 'reporter_dashboards/user_states#destroy', format: false

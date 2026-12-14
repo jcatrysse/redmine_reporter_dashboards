@@ -427,10 +427,15 @@ module RedmineReporterDashboards
       #                     reader's locale. Passed in like `title:`, because the callers are
       #                     views and hold `l`; without it a refusal is logged to the console
       #                     only.
+      #   data-rrd-state    build H1: the URL of this block's per-user state endpoint, with
+      #                     the block's identity in its query. Written by the server, only
+      #                     on a dashboard block shown to a logged-in reader. Absent on a
+      #                     share link, a PDF, a mail, the preview and the template page, and
+      #                     an absent URL makes the parent answer `unavailable`: fail closed.
       # `identity:` is `identity(template, section)`; absent, the frame cannot be refreshed
       # from the page (the parent has nothing to match on and refuses).
       def frame(body, title:, css_class: PAGE_CHROME, request: nil, refresh: nil, refused: nil,
-                identity: nil)
+                identity: nil, state: nil)
         attributes = {
           srcdoc: document(body, request: request),
           sandbox: SANDBOX,
@@ -444,6 +449,7 @@ module RedmineReporterDashboards
         attributes[:data][:rrd_root] = root if root
         attributes[:data][:rrd_refresh] = 'page' if refresh == :page
         attributes[:data][:rrd_key] = identity if identity.present?
+        attributes[:data][:rrd_state] = state if state.present?
         view.content_tag(:iframe, '', **attributes)
       end
 

@@ -398,7 +398,7 @@ module RedmineReporterDashboards
                     reporter_dashboards/fonts reporter_dashboards/mail reporter_dashboards/schedules
                     reporter_dashboards/settings_tab
                     reporter_dashboards/share_links reporter_dashboards/shares
-                    reporter_dashboards/templates
+                    reporter_dashboards/templates reporter_dashboards/user_states
                     reporter_preflight reporter_project_pages reporter_project_tabs
                     sql_stats])
       end

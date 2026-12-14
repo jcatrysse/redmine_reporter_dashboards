@@ -67,14 +67,22 @@
       it guards itself against being initialised twice, so three report widgets on one page
       still install one listener. %>
   <%= javascript_include_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
+  <%# Build H1 — this reader's remembered state for the block (see the project partial). %>
+  <% rrd_state = RedmineReporterDashboards::UserStateScope.for_rendered(
+       actor: user, scope_key: RedmineReporterDashboards::UserStateScope.my_page_key(block),
+       template: widget.template
+     ) %>
+  <% rrd_state_url = (reporter_dashboards_user_state_path(block: block) if rrd_state) %>
   <% widget.outcome.sections.each do |section| %>
     <%= RedmineReporterDashboards::ReportFrame.frame(
           section.body, title: l(:label_reporter_report_frame),
           css_class: RedmineReporterDashboards::ReportFrame::WIDGET_CHROME,
           request: request, refresh: :page,
           identity: RedmineReporterDashboards::ReportFrame.identity(widget.template, section, place: block),
-          refused: l(:text_reporter_link_refused)) %>
+          refused: l(:text_reporter_link_refused), state: rrd_state_url) %>
   <% end %>
+  <%= render partial: 'reporter_dashboards/widgets/user_state_reset',
+             locals: { user: user, scope: rrd_state, url: rrd_state_url } %>
 <% else %>
   <%# INV-5: the error is never the document. The headline and the correlation id, which is
       the one value FR-58 asks a reader to quote. %>

@@ -497,3 +497,7 @@ ru:
 # elsewhere in this file, because a bare count needs no noun agreement in any of the twelve.
   label_reporter_settings_tab: "Отчёты и панели"
   text_reporter_settings_dashboard_tabs: "Вкладок панели в этом проекте: %{count}."
+# Build H1 (2026-12-14) — per-user state of a report block: the reset link under the block.
+  label_reporter_user_state_reset: "Сбросить мой сохранённый вид"
+  text_reporter_user_state_reset_confirm: "Будет забыто то, что вы сохранили в этом отчёте, например расположение и отмеченные строки. Продолжить?"
+  notice_reporter_user_state_reset: "Ваш сохранённый вид этого отчёта сброшен."

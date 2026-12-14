@@ -496,3 +496,7 @@ es:
 # elsewhere in this file, because a bare count needs no noun agreement in any of the twelve.
   label_reporter_settings_tab: "Informes y paneles"
   text_reporter_settings_dashboard_tabs: "Pestañas del panel en este proyecto: %{count}."
+# Build H1 (2026-12-14) — per-user state of a report block: the reset link under the block.
+  label_reporter_user_state_reset: "Restablecer mi diseño guardado"
+  text_reporter_user_state_reset_confirm: "Se olvidará lo que guardó en este informe, como su diseño y las filas destacadas. ¿Continuar?"
+  notice_reporter_user_state_reset: "Se ha restablecido su diseño guardado para este informe."

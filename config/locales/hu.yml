@@ -496,3 +496,7 @@ hu:
 # elsewhere in this file, because a bare count needs no noun agreement in any of the twelve.
   label_reporter_settings_tab: "Jelentések és irányítópultok"
   text_reporter_settings_dashboard_tabs: "Irányítópult-fülek ebben a projektben: %{count}."
+# Build H1 (2026-12-14) — per-user state of a report block: the reset link under the block.
+  label_reporter_user_state_reset: "Mentett elrendezésem visszaállítása"
+  text_reporter_user_state_reset_confirm: "Ez törli, amit ebben a jelentésben mentett, például az elrendezést és a megjelölt sorokat. Folytatja?"
+  notice_reporter_user_state_reset: "A jelentéshez mentett elrendezése vissza lett állítva."

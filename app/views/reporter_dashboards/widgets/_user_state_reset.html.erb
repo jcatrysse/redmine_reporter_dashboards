@@ -1,0 +1,24 @@
+<%#
+  Build H1 — "Reset my saved layout", under a report block, for the reader whose state it is.
+
+  UNDER THE BLOCK AND NOT IN A SETTINGS FORM, because the state is the READER's: anybody who
+  can see the block may have starred rows in it, and most readers have no settings form to
+  open (a configured report widget shows none, on either surface). Drawn only when this
+  reader has something stored for this block and its current template, so a block nobody
+  has personalised carries no extra line.
+
+  Rendered from the project dashboard AND from a my-page block, so it may call core helpers
+  and route helpers only (`include_all_helpers = false`, HANDOVER §1).
+
+  A plain DELETE link: the controller deletes the reader's rows for this block and redirects
+  to the page the block is on. The contents of the state are never shown, to the reader or
+  to an administrator.
+%>
+<% if scope && url && RedmineReporterDashboards::UserState.in_scope(user, scope).exists? %>
+  <p class="reporter-user-state-reset">
+    <%= link_to l(:label_reporter_user_state_reset), url,
+                method: :delete,
+                data: { confirm: l(:text_reporter_user_state_reset_confirm) },
+                class: 'reporter-user-state-reset-link' %>
+  </p>
+<% end %>

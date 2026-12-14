@@ -496,3 +496,7 @@ fr:
 # elsewhere in this file, because a bare count needs no noun agreement in any of the twelve.
   label_reporter_settings_tab: "Rapports et tableaux de bord"
   text_reporter_settings_dashboard_tabs: "Onglets du tableau de bord dans ce projet : %{count}."
+# Build H1 (2026-12-14) — per-user state of a report block: the reset link under the block.
+  label_reporter_user_state_reset: "Réinitialiser ma disposition enregistrée"
+  text_reporter_user_state_reset_confirm: "Ceci oublie ce que vous avez enregistré dans ce rapport, comme sa disposition et les lignes marquées. Continuer ?"
+  notice_reporter_user_state_reset: "Votre disposition enregistrée pour ce rapport a été réinitialisée."

@@ -496,3 +496,7 @@ en:
 # elsewhere in this file, because a bare count needs no noun agreement in any of the twelve.
   label_reporter_settings_tab: "Reports and dashboards"
   text_reporter_settings_dashboard_tabs: "Dashboard tabs in this project: %{count}."
+# Build H1 (2026-12-14) — per-user state of a report block: the reset link under the block.
+  label_reporter_user_state_reset: "Reset my saved layout"
+  text_reporter_user_state_reset_confirm: "This forgets what you saved in this report, such as its layout and starred rows. Continue?"
+  notice_reporter_user_state_reset: "Your saved layout for this report was reset."
