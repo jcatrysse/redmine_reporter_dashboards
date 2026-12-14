@@ -856,7 +856,10 @@
   // is added here, once. Clicks and keys INSIDE the frame never reach this page, which is why
   // a report sends `rrdContextMenuHide` on its own clicks (docs/template-authoring.md).
   function initContextMenuHiding() {
-    if (!window.addEventListener || window.rrdContextMenuHidingReady) { return; }
+    if (!window.addEventListener || !document || typeof document.addEventListener !== 'function' ||
+        window.rrdContextMenuHidingReady) {
+      return;
+    }
     window.rrdContextMenuHidingReady = true;
 
     function inMenu(node) {
