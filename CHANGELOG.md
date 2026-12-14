@@ -27,6 +27,19 @@ template that can cover spent time.
 - Fixed: the project dashboard's report settings form did not preselect the stored template
   and query.
 
+### Redmine's context menu on a right-click in a report (build H3, 2026-12-14)
+
+- **A report can open Redmine's own issue context menu.** On the project dashboard and on My
+  page, a right-click on selected issue rows in a report can show the real menu: status, assignee,
+  priority, edit and the rest, with the permissions of the issue list. The report sends
+  `{ rrdContextMenu: { ids, x, y } }` and gets `{ rrdContextMenuResult: { shown } }` back, so it
+  can fall back to its own menu. The page closes the menu on a click, Escape, scroll and resize;
+  the report sends `{ rrdContextMenuHide: true }` for clicks inside the report. Not shown to an
+  anonymous reader, on the template's own page, the preview, share links or PDF: those answer
+  `shown: false`. Limits and a copy-paste snippet are in the template authoring guide.
+- The report frame keeps `sandbox="allow-scripts"` and its policy; no script is added to it.
+- No new permission, setting, table or migration.
+
 ### Administration → Reports (build G, 2026-12-13)
 
 - **One administration page for the whole plugin.** Administration → Reports lists report

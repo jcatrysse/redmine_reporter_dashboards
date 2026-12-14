@@ -79,7 +79,7 @@
     <%= RedmineReporterDashboards::ReportFrame.frame(
           section.body, title: l(:label_reporter_report_frame),
           css_class: RedmineReporterDashboards::ReportFrame::WIDGET_CHROME,
-          request: request, refresh: :page,
+          request: request, refresh: :page, context_menu: user.logged?,
           identity: RedmineReporterDashboards::ReportFrame.identity(widget.template, section, place: block),
           refused: l(:text_reporter_link_refused)) %>
   <% end %>

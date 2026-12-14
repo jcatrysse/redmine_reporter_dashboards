@@ -132,6 +132,27 @@ them. The content is read-only, which is the point.
 
 The first visit creates a default tab.
 
+### Redmine's context menu in a report
+
+A report on the project dashboard or on My page can open Redmine's own issue context menu
+on a right-click (see the template authoring guide). It is **Redmine's menu for the signed-in
+reader**: the same actions as the issue list, offered by Redmine's own controller, so no setting
+and no permission here changes it. Delete is not offered on a dashboard, because Redmine only
+offers it on the issue list. A reader without edit rights gets the reduced menu. Anonymous
+readers, share links, PDFs and the template page get no menu, and the report shows its own.
+It needs Redmine's `context_menu.js`, which both pages already load; a theme that removes it
+makes every right-click answer "not shown".
+
+Residual risks, stated plainly. A report is code, and it chooses which issue ids and which point
+it asks for. The menu is held back from the pointer for half a second after it appears, and a
+report can only ask during a click or key press the reader made in it, but a report that
+deliberately places an entry such as a status change under a reader's pointer and waits for a
+careless click is not impossible; the reader still acts with their own permissions only, and
+Redmine's own menu is the one that decides what exists. The report's `shown` answer also tells it
+whether Redmine accepted the ids it sent, so a malicious report could probe which issue ids a
+reader can see, at a few requests per second and only while the reader keeps clicking in it.
+Treat templates from sources you do not trust accordingly.
+
 ### Reports
 
 **Project → Settings → Modules → Reports.**

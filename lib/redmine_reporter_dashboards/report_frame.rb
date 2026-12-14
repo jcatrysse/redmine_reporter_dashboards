@@ -397,6 +397,12 @@ module RedmineReporterDashboards
       </script>
     JS
 
+    # Where core's issue context menu lives, under Redmine's root (`config/routes.rb`:
+    # `issues_context_menu`). A literal rather than a route helper: this module is also called
+    # from a my-page view context, and the root it is joined to has been validated already.
+    CONTEXT_MENU_PATH = 'issues/context_menu'
+    MAX_BACK_PATH = 2000
+
     class << self
       # The frame element. `title:` is supplied by the caller so each surface can name it
       # in its own words while the security tokens stay here.
@@ -429,8 +435,19 @@ module RedmineReporterDashboards
       #                     only.
       # `identity:` is `identity(template, section)`; absent, the frame cannot be refreshed
       # from the page (the parent has nothing to match on and refuses).
+      #
+      # BUILD H3 — TWO MORE, for Redmine's own issue context menu (`context_menu: true`):
+      #
+      #   data-rrd-context-menu  Redmine's issues context-menu URL, from the same validated
+      #                          root. The parent posts the report's issue ids THERE and
+      #                          nowhere else; the frame never supplies a URL. The caller passes
+      #                          `context_menu: true` only for a signed-in reader on a surface
+      #                          whose page carries core's context menu (the dashboard and a
+      #                          my-page block). Absent, the parent answers `shown: false`.
+      #   data-rrd-back-url      this page's own path and query, which core's menu uses as the
+      #                          way back; absent unless the path is plainly a path.
       def frame(body, title:, css_class: PAGE_CHROME, request: nil, refresh: nil, refused: nil,
-                identity: nil)
+                identity: nil, context_menu: false)
         attributes = {
           srcdoc: document(body, request: request),
           sandbox: SANDBOX,
@@ -444,7 +461,27 @@ module RedmineReporterDashboards
         attributes[:data][:rrd_root] = root if root
         attributes[:data][:rrd_refresh] = 'page' if refresh == :page
         attributes[:data][:rrd_key] = identity if identity.present?
+        if context_menu && root
+          attributes[:data][:rrd_context_menu] = "#{root}#{CONTEXT_MENU_PATH}"
+          back = back_path(request)
+          attributes[:data][:rrd_back_url] = back if back
+        end
         view.content_tag(:iframe, '', **attributes)
+      end
+
+      # The path and query of this request, or nil when it is not plainly one: a slash, no
+      # second slash (a protocol-relative URL), no control character or backslash, bounded.
+      def back_path(request)
+        return nil unless request.respond_to?(:fullpath)
+        # A page that is not a plain GET (a settings save answering with a script, a refresh over
+        # XHR) has an address that is not a page to come back to: core then uses the Referer.
+        return nil if request.respond_to?(:get?) && (!request.get? || (request.respond_to?(:xhr?) && request.xhr?))
+
+        path = request.fullpath.to_s
+        return nil unless path.start_with?('/') && !path.start_with?('//')
+        return nil if path.length > MAX_BACK_PATH || path.match?(/[\u0000-\u001f\u007f\\]/)
+
+        path
       end
 
       # What one frame shows, stable across requests: the template and the record of its

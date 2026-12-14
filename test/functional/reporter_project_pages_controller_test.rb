@@ -657,6 +657,44 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
                                                      .where(project_id: @project.id).count}"
   end
 
+  # BUILD H3 (2026-12-14) — Redmine's own issue context menu, the server half. The frame
+  # carries the URL the parent posts the issue ids to, and the page it came from; the parent
+  # reads both and the report cannot. RED on e83f926: neither attribute was written.
+  def test_a_dashboard_widget_frame_carries_the_context_menu_url_and_the_way_back
+    configure_report_widget(rrd_template(name: 'Open work'))
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    frame = css_select('#reporter-block-report_by_issues iframe.reporter-report-frame--widget').first
+    assert_equal '/issues/context_menu', frame['data-rrd-context-menu']
+    assert_includes frame['data-rrd-back-url'], "/projects/#{@project.identifier}/reporter"
+    assert frame['data-rrd-back-url'].start_with?('/'), 'a path, never an absolute URL'
+    assert_not_includes frame['srcdoc'], 'data-rrd-context-menu', 'the report must not hold the URL'
+    assert_select '#context-menu, script[src*="context_menu"]', minimum: 1,
+                  message: "core's context menu assets must be on a page that shows a report block"
+  end
+
+  # An anonymous reader of a public dashboard gets no menu: core's menu needs a user, and
+  # "shown: false" lets the report keep its own. RED on e83f926 only by the absence of the
+  # attribute on the signed-in page, so this one guards the other direction.
+  def test_an_anonymous_reader_gets_no_context_menu_url
+    configure_report_widget(rrd_template(name: 'Open work'))
+    Role.anonymous.add_permission!(:view_reporter_project_page)
+    Role.anonymous.add_permission!(:view_reporter_dashboards_reports)
+    Role.anonymous.add_permission!(:view_issues)
+    @project.update_column(:is_public, true)
+    @request.session[:user_id] = nil
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    frame = css_select('#reporter-block-report_by_issues iframe.reporter-report-frame--widget').first
+    assert frame, 'precondition: the anonymous reader sees the report'
+    assert_nil frame['data-rrd-context-menu']
+    assert_nil frame['data-rrd-back-url']
+  end
+
   # ESCAPE BY DEFAULT (2026-12-12), the project dashboard widget path. RED on a96e0a8.
   include EscapeByDefaultPayload
 

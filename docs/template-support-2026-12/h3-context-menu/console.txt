@@ -1,0 +1,1 @@
+[manager console.warning] [redmine_reporter_dashboards] context menu refused: this report cannot show it here

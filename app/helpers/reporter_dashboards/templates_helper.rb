@@ -245,12 +245,12 @@ module ReporterDashboards
     # report's `{ rrdRefresh: true }` can fetch its document anew; see `ReportFrame.frame`.
     def reporter_report_frame(section,
                               css_class: ::RedmineReporterDashboards::ReportFrame::PAGE_CHROME,
-                              refresh: nil, template: nil, place: nil)
+                              refresh: nil, template: nil, place: nil, context_menu: false)
       # `request:` gives the frame its font directory's origin (UX decision 2c) and Redmine's
       # root path for the link bridge (build A); see `ReportFrame.frame`.
       ::RedmineReporterDashboards::ReportFrame.frame(
         section.body, title: l(:label_reporter_report_frame), css_class: css_class,
-                      request: request, refresh: refresh,
+                      request: request, refresh: refresh, context_menu: context_menu,
                       refused: l(:text_reporter_link_refused),
                       identity: (::RedmineReporterDashboards::ReportFrame.identity(template, section, place: place) if template)
       )
