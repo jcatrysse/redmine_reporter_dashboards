@@ -126,6 +126,57 @@
   <% end %>
 </div>
 
+<%# BUILD H2 — "EXTRA LISTS (ADVANCED)", COLLAPSED, AND CLOSED BY DEFAULT (Jan, 2026-12-14).
+    For nearly every author nothing here exists: the section is core's own collapsible
+    fieldset (`toggleFieldset`, as on a wiki page's attachments), and an author who never
+    opens it never sees a field. It opens by itself only when a save was refused because of
+    it, so the error and the rows it is about are on screen together.
+    FIVE FIXED ROWS, NO ADD/REMOVE BUTTONS. `ExtraLists::MAX_LISTS` is five, a blank row is
+    dropped on save, and a fixed form needs no script to grow — which is the simplest thing
+    that cannot break. Not drawn at all on an install that has not run migration 013
+    (§7 rule 5), for the reason the failure-document checkbox gives. %>
+<% if RedmineReporterDashboards::Template.extra_lists_supported? %>
+  <% rrd_lists = @template.extra_lists %>
+  <% rrd_lists_open = @template.errors.include?(:extra_lists) %>
+  <fieldset id="reporter-extra-lists" class="box collapsible<%= ' collapsed' unless rrd_lists_open %>">
+    <legend onclick="toggleFieldset(this);" class="icon <%= rrd_lists_open ? 'icon-expanded' : 'icon-collapsed' %>">
+      <%= sprite_icon(rrd_lists_open ? 'angle-down' : 'angle-right', rtl: !rrd_lists_open) %>
+      <%= l(:label_reporter_extra_lists_advanced) %><% if rrd_lists.any? %> (<%= rrd_lists.size %>)<% end %>
+    </legend>
+    <div<% unless rrd_lists_open %> style="display: none;"<% end %>>
+      <p><em class="info"><%= l(:text_reporter_extra_lists_info) %></em></p>
+      <table class="reporter-extra-lists">
+        <thead>
+          <tr>
+            <th scope="col"><%= l(:label_reporter_extra_list_name) %></th>
+            <th scope="col"><%= l(:label_reporter_extra_list_label) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% RedmineReporterDashboards::ExtraLists::MAX_LISTS.times do |index| %>
+            <% rrd_list = rrd_lists[index] %>
+            <tr>
+              <td>
+                <%= text_field_tag "template[extra_lists][#{index}][name]", rrd_list&.name,
+                                   id: "template_extra_lists_#{index}_name", size: 24, maxlength: 31,
+                                   pattern: '[a-z][a-z0-9_]{0,30}', spellcheck: false,
+                                   'aria-label': "#{l(:label_reporter_extra_list_name)} #{index + 1}" %>
+              </td>
+              <td>
+                <%= text_field_tag "template[extra_lists][#{index}][label]", rrd_list&.label,
+                                   id: "template_extra_lists_#{index}_label", size: 40,
+                                   maxlength: RedmineReporterDashboards::ExtraLists::MAX_LABEL,
+                                   'aria-label': "#{l(:label_reporter_extra_list_label)} #{index + 1}" %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+      <p><em class="info"><%= l(:text_reporter_extra_lists_usage) %></em></p>
+    </div>
+  </fieldset>
+<% end %>
+
 <div class="box tabular">
   <%# "INSERT A CHART" SITS ABOVE THE EDITOR, where the cursor is going to be, and opens the
       chart form as a core modal (`showModal`). It ships `hidden` and `chart_form.js` reveals

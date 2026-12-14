@@ -80,8 +80,13 @@ module RedmineReporterDashboards
     #
     # `project` is my-page's only: it is the project the OWNER chose, which is not the set
     # the rows came from whenever a saved query widens the bound to the subtree.
+    #
+    # `unset_lists` (build H2) is the LABELS of the template's extra lists that have no
+    # usable query in this block — unset, deleted, or not visible to the viewer — in the
+    # template's order. Empty for a template that declares none. The partial prints one
+    # notice per label, because the block's settings are where it gets fixed.
     Widget = Struct.new(:template, :query, :outcome, :project, :project_ids,
-                        :project_unavailable, keyword_init: true)
+                        :project_unavailable, :unset_lists, keyword_init: true)
 
     # A sentinel, because `nil` is a MEANINGFUL value for `rows_project:` — it is what
     # my-page passes when the owner has chosen no project — so it cannot also mean
@@ -332,7 +337,8 @@ module RedmineReporterDashboards
 
         bound = rows_project.equal?(SAME_AS_TEMPLATES) ? project : rows_project
         run(template: template, actor: actor, project: bound,
-            query_id: settings_value(settings, :query_id), pdf: pdf, logger: logger)
+            query_id: settings_value(settings, :query_id), pdf: pdf, logger: logger,
+            extra_list_ids: ExtraLists.chosen_ids(template.extra_lists, settings))
       end
 
       private
@@ -396,13 +402,23 @@ module RedmineReporterDashboards
       # (a 5 s cooperative deadline and the smallest output caps in the table) and the drop
       # layer's own collection cap, which records a VISIBLE `unbounded_collection`
       # degradation rather than trimming in silence.
-      def run(template:, actor:, project:, query_id:, pdf:, logger:)
+      #
+      # BUILD H2 — THE BLOCK'S EXTRA LISTS. `extra_list_ids` is what this block's settings
+      # chose, per declared list. On the page the block itself says which lists are unset
+      # (`unset_lists`), so the run records nothing (`:block`); the PDF export has no page
+      # to say it on, so there the run records it (`:chosen`). The export uses the block's
+      # choices rather than none, because "the export shows the same report the widget
+      # shows" is this method's own promise (see `render`).
+      def run(template:, actor:, project:, query_id:, pdf:, logger:, extra_list_ids: {})
         scope, query = Reporting::ReportScope.build(template: template, actor: actor,
                                                    project: project, query_id: query_id)
-        outcome = Reporting::ReportRun.new(template: template, actor: actor, scope: scope,
+        report = Reporting::ReportRun.new(template: template, actor: actor, scope: scope,
                                           query: query, output_class: :widget,
                                           guard: Render::BatchGuard.new(logger: logger),
-                                          logger: logger).call(pdf: pdf)
+                                          logger: logger, extra_list_ids: extra_list_ids,
+                                          extra_list_surface: pdf ? :chosen : :block,
+                                          extra_list_project: project)
+        outcome = report.call(pdf: pdf)
         # `project_ids` IS FILLED IN HERE AND NOWHERE ELSE. It is the same call `ReportScope`
         # just made internally, asked again rather than returned, because a third value out
         # of `build` would change a signature three callers use to solve a problem only the
@@ -411,7 +427,16 @@ module RedmineReporterDashboards
         # sentence and the figure come to disagree (§Findings S-14).
         Widget.new(template: template, query: query, outcome: outcome,
                    project_ids: Reporting::ReportScope.bound_project_ids(project: project,
-                                                                        query: query))
+                                                                        query: query),
+                   unset_lists: unset_lists(template, report))
+      end
+
+      # The labels of the declared lists with no usable query, or [] — and for a template
+      # that declares none the run is not asked at all, so that path is the one it was.
+      def unset_lists(template, report)
+        return [] if template.extra_lists.empty?
+
+        report.extra_list_slots.values.reject(&:configured?).map(&:label)
       end
     end
   end

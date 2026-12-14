@@ -58,6 +58,14 @@
   <p class="warning"><%= l(rrd_notice) %></p>
 <% end %>
 
+<%# Build H2 — one notice per extra list with no usable query in THIS block (unset, deleted
+    or not visible to the viewer: one state, so an id cannot be probed). The block's
+    settings are where it is fixed, so the sentence says so. Empty for a template that
+    declares no extra lists, which is nearly every template. %>
+<% Array(widget.unset_lists).each do |rrd_label| %>
+  <p class="warning reporter-extra-list-unset"><%= l(:text_reporter_extra_list_choose, label: rrd_label) %></p>
+<% end %>
+
 <% if widget.outcome.ok? %>
   <%# T-44 — THE ASSET GOES IN THE BODY HERE, AND IT HAS TO.
       `content_for :header_tags` is what every other surface uses, and it does nothing from a

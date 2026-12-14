@@ -58,6 +58,35 @@
     <%= link_to l(:button_cancel),
                 local_assigns.fetch(:cancel_url) { project_reporter_templates_path(@project) } %>
   </p>
+  <%# Build H2 — one picker per declared extra list, so an author can preview the lists the
+      way a dashboard block will fill them. ON THEIR OWN LINE under the buttons (Jan,
+      2026-12-14: inline between Preview and Cancel read as clutter). They post with the
+      Preview button only; Save ignores them, because a template stores which lists exist,
+      never which query a particular block chose. Absent for a template without extra lists. %>
+  <% if RedmineReporterDashboards::Template.extra_lists_supported? && @template.extra_lists.any? %>
+    <%# THE SAME CHOICES A BLOCK IN THIS PROJECT OFFERS (independent review, m4): the
+        project's queries and the global ones, so the preview cannot render a list a block
+        here could never be configured with. An administrator's global template previews in
+        the project they picked. %>
+    <% rrd_preview_project = @project || @preview_project %>
+    <% rrd_preview_queries = IssueQuery.visible(User.current).sorted %>
+    <% rrd_preview_queries = rrd_preview_queries.where(project_id: [nil, rrd_preview_project.id]) if rrd_preview_project %>
+    <p id="reporter-preview-lists">
+      <strong><%= l(:label_reporter_preview_with) %></strong>
+      <% @template.extra_lists.each do |rrd_list| %>
+        <span class="reporter-preview-list">
+          <%= label_tag "preview_list_query_ids_#{rrd_list.name}", rrd_list.label %>
+          <%= select_tag "preview_list_query_ids[#{rrd_list.name}]",
+                         content_tag('option') +
+                           options_from_collection_for_select(
+                             rrd_preview_queries, :id, :name,
+                             reporter_preview_list_query_id(rrd_list.name)
+                           ),
+                         id: "preview_list_query_ids_#{rrd_list.name}" %>
+        </span>
+      <% end %>
+    </p>
+  <% end %>
 <% end %>
 
 <%# OUTSIDE THE FORM, DELIBERATELY. It is a report about the body, not a control that

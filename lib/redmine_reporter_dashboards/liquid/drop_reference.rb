@@ -278,6 +278,17 @@ module RedmineReporterDashboards
                         note: '`direction` is `asc` or `desc`; the same rule' }
           }
         },
+        # Build H2. No accessors of its own: each name is a list the template DECLARED, so
+        # the reference can only say how to reach one. Answered by `liquid_method_missing`.
+        'QueriesDrop' => {
+          variable: 'queries',
+          reached_from: 'assigned only when the template declares extra lists; ' \
+                        '`queries.<name>` is the list named <name>',
+          note: 'Each `queries.<name>` is an issues collection, used like `issues`: ' \
+                '`{% for issue in queries.lessons %}`. A list with no query chosen is empty, ' \
+                'never nil. Filled only on a dashboard block and in the editor preview.',
+          accessors: {}
+        },
         'SiteDrop' => {
           variable: 'site',
           reached_from: 'always assigned — this Redmine',

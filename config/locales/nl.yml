@@ -500,3 +500,26 @@ nl:
   label_reporter_user_state_reset: "Mijn opgeslagen indeling terugzetten"
   text_reporter_user_state_reset_confirm: "Dit wist wat je in dit rapport hebt bewaard, zoals de indeling en gemarkeerde rijen. Doorgaan?"
   notice_reporter_user_state_reset: "Je opgeslagen indeling voor dit rapport is teruggezet."
+
+# --- Build H2: extra lists, several saved queries per dashboard block (Jan, 2026-12-14) ---
+# The error_* values complete the sentence that starts with the field name
+# ("Extra lists can hold at most 5 lists"), as Rails' full messages do.
+  field_redmine_reporter_dashboards_template_extra_lists: "Extra lijsten"
+  label_reporter_extra_lists_advanced: "Extra lijsten (geavanceerd)"
+  label_reporter_extra_lists: "Extra lijsten"
+  label_reporter_extra_list_name: "Naam"
+  label_reporter_extra_list_label: "Label"
+  text_reporter_extra_lists_info: "Alleen nodig als één rapport meerdere lijsten van issues toont. Elke lijst krijgt een eigen opgeslagen query, gekozen in de instellingen van het dashboardblok dat het rapport toont."
+  text_reporter_extra_lists_usage: "Naam: kleine letters, cijfers en _, beginnend met een letter. In het sjabloon: {% for issue in queries.naam %}, of query_slot: naam bij sql_aggregate."
+  text_reporter_extra_list_choose: "Kies een query voor '%{label}' in de instellingen van dit blok."
+  text_reporter_degradation_extra_list_unset: "Er is geen query gekozen voor de lijst '%{label}', dus die is leeg."
+  text_reporter_degradation_extra_list_unavailable: "De lijst '%{label}' is hier leeg: de query ervan wordt gekozen in de instellingen van een dashboardblok."
+  text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} is geen extra lijst van dit sjabloon, dus er is niets geteld."
+  error_reporter_extra_lists_too_many: "kunnen hoogstens %{max} lijsten bevatten"
+  error_reporter_extra_lists_name: "hebben een ongeldige naam \"%{name}\": gebruik kleine letters, cijfers en _, beginnend met een letter, hoogstens 31 tekens"
+  error_reporter_extra_lists_label_blank: "hebben een label nodig voor \"%{name}\""
+  error_reporter_extra_lists_label_long: "hebben een label langer dan %{max} tekens voor \"%{name}\""
+  error_reporter_extra_lists_duplicate: "declareren \"%{name}\" meer dan eens"
+  error_reporter_extra_lists_issues_only: "zijn alleen beschikbaar voor sjablonen over issues"
+  error_reporter_extra_lists_reserved: "kunnen de naam \"%{name}\" niet gebruiken: die naam gebruikt het sjabloon al"
+  label_reporter_preview_with: "Voorbeeld met:"

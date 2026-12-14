@@ -48,6 +48,20 @@
   `.mypage-box`, drawn by `render_reporter_project_block` — no CSS here or in the chrome
   stylesheet for either.
 %>
+<%# Build H2 — A TEMPLATE WITH EXTRA LISTS GETS THE OPTIONS TOGGLE ON A CONFIGURED BLOCK,
+    and only such a template: its lists are chosen in this block's settings and its notice
+    says so, so the settings must be reachable while the report shows. The same lazy toggle
+    as `_report_unconfigured` (the form is fetched on the first click). `list_options` is
+    passed only by the issues block; everything else renders exactly as before. %>
+<% rrd_list_options = local_assigns[:list_options] && widget.template.extra_lists.any? %>
+<% if rrd_list_options %>
+  <div class="contextual">
+    <%= link_to reporter_dashboard_icon('settings', l(:label_options)),
+                report_settings_reporter_project_page_path(project, tab: tab.id, block: block),
+                remote: true, class: 'icon-only icon-settings reporter-report-options',
+                title: l(:label_options) %>
+  </div>
+<% end %>
 <h3>
   <%= widget.template.name %>
 
@@ -94,6 +108,17 @@
      actor: user, scope_key: RedmineReporterDashboards::UserStateScope.tab_key(tab.id, block),
      template: widget.template
    ) if tab.persisted? %>
+<%# Build H2 — one notice per extra list with no usable query in THIS block (unset, deleted
+    or not visible to the viewer: one state, so an id cannot be probed). The block's
+    settings are where it is fixed, so the sentence says so. Empty for a template that
+    declares no extra lists, which is nearly every template. %>
+<%# Only someone who can open this block's settings is told to go there (independent review,
+    m5); every other reader is told the list is empty and why, in the same words as the
+    preview. %>
+<% Array(widget.unset_lists).each do |rrd_label| %>
+  <p class="warning reporter-extra-list-unset"><%= l(local_assigns[:list_options] ? :text_reporter_extra_list_choose : :text_reporter_degradation_extra_list_unset, label: rrd_label) %></p>
+<% end %>
+
 <% if widget.outcome.ok? %>
   <% widget.outcome.sections.each do |section| %>
     <%= reporter_report_frame(section,
@@ -117,4 +142,8 @@
 
 <% if widget.outcome.degradations.any? %>
   <em class="info reporter-degradations-line"><%= RedmineReporterDashboards::DegradationText.line(widget.outcome.degradations) %></em>
+<% end %>
+
+<% if rrd_list_options %>
+  <div id="<%= block %>-settings" style="display: none;"></div>
 <% end %>

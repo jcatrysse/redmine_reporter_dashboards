@@ -500,3 +500,26 @@ en:
   label_reporter_user_state_reset: "Reset my saved layout"
   text_reporter_user_state_reset_confirm: "This forgets what you saved in this report, such as its layout and starred rows. Continue?"
   notice_reporter_user_state_reset: "Your saved layout for this report was reset."
+
+# --- Build H2: extra lists, several saved queries per dashboard block (Jan, 2026-12-14) ---
+# The error_* values complete the sentence that starts with the field name
+# ("Extra lists can hold at most 5 lists"), as Rails' full messages do.
+  field_redmine_reporter_dashboards_template_extra_lists: "Extra lists"
+  label_reporter_extra_lists_advanced: "Extra lists (advanced)"
+  label_reporter_extra_lists: "Extra lists"
+  label_reporter_extra_list_name: "Name"
+  label_reporter_extra_list_label: "Label"
+  text_reporter_extra_lists_info: "Only needed when one report shows several lists of issues. Each list gets its own saved query, chosen in the settings of the dashboard block that shows the report."
+  text_reporter_extra_lists_usage: "Name: lowercase letters, digits and _, starting with a letter. In the template: {% for issue in queries.name %}, or query_slot: name on sql_aggregate."
+  text_reporter_extra_list_choose: "Choose a query for '%{label}' in this block's settings."
+  text_reporter_degradation_extra_list_unset: "No query is chosen for the list '%{label}', so it is empty."
+  text_reporter_degradation_extra_list_unavailable: "The list '%{label}' is empty here: its query is chosen in the settings of a dashboard block."
+  text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} is not an extra list of this template, so nothing was counted."
+  error_reporter_extra_lists_too_many: "can hold at most %{max} lists"
+  error_reporter_extra_lists_name: "have an invalid name \"%{name}\": use lowercase letters, digits and _, starting with a letter, at most 31 characters"
+  error_reporter_extra_lists_label_blank: "need a label for \"%{name}\""
+  error_reporter_extra_lists_label_long: "have a label longer than %{max} characters for \"%{name}\""
+  error_reporter_extra_lists_duplicate: "declare \"%{name}\" more than once"
+  error_reporter_extra_lists_issues_only: "are only available on templates about issues"
+  error_reporter_extra_lists_reserved: "cannot use the name \"%{name}\": it is a name the template already uses"
+  label_reporter_preview_with: "Preview with:"

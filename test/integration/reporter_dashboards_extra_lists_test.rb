@@ -1,0 +1,290 @@
+# frozen_string_literal: true
+
+require File.expand_path('../test_helper', __dir__)
+
+# Build H2 (Jan, 2026-12-14) — extra lists on the surfaces: the template form, the editor
+# preview, the My page block and the project dashboard block. Integration level because two
+# of the four render in core's view context (`MyController`, with none of this plugin's
+# helpers) and the settings forms are only reachable through real routes.
+#
+# Every example fails on e83f926: the form has no "Extra lists" section, the settings forms no
+# fieldset, the blocks no gear and no notice, and `queries.<name>` renders nothing.
+class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
+  include Redmine::I18n
+
+  fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles,
+           :enabled_modules, :issues, :issue_statuses, :trackers, :enumerations,
+           :projects_trackers, :queries
+
+  Template = RedmineReporterDashboards::Template
+  BLOCK = 'report_by_issues'
+
+  def setup
+    @project = Project.find(1)
+    @jsmith = User.find_by!(login: 'jsmith')
+    @admin = User.find_by!(login: 'admin')
+    @jsmith.update_column(:language, 'en')
+    @project.enable_module!(:reporter_dashboards_reports)
+    @project.enable_module!(:reporter_project_dashboards)
+    role = Role.find(1)
+    role.permissions = %w[view_issues view_reporter_dashboards_reports
+                          add_reporter_dashboards_templates edit_reporter_dashboards_templates
+                          edit_own_reporter_dashboards_templates view_reporter_project_page
+                          manage_reporter_project_page]
+    role.save!
+    User.current = nil
+    log_user('jsmith', 'jsmith')
+
+    @lessons = issue_query('H2 lessons', [3, 1, 2])
+    @risks = issue_query('H2 risks', [2])
+    @with_lists = Template.create!(project: @project, author: @admin, name: 'With lists',
+                                   source: 'issues', output: 'combined',
+                                   visibility: Template::VISIBILITY_PUBLIC,
+                                   content: 'L={% for i in queries.lessons %}{{ i.id }},{% endfor %}' \
+                                            ' R={{ queries.risks.size }}',
+                                   extra_lists: [{ 'name' => 'lessons', 'label' => 'Lessons' },
+                                                 { 'name' => 'risks', 'label' => 'Open risks' }])
+    @plain = Template.create!(project: @project, author: @admin, name: 'Plain', content: '<p>P</p>',
+                              source: 'issues', output: 'combined',
+                              visibility: Template::VISIBILITY_PUBLIC)
+  end
+
+  def teardown
+    User.current = nil
+  end
+
+  # ------------------------------------------------------------------ the template form
+
+  def test_the_form_section_is_collapsed_and_saves_the_lists
+    get "/projects/#{@project.identifier}/reporter/templates/new"
+    assert_response :success
+    assert_select 'fieldset#reporter-extra-lists.collapsible.collapsed legend',
+                  /Extra lists \(advanced\)/
+    assert_select 'fieldset#reporter-extra-lists input[name=?]', 'template[extra_lists][4][name]'
+
+    post "/projects/#{@project.identifier}/reporter/templates",
+         params: { template: { name: 'New with lists', content: '{{ queries.a.size }}',
+                               source: 'issues', output: 'combined', page_size: 'A4',
+                               orientation: 'portrait',
+                               extra_lists: { '0' => { name: 'a', label: 'First' },
+                                              '1' => { name: '', label: '' } } } }
+
+    created = Template.find_by!(name: 'New with lists')
+    assert_equal [%w[a First]], created.extra_lists.map { |list| [list.name, list.label] }
+  end
+
+  def test_a_refused_list_reopens_the_section_with_the_error
+    post "/projects/#{@project.identifier}/reporter/templates",
+         params: { template: { name: 'Bad lists', content: 'x', source: 'issues',
+                               output: 'combined', page_size: 'A4', orientation: 'portrait',
+                               extra_lists: { '0' => { name: 'Bad Name', label: 'X' } } } }
+
+    assert_response :unprocessable_entity
+    assert_select '#errorExplanation', /invalid name/
+    assert_select 'fieldset#reporter-extra-lists.collapsible:not(.collapsed)'
+    assert_nil Template.find_by(name: 'Bad lists')
+  end
+
+  def test_the_editor_offers_preview_pickers_only_for_a_template_with_lists
+    get "/projects/#{@project.identifier}/reporter/templates/#{@with_lists.id}/edit"
+    # On their own line under the buttons, with their own label (Jan, 2026-12-14).
+    assert_select 'p#reporter-preview-lists', text: /Preview with:/ do
+      assert_select 'select[name=?]', 'preview_list_query_ids[lessons]'
+    end
+    assert_select 'select[name=?] option', 'preview_list_query_ids[risks]', minimum: 2
+
+    get "/projects/#{@project.identifier}/reporter/templates/#{@plain.id}/edit"
+    assert_select 'select[name^=preview_list_query_ids]', 0
+    assert_select '#reporter-preview-lists', 0
+  end
+
+  def test_the_preview_fills_a_chosen_list_keeps_the_choice_and_names_the_unset_one
+    post "/projects/#{@project.identifier}/reporter/templates/#{@with_lists.id}/preview",
+         params: { _method: 'patch', preview_list_query_ids: { lessons: @lessons.id.to_s },
+                   template: { name: 'With lists', content: @with_lists.content,
+                               output: 'combined', orientation: 'portrait', page_size: 'A4' } }
+
+    assert_response :success
+    assert_select 'select[name=?] option[selected][value=?]', 'preview_list_query_ids[lessons]',
+                  @lessons.id.to_s
+    assert_include ERB::Util.html_escape("L=#{ordered(@lessons).join(',')}, R=0"), response.body
+    assert_include ERB::Util.html_escape(
+      l(:text_reporter_degradation_extra_list_unset, label: 'Open risks')
+    ), response.body
+  end
+
+  # ------------------------------------------------------------------ My page
+
+  def test_my_page_renders_both_lists_and_offers_the_options_gear
+    configure_my_page(@with_lists, 'query_id_lessons' => @lessons.id.to_s,
+                                   'query_id_risks' => @risks.id.to_s)
+
+    get '/my/page'
+
+    assert_response :success
+    frame = css_select("#block-#{BLOCK} iframe").first
+    assert_include "L=#{ordered(@lessons).join(',')}, R=1", frame['srcdoc']
+    assert_select "#block-#{BLOCK} .contextual a.icon-settings"
+    assert_select "##{BLOCK}-options fieldset[data-rrd-template-id='#{@with_lists.id}']:not([disabled])" do
+      assert_select 'select[name=?] option[selected][value=?]',
+                    "settings[#{BLOCK}][query_id_risks]", @risks.id.to_s
+    end
+    assert_select '.reporter-extra-list-unset', 0
+  end
+
+  def test_my_page_names_an_unconfigured_list
+    configure_my_page(@with_lists, 'query_id_lessons' => @lessons.id.to_s)
+
+    get '/my/page'
+
+    assert_select "#block-#{BLOCK} p.warning.reporter-extra-list-unset",
+                  text: l(:text_reporter_extra_list_choose, label: 'Open risks')
+  end
+
+  # A query that becomes invisible is the same state as an unset one: the list is empty and
+  # the notice shows, and the id cannot be told apart from one that does not exist.
+  def test_a_query_the_viewer_cannot_see_is_treated_as_unset
+    hidden = issue_query('Private to admin', [1], user: @admin,
+                                                  visibility: Query::VISIBILITY_PRIVATE)
+    configure_my_page(@with_lists, 'query_id_lessons' => hidden.id.to_s,
+                                   'query_id_risks' => @risks.id.to_s)
+
+    get '/my/page'
+
+    assert_select "#block-#{BLOCK} p.reporter-extra-list-unset",
+                  text: l(:text_reporter_extra_list_choose, label: 'Lessons')
+    assert_include 'L= R=1', css_select("#block-#{BLOCK} iframe").first['srcdoc']
+  end
+
+  def test_my_page_is_unchanged_for_a_template_without_lists
+    configure_my_page(@plain)
+
+    get '/my/page'
+
+    assert_response :success
+    assert_select "#block-#{BLOCK} .contextual a.icon-settings", 0
+    assert_select "##{BLOCK}-options", 0
+    assert_select 'fieldset.reporter-extra-lists-settings', 0
+  end
+
+  # An unconfigured block: the settings form draws one fieldset per offered template that
+  # declares lists, and only the stored template's is enabled.
+  def test_the_settings_form_enables_only_the_stored_templates_fieldset
+    pref = @jsmith.pref
+    pref.my_page_layout = { 'left' => [BLOCK], 'right' => [] }
+    pref.my_page_settings = {}
+    pref.save!
+
+    get '/my/page'
+
+    assert_select "fieldset.reporter-extra-lists-settings[data-rrd-template-id='#{@with_lists.id}'][disabled][hidden]"
+    assert_select "fieldset.reporter-extra-lists-settings[data-rrd-template-id='#{@plain.id}']", 0
+  end
+
+  # ------------------------------------------------------------------ project dashboard
+
+  def test_the_project_block_renders_the_lists_and_its_settings_preselect_the_stored_choice
+    tab = ReporterProjectTab.create!(project: @project, title: 'H2',
+                                     layout: [[BLOCK]],
+                                     settings: { BLOCK => { 'report_template_id' => @with_lists.id,
+                                                            'query_id_lessons' => @lessons.id } })
+
+    get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
+
+    assert_response :success
+    assert_select "#reporter-block-#{BLOCK} .contextual a.reporter-report-options"
+    assert_select "#reporter-block-#{BLOCK} p.reporter-extra-list-unset",
+                  text: l(:text_reporter_extra_list_choose, label: 'Open risks')
+
+    get "/projects/#{@project.identifier}/reporter/report_settings",
+        params: { tab: tab.id, block: BLOCK }, xhr: true, as: :js
+
+    assert_response :success
+    body = response.body
+    assert_match(/option selected=\\"selected\\" value=\\"#{@with_lists.id}\\"/, body,
+                 'the stored template must be preselected, or Save would clear it')
+    assert_match(/option selected=\\"selected\\" value=\\"#{@lessons.id}\\"/, body)
+    assert_include "settings[#{BLOCK}][query_id_risks]", body
+  end
+
+  def test_the_project_block_saves_a_list_query
+    tab = ReporterProjectTab.create!(project: @project, title: 'H2', layout: [[BLOCK]])
+
+    patch "/projects/#{@project.identifier}/reporter",
+          params: { tab: tab.id,
+                    settings: { BLOCK => { report_template_id: @with_lists.id.to_s,
+                                           query_id_lessons: @lessons.id.to_s } } },
+          xhr: true
+
+    stored = tab.reload.block_settings(BLOCK)
+    assert_equal @lessons.id, stored['query_id_lessons'] || stored[:query_id_lessons]
+  end
+
+  def test_the_project_block_is_unchanged_for_a_template_without_lists
+    tab = ReporterProjectTab.create!(project: @project, title: 'H2', layout: [[BLOCK]],
+                                     settings: { BLOCK => { 'report_template_id' => @plain.id } })
+
+    get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
+
+    assert_response :success
+    assert_select "#reporter-block-#{BLOCK} a.reporter-report-options", 0
+    assert_select "##{BLOCK}-settings", 0
+  end
+
+  # m5 — a reader who cannot open the block's settings is not told to go there.
+  def test_a_reader_without_the_manage_permission_gets_the_non_actionable_sentence
+    role = Role.find(1)
+    role.remove_permission!(:manage_reporter_project_page)
+    tab = ReporterProjectTab.create!(project: @project, title: 'H2', layout: [[BLOCK]],
+                                     settings: { BLOCK => { 'report_template_id' => @with_lists.id } })
+
+    get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
+
+    assert_response :success
+    assert_select "#reporter-block-#{BLOCK} p.reporter-extra-list-unset",
+                  text: l(:text_reporter_degradation_extra_list_unset, label: 'Lessons')
+    assert_select "#reporter-block-#{BLOCK} a.reporter-report-options", 0
+  end
+
+  # m4 — the preview offers what a block in this project could offer: not another project's
+  # queries.
+  def test_the_preview_pickers_offer_this_projects_and_global_queries_only
+    elsewhere = IssueQuery.new(name: 'Elsewhere', project: Project.find(2), user: @admin,
+                               visibility: Query::VISIBILITY_PUBLIC)
+    elsewhere.filters = {}
+    elsewhere.add_filter('status_id', '*', [''])
+    elsewhere.save!
+
+    get "/projects/#{@project.identifier}/reporter/templates/#{@with_lists.id}/edit"
+
+    assert_select 'select[name=?] option[value=?]', 'preview_list_query_ids[lessons]',
+                  @lessons.id.to_s
+    assert_select 'select[name=?] option[value=?]', 'preview_list_query_ids[lessons]',
+                  elsewhere.id.to_s, 0
+  end
+
+  private
+
+  def issue_query(name, ids, user: @admin, visibility: Query::VISIBILITY_PUBLIC)
+    query = IssueQuery.new(name: name, project: @project, user: user, visibility: visibility)
+    query.filters = {}
+    query.add_filter('status_id', '*', [''])
+    query.add_filter('issue_id', '=', [ids.join(',')])
+    query.sort_criteria = [%w[id asc]]
+    query.save!
+    query
+  end
+
+  # The rows the query lists for jsmith, in the query's own order.
+  def ordered(query)
+    ids = query.filters['issue_id'][:values].first.split(',').map(&:to_i)
+    ids.select { |id| Issue.visible(@jsmith).exists?(id: id) }.sort
+  end
+
+  def configure_my_page(template, extra = {})
+    pref = @jsmith.pref
+    pref.my_page_layout = { 'left' => [BLOCK], 'right' => [] }
+    pref.my_page_settings = { BLOCK => { 'report_template_id' => template.id.to_s }.merge(extra) }
+    pref.save!
+  end
+end

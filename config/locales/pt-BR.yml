@@ -500,3 +500,26 @@ pt-BR:
   label_reporter_user_state_reset: "Redefinir meu layout salvo"
   text_reporter_user_state_reset_confirm: "Isso apaga o que você salvou neste relatório, como o layout e as linhas marcadas. Continuar?"
   notice_reporter_user_state_reset: "Seu layout salvo para este relatório foi redefinido."
+
+# --- Build H2: extra lists, several saved queries per dashboard block (Jan, 2026-12-14) ---
+# The error_* values complete the sentence that starts with the field name
+# ("Extra lists can hold at most 5 lists"), as Rails' full messages do.
+  field_redmine_reporter_dashboards_template_extra_lists: "Listas adicionais"
+  label_reporter_extra_lists_advanced: "Listas adicionais (avançado)"
+  label_reporter_extra_lists: "Listas adicionais"
+  label_reporter_extra_list_name: "Nome"
+  label_reporter_extra_list_label: "Rótulo"
+  text_reporter_extra_lists_info: "Só é necessário quando um relatório mostra várias listas de tarefas. Cada lista recebe sua própria consulta salva, escolhida nas configurações do bloco do painel que mostra o relatório."
+  text_reporter_extra_lists_usage: "Nome: letras minúsculas, dígitos e _, começando com uma letra. No modelo: {% for issue in queries.nome %}, ou query_slot: nome em sql_aggregate."
+  text_reporter_extra_list_choose: "Escolha uma consulta para '%{label}' nas configurações deste bloco."
+  text_reporter_degradation_extra_list_unset: "Nenhuma consulta foi escolhida para a lista '%{label}', por isso ela está vazia."
+  text_reporter_degradation_extra_list_unavailable: "A lista '%{label}' está vazia aqui: sua consulta é escolhida nas configurações de um bloco do painel."
+  text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} não é uma lista adicional deste modelo, por isso nada foi contado."
+  error_reporter_extra_lists_too_many: "podem conter no máximo %{max} listas"
+  error_reporter_extra_lists_name: "têm um nome inválido \"%{name}\": use letras minúsculas, dígitos e _, começando com uma letra, no máximo 31 caracteres"
+  error_reporter_extra_lists_label_blank: "precisam de um rótulo para \"%{name}\""
+  error_reporter_extra_lists_label_long: "têm um rótulo com mais de %{max} caracteres para \"%{name}\""
+  error_reporter_extra_lists_duplicate: "declaram \"%{name}\" mais de uma vez"
+  error_reporter_extra_lists_issues_only: "só estão disponíveis em modelos sobre tarefas"
+  error_reporter_extra_lists_reserved: "não podem usar o nome \"%{name}\": o modelo já o usa"
+  label_reporter_preview_with: "Pré-visualizar com:"

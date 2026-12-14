@@ -269,6 +269,12 @@ module ReporterDashboards
         total: number_with_delimiter(outcome.total_count))
     end
 
+    # Build H2 — the query an author last chose for an extra list in the PREVIEW, so a
+    # second press of Preview keeps the choice. Read from the request only; never stored.
+    def reporter_preview_list_query_id(name)
+      ReporterDashboards::TemplateAuthoring.preview_list_query_ids(params)[name.to_s]
+    end
+
     # ------------------------------------------------------------------ T-37, the panel
 
     # A BOUND ON THE PANEL, and it is not the same number as the rake task's.

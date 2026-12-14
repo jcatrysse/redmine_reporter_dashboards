@@ -501,3 +501,26 @@ pl:
   label_reporter_user_state_reset: "Przywróć mój zapisany układ"
   text_reporter_user_state_reset_confirm: "Spowoduje to usunięcie tego, co zapisano w tym raporcie, np. układu i oznaczonych wierszy. Kontynuować?"
   notice_reporter_user_state_reset: "Zapisany układ tego raportu został przywrócony do domyślnego."
+
+# --- Build H2: extra lists, several saved queries per dashboard block (Jan, 2026-12-14) ---
+# The error_* values complete the sentence that starts with the field name
+# ("Extra lists can hold at most 5 lists"), as Rails' full messages do.
+  field_redmine_reporter_dashboards_template_extra_lists: "Dodatkowe listy"
+  label_reporter_extra_lists_advanced: "Dodatkowe listy (zaawansowane)"
+  label_reporter_extra_lists: "Dodatkowe listy"
+  label_reporter_extra_list_name: "Nazwa"
+  label_reporter_extra_list_label: "Etykieta"
+  text_reporter_extra_lists_info: "Potrzebne tylko wtedy, gdy jeden raport pokazuje kilka list zagadnień. Każda lista dostaje własne zapisane zapytanie, wybierane w ustawieniach bloku pulpitu, który pokazuje raport."
+  text_reporter_extra_lists_usage: "Nazwa: małe litery, cyfry i _, zaczynając od litery. W szablonie: {% for issue in queries.nazwa %} lub query_slot: nazwa w sql_aggregate."
+  text_reporter_extra_list_choose: "Wybierz zapytanie dla „%{label}” w ustawieniach tego bloku."
+  text_reporter_degradation_extra_list_unset: "Nie wybrano zapytania dla listy „%{label}”, więc jest pusta."
+  text_reporter_degradation_extra_list_unavailable: "Lista „%{label}” jest tu pusta: jej zapytanie wybiera się w ustawieniach bloku pulpitu."
+  text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} nie jest dodatkową listą tego szablonu, więc nic nie zostało policzone."
+  error_reporter_extra_lists_too_many: "mogą zawierać najwyżej %{max} list"
+  error_reporter_extra_lists_name: "mają nieprawidłową nazwę „%{name}”: użyj małych liter, cyfr i _, zaczynając od litery, najwyżej 31 znaków"
+  error_reporter_extra_lists_label_blank: "wymagają etykiety dla „%{name}”"
+  error_reporter_extra_lists_label_long: "mają etykietę dłuższą niż %{max} znaków dla „%{name}”"
+  error_reporter_extra_lists_duplicate: "deklarują „%{name}” więcej niż raz"
+  error_reporter_extra_lists_issues_only: "są dostępne tylko w szablonach dotyczących zagadnień"
+  error_reporter_extra_lists_reserved: "nie mogą używać nazwy „%{name}”: szablon już jej używa"
+  label_reporter_preview_with: "Podgląd z:"

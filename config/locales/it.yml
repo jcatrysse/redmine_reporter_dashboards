@@ -500,3 +500,26 @@ it:
   label_reporter_user_state_reset: "Reimposta il mio layout salvato"
   text_reporter_user_state_reset_confirm: "Verrà dimenticato ciò che hai salvato in questo report, come il layout e le righe contrassegnate. Continuare?"
   notice_reporter_user_state_reset: "Il layout salvato per questo report è stato reimpostato."
+
+# --- Build H2: extra lists, several saved queries per dashboard block (Jan, 2026-12-14) ---
+# The error_* values complete the sentence that starts with the field name
+# ("Extra lists can hold at most 5 lists"), as Rails' full messages do.
+  field_redmine_reporter_dashboards_template_extra_lists: "Liste aggiuntive"
+  label_reporter_extra_lists_advanced: "Liste aggiuntive (avanzato)"
+  label_reporter_extra_lists: "Liste aggiuntive"
+  label_reporter_extra_list_name: "Nome"
+  label_reporter_extra_list_label: "Etichetta"
+  text_reporter_extra_lists_info: "Serve solo quando un report mostra più elenchi di segnalazioni. Ogni lista riceve una propria query salvata, scelta nelle impostazioni del blocco della dashboard che mostra il report."
+  text_reporter_extra_lists_usage: "Nome: lettere minuscole, cifre e _, iniziando con una lettera. Nel modello: {% for issue in queries.nome %}, oppure query_slot: nome in sql_aggregate."
+  text_reporter_extra_list_choose: "Scegli una query per '%{label}' nelle impostazioni di questo blocco."
+  text_reporter_degradation_extra_list_unset: "Nessuna query è scelta per la lista '%{label}', quindi è vuota."
+  text_reporter_degradation_extra_list_unavailable: "La lista '%{label}' qui è vuota: la sua query si sceglie nelle impostazioni di un blocco della dashboard."
+  text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} non è una lista aggiuntiva di questo modello, quindi non è stato contato nulla."
+  error_reporter_extra_lists_too_many: "possono contenere al massimo %{max} liste"
+  error_reporter_extra_lists_name: "hanno un nome non valido \"%{name}\": usa lettere minuscole, cifre e _, iniziando con una lettera, al massimo 31 caratteri"
+  error_reporter_extra_lists_label_blank: "richiedono un'etichetta per \"%{name}\""
+  error_reporter_extra_lists_label_long: "hanno un'etichetta più lunga di %{max} caratteri per \"%{name}\""
+  error_reporter_extra_lists_duplicate: "dichiarano \"%{name}\" più di una volta"
+  error_reporter_extra_lists_issues_only: "sono disponibili solo per i modelli sulle segnalazioni"
+  error_reporter_extra_lists_reserved: "non possono usare il nome \"%{name}\": il modello lo usa già"
+  label_reporter_preview_with: "Anteprima con:"

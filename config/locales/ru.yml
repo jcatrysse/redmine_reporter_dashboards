@@ -501,3 +501,26 @@ ru:
   label_reporter_user_state_reset: "Сбросить мой сохранённый вид"
   text_reporter_user_state_reset_confirm: "Будет забыто то, что вы сохранили в этом отчёте, например расположение и отмеченные строки. Продолжить?"
   notice_reporter_user_state_reset: "Ваш сохранённый вид этого отчёта сброшен."
+
+# --- Build H2: extra lists, several saved queries per dashboard block (Jan, 2026-12-14) ---
+# The error_* values complete the sentence that starts with the field name
+# ("Extra lists can hold at most 5 lists"), as Rails' full messages do.
+  field_redmine_reporter_dashboards_template_extra_lists: "Дополнительные списки"
+  label_reporter_extra_lists_advanced: "Дополнительные списки (расширенные)"
+  label_reporter_extra_lists: "Дополнительные списки"
+  label_reporter_extra_list_name: "Имя"
+  label_reporter_extra_list_label: "Подпись"
+  text_reporter_extra_lists_info: "Нужно, только если один отчёт показывает несколько списков задач. Каждый список получает свой сохранённый запрос, который выбирается в настройках блока панели, показывающего отчёт."
+  text_reporter_extra_lists_usage: "Имя: строчные латинские буквы, цифры и _, начиная с буквы. В шаблоне: {% for issue in queries.name %} или query_slot: name в sql_aggregate."
+  text_reporter_extra_list_choose: "Выберите запрос для «%{label}» в настройках этого блока."
+  text_reporter_degradation_extra_list_unset: "Для списка «%{label}» не выбран запрос, поэтому он пуст."
+  text_reporter_degradation_extra_list_unavailable: "Список «%{label}» здесь пуст: его запрос выбирается в настройках блока панели."
+  text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} не является дополнительным списком этого шаблона, поэтому ничего не подсчитано."
+  error_reporter_extra_lists_too_many: "могут содержать не более %{max} списков"
+  error_reporter_extra_lists_name: "содержат недопустимое имя «%{name}»: используйте строчные латинские буквы, цифры и _, начиная с буквы, не более 31 символа"
+  error_reporter_extra_lists_label_blank: "требуют подписи для «%{name}»"
+  error_reporter_extra_lists_label_long: "содержат подпись длиннее %{max} символов для «%{name}»"
+  error_reporter_extra_lists_duplicate: "объявляют «%{name}» более одного раза"
+  error_reporter_extra_lists_issues_only: "доступны только в шаблонах по задачам"
+  error_reporter_extra_lists_reserved: "не могут использовать имя «%{name}»: шаблон уже использует его"
+  label_reporter_preview_with: "Предпросмотр с:"

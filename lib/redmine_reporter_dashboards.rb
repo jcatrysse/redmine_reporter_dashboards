@@ -2,6 +2,8 @@
 
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/compat'
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/block_settings'
+# Build H2 — extra lists. Before the model, the render and the widget, which all read it.
+require File.dirname(__FILE__) + '/redmine_reporter_dashboards/extra_lists'
 # Required BEFORE anything that could fail: `init.rb` reads it to declare the permissions,
 # and a plugin whose permission set failed to load would boot with an authorize call that
 # permits nobody — which looks exactly like a misconfigured role.
