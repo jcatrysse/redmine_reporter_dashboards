@@ -73,7 +73,8 @@ bundle exec rake redmine:plugins:migrate NAME=redmine_reporter_dashboards VERSIO
 ```
 
 That removes every table the reporting schema adds — templates, version history, schedules,
-runs, recipients, stored documents, share links and their access logs — with their indexes,
+runs, recipients, stored documents, share links and their access logs, and what readers saved
+in report blocks — with their indexes,
 and the plugin's row from `schema_migrations`.
 
 **It leaves `reporter_project_tabs` in place.** That is where your project dashboards live:
@@ -451,6 +452,16 @@ bundle exec rake reporter_dashboards:documents:purge RAILS_ENV=production
 
 Run it alongside `redmine:attachments:prune`. The rows are kept and stamped, so you can still
 answer "a document existed here and was collected on this date" — only the bytes go.
+
+### What readers save in report blocks
+
+A report on a dashboard or on *My page* can remember small things for each signed-in reader
+(starred rows, a column layout), in `reporter_dashboards_user_states`. There is nothing to
+configure and no permission for it: a reader can store values only in a block they can see,
+only for themselves, at most 50 keys of 16 KB per block, and at most 60 writes a minute
+(counted in the Rails cache; without one, per server process). The rows go when the user, the
+block, its tab or its template is deleted, and a reader clears their own with *Reset my saved
+layout* under the block. No administration page shows what readers stored.
 
 ## E-mail settings
 

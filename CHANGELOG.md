@@ -10,6 +10,20 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Per-user state for report blocks (build H1, 2026-12-14)
+
+- **A report on a dashboard can remember things per reader**: column layout, starred or
+  pinned rows, favourites. The report asks the page with `{ rrdState: … }`; the value is
+  stored in Redmine's database for that reader, in that block, for that block's template.
+  See *Remembering things per user* in `docs/template-authoring.md`.
+- Works on project dashboard and *My page* blocks for signed-in readers. Share links, PDFs,
+  mailed reports, the preview and anonymous readers get `unavailable`, and the report frame
+  stays as locked as before (same sandbox, same policy).
+- **Reset my saved layout** under a block clears what the reader saved there. It is shown
+  only once they have saved something.
+- What readers saved is deleted with the user, the block, the tab or the template.
+- New table `reporter_dashboards_user_states` (migration 012). No new permission or setting.
+
 ### Administration → Reports (build G, 2026-12-13)
 
 - **One administration page for the whole plugin.** Administration → Reports lists report

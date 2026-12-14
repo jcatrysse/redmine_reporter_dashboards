@@ -175,6 +175,6 @@
    screen at once. Height only - `resize: vertical` and the width are core's `wiki-edit`. */
 #reporter-template-form textarea#template_content { height: 520px; }
 
-/* Build H1 — "Reset my saved layout" under a report block: a quiet line at the block's
-   bottom right, in core's own link colour and the size of the degradations line. */
-.reporter-user-state-reset { text-align: right; margin: 0.3em 0 0; font-size: 0.9em; }
+/* Build H1 — "Reset my saved layout" under a report block: core's `em.info` line (the size and
+   colour of the degradations line), placed at the block's bottom right. */
+.reporter-user-state-reset { text-align: right; }

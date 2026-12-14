@@ -15,10 +15,10 @@
   to an administrator.
 %>
 <% if scope && url && RedmineReporterDashboards::UserState.in_scope(user, scope).exists? %>
-  <p class="reporter-user-state-reset">
+  <em class="info reporter-user-state-reset">
     <%= link_to l(:label_reporter_user_state_reset), url,
                 method: :delete,
                 data: { confirm: l(:text_reporter_user_state_reset_confirm) },
                 class: 'reporter-user-state-reset-link' %>
-  </p>
+  </em>
 <% end %>

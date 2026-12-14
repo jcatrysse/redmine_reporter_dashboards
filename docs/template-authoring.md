@@ -775,6 +775,121 @@ and settles on the last one. A report whose height jumps back and forth between 
 several times a second, by itself, is stopped at its current height; so is one that has
 changed height 600 times on one page view.
 
+### Remembering things per user
+
+A report on a dashboard can remember small things for the person reading it: a column
+layout, starred or pinned rows, favourites. The frame has no cookies and no `localStorage`
+(it is a locked frame), so the report asks the page, and the page stores the value in
+Redmine's database, for this reader, in this block.
+
+```text
+report → page   { rrdState: { op: 'get' | 'set' | 'delete' | 'list', key, value, id } }
+page → report   { rrdStateResult: { id, ok, value, error } }
+```
+
+- **Where it works:** a report block on a project dashboard or on *My page*, for a signed-in
+  reader. **Nowhere else**: a share link, a PDF, a mailed report, the editor's preview, the
+  template's own page and an anonymous reader all get `ok: false, error: 'unavailable'`.
+  Write the report so it still works then, as the example below does.
+- **What is remembered belongs to the block and its template.** Two blocks showing the same
+  template remember separately. A block that is pointed at another template starts empty.
+  Removing the block, its tab or the template deletes what readers saved there.
+- **Keys:** lower case letters, digits, `_`, `.` and `-`, starting with a letter or digit,
+  at most 64 characters (`starred`, `cols.widths`). At most 50 keys per reader per block.
+- **Values:** anything `JSON.stringify` accepts, at most 16 KB as JSON. A value comes back as
+  data; it is never put into the page for you. If you show it, treat it like any other
+  untrusted text (`textContent`, not `innerHTML`).
+- **Errors** are short codes: `unavailable`, `invalid_key`, `invalid_value`,
+  `value_too_large`, `too_many_keys`, `rate_limited`, `timeout`, `failed`,
+  `invalid_request`.
+- **Rates:** a burst of ten writes per report, then two a second, and 60 writes a
+  minute per reader across the installation. Save when something changes, not on a timer.
+- The reader can clear everything they saved in a block with **Reset my saved layout**
+  under it. Administrators cannot see what readers stored.
+
+Copy this helper into the report's `<script>`. It gives every request an id, matches the
+answer to it, and gives up after five seconds:
+
+```html
+<script>
+  var rrdState = (function () {
+    var pending = {};
+    var next = 0;
+    window.addEventListener('message', function (event) {
+      if (event.source !== window.parent) { return; }
+      var result = event.data && event.data.rrdStateResult;
+      if (!result || !pending[result.id]) { return; }
+      var call = pending[result.id];
+      delete pending[result.id];
+      clearTimeout(call.timer);
+      if (result.ok) { call.resolve(result.value); } else { call.reject(new Error(result.error)); }
+    });
+    function ask(op, key, value) {
+      return new Promise(function (resolve, reject) {
+        if (window.parent === window) { reject(new Error('unavailable')); return; }
+        next += 1;
+        var id = 'rrd-' + next;
+        var timer = setTimeout(function () { delete pending[id]; reject(new Error('timeout')); }, 5000);
+        pending[id] = { resolve: resolve, reject: reject, timer: timer };
+        window.parent.postMessage({ rrdState: { op: op, key: key, value: value, id: id } }, '*');
+      });
+    }
+    return {
+      get: function (key) { return ask('get', key); },          // the value, or null
+      set: function (key, value) { return ask('set', key, value); },
+      remove: function (key) { return ask('delete', key); },
+      list: function () { return ask('list'); }                   // the keys, sorted
+    };
+  }());
+</script>
+```
+
+An example that remembers starred rows:
+
+```liquid
+<table>
+  <tbody id="rows">
+  {% for issue in issues limit: 20 %}
+    <tr data-id="{{ issue.id }}">
+      <td><button type="button" class="star" aria-pressed="false">&#9733;</button></td>
+      <td>#{{ issue.id }} {{ issue.subject }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p id="note"></p>
+<script>
+  // ... the rrdState helper from above ...
+  var starred = [];
+  var saving = true;
+  function paint() {
+    document.querySelectorAll('#rows tr').forEach(function (row) {
+      var on = starred.indexOf(Number(row.getAttribute('data-id'))) !== -1;
+      row.querySelector('.star').setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  document.getElementById('rows').addEventListener('click', function (event) {
+    var button = event.target.closest('.star');
+    if (!button) { return; }
+    var id = Number(button.closest('tr').getAttribute('data-id'));
+    var at = starred.indexOf(id);
+    if (at === -1) { starred.push(id); } else { starred.splice(at, 1); }
+    paint();
+    if (saving) { rrdState.set('starred', starred).catch(function () {}); }
+  });
+  rrdState.get('starred').then(function (value) {
+    starred = Array.isArray(value) ? value : [];
+    paint();
+  }).catch(function () {
+    saving = false;
+    document.getElementById('note').textContent = 'Stars are not saved in this view.';
+  });
+</script>
+```
+
+A complete version, with starred rows moved to the top, is
+`docs/template-support-2026-12/h1-user-state/starred-demo.liquid`.
+
 ## Reporting on spent time
 
 A template has a **data source**. Set it to *Spent time* and the same tag with the same bucket
