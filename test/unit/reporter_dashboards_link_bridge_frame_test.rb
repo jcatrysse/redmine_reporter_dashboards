@@ -131,4 +131,65 @@ class ReporterDashboardsLinkBridgeFrameTest < ActiveSupport::TestCase
                        value, "#{locale} carries the English sentence"
     end
   end
+  # BUILD H3 (2026-12-14) — Redmine's own issue context menu. Two more attributes, written by
+  # the server for the PARENT to read, and the report cannot reach either.
+  class RequestWithPath < Struct.new(:base_url, :script_name, :fullpath); end
+
+  def test_the_context_menu_url_is_under_the_validated_root
+    assert_includes element(request: request_at(''), context_menu: true),
+                    'data-rrd-context-menu="/issues/context_menu"'
+    assert_includes element(request: request_at('/redmine'), context_menu: true),
+                    'data-rrd-context-menu="/redmine/issues/context_menu"'
+  end
+
+  # The default is no menu: a share link, the preview and the template page never pass it.
+  def test_no_context_menu_unless_asked_for_and_never_without_a_valid_root
+    assert_not_includes element(request: request_at('')), 'data-rrd-context-menu'
+    assert_not_includes element(request: request_at(''), context_menu: false), 'data-rrd-context-menu'
+    assert_not_includes element(context_menu: true), 'data-rrd-context-menu'
+    assert_not_includes element(request: request_at('/a b'), context_menu: true), 'data-rrd-context-menu'
+  end
+
+  def test_the_back_url_is_this_pages_own_path_and_query
+    request = RequestWithPath.new('https://redmine.example.net', '', '/projects/demo/reporter?tab=4')
+
+    assert_includes element(request: request, context_menu: true),
+                    'data-rrd-back-url="/projects/demo/reporter?tab=4"'
+  end
+
+  def test_an_unusable_back_url_is_left_out_and_the_menu_attribute_stays
+    ['//evil.example/x', 'http://evil.example/', "/a\nb", '/a\\b', "/#{'a' * 2001}", ''].each do |path|
+      html = element(request: RequestWithPath.new('https://r.example.net', '', path), context_menu: true)
+
+      assert_not_includes html, 'data-rrd-back-url', path[0, 30]
+      assert_includes html, 'data-rrd-context-menu'
+    end
+  end
+
+  def test_the_back_url_is_an_escaped_attribute
+    request = RequestWithPath.new('https://r.example.net', '', '/p?a="x"&b=<y>')
+
+    assert_includes element(request: request, context_menu: true), 'data-rrd-back-url="/p?a=&quot;x&quot;&amp;b=&lt;y&gt;"'
+  end
+
+  # Independent review: a page that is not a plain GET has no address to come back to.
+  class PostRequest < Struct.new(:base_url, :script_name, :fullpath)
+    def get? = false
+    def xhr? = false
+  end
+
+  class XhrRequest < Struct.new(:base_url, :script_name, :fullpath)
+    def get? = true
+    def xhr? = true
+  end
+
+  def test_no_back_url_from_a_request_that_is_not_a_plain_get
+    [PostRequest, XhrRequest].each do |klass|
+      html = element(request: klass.new('https://r.example.net', '', '/my/update_page_settings'), context_menu: true)
+
+      assert_not_includes html, 'data-rrd-back-url', klass.name
+      assert_includes html, 'data-rrd-context-menu'
+    end
+  end
+
 end
