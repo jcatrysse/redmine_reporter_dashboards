@@ -55,12 +55,18 @@
                      project_tree_options_for_select(preview_projects,
                                                      selected: local_assigns[:preview_project]) %>
     <% end %>
-    <%# Build H2 — one picker per declared extra list, so an author can preview the lists
-        the way a dashboard block will fill them. They post with the Preview button only
-        (Save ignores them: a template stores which lists exist, never which query a
-        particular block chose). Absent for a template without extra lists. %>
-    <% if RedmineReporterDashboards::Template.extra_lists_supported? && @template.extra_lists.any? %>
-      <% rrd_preview_queries = IssueQuery.visible(User.current).sorted.to_a %>
+    <%= link_to l(:button_cancel),
+                local_assigns.fetch(:cancel_url) { project_reporter_templates_path(@project) } %>
+  </p>
+  <%# Build H2 — one picker per declared extra list, so an author can preview the lists the
+      way a dashboard block will fill them. ON THEIR OWN LINE under the buttons (Jan,
+      2026-12-14: inline between Preview and Cancel read as clutter). They post with the
+      Preview button only; Save ignores them, because a template stores which lists exist,
+      never which query a particular block chose. Absent for a template without extra lists. %>
+  <% if RedmineReporterDashboards::Template.extra_lists_supported? && @template.extra_lists.any? %>
+    <% rrd_preview_queries = IssueQuery.visible(User.current).sorted.to_a %>
+    <p id="reporter-preview-lists">
+      <strong><%= l(:label_reporter_preview_with) %></strong>
       <% @template.extra_lists.each do |rrd_list| %>
         <span class="reporter-preview-list">
           <%= label_tag "preview_list_query_ids_#{rrd_list.name}", rrd_list.label %>
@@ -73,10 +79,8 @@
                          id: "preview_list_query_ids_#{rrd_list.name}" %>
         </span>
       <% end %>
-    <% end %>
-    <%= link_to l(:button_cancel),
-                local_assigns.fetch(:cancel_url) { project_reporter_templates_path(@project) } %>
-  </p>
+    </p>
+  <% end %>
 <% end %>
 
 <%# OUTSIDE THE FORM, DELIBERATELY. It is a report about the body, not a control that

@@ -518,3 +518,4 @@ ru:
   error_reporter_extra_lists_label_long: "содержат подпись длиннее %{max} символов для «%{name}»"
   error_reporter_extra_lists_duplicate: "объявляют «%{name}» более одного раза"
   error_reporter_extra_lists_issues_only: "доступны только в шаблонах по задачам"
+  label_reporter_preview_with: "Предпросмотр с:"

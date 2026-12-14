@@ -517,3 +517,4 @@ pt-BR:
   error_reporter_extra_lists_label_long: "têm um rótulo com mais de %{max} caracteres para \"%{name}\""
   error_reporter_extra_lists_duplicate: "declaram \"%{name}\" mais de uma vez"
   error_reporter_extra_lists_issues_only: "só estão disponíveis em modelos sobre tarefas"
+  label_reporter_preview_with: "Pré-visualizar com:"

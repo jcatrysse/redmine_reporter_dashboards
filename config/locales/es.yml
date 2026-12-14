@@ -517,3 +517,4 @@ es:
   error_reporter_extra_lists_label_long: "tienen una etiqueta de más de %{max} caracteres para \"%{name}\""
   error_reporter_extra_lists_duplicate: "declaran \"%{name}\" más de una vez"
   error_reporter_extra_lists_issues_only: "solo están disponibles en plantillas sobre peticiones"
+  label_reporter_preview_with: "Vista previa con:"

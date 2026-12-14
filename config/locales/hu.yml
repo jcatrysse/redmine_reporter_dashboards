@@ -517,3 +517,4 @@ hu:
   error_reporter_extra_lists_label_long: "%{max} karakternél hosszabb feliratot tartalmaznak ehhez: „%{name}”"
   error_reporter_extra_lists_duplicate: "többször deklarálják ezt: „%{name}”"
   error_reporter_extra_lists_issues_only: "csak feladatokról szóló sablonokban érhetők el"
+  label_reporter_preview_with: "Előnézet ezzel:"

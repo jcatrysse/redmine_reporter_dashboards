@@ -87,11 +87,15 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
 
   def test_the_editor_offers_preview_pickers_only_for_a_template_with_lists
     get "/projects/#{@project.identifier}/reporter/templates/#{@with_lists.id}/edit"
-    assert_select 'select[name=?]', 'preview_list_query_ids[lessons]'
+    # On their own line under the buttons, with their own label (Jan, 2026-12-14).
+    assert_select 'p#reporter-preview-lists', text: /Preview with:/ do
+      assert_select 'select[name=?]', 'preview_list_query_ids[lessons]'
+    end
     assert_select 'select[name=?] option', 'preview_list_query_ids[risks]', minimum: 2
 
     get "/projects/#{@project.identifier}/reporter/templates/#{@plain.id}/edit"
     assert_select 'select[name^=preview_list_query_ids]', 0
+    assert_select '#reporter-preview-lists', 0
   end
 
   def test_the_preview_fills_a_chosen_list_keeps_the_choice_and_names_the_unset_one
