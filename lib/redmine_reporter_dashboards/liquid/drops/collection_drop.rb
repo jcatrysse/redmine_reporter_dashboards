@@ -196,10 +196,20 @@ module RedmineReporterDashboards
         # trick `Batch#ids` uses, and for the same reason.
         def each_record(&block)
           if ordered?
-            preloaded_scope.limit(@batch.limit + 1).each(&block)
+            # A LIMIT THE CALLER ALREADY SET IS KEPT (build H2). `limit` REPLACES a relation's
+            # limit rather than narrowing it, so an ordered scope bounded by the preview's 50
+            # came back with 501 rows. The unordered path never had this: `find_each` honours
+            # the relation's own limit. Only the ordered path is new to bounded scopes — the
+            # extra lists are the first ordered collections a preview bounds.
+            preloaded_scope.limit(ordered_limit).each(&block)
           else
             preloaded_scope.find_each(batch_size: self.class::BATCH_SIZE, &block)
           end
+        end
+
+        def ordered_limit
+          own = @scope.respond_to?(:limit_value) ? @scope.limit_value : nil
+          [@batch.limit + 1, own].compact.min
         end
 
         def ordered?

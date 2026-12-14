@@ -10,6 +10,23 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Several saved queries per dashboard block (build H2, 2026-12-14)
+
+- **Extra lists.** A report template can declare up to five named lists under *Extra lists
+  (advanced)*, collapsed by default. A My page or project dashboard report block on such a
+  template offers one saved-query picker per list, and `queries.<name>` in the template is
+  that query's issues. `{% sql_aggregate query_slot: <name> %}` counts over it.
+- A list with no usable query renders empty with a notice naming it. In a PDF, a schedule,
+  mail or a share link the lists are empty with that notice; a block's own PDF export uses
+  the block's choices.
+- The editor preview offers the same pickers. The lint panel warns about undeclared and unused
+  lists. Export and import carry the lists as an optional key; older bundles import unchanged
+  and the bundle format version is still 1.
+- Migration 013 adds one nullable column. Templates without extra lists look and render
+  exactly as before.
+- Fixed: the project dashboard's report settings form did not preselect the stored template
+  and query.
+
 ### Administration → Reports (build G, 2026-12-13)
 
 - **One administration page for the whole plugin.** Administration → Reports lists report

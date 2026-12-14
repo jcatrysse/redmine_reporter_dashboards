@@ -143,6 +143,14 @@ Reached from: assigned when the report is built on a saved query the actor may s
 | `filters` | collection (field, operator, values) |  | `{{ query.filters }}` | in the query's order; a filter on a field you cannot see is left out |
 | `sort` | collection (field, direction) |  | `{{ query.sort }}` | `direction` is `asc` or `desc`; the same rule |
 
+## QueriesDrop
+
+Reached from: assigned only when the template declares extra lists; `queries.<name>` is the list named <name>.
+
+Each `queries.<name>` is an issues collection, used like `issues`: `{% for issue in queries.lessons %}`. A list with no query chosen is empty, never nil. Filled only on a dashboard block and in the editor preview.
+
+_No accessors of its own._
+
 ## SiteDrop
 
 Reached from: always assigned — this Redmine.

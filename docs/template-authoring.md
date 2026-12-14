@@ -775,6 +775,49 @@ and settles on the last one. A report whose height jumps back and forth between 
 several times a second, by itself, is stopped at its current height; so is one that has
 changed height 600 times on one page view.
 
+## Several lists in one report: extra lists
+
+Most reports show one list: `issues`, the block's saved query. When one report has to show
+several different lists, for example lessons learned and open risks next to the project's
+issues, declare **extra lists** on the template. Each one gets its own saved query, chosen in
+the settings of the dashboard block that shows the report.
+
+1. In the template form, open **Extra lists (advanced)** and fill one row per list: a
+   **name** (lowercase letters, digits and `_`, starting with a letter, at most 31
+   characters) and a **label** (at most 60 characters). At most five lists. Only templates
+   about issues can declare them.
+2. In the template, `queries.<name>` is an issues collection, used exactly like `issues`:
+
+```liquid
+<h2>Lessons learned ({{ queries.lessons.size }})</h2>
+<ul>
+  {% for issue in queries.lessons %}<li>#{{ issue.id }} {{ issue.subject }}</li>{% endfor %}
+</ul>
+
+{% sql_aggregate query_slot: risks, group_by: status, assign_to: risk_stats %}
+<p>Open risks: {{ risk_stats.total }}</p>
+```
+
+3. `query_slot: <name>` on `{% sql_aggregate %}` (and `{% version_rollup %}`) counts over the
+   list's query instead of the report's own. A chart draws from that result through `from:`.
+
+The rows are the chosen query's filters, in the query's own sort order, and only what the
+reader may see, as with `query_id:`. The preview's 50-row bound applies to every list.
+
+**A list with no query is empty, never nil**, so `{% for %}` and `.size` work without a
+guard. Why it is empty is said outside the report:
+
+| Where | What the reader sees |
+|---|---|
+| Dashboard block, list not chosen (or its query deleted or not visible) | *Choose a query for 'Lessons' in this block's settings.* above the report |
+| Editor preview | a picker per list next to the Preview button; an unset one is named in the degradation panel |
+| Template page, PDF, schedules, mail, share links | the list is empty, and a degradation says its query is chosen in a dashboard block |
+
+A block's own PDF export uses that block's choices.
+
+The lint panel warns about `queries.<name>` or `query_slot: <name>` for a list the template
+does not declare (it is always empty), and about a declared list the template never reads.
+
 ## Reporting on spent time
 
 A template has a **data source**. Set it to *Spent time* and the same tag with the same bucket

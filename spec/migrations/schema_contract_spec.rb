@@ -186,8 +186,13 @@ RSpec.describe 'the migration schema contract (technical-spec.md §7)' do
         # `page_header` and `page_footer` are migration 011's two plain-text columns (build
         # D2): the page furniture a template prints on every PDF page. Rule 5 again, read
         # through `Template.page_furniture_supported?`.
-        'reporter_dashboards_templates' => %w[failure_document output page_footer page_header
-                                              source source_digest source_template_id visibility],
+        #
+        # `extra_lists` is migration 013's nullable text column (build H2): the saved-query
+        # slots a dashboard block fills. Rule 5 again, read through
+        # `Template.extra_lists_supported?`.
+        'reporter_dashboards_templates' => %w[extra_lists failure_document output page_footer
+                                              page_header source source_digest
+                                              source_template_id visibility],
         'reporter_dashboards_schedules' => %w[author_id render_as_user_id],
         'reporter_dashboards_schedule_recipients' => %w[schedule_id]
       )

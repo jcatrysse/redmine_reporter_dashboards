@@ -225,6 +225,13 @@ shape is dropped rather than saved, with one line in the log naming the widget a
 setting. Widgets contributed by other plugins keep working; their setting names are accepted
 as bounded values.
 
+A report template can declare up to five **extra lists** (build H2). A report block whose
+template declares them shows an Options gear, and its settings get one saved-query picker per
+list, stored as `query_id_<list name>` and validated like the main query picker. Templates
+without extra lists show no gear and no extra pickers. A query that is deleted or that the
+viewer may not see is treated as not chosen: the list renders empty with a notice. Migration
+013 adds the one nullable column that holds the declarations; it reverses with the others.
+
 ## PDF rendering
 
 **Administration → Plugins → Redmine Reporter Dashboards** carries the engine selection, with
