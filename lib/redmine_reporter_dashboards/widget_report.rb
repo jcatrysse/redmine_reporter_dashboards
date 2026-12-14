@@ -428,7 +428,15 @@ module RedmineReporterDashboards
         Widget.new(template: template, query: query, outcome: outcome,
                    project_ids: Reporting::ReportScope.bound_project_ids(project: project,
                                                                         query: query),
-                   unset_lists: report.extra_list_slots.values.reject(&:configured?).map(&:label))
+                   unset_lists: unset_lists(template, report))
+      end
+
+      # The labels of the declared lists with no usable query, or [] — and for a template
+      # that declares none the run is not asked at all, so that path is the one it was.
+      def unset_lists(template, report)
+        return [] if template.extra_lists.empty?
+
+        report.extra_list_slots.values.reject(&:configured?).map(&:label)
       end
     end
   end
