@@ -172,4 +172,24 @@ class ReporterDashboardsLinkBridgeFrameTest < ActiveSupport::TestCase
     assert_includes element(request: request, context_menu: true), 'data-rrd-back-url="/p?a=&quot;x&quot;&amp;b=&lt;y&gt;"'
   end
 
+  # Independent review: a page that is not a plain GET has no address to come back to.
+  class PostRequest < Struct.new(:base_url, :script_name, :fullpath)
+    def get? = false
+    def xhr? = false
+  end
+
+  class XhrRequest < Struct.new(:base_url, :script_name, :fullpath)
+    def get? = true
+    def xhr? = true
+  end
+
+  def test_no_back_url_from_a_request_that_is_not_a_plain_get
+    [PostRequest, XhrRequest].each do |klass|
+      html = element(request: klass.new('https://r.example.net', '', '/my/update_page_settings'), context_menu: true)
+
+      assert_not_includes html, 'data-rrd-back-url', klass.name
+      assert_includes html, 'data-rrd-context-menu'
+    end
+  end
+
 end

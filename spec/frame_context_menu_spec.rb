@@ -340,10 +340,42 @@ RSpec.describe 'the report frame context menu bridge' do
     expect(out['results']).to eq([false])
   end
 
-  it 'answers the older request false when a newer one starts' do
+  # One request at a time (independent review): core's request cannot be aborted, so a second
+  # one would let a late first answer repaint the menu at the wrong place for the wrong ids.
+  it 'refuses a second request while one is being fetched, and answers the first when it ends' do
     out = parent("[#{menu_message('[1]')}, { advance: 600 }, #{menu_message('[2]')}, { finish: 200 }]")
 
+    expect(out['shows'].length).to eq(1)
     expect(out['results']).to eq([false, true])
+  end
+
+  it 'takes the next request once the first has ended' do
+    out = parent("[#{menu_message('[1]')}, { finish: 200 }, #{menu_message('[2]')}, { finish: 200 }]")
+
+    expect(out['shows'].length).to eq(2)
+  end
+
+  it 'takes the next request after a timeout freed the first' do
+    out = parent("[#{menu_message('[1]')}, { advance: 9000 }, #{menu_message('[2]')}, { finish: 200 }]")
+
+    expect(out['shows'].length).to eq(2)
+    expect(out['results']).to eq([false, true])
+  end
+
+  # Click-through guard (independent review): a report can put the menu under the pointer at a
+  # moment of its choosing, so for a moment the menu does not take the pointer.
+  it 'makes the menu ignore the pointer for a moment after it appears' do
+    out = parent("[#{menu_message('[1]')}, { finish: 200 }, { run: function () { out.during = menuEl.style.pointerEvents; } }, " \
+                 "{ advance: 600 }, { run: function () { out.after = menuEl.style.pointerEvents; } }]")
+
+    expect(out['during']).to eq('none')
+    expect(out['after']).to eq('')
+  end
+
+  it 'leaves the pointer alone when the menu was not shown' do
+    out = parent("[#{menu_message('[1]')}, { finish: 500 }, { run: function () { out.during = menuEl.style.pointerEvents || ''; } }]")
+
+    expect(out['during']).to eq('')
   end
 
   # --- hiding ---
@@ -352,6 +384,15 @@ RSpec.describe 'the report frame context menu bridge' do
     out = parent("[#{menu_message('[1]')}, { finish: 200 }, { source: F, data: { rrdContextMenuHide: true } }]")
 
     expect(out['hides']).to eq(1)
+  end
+
+  # Only the report that opened the menu closes it (independent review): any report could
+  # otherwise keep every other menu on the page shut.
+  it 'does not let a report close a menu it did not open' do
+    out = parent("[{ run: function () { menuEl.innerHTML = '<ul></ul>'; menuEl.style.display = 'block'; } }, " \
+                 "{ source: F, data: { rrdContextMenuHide: true } }]")
+
+    expect(out['hides']).to eq(0)
   end
 
   it 'does not call core\'s hide when no menu is showing' do

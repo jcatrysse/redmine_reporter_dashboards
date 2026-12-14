@@ -787,6 +787,13 @@ What the page does with it, and why you cannot change it:
   resize. **A click inside the report does not reach the page**, so send `rrdContextMenuHide` on
   your own clicks (and on Escape in the report). After a right-click the page takes the keyboard
   focus, so Escape reaches it; a click in the report takes it back.
+- **One menu at a time.** While the page is fetching a menu another request is refused
+  (`shown: false`). Only the report that opened a menu can close it with `rrdContextMenuHide`.
+- **The menu ignores the pointer for half a second after it appears**, so a click meant for
+  something else in your report cannot land on one of its entries. A real right-click is not
+  slowed down noticeably.
+- **The answer tells a report which ids the reader can see.** `shown: false` can mean that
+  Redmine refused the ids (a private issue, a deleted one), so only send ids you rendered, and do not use the answer to probe for others.
 - After an action in the menu Redmine returns to this page, as it does from the issue list.
   "Delete" is not offered here: Redmine only shows it on the issue list.
 

@@ -660,6 +660,8 @@
   var MENU_HIDE_PER_SECOND = 10;
   var MENU_TIMEOUT_MS = 8000;
   var MENU_FORM_ID = 'rrd-context-menu-form';
+  // The menu ignores the pointer for this long after it appears; see `showContextMenu`.
+  var MENU_GUARD_MS = 500;
 
   function menuReply(frame, shown) {
     if (frame.contentWindow) {
@@ -773,7 +775,13 @@
     // has already filled and positioned the menu by the time `ajaxComplete` runs), or the
     // timeout. A newer request answers the older one `false`.
     var state = pageMenuState();
-    if (state.finish) { state.finish(false); }
+    // ONE REQUEST AT A TIME for the whole page (independent review): core's request cannot be
+    // aborted, so a second one would let a late first answer repaint the menu at the wrong
+    // place and for the wrong ids. A refused one is answered `false` like any other.
+    if (state.finish) {
+      warn('context menu refused: one is already being fetched', frame);
+      return false;
+    }
     var done = false;
     var timer = null;
     function finish(shown) {
@@ -782,6 +790,10 @@
       window.clearTimeout(timer);
       $(document).off('ajaxComplete', onComplete);
       if (state.finish === finish) { state.finish = null; }
+      if (shown) {
+        state.owner = frame;
+        guardMenu();
+      }
       menuReply(frame, shown);
     }
     function onComplete(event, xhr, settings) {
@@ -806,13 +818,32 @@
     return true;
   }
 
+  // CLICK-THROUGH GUARD (independent review). A report can place the menu at a point of its
+  // choosing under the reader's pointer, at a moment of its choosing (a reader who has just
+  // clicked anywhere in the report holds a fresh activation), and a menu entry is a one-click
+  // change to issues. So for MENU_GUARD_MS after it appears the menu does not take the pointer:
+  // a reader who meant to open it sees it before a click can land on an entry. A real
+  // right-click is not slowed down.
+  function guardMenu() {
+    var menu = menuMenuElement();
+    if (!menu || !menu.style) { return; }
+    menu.style.pointerEvents = 'none';
+    window.setTimeout(function () { menu.style.pointerEvents = ''; }, MENU_GUARD_MS);
+  }
+
   function pageMenuState() {
-    return window.rrdContextMenuState || (window.rrdContextMenuState = { finish: null });
+    return window.rrdContextMenuState || (window.rrdContextMenuState = { finish: null, owner: null });
   }
 
   function handleContextMenuMessage(frame, data) {
     if (data.rrdContextMenuHide === true) {
-      if (take(frame, 'menu-hide', MENU_HIDE_BURST, MENU_HIDE_PER_SECOND)) { hideMenu(); }
+      // Only the report that opened the menu closes it (independent review): any report could
+      // otherwise keep every other menu on the page shut, core's own on the time-log block
+      // included.
+      var state = pageMenuState();
+      if (state.owner === frame && take(frame, 'menu-hide', MENU_HIDE_BURST, MENU_HIDE_PER_SECOND)) {
+        hideMenu();
+      }
       return;
     }
     var started = gate(frame, 'menu', MENU_BURST, MENU_PER_SECOND) &&

@@ -473,6 +473,9 @@ module RedmineReporterDashboards
       # second slash (a protocol-relative URL), no control character or backslash, bounded.
       def back_path(request)
         return nil unless request.respond_to?(:fullpath)
+        # A page that is not a plain GET (a settings save answering with a script, a refresh over
+        # XHR) has an address that is not a page to come back to: core then uses the Referer.
+        return nil if request.respond_to?(:get?) && (!request.get? || (request.respond_to?(:xhr?) && request.xhr?))
 
         path = request.fullpath.to_s
         return nil unless path.start_with?('/') && !path.start_with?('//')
