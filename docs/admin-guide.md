@@ -537,6 +537,37 @@ bundle exec rake reporter_dashboards:migrate_from_reporter:run RAILS_ENV=product
 `reporter_dashboards:migrate_from_reporter:status` afterwards reports which imported
 templates have drifted from their source.
 
+### Report widgets on dashboards and on My page
+
+The run also repoints the report widgets that still hold a `redmine_reporter` template id,
+on **both** surfaces: project dashboards, and the *My page* blocks `report_by_issues` and
+`report_by_spent_time` (including `__N` instances) in each user's preferences. The plan
+(`…:plan`, `RRD_DRY_RUN=1`) lists every one it would change, per project tab and per user,
+and writes nothing.
+
+- **Marked widgets are skipped.** A widget saved through this plugin's own settings form
+  carries `report_template_origin: rrd` next to `report_template_id`, so a template id of
+  ours is never read as a `redmine_reporter` id, however it lines up with a source id. The
+  importer writes the same marker after it repoints a widget, which is why a second run
+  changes nothing.
+- **Unmarked and mapped:** repointed at the copy and marked. **Unmapped:** reported as
+  `COULD NOT BE MAPPED` and left alone.
+- **Source check.** An issues block is repointed only to an issues template with output
+  `combined`; a spent-time block only to a time-entries `combined` template. Anything else is
+  reported as `CANNOT SHOW THE COPY` and left untouched (and unmarked, so the next run says
+  so again).
+- **How My page is marked.** Core's `my#update_page` stores posted block settings verbatim
+  and gives a plugin no hook, so the plugin's own My page settings form posts the marker as
+  a hidden field. The trade-off: it is client-posted, so a hand-made request can add or drop
+  it. That only affects the poster's own block, and the outcome is a block that is left
+  alone or repointed once, never anyone else's.
+
+**Upgrade note.** A widget saved through this plugin *before* this version has no marker, and
+nothing can tell it apart from an old `redmine_reporter` widget. If widgets were configured
+here before you upgraded, run the migration **once, right after installing this version**,
+and read the plan output first: it lists every widget it would repoint, so you can check that
+each one really is a carried-over one. Re-saving a widget's settings afterwards marks it.
+
 ### Only then remove `redmine_reporter`, and mind which of the two removals you do
 
 This plugin never writes to `redmine_reporter`'s tables. It copies out of them into its own

@@ -68,20 +68,47 @@ module RedmineReporterDashboards
           changes = result.widget_changes
           return [] if changes.empty?
 
+          lines = []
+          [[:project_tab, 'Dashboard report widgets'],
+           [:my_page, 'My page report blocks']].each do |surface, title|
+            lines.concat(surface_lines(changes.select { |change| change.surface == surface },
+                                       title))
+          end
+          lines
+        end
+
+        def surface_lines(changes, title)
+          return [] if changes.empty?
+
           rewritten = changes.count { |change| change.status == :rewritten }
           unknown = changes.select { |change| change.status == :unknown }
+          blocked = changes.select { |change| change.status == :cannot_show }
 
-          lines = ['Dashboard report widgets']
+          lines = [title]
           lines << format('  %-28s %d', 'repointed at the copy', rewritten)
           lines << format('  %-28s %d', 'COULD NOT BE MAPPED', unknown.length) if unknown.any?
+          lines << format('  %-28s %d', 'CANNOT SHOW THE COPY', blocked.length) if blocked.any?
           lines << ''
-          unknown.each do |change|
-            lines << "  project #{change.project_id} tab #{change.tab_id} " \
-                     "widget #{change.block}: stored template #{change.from} was not " \
-                     'imported, so it was left alone — re-pick it in the widget settings'
+          changes.each do |change|
+            next if change.status == :rewritten
+
+            lines << "  #{where(change)} widget #{change.block}: #{detail(change)}"
           end
-          lines << '' if unknown.any?
+          lines << '' if unknown.any? || blocked.any?
           lines
+        end
+
+        def where(change)
+          change.my_page? ? "user #{change.user_id}" : "project #{change.project_id} tab #{change.tab_id}"
+        end
+
+        def detail(change)
+          if change.status == :cannot_show
+            "stored template #{change.from} was left alone, because #{change.reason}"
+          else
+            "stored template #{change.from} was not imported, so it was left alone — " \
+              're-pick it in the widget settings'
+          end
         end
 
         # T-46, §Findings **M-8** — THE COPIES ARE PRIVATE, AND UNTIL NOW NOTHING SAID SO

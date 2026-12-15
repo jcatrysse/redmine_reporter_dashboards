@@ -54,6 +54,7 @@ class ReporterDashboardsImportRunnerTest < ActiveSupport::TestCase
   # write outside both, and are removed by login with their e-mail rows.
   def remove_committed_rows
     Project.where(id: @project.id).update_all(status: Project::STATUS_ACTIVE) if @project
+    UserPreference.where(user_id: Array(@pref_user_ids)).delete_all
     connection.tables
               .select { |name| name.start_with?('reporter_dashboards_') || name == 'reporter_project_tabs' }
               .each { |name| connection.delete("DELETE FROM #{connection.quote_table_name(name)}") }
@@ -936,6 +937,134 @@ class ReporterDashboardsImportRunnerTest < ActiveSupport::TestCase
 
     assert_equal 7, ReporterProjectTab.find(tab.id).settings['news'][:limit],
                  'the import saved a tab it had no change for, and the prune ate the settings'
+  end
+
+  # ------------------------------------------------- build I: origin marker, my page, source check
+
+  # A widget saved through this plugin carries the marker. When its OWN id equals a source id
+  # the migration must leave it alone — on the first run and on every later one. Base: the
+  # marker was only ever written by this importer, so this repointed on each run.
+  def test_a_my_page_block_marked_as_ours_is_never_repointed_even_when_ids_collide
+    source_id = seed_source(name: 'Reporter copy source')
+    user = User.find(2)
+    my_page_block(user, 'report_by_issues', source_id.to_i, marker: 'rrd')
+
+    2.times { run_import }
+
+    assert_equal source_id.to_i, my_page_settings(user, 'report_by_issues')[:report_template_id]
+  end
+
+  def test_a_legacy_my_page_block_is_repointed_and_marked_and_a_second_run_changes_nothing
+    source_id = seed_source(name: 'Reporter copy source')
+    user = User.find(2)
+    my_page_block(user, 'report_by_issues', source_id.to_i)
+    my_page_block(user, 'report_by_issues__1', source_id.to_i)
+
+    first = run_import
+    copy = Template.find_by!(source_template_id: source_id)
+
+    assert_equal 2, first.widget_changes.count { |c| c.my_page? && c.status == :rewritten }
+    %w[report_by_issues report_by_issues__1].each do |block|
+      stored = my_page_settings(user, block)
+      assert_equal copy.id, stored[:report_template_id]
+      assert_equal 'rrd', stored[:report_template_origin]
+    end
+
+    again = run_import
+    assert_empty again.widget_changes.select(&:my_page?)
+    assert_equal copy.id, my_page_settings(user, 'report_by_issues')[:report_template_id]
+  end
+
+  def test_an_unmapped_my_page_block_is_reported_and_left_alone
+    seed_source(name: 'Reporter copy source')
+    user = User.find(2)
+    my_page_block(user, 'report_by_issues', 999_999)
+
+    result = run_import
+
+    change = result.widget_changes.find(&:my_page?)
+    assert_equal [:unknown, user.id], [change.status, change.user_id]
+    stored = my_page_settings(user, 'report_by_issues')
+    assert_equal 999_999, stored[:report_template_id]
+    assert_nil stored[:report_template_origin]
+  end
+
+  # THE SOURCE CHECK, my page. The block is a spent-time block, its stored id maps to an
+  # ISSUES copy: base repointed it anyway (no source check).
+  def test_a_my_page_spent_time_block_is_not_repointed_to_an_issues_copy
+    issues_source = seed_source(name: 'Issues report')
+    user = User.find(2)
+    my_page_block(user, 'report_by_spent_time', issues_source.to_i)
+
+    result = run_import
+
+    change = result.widget_changes.find(&:my_page?)
+    assert_equal :cannot_show, change.status
+    stored = my_page_settings(user, 'report_by_spent_time')
+    assert_equal issues_source.to_i, stored[:report_template_id]
+    assert_nil stored[:report_template_origin]
+    assert_includes RedmineReporterDashboards::Import::ImportReport.render(result),
+                    'CANNOT SHOW THE COPY'
+  end
+
+  def test_a_project_spent_time_block_is_not_repointed_to_an_issues_copy
+    issues_source = seed_source(name: 'Issues report')
+    tab = tab_with_widget(stored_template_id: issues_source.to_i, block: 'report_by_spent_time')
+
+    result = run_import
+
+    assert_equal [:cannot_show], result.widget_changes.map(&:status)
+    assert_equal issues_source.to_i, stored_template_id(tab.reload, block: 'report_by_spent_time')
+    assert_nil tab.block_settings('report_by_spent_time')[:report_template_origin]
+  end
+
+  def test_an_issues_block_is_not_repointed_to_a_time_entries_or_per_record_copy
+    hours = seed_source(type: 'TimeEntriesReportTemplate', name: 'Hours')
+    per_record = seed_source(type: 'IssueReportTemplate', name: 'Per issue')
+    user = User.find(2)
+    my_page_block(user, 'report_by_issues', hours.to_i)
+    my_page_block(user, 'report_by_issues__1', per_record.to_i)
+
+    result = run_import
+
+    assert_equal [:cannot_show, :cannot_show], result.widget_changes.map(&:status)
+    assert_equal hours.to_i, my_page_settings(user, 'report_by_issues')[:report_template_id]
+    assert_equal per_record.to_i, my_page_settings(user, 'report_by_issues__1')[:report_template_id]
+  end
+
+  # THE PLAN. A dry run must predict the my-page changes, the source check included (there is
+  # no copy yet, so the kind comes from the source row), and write nothing.
+  def test_a_dry_run_lists_the_my_page_changes_and_writes_nothing
+    issues_source = seed_source(name: 'Issues report')
+    user = User.find(2)
+    my_page_block(user, 'report_by_issues', issues_source.to_i)
+    my_page_block(user, 'report_by_spent_time', issues_source.to_i)
+    before = UserPreference.find_by!(user_id: user.id).others
+
+    result = run_import(dry_run: true)
+
+    assert_equal [:rewritten, :cannot_show], result.widget_changes.map(&:status)
+    assert_equal before, UserPreference.find_by!(user_id: user.id).others
+    assert_equal 0, Template.count
+    printed = RedmineReporterDashboards::Import::ImportReport.render(result)
+    assert_includes printed, 'My page report blocks'
+    assert_includes printed, "user #{user.id} widget report_by_spent_time"
+  end
+
+  def my_page_block(user, block, template_id, marker: nil)
+    pref = user.pref
+    layout = pref.my_page_layout.dup
+    layout['top'] = (Array(layout['top']) + [block]).uniq
+    pref.my_page_layout = layout
+    settings = { report_template_id: template_id }
+    settings[:report_template_origin] = marker if marker
+    pref.update_block_settings(block, settings)
+    pref.save!
+    (@pref_user_ids ||= []) << user.id
+  end
+
+  def my_page_settings(user, block)
+    UserPreference.find_by!(user_id: user.id).my_page_settings(block)
   end
 
   private

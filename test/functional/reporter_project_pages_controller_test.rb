@@ -146,6 +146,44 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     assert_equal({}, @tab.reload.block_settings)
   end
 
+  # BUILD I — a report widget saved through this controller carries the origin marker, so the
+  # reporter migration never reads its id as a redmine_reporter id.
+  def test_update_page_marks_a_report_widget_as_saved_here
+    @tab.update!(layout: [['report_by_issues']])
+
+    compatible_xhr_request :patch, :update_page, project_id: @project.identifier, tab: @tab.id,
+                                                settings: { report_by_issues: { report_template_id: '7' } }
+
+    assert_response :success
+    stored = @tab.reload.block_settings('report_by_issues')
+    assert_equal 7, stored[:report_template_id]
+    assert_equal 'rrd', stored[:report_template_origin]
+  end
+
+  def test_update_page_marks_an_instance_of_the_widget_and_a_cleared_template
+    @tab.update!(layout: [['report_by_spent_time__1']])
+
+    compatible_xhr_request :patch, :update_page, project_id: @project.identifier, tab: @tab.id,
+                                                settings: { report_by_spent_time__1: { report_template_id: '' } }
+
+    stored = @tab.reload.block_settings('report_by_spent_time__1')
+    assert_nil stored[:report_template_id]
+    assert_equal 'rrd', stored[:report_template_origin]
+  end
+
+  # A save that does not name the template must not claim a legacy id as ours, and a posted
+  # origin is never trusted: the marker says only what the controller says.
+  def test_update_page_does_not_mark_without_a_template_and_ignores_a_posted_origin
+    @tab.update!(layout: [['report_by_issues'], ['news']])
+
+    compatible_xhr_request :patch, :update_page, project_id: @project.identifier, tab: @tab.id,
+                                                settings: { report_by_issues: { query_id: '1', report_template_origin: 'rrd' },
+                                                            news: { limit: '5', report_template_origin: 'rrd' } }
+
+    assert_nil @tab.reload.block_settings('report_by_issues')[:report_template_origin]
+    assert_nil @tab.block_settings('news')[:report_template_origin]
+  end
+
   def test_update_page_saves_valid_block_settings
     @tab.update!(layout: [['news']])
 

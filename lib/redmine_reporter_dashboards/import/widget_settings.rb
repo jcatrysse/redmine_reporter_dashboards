@@ -40,6 +40,27 @@ module RedmineReporterDashboards
     # three are cases where a rewrite would be inventing a mapping, and the honest answer is
     # the settings form the widget already falls back to.
     #
+    # --- BUILD I — THE MARKER IS WRITTEN AT SAVE, AND THE MIGRATION IS SURFACE-WIDE ---
+    #
+    # The marker used to be written by this module alone, so a widget configured through
+    # THIS plugin's own settings form had none, held one of OUR template ids, and was
+    # repointed — on every run, `:unchanged` included — to the copy of whichever reporter
+    # template happened to share the number. Measured on a copy of a real install: three
+    # natively configured widgets moved, one of them a spent-time block onto an issues
+    # template. Now every save through the plugin's forms writes the marker
+    # (`ReporterProjectPagesController#update_page`, `my_page_settings` form field), so
+    # "no marker" means "saved before this version, or by the base plugin".
+    #
+    # The second surface is MY PAGE. The base plugin's my-page blocks used the same block
+    # names and the same `report_template_id` key (`UserPreference#my_page_settings`), and
+    # nothing repointed them. They follow the same three rules as a project tab: marked
+    # means skip, unmarked and mapped means repoint and mark, unmapped is reported.
+    #
+    # And a SOURCE CHECK on both: `report_by_issues` is repointed only to an issues /
+    # `combined` template, `report_by_spent_time` only to a time_entries / `combined` one
+    # (the widget itself resolves nothing else, `WidgetReport::OUTPUT`). Anything else is
+    # `:cannot_show` — reported, untouched, unmarked.
+    #
     # It also never touches `layout`, never adds or removes a widget, and never writes a
     # tab unless at least one of that tab's changes is a `:rewritten` (see `#save`) — so a
     # tab whose every widget is `:unknown` keeps its `updated_on`, a dry run and a real run
@@ -56,8 +77,18 @@ module RedmineReporterDashboards
       ORIGIN_SETTING = 'report_template_origin'
       ORIGIN = 'rrd'
 
+      # `surface` is :project_tab (`project_id`, `tab_id`) or :my_page (`user_id`).
+      # `reason` is only set for `:cannot_show`.
       Change = Struct.new(:project_id, :tab_id, :block, :from, :to, :status, :name,
-                          keyword_init: true)
+                          :surface, :user_id, :reason, keyword_init: true) do
+        def surface
+          self[:surface] || :project_tab
+        end
+
+        def my_page?
+          surface == :my_page
+        end
+      end
 
       class << self
         # `mapping` is `{ source_template_id => Template | nil }`, built by the caller from
@@ -74,15 +105,28 @@ module RedmineReporterDashboards
         # exactly what `Runner`'s class comment calls "worse than no plan at all".
         #
         # `dry_run:` therefore stops at the SAVE rather than at the walk.
-        def apply(mapping, dry_run: false)
+        #
+        # `kinds` is `{ source_template_id => { 'source' =>, 'output' => } }`: what the copy
+        # IS, for the source check. A dry run has no copy to ask, so the caller states what
+        # the copy will be; a real run may omit it and the Template answers. A source with
+        # neither is not checkable and is therefore `:cannot_show` (fail closed).
+        def apply(mapping, dry_run: false, kinds: {})
           changes = []
 
           each_tab do |tab|
-            tab_changes = rewrite_tab(tab, mapping)
+            tab_changes = rewrite_tab(tab, mapping, kinds)
             next if tab_changes.empty?
 
             changes.concat(tab_changes)
             save(tab, tab_changes) unless dry_run
+          end
+
+          each_preference do |pref|
+            pref_changes = rewrite_preference(pref, mapping, kinds)
+            next if pref_changes.empty?
+
+            changes.concat(pref_changes)
+            save_preference(pref, pref_changes) unless dry_run
           end
 
           changes
@@ -103,22 +147,40 @@ module RedmineReporterDashboards
           ReporterProjectTab.order(:project_id, :id).each(&block)
         end
 
-        def rewrite_tab(tab, mapping)
+        def each_preference(&block)
+          UserPreference.order(:id).each(&block)
+        end
+
+        def rewrite_tab(tab, mapping, kinds)
           settings = tab.settings
           return [] unless settings.is_a?(Hash)
 
+          owner = { surface: :project_tab, project_id: tab.project_id, tab_id: tab.id }
+          rewrite_settings(settings, owner, mapping, kinds)
+        end
+
+        # MY PAGE. `my_page_settings` is `{ block => { key => value } }` for every block the
+        # user has configured, report blocks or not; `report_block?` picks ours.
+        def rewrite_preference(pref, mapping, kinds)
+          settings = pref.my_page_settings
+          return [] unless settings.is_a?(Hash)
+
+          rewrite_settings(settings, { surface: :my_page, user_id: pref.user_id },
+                           mapping, kinds)
+        end
+
+        def rewrite_settings(settings, owner, mapping, kinds)
           settings.filter_map do |block, block_settings|
             next unless report_block?(block)
             next unless block_settings.is_a?(Hash)
 
-            change = rewrite_block(tab, block.to_s, block_settings, mapping)
-            change unless change.nil?
+            rewrite_block(owner, block.to_s, block_settings, mapping, kinds)
           end
         end
 
-        def rewrite_block(tab, block, block_settings, mapping)
-          # ALREADY TRANSLATED. Asked first, so a re-run is a no-op even where the numbers
-          # would happen to line up again.
+        def rewrite_block(owner, block, block_settings, mapping, kinds)
+          # ALREADY TRANSLATED, OR SAVED THROUGH THIS PLUGIN. Asked first, so a re-run is a
+          # no-op even where the numbers would happen to line up again.
           return nil if read(block_settings, ORIGIN_SETTING).to_s == ORIGIN
 
           stored = read(block_settings, SETTING)
@@ -126,23 +188,50 @@ module RedmineReporterDashboards
 
           source_id = stored.to_i
           unless mapping.key?(source_id)
-            return Change.new(project_id: tab.project_id, tab_id: tab.id, block: block,
-                              from: source_id, to: nil, status: :unknown, name: nil)
+            return Change.new(**owner, block: block, from: source_id, to: nil,
+                              status: :unknown, name: nil)
+          end
+
+          template = mapping[source_id]
+          reason = source_mismatch(block, kinds[source_id] || kind_of(template))
+          if reason
+            return Change.new(**owner, block: block, from: source_id, to: nil,
+                              status: :cannot_show, name: template&.name, reason: reason)
           end
 
           # NO TEMPLATE MEANS NO WRITE, whatever `dry_run` says. It is only reachable on a
           # dry run today, and a guard that depends on the caller having passed the right
           # flag is one the next caller can lose — writing `nil` into the key a widget
           # resolves through is the one outcome worse than leaving the stale id.
-          template = mapping[source_id]
           if template
             write(block_settings, SETTING, template.id)
             write(block_settings, ORIGIN_SETTING, ORIGIN)
           end
 
-          Change.new(project_id: tab.project_id, tab_id: tab.id, block: block,
-                     from: source_id, to: template&.id, status: :rewritten,
-                     name: template&.name)
+          Change.new(**owner, block: block, from: source_id, to: template&.id,
+                     status: :rewritten, name: template&.name)
+        end
+
+        def kind_of(template)
+          template && { 'source' => template.source.to_s, 'output' => template.output.to_s }
+        end
+
+        # nil when the copy can be shown by this block, else the sentence. The block decides
+        # the source; the output is always `combined` (`WidgetReport::OUTPUT`).
+        def source_mismatch(block, kind)
+          wanted = WidgetReport.source_for(block)
+          return 'the copy cannot be checked' if kind.nil?
+          return nil if kind['source'].to_s == wanted && kind['output'].to_s == WidgetReport::OUTPUT
+
+          "#{ProjectPage.base_block_name(block)} shows #{wanted} templates with output " \
+            "#{WidgetReport::OUTPUT}; the copy is #{kind['source']} / #{kind['output']}"
+        end
+
+        def save_preference(pref, changes)
+          return unless changes.any? { |change| change.status == :rewritten && change.to }
+
+          pref.my_page_settings = pref.my_page_settings
+          pref.save(validate: false)
         end
 
         # `:unknown` changes nothing, so a tab whose every widget is unknown must not be

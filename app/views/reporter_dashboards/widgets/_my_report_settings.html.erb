@@ -35,6 +35,17 @@
     <em class="info"><%= l(:text_reporter_widget_no_templates) %></em>
   <% else %>
     <%= form_tag(my_page_path, remote: true) do %>
+      <%# BUILD I — THE ORIGIN MARKER, as a hidden field. Core's `my#update_page` stores the
+          posted block settings verbatim and offers a plugin no hook, so the form itself says
+          "saved through this plugin". The migration skips a block that carries it (see
+          `Import::WidgetSettings`); without it a native id that equals a reporter id was
+          repointed to an unrelated copy. Trade-off: it is client-posted, so a hand-made
+          request can claim or drop it. That only affects the poster's OWN my-page block
+          (the migration never reads it for anyone else's), and the worst outcomes are a
+          block that is left alone or one that is repointed once, as before this field. %>
+      <%= hidden_field_tag "settings[#{block}][report_template_origin]",
+                           RedmineReporterDashboards::Import::WidgetSettings::ORIGIN,
+                           id: "#{block}_report_template_origin" %>
       <div class="box report-settings">
         <p>
           <label>

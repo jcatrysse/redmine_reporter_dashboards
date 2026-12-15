@@ -44,6 +44,7 @@ class ReporterProjectPagesController < ApplicationController
       next unless RedmineReporterDashboards::ProjectPage.find_block(block)
 
       updates = RedmineReporterDashboards::BlockSettings.sanitize(settings, block: block)
+      mark_report_origin(block, updates)
       next if updates.empty?
 
       @tab.update_block_settings(block, updates)
@@ -57,6 +58,26 @@ class ReporterProjectPagesController < ApplicationController
     @save_failed = !@tab.save
     report_save_failure if @save_failed
   end
+
+  # BUILD I — A REPORT WIDGET SAVED HERE IS MARKED AS THIS PLUGIN'S. The importer repoints
+  # every report widget whose settings lack `report_template_origin: 'rrd'`, reading the
+  # stored id as a redmine_reporter id; a widget saved through this form holds one of OUR ids
+  # and was being repointed to an unrelated copy on every migration run.
+  #
+  # Server-side and keyed on the template id being PRESENT in this save: a save that does not
+  # name the key (a crafted request that only changes the query) must not claim a legacy id
+  # as ours. A client-posted origin is dropped first, so the marker only ever says what this
+  # method says. A save that CLEARS the template is marked too: the state is then "blank, and
+  # ours", which the importer skips either way.
+  def mark_report_origin(block, updates)
+    origin = RedmineReporterDashboards::Import::WidgetSettings::ORIGIN_SETTING
+    updates.delete(origin)
+    return unless RedmineReporterDashboards::WidgetReport.source_for(block)
+    return unless updates.key?(RedmineReporterDashboards::Import::WidgetSettings::SETTING)
+
+    updates[origin] = RedmineReporterDashboards::Import::WidgetSettings::ORIGIN
+  end
+  private :mark_report_origin
 
   # UX decision 4 (Jan, 2026-12-12) — THE SETTINGS FORM OF AN UNCONFIGURED REPORT WIDGET,
   # LOADED WHEN THE EDITOR ASKS FOR IT. It used to be rendered on every page view, for every

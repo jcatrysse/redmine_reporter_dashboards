@@ -146,7 +146,7 @@ module RedmineReporterDashboards
           outcomes = rows.map { |row| import_one(row, actor, dry_run, notes, rewrite) }
 
           Result.new(outcomes: outcomes, notes: notes, dry_run: dry_run,
-                     widget_changes: rewrite_widget_settings(outcomes, dry_run))
+                     widget_changes: rewrite_widget_settings(outcomes, dry_run, rows))
         end
 
         # §Findings S-29 — THE DASHBOARDS ARE PART OF THE MIGRATION, and until now nothing
@@ -169,7 +169,7 @@ module RedmineReporterDashboards
         # nothing has been written, so `template_id` is nil for a row that would be created
         # — and keying on the value rather than the key made every plan report zero widget
         # changes while the real run reported several. `WidgetSettings` reads the key.
-        def rewrite_widget_settings(outcomes, dry_run)
+        def rewrite_widget_settings(outcomes, dry_run, rows = [])
           mapping = outcomes.each_with_object({}) do |outcome, map|
             next if outcome.source_id.nil? || outcome.status == :skipped
 
@@ -187,7 +187,14 @@ module RedmineReporterDashboards
           # base plugin.
           return [] if outcomes.empty?
 
-          WidgetSettings.apply(mapping, dry_run: dry_run)
+          # BUILD I — WHAT EACH COPY IS, for the source check. From the source rows, because
+          # on a dry run there is no copy to ask; the same map `import_one` writes from.
+          kinds = rows.each_with_object({}) do |row, map|
+            mapped = Reporting::Exchange::TYPE_MAP[row['type'].to_s]
+            map[row['id'].to_i] = mapped if mapped
+          end
+
+          WidgetSettings.apply(mapping, dry_run: dry_run, kinds: kinds)
         end
 
         # The divergence report, on its own, writing nothing. `import:status` is this.

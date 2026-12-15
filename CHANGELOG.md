@@ -10,6 +10,23 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Report widgets carry their origin (build I)
+
+- **The reporter migration no longer repoints widgets you configured here.** A report widget
+  saved through this plugin's settings form (project dashboard or My page) is marked as
+  ours, and the migration skips it. Before, a widget holding one of our template ids that
+  happened to equal a `redmine_reporter` id was repointed to an unrelated copy on every run.
+- **My page report blocks are migrated too.** Old `report_by_issues` / `report_by_spent_time`
+  blocks are repointed at the copy and marked, per user, and `…:plan` / `RRD_DRY_RUN=1`
+  list them without writing.
+- **A block is never moved onto the wrong kind of template**: an issues block only to an
+  issues `combined` copy, a spent-time block only to a time-entries `combined` copy.
+  Otherwise it is reported as `CANNOT SHOW THE COPY` and left alone.
+- **Upgrade note:** widgets saved here before this version carry no marker. Run the
+  migration once right after installing; its plan lists every widget it would repoint. See
+  *Report widgets on dashboards and on My page* in `docs/admin-guide.md`.
+- No migration, permission, setting or route.
+
 ### Per-user state for report blocks (build H1, 2026-12-14)
 
 - **A report on a dashboard can remember things per reader**: column layout, starred or
