@@ -44,7 +44,7 @@ module RedmineReporterDashboards
     #
     # The marker used to be written by this module alone, so a widget configured through
     # THIS plugin's own settings form had none, held one of OUR template ids, and was
-    # repointed — on every run, `:unchanged` included — to the copy of whichever reporter
+    # repointed, on the first run that saw it, to the copy of whichever reporter
     # template happened to share the number. Measured on a copy of a real install: three
     # natively configured widgets moved, one of them a spent-time block onto an issues
     # template. Now every save through the plugin's forms writes the marker
@@ -148,7 +148,10 @@ module RedmineReporterDashboards
         end
 
         def each_preference(&block)
-          UserPreference.order(:id).each(&block)
+          # Only rows that mention the key, and in batches: `others` is a YAML blob per user, and
+          # loading every preference of a large install for a one-off task is a memory spike
+          # (also on a dry run). `find_each` orders by id, so reports stay deterministic.
+          UserPreference.where('others LIKE ?', "%#{SETTING}%").find_each(&block)
         end
 
         def rewrite_tab(tab, mapping, kinds)
@@ -164,6 +167,12 @@ module RedmineReporterDashboards
         def rewrite_preference(pref, mapping, kinds)
           settings = pref.my_page_settings
           return [] unless settings.is_a?(Hash)
+
+          # OFF-LAYOUT BLOCKS ARE NOT OURS TO TOUCH: core's `before_save` prunes settings of
+          # blocks the layout does not name, so a rewrite there would be reported and then
+          # discarded, and the save would prune the user's other leftovers as a side effect.
+          on_layout = pref.my_page_layout.values.flatten
+          settings = settings.select { |block, _| on_layout.include?(block.to_s) }
 
           rewrite_settings(settings, { surface: :my_page, user_id: pref.user_id },
                            mapping, kinds)
@@ -193,7 +202,7 @@ module RedmineReporterDashboards
           end
 
           template = mapping[source_id]
-          reason = source_mismatch(block, kinds[source_id] || kind_of(template))
+          reason = source_mismatch(block, kind_of(template) || kinds[source_id])
           if reason
             return Change.new(**owner, block: block, from: source_id, to: nil,
                               status: :cannot_show, name: template&.name, reason: reason)

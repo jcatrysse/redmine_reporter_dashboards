@@ -942,8 +942,9 @@ class ReporterDashboardsImportRunnerTest < ActiveSupport::TestCase
   # ------------------------------------------------- build I: origin marker, my page, source check
 
   # A widget saved through this plugin carries the marker. When its OWN id equals a source id
-  # the migration must leave it alone — on the first run and on every later one. Base: the
-  # marker was only ever written by this importer, so this repointed on each run.
+  # the migration must leave it alone. NOT red on base (base never read My page at all); it
+  # pins the marker rule for the new surface. The red-on-base cases are the legacy, source
+  # check and dry-run tests below, and the integration test.
   def test_a_my_page_block_marked_as_ours_is_never_repointed_even_when_ids_collide
     source_id = seed_source(name: 'Reporter copy source')
     user = User.find(2)
@@ -1049,6 +1050,20 @@ class ReporterDashboardsImportRunnerTest < ActiveSupport::TestCase
     printed = RedmineReporterDashboards::Import::ImportReport.render(result)
     assert_includes printed, 'My page report blocks'
     assert_includes printed, "user #{user.id} widget report_by_spent_time"
+  end
+
+  # Core prunes off-layout settings on save, so such a block is neither reported nor touched.
+  def test_a_my_page_block_that_is_not_on_the_layout_is_ignored
+    source_id = seed_source(name: 'Reporter copy source')
+    user = User.find(2)
+    my_page_block(user, 'report_by_issues', source_id.to_i)
+    pref = UserPreference.find_by!(user_id: user.id)
+    pref.others[:my_page_settings]['report_by_issues__2'] = { report_template_id: source_id.to_i }
+    pref.update_column(:others, pref.others)
+
+    result = run_import
+
+    assert_equal ['report_by_issues'], result.widget_changes.select(&:my_page?).map(&:block)
   end
 
   def my_page_block(user, block, template_id, marker: nil)

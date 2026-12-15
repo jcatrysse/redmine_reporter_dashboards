@@ -15,16 +15,19 @@ template that can cover spent time.
 - **The reporter migration no longer repoints widgets you configured here.** A report widget
   saved through this plugin's settings form (project dashboard or My page) is marked as
   ours, and the migration skips it. Before, a widget holding one of our template ids that
-  happened to equal a `redmine_reporter` id was repointed to an unrelated copy on every run.
+  happened to equal a `redmine_reporter` id was repointed to an unrelated copy.
 - **My page report blocks are migrated too.** Old `report_by_issues` / `report_by_spent_time`
   blocks are repointed at the copy and marked, per user, and `…:plan` / `RRD_DRY_RUN=1`
   list them without writing.
 - **A block is never moved onto the wrong kind of template**: an issues block only to an
   issues `combined` copy, a spent-time block only to a time-entries `combined` copy.
   Otherwise it is reported as `CANNOT SHOW THE COPY` and left alone.
-- **Upgrade note:** widgets saved here before this version carry no marker. Run the
-  migration once right after installing; its plan lists every widget it would repoint. See
-  *Report widgets on dashboards and on My page* in `docs/admin-guide.md`.
+- **Upgrade note:** widgets saved here before this version carry no marker, and **My page
+  blocks are newly in scope** of the migration, so such a block whose template id equals a
+  `redmine_reporter` id would be repointed. Run `…:plan` first, and re-save (after checking
+  the picked template) every widget you configured here before running the migration for
+  the first time. See *Report widgets on dashboards and on My page* in
+  `docs/admin-guide.md`.
 - No migration, permission, setting or route.
 
 ### Per-user state for report blocks (build H1, 2026-12-14)

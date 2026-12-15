@@ -563,10 +563,14 @@ and writes nothing.
   alone or repointed once, never anyone else's.
 
 **Upgrade note.** A widget saved through this plugin *before* this version has no marker, and
-nothing can tell it apart from an old `redmine_reporter` widget. If widgets were configured
-here before you upgraded, run the migration **once, right after installing this version**,
-and read the plan output first: it lists every widget it would repoint, so you can check that
-each one really is a carried-over one. Re-saving a widget's settings afterwards marks it.
+nothing can tell it apart from an old `redmine_reporter` widget. **My page blocks are newly in
+scope of the migration**, so this applies to them too. On an install where widgets were
+configured here before upgrading, run the migration **once, right after installing this
+version**, and **read the plan output first**: it lists every widget it would repoint, per
+project tab and per user, so you can see which ones are not carried-over ones. Protect those
+before the real run: open the widget's settings, check the picked template in the picker (it
+is preselected by id), and save, which marks it. A widget you do not protect is repointed once
+and then marked.
 
 ### Only then remove `redmine_reporter`, and mind which of the two removals you do
 
