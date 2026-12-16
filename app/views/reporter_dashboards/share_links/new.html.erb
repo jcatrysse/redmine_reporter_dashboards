@@ -10,7 +10,11 @@
 
   Redmine's own chrome only — `box tabular`, `p`, `.info`, `.warning`.
 %>
-<h2><%= l(:label_reporter_share_link_new) %></h2>
+<%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)],
+          [@template.name, project_reporter_template_path(@project, @template)],
+          [l(:label_reporter_share_link_plural),
+           project_reporter_template_share_links_path(@project, @template)],
+          l(:label_reporter_share_link_new) %>
 
 <p><%= link_to @template.name, project_reporter_template_path(@project, @template) %></p>
 
@@ -81,4 +85,3 @@
   </p>
 <% end %>
 
-<% html_title l(:label_reporter_share_link_new) %>

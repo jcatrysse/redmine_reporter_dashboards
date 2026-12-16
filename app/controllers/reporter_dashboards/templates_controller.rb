@@ -42,6 +42,10 @@ module ReporterDashboards
     # the same editor (Build G). See `TemplateAuthoring`.
     include TemplateAuthoring
 
+    # The pages are reached from the project settings tab, so Settings stays marked (UX-02),
+    # as core's `RepositoriesController` and `IssueCategoriesController` do.
+    menu_item :settings
+
     before_action :find_project_by_project_id
     before_action :require_reports_module
     before_action :authorize

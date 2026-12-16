@@ -39,7 +39,16 @@
     and not `@template` decides between Save and Create — see the contextual block below. %>
 <% editor_targets = @editor_targets || reporter_template_editor_targets(@project, @preview_base) %>
 
-<h2><%= l(:label_preview) %><% if @template.name.present? %>: <%= @template.name %><% end %></h2>
+<% preview_heading = @template.name.present? ? "#{l(:label_preview)}: #{@template.name}" : l(:label_preview) %>
+<%# A project preview sits under its template list (UX-01); a global template's preview
+    belongs to Administration -> Reports, which has no project list to go back to. %>
+<% if @project %>
+  <%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)],
+            preview_heading %>
+<% else %>
+  <h2><%= preview_heading %></h2>
+  <% html_title preview_heading %>
+<% end %>
 
 <div class="contextual">
   <%# `@preview_base` AND NOT `@template`. The subject of a preview is a `dup` of the

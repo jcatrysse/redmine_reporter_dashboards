@@ -11,7 +11,7 @@
   <% end %>
 </div>
 
-<h2><%= l(:label_reporter_schedule_plural) %></h2>
+<%= title l(:label_reporter_schedule_plural) %>
 
 <%= render partial: 'reporter_dashboards/schedules/list',
            locals: { schedules: @schedules, heartbeat: @heartbeat, project: @project } %>

@@ -90,7 +90,7 @@
   <% end %>
 </div>
 
-<h2><%= @template.name %></h2>
+<%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)], @template.name %>
 
 <%# §Findings S-14 — the narrowing is stated, never silent. Answers nil for an issue
     template and for an actor who sees every hour in the project, so this is rendered

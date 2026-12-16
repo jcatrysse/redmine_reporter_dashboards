@@ -18,9 +18,9 @@
               class: 'icon icon-add' %>
 </div>
 
-<h2><%= l(:label_reporter_share_link_plural) %></h2>
-
-<p><%= link_to @template.name, project_reporter_template_path(@project, @template) %></p>
+<%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)],
+          [@template.name, project_reporter_template_path(@project, @template)],
+          l(:label_reporter_share_link_plural) %>
 
 <%#
   THE TOKEN, SHOWN ONCE AND NEVER AGAIN. Only its digest is stored, so this is the single
@@ -117,4 +117,3 @@
   <p class="nodata"><%= l(:label_no_data) %></p>
 <% end %>
 
-<% html_title l(:label_reporter_share_link_plural) %>

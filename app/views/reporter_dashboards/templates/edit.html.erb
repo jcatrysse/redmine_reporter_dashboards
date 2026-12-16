@@ -12,7 +12,10 @@
               class: 'icon icon-download' %>
 </div>
 
-<h2><%= l(:label_reporter_template) %>: <%= @template.name %></h2>
+<%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)],
+          [@template.name_was.presence || @template.name,
+           project_reporter_template_path(@project, @template)],
+          l(:button_edit) %>
 
 <%= render partial: 'editor',
            locals: { url: project_reporter_template_path(@project, @template),

@@ -6,7 +6,7 @@
   <%= stylesheet_link_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
 <% end %>
 
-<h2><%= l(:label_reporter_template_new) %></h2>
+<%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)], l(:label_reporter_template_new) %>
 
 <%#
   T-37 / FR-73 — THE GALLERY COMES FIRST, and only on this page.

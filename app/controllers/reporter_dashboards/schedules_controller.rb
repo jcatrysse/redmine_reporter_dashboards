@@ -50,6 +50,10 @@ module ReporterDashboards
     # exists on Redmine 6+ and raises on 5.1) and lives in the dashboard's helper.
     helper :reporter_project_pages
 
+    # The pages are reached from the project settings tab, so Settings stays marked (UX-02),
+    # as core's `RepositoriesController` and `IssueCategoriesController` do.
+    menu_item :settings
+
     before_action :find_project_by_project_id
     before_action :require_reports_module
     before_action :authorize

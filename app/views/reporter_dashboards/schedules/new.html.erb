@@ -1,4 +1,4 @@
-<h2><%= l(:label_reporter_schedule_new) %></h2>
+<%= title [l(:label_reporter_schedule_plural), project_reporter_schedules_path(@project)], l(:label_reporter_schedule_new) %>
 
 <%= labelled_form_for :schedule, @schedule,
                       url: project_reporter_schedules_path(@project),

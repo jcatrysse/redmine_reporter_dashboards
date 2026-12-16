@@ -11,7 +11,7 @@
   <% end %>
 </div>
 
-<h2><%= l(:label_reporter_template_plural) %></h2>
+<%= title l(:label_reporter_template_plural) %>
 
 <%= render partial: 'reporter_dashboards/templates/list',
            locals: { templates: @templates, project: @project } %>

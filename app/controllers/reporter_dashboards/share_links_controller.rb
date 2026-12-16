@@ -42,6 +42,10 @@ module ReporterDashboards
     # UNSCOPED `authorize` — no `only:`, no `except:`, no `skip_before_action` — because the
     # review of T-40 defeated a per-controller check with exactly those two lines, and
     # `spec/permissions/permission_map_spec.rb` reads them out of the AST.
+    # The pages are reached from the project settings tab, so Settings stays marked (UX-02),
+    # as core's `RepositoriesController` and `IssueCategoriesController` do.
+    menu_item :settings
+
     before_action :find_project_by_project_id
     before_action :require_reports_module
     before_action :authorize

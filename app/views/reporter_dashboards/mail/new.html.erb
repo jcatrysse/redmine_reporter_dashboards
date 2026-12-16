@@ -16,7 +16,9 @@
               project_reporter_mail_sends_path(@project), class: 'icon icon-list' %>
 </div>
 
-<h2><%= l(:label_reporter_adhoc_mail) %></h2>
+<%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)],
+          [@template.name, project_reporter_template_path(@project, @template)],
+          l(:label_reporter_adhoc_mail) %>
 
 <p><%= l(:text_reporter_adhoc_mail_intro_form, name: @template.name) %></p>
 
