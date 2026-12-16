@@ -1,26 +1,6 @@
 {% comment %}
-=====================================================================
- One document per issue — the smallest useful report
- ---------------------------------------------------------------------
- Set the template's OUTPUT to "One document per issue" and its SOURCE to
- "Issues". Every issue in the selected query then produces one PDF page
- (or one page per issue in the combined download).
-
- Inside a per-issue template the variable is `issue`. The sidebar beside
- the editor lists everything it can print, with a copyable snippet for
- each accessor — that list is read from the code itself, so it cannot
- tell you about a field that no longer exists.
-
- THE THREE CLASSES USED BELOW ARE THIS PLUGIN'S ONLY PUBLIC ONES:
-
-   .rrd-card    a block that is never split across a page break
-   .rrd-number  right-aligned, with figures that line up in a column
-   .rrd-muted   smaller, quieter text
-
- Everything else is styled by the report stylesheet, which is the same
- one the HTML preview and the PDF use — so what you see in the preview
- is what the PDF has, at a different size.
-=====================================================================
+ Data source: Issues. Output: One document per issue.
+ The variable is issue; the Template reference beside the editor lists everything it can print.
 {% endcomment %}
 
 <h1>{{ issue.tracker }} #{{ issue.id }}</h1>

@@ -1,47 +1,6 @@
 {% comment %}
-=====================================================================
- Spent time — the same tag, pointed at the other table
- ---------------------------------------------------------------------
- Set the template's SOURCE to "Spent time" and its OUTPUT to "One
- document for the whole set". The report then resolves through a
- spent-time query rather than an issue query, and the variable is
- `time_entries` instead of `issues`.
-
- `{% sql_aggregate %}` sums HOURS here rather than counting issues, and
- that is the default rather than something you ask for: `bucket.count`
- carries the measure, which is hours on this source and a count of issues
- on the other. A template written against one source therefore reads the
- other, which is the point of there being one tag.
-
- THREE THINGS THIS SOURCE DOES DIFFERENTLY, and each is refused VISIBLY
- rather than ignored — a refusal appears under the preview as a "reduced"
- note naming the reason:
-
-   * `from:` is not used. The scope comes from the template's source and
-     the saved query on the page; use `query_id:` to point at a saved
-     SPENT-TIME query.
-   * `measure:` takes `hours` (the default) or `count`. There is no
-     `of:` — the field is decided by the source.
-   * there are no drill-through URLs and no custom-field dimensions, and
-     no period series either: a time entry is not opened and closed, so a
-     `{% sql_aggregate %}` with no `group_by` is refused here.
-
- The dimensions on the entry itself are `activity`, `user`, `project` and
- `issue`; `tracker`, `status`, `version` and `category` need the entry
- joined to its issue, which a saved spent-time query provides.
-
- ONE OF THOSE FOUR CANNOT BE NAMED TODAY. A tag parameter that is a bare
- word is resolved as a Liquid variable, and `user` and `project` are
- ALWAYS variables in a report — so `group_by: user` asks for
- `group_by: "Redmine Admin"` and the page says so. Quoting does not help:
- the quotes are stripped before the lookup. It is a defect in the tag
- rather than in this starter, it is reported, and until it is fixed the
- two dimensions below are the ones to use.
-
- YOU SEE THE HOURS YOUR ROLE LETS YOU SEE. If a role may only read its
- own time entries, the report says so above the numbers rather than
- quietly reporting one person's timesheet as the project's total.
-=====================================================================
+ Data source: Spent time. Output: One document for the whole set.
+ The variable is time_entries and sql_aggregate sums hours; group by activity or issue (user and project cannot be named as a dimension yet).
 {% endcomment %}
 
 {% sql_aggregate group_by: activity, assign_to: by_activity %}
