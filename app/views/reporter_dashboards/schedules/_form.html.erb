@@ -7,16 +7,23 @@
     controller accepts would be a form that fails confusingly, and a controller that
     accepted more than the picker offers would be a disclosure hole reached through a
     hand-made request — somebody else's PRIVATE template, mailed to a list of your choosing.
+    Global templates are offered too (UX-50), as the dashboard's report block offers them.
   %>
   <p>
     <label for="schedule_template_id"><%= l(:field_redmine_reporter_dashboards_schedule_template) %>
       <span class="required">*</span></label>
+    <%# A global template is marked, as in the template list, so it cannot be mistaken for a
+        project template of the same name. %>
     <%= select_tag 'schedule[template_id]',
-                   options_from_collection_for_select(
+                   options_for_select(
                      RedmineReporterDashboards::Template.visible(User.current)
-                                                        .where(project_id: @project.id)
-                                                        .order(:name, :id),
-                     :id, :name, @schedule.template_id
+                                                        .where(project_id: [nil, @project.id])
+                                                        .order(:name, :id)
+                                                        .map { |t|
+                                                          [t.project_id ? t.name : "#{t.name} (#{l(:label_reporter_template_global)})",
+                                                           t.id]
+                                                        },
+                     @schedule.template_id
                    ),
                    include_blank: true %>
   </p>

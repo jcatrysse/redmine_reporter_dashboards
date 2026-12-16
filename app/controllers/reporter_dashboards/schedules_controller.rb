@@ -264,7 +264,9 @@ module ReporterDashboards
         return
       end
 
-      template = Template.visible(User.current).where(project_id: @project.id).find_by(id: id)
+      # The project's templates and the global ones (UX-50), the set the picker lists.
+      template = Template.visible(User.current).where(project_id: [nil, @project.id])
+                         .find_by(id: id)
       # Left unset rather than silently kept: `template_id` is `presence: true`, so an
       # unresolvable one fails validation and the form says so, instead of quietly keeping
       # whatever the row had before.

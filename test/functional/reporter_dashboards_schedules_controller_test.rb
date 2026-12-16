@@ -806,4 +806,33 @@ class ReporterDashboardsSchedulesControllerTest < Redmine::ControllerTest
       routes.recognize_path(path, method: :get)
     end
   end
+
+  # UX-50 — a global template is schedulable, and widening to it did not widen to another
+  # project's templates.
+  def test_a_global_template_can_be_scheduled_and_another_projects_cannot
+    global = Template.create!(project: nil, author_id: User.find(1).id, name: 'Everywhere',
+                              content: '<p>g</p>', visibility: Template::VISIBILITY_PUBLIC)
+    # Project 2 has the reports module too, and @author's role there may view reports, so
+    # only the project bound keeps its template out, not its visibility.
+    Project.find(2).enable_module!(:reporter_dashboards_reports)
+    elsewhere = Template.create!(project: Project.find(2), author_id: @author.id,
+                                 name: 'Elsewhere', content: '<p>e</p>',
+                                 visibility: Template::VISIBILITY_PUBLIC)
+
+    get :new, params: { project_id: @project.id }
+    assert_select 'select#schedule_template_id option[value=?]', global.id.to_s
+    assert_select 'select#schedule_template_id option[value=?]', elsewhere.id.to_s, count: 0
+
+    post :create, params: { project_id: @project.id,
+                            schedule: { template_id: global.id, repeat: 'daily',
+                                        start_date: '2026-03-01' } }
+    assert_equal global.id, Schedule.order(:id).last.template_id
+
+    assert_no_difference 'Schedule.count' do
+      post :create, params: { project_id: @project.id,
+                              schedule: { template_id: elsewhere.id, repeat: 'daily',
+                                          start_date: '2026-03-01' } }
+    end
+    assert_response :unprocessable_entity
+  end
 end
