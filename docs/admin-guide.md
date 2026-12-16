@@ -719,7 +719,7 @@ Move the template into **Reports → Templates** and it works.
 | `reporter_dashboards:migrate_from_reporter:plan` | no | Survey the other plugin's data |
 | `reporter_dashboards:migrate_from_reporter:run` | yes | Copy its templates in |
 | `reporter_dashboards:migrate_from_reporter:status` | no | Which imports have drifted |
-| `reporter_dashboards:export:bundle` | no | Write a template bundle to stdout or `RRD_OUT` |
+| `reporter_dashboards:export:bundle` | no | Write a template bundle to stdout or `RRD_OUT`: the global templates only, `RRD_PROJECT=<identifier>` for one project, `RRD_ALL=1` for every template |
 | `reporter_dashboards:import:plan` | no | Say what importing `RRD_FILE` would do. `RRD_PROJECT=<identifier>` or `RRD_GLOBAL=1` is required |
 | `reporter_dashboards:import:run` | yes | Import it, into `RRD_PROJECT` or, with `RRD_GLOBAL=1`, as global templates |
 | `reporter_dashboards:lint_templates` | no | Lint every template in the installation |

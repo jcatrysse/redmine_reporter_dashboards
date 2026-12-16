@@ -95,16 +95,15 @@ namespace :reporter_dashboards do
   # including that `import:*` is the BUNDLE now and `migrate_from_reporter:*` is the
   # migration, so the two cannot silently swap back.
   namespace :export do
-    desc 'Write a template bundle to stdout, or to RRD_OUT (RRD_PROJECT=id|identifier ' \
-         'limits it to one project; writes nothing to the database)'
+    desc 'Write a template bundle to stdout, or to RRD_OUT. Without a variable it writes ' \
+         'the global templates only; RRD_PROJECT=id|identifier writes one project\'s, ' \
+         'RRD_ALL=1 every template (writes nothing to the database)'
     task bundle: :environment do
       require File.expand_path('../redmine_reporter_dashboards/exchange_tasks', __dir__)
       tasks = RedmineReporterDashboards::ExchangeTasks
 
       begin
-        project = tasks.find_project(ENV['RRD_PROJECT'])
-        templates = RedmineReporterDashboards::Template.where(project_id: project&.id)
-                                                       .order(:name, :id)
+        templates, selection = tasks.export_selection(ENV['RRD_PROJECT'], ENV['RRD_ALL'])
         bytes = RedmineReporterDashboards::Reporting::Bundle.dump(
           templates,
           # THE CLOCK IS READ HERE AND NOWHERE ELSE ON THIS PATH. `Bundle.dump` takes the
@@ -122,6 +121,9 @@ namespace :reporter_dashboards do
         exit 2
       end
 
+      # WHAT WAS WRITTEN, on stderr so a bundle on stdout stays byte-exact (UX-38: an export
+      # without RRD_PROJECT read as "everything" and held the global templates only).
+      warn "#{templates.size} template(s): #{selection}"
       if ENV['RRD_OUT'].present?
         File.binwrite(ENV['RRD_OUT'], bytes)
         warn "wrote #{bytes.bytesize} bytes to #{ENV['RRD_OUT']}"

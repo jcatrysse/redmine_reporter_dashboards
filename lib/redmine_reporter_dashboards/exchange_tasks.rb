@@ -57,6 +57,27 @@ module RedmineReporterDashboards
               'project, RRD_GLOBAL=1 makes them global templates, offered in every project.'
       end
 
+      # WHAT `export:bundle` WRITES, AND THE SENTENCE THAT SAYS SO (UX-38). Without a
+      # variable it writes the global templates only, as it always did, and now says so;
+      # `RRD_ALL=1` writes every template in the installation.
+      def export_selection(project_reference, all_flag)
+        if all_flag.to_s.strip == '1'
+          raise Refused, 'set RRD_PROJECT or RRD_ALL=1, not both' unless
+            project_reference.to_s.strip.empty?
+
+          return [::RedmineReporterDashboards::Template.order(:name, :id),
+                  'every template in this installation']
+        end
+
+        project = find_project(project_reference)
+        scope = ::RedmineReporterDashboards::Template.where(project_id: project&.id)
+                                                     .order(:name, :id)
+        return [scope, "the templates of project #{project.identifier}"] if project
+
+        [scope, 'global templates only (RRD_PROJECT=<identifier> for one project, ' \
+                'RRD_ALL=1 for every template)']
+      end
+
       # `nil` MEANS "TEMPLATES WITH NO PROJECT", WHICH IS A REAL AND DIFFERENT THING from
       # "every project" — `Template#project` is `optional: true` and a project-less
       # template is admin-only by construction (`#editable_by?`). So an ABSENT

@@ -268,4 +268,47 @@ class ExchangeRakeTest < ActiveSupport::TestCase
     assert_match(/^Owner: +#{@admin.login} \(#{Regexp.escape(@admin.name)}\)$/, output)
     assert_match(/^Visibility: +a new template is private to its owner/, output)
   end
+
+  # ------------------------------------------------------------------ the export (UX-38)
+
+  def test_an_export_without_a_variable_says_it_wrote_the_global_templates_only
+    Template.create!(project: nil, author: @admin, name: 'Everywhere',
+                     content: '<p>g</p>', source: 'issues', output: 'combined')
+    Template.create!(project: @project, author: @admin, name: 'Here only',
+                     content: '<p>p</p>', source: 'issues', output: 'combined')
+    ENV['RRD_OUT'] = @tmp
+
+    _output, status = invoke('reporter_dashboards:export:bundle')
+
+    assert_equal 0, status
+    assert_match(/^1 template\(s\): global templates only/, @err)
+    assert_equal ['Everywhere'], JSON.parse(File.binread(@tmp))['templates'].pluck('name')
+  end
+
+  def test_rrd_all_exports_every_template
+    Template.create!(project: nil, author: @admin, name: 'Everywhere',
+                     content: '<p>g</p>', source: 'issues', output: 'combined')
+    Template.create!(project: @project, author: @admin, name: 'Here only',
+                     content: '<p>p</p>', source: 'issues', output: 'combined')
+    ENV['RRD_ALL'] = '1'
+    ENV['RRD_OUT'] = @tmp
+
+    _output, status = invoke('reporter_dashboards:export:bundle')
+
+    assert_equal 0, status
+    names = JSON.parse(File.binread(@tmp))['templates'].pluck('name')
+    assert_equal names.sort, Template.pluck(:name).sort
+    assert_include 'Here only', names
+    assert_match(/every template in this installation/, @err)
+  end
+
+  def test_rrd_all_with_rrd_project_is_refused
+    ENV['RRD_ALL'] = '1'
+    ENV['RRD_PROJECT'] = @project.identifier
+
+    _output, status = invoke('reporter_dashboards:export:bundle')
+
+    assert_equal 2, status
+    assert_match(/not both/, @err)
+  end
 end
