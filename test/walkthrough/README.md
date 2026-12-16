@@ -25,7 +25,10 @@ again after a fix and compare.
 
 - A Redmine 7.0 checkout with this plugin under `plugins/redmine_reporter_dashboards`,
   migrated, running in **development** mode on its own database (never a test or
-  production database: the seed deletes plugin data).
+  production database: the seed deletes plugin data). Both seeds abort unless
+  `Rails.env.development?`: `seed.rb` resets the password of the existing `admin` account
+  and of the walk users to a default that is public in this repository, and
+  `legacy_seed.rb` drops and rebuilds the `report_templates` table.
 - Mail delivered to files, so the mail steps send nothing, in `config/configuration.yml`:
 
   ```yaml

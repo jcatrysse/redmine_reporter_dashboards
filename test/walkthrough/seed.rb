@@ -21,6 +21,10 @@
 # schedules, share links, sent mail, My page report blocks), so that each walk starts
 # from the same state. Core data is kept.
 
+# Refused outside development: it resets the password of the existing `admin` account and of
+# the walk users to a default that is public in this repository.
+abort 'test/walkthrough/seed.rb runs in the development environment only.' unless Rails.env.development?
+
 PASSWORD = ENV.fetch('WALK_PASSWORD', 'Walkthrough1!')
 RNG = Random.new(20_261_216)
 

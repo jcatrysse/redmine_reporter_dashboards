@@ -7,6 +7,10 @@
 # point at a reporter template id (no origin marker): one on a project dashboard, one on
 # the manager's My page. Re-running rebuilds the table and the widgets.
 
+# Refused outside development: it drops and rebuilds `report_templates`, which on a real
+# installation is the old plugin's data.
+abort 'test/walkthrough/legacy_seed.rb runs in the development environment only.' unless Rails.env.development?
+
 conn = ActiveRecord::Base.connection
 conn.drop_table(:report_templates, if_exists: true)
 conn.create_table(:report_templates) do |t|
