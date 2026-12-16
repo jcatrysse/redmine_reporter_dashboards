@@ -621,7 +621,7 @@ decision belongs to. The run's own output says the same thing and counts them.
 An orientation this importer does not recognise becomes portrait and is reported as a note
 rather than applied quietly.
 
-**If you migrated before this was fixed, re-run `import:run`.** Early copies came through
+**If you migrated before this was fixed, re-run `migrate_from_reporter:run`.** Early copies came through
 portrait with no description whatever the source said, and the run reported them as
 `unchanged` because it compared only the body. A re-run now compares the presentation as
 well and corrects it: the template's content and its version history are untouched, and the
@@ -719,9 +719,9 @@ Move the template into **Reports → Templates** and it works.
 | `reporter_dashboards:migrate_from_reporter:plan` | no | Survey the other plugin's data |
 | `reporter_dashboards:migrate_from_reporter:run` | yes | Copy its templates in |
 | `reporter_dashboards:migrate_from_reporter:status` | no | Which imports have drifted |
-| `reporter_dashboards:exchange:bundle` | no | Write a template bundle to stdout or `RRD_OUT` |
-| `reporter_dashboards:exchange:plan` | no | Say what importing `RRD_FILE` would do |
-| `reporter_dashboards:exchange:run` | yes | Import it |
+| `reporter_dashboards:export:bundle` | no | Write a template bundle to stdout or `RRD_OUT` |
+| `reporter_dashboards:import:plan` | no | Say what importing `RRD_FILE` would do |
+| `reporter_dashboards:import:run` | yes | Import it |
 | `reporter_dashboards:lint_templates` | no | Lint every template in the installation |
 
 ## Troubleshooting

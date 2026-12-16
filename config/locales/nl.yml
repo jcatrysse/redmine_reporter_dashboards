@@ -256,7 +256,7 @@ nl:
   text_reporter_failure_document_notice: "Dit document is niet het rapport. Het legt vast dat het rapport niet kon worden geproduceerd. Vermeld de correlatie-id hierboven wanneer u een beheerder vraagt om het logboek te bekijken."
   text_reporter_failure_document_value_unavailable: "Deze waarde kon niet in dit document worden weergegeven."
   error_reporter_template_import_no_file: "Kies een bestand om te importeren."
-  error_reporter_template_import_many: "Dit bestand bevat %{count} rapportsjablonen, en dit formulier importeert er één. Gebruik de rake-taken reporter_dashboards:exchange:plan en :apply om een hele bundel te importeren."
+  error_reporter_template_import_many: "Dit bestand bevat %{count} rapportsjablonen, en dit formulier importeert er één. Gebruik de rake-taken reporter_dashboards:import:plan en reporter_dashboards:import:run om een hele bundel te importeren."
   error_reporter_template_page_furniture_slots: "Maximaal %{max} delen, gescheiden door |."
   error_reporter_template_page_furniture_token: "Onbekend token. Gebruik: %{tokens}"
   error_reporter_template_import_too_large: "Dat bestand is te groot om te importeren. De limiet is %{limit} bytes."
