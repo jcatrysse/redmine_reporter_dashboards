@@ -1,0 +1,5061 @@
+{
+ "chromium-1366": [
+  {
+   "step": "A01",
+   "caption": "Empty dashboard: the only content is \"No data to display\"",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A02",
+   "caption": "The gear was clicked on a dashboard that has no saved tab yet",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "settingsBoxVisible": false
+  },
+  {
+   "step": "A03",
+   "caption": "A report block straight after \"Add:\": not set up yet, options icon only on hover",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=8",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A04",
+   "caption": "The report block options: query and template",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=8",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A05",
+   "caption": "The configured report block",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=8",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "templatesOffered": [
+    "",
+    "Created and closed per month",
+    "Issue list",
+    "Open work by status"
+   ]
+  },
+  {
+   "step": "A06",
+   "caption": "Three blocks; moving is by arrow links, not drag and drop as on My page",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=8",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "moveLinks": 4
+  },
+  {
+   "step": "A07",
+   "caption": "After pressing \"Move down\" on the first block",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=8",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A08",
+   "caption": "The dashboard settings box opened with the gear",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A09",
+   "caption": "The \"Add tab\" form",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?new_tab=1&tab=8",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Add tab",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A10",
+   "caption": "After adding the tab \"Fieldwork\"",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=9",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Fieldwork",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A11",
+   "caption": "After the close icon of the first block: removed without a question",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=8",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "dialog": null
+  },
+  {
+   "step": "A12",
+   "caption": "North quay has only the dashboards module: what \"Add:\" offers",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour-north/reporter",
+   "title": "Project dashboard - North quay - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "blocksOffered": [
+    "",
+    "Issues assigned to me",
+    "Reported issues",
+    "Updated issues",
+    "Watched issues",
+    "Issues",
+    "Latest news",
+    "Calendar",
+    "Documents",
+    "Spent time",
+    "Activity",
+    "Issue report",
+    "Spent time report"
+   ]
+  },
+  {
+   "step": "A12b",
+   "caption": "North quay: the report block added anyway, and what its options offer",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour-north/reporter?tab=10",
+   "title": "Project dashboard - North quay - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "templatesOffered": [
+    "",
+    "Open work by status"
+   ]
+  },
+  {
+   "step": "A13",
+   "caption": "Office move: neither module, no \"Project dashboard\" item",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/plain",
+   "title": "Overview - Office move - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Overview"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark",
+    "New subproject",
+    "Close",
+    "Delete",
+    "Settings"
+   ],
+   "errors": []
+  },
+  {
+   "step": "A14",
+   "caption": "Office move: the dashboard URL with the module off",
+   "user": "admin",
+   "status": 404,
+   "url": "/projects/plain/reporter",
+   "title": "404 - Office move - Redmine",
+   "h2": "404",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The page you were trying to access doesn't exist or has been removed."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A15",
+   "caption": "Reader (view permission only): no Add, no gear, no block icons",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A16",
+   "caption": "Viewer (core Reporter role only): no \"Project dashboard\" item",
+   "user": "viewer",
+   "status": 200,
+   "url": "/projects/harbour",
+   "title": "Overview - Harbour survey 2026 - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Overview"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark"
+   ],
+   "errors": []
+  },
+  {
+   "step": "A17",
+   "caption": "Viewer opens the dashboard URL directly",
+   "user": "viewer",
+   "status": 403,
+   "url": "/projects/harbour/reporter",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A18",
+   "caption": "Outsider opens the dashboard URL directly",
+   "user": "outsider",
+   "status": 403,
+   "url": "/projects/harbour/reporter",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "B01",
+   "caption": "My page after adding the plugin's \"Issue report\" block",
+   "user": "admin",
+   "status": 200,
+   "url": "/my/page",
+   "title": "My page - Redmine",
+   "h2": "My page",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "blocksOffered": [
+    "",
+    "Issues assigned to me",
+    "Reported issues",
+    "Updated issues",
+    "Watched issues",
+    "Issues",
+    "Latest news",
+    "Calendar",
+    "Documents",
+    "Spent time",
+    "Activity",
+    "Report by issues",
+    "Report by spent time"
+   ]
+  },
+  {
+   "step": "B02",
+   "caption": "Manager's My page: a report block that still points at a reporter template id",
+   "user": "manager",
+   "status": 200,
+   "url": "/my/page",
+   "title": "My page - Redmine",
+   "h2": "My page",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C01",
+   "caption": "Settings → Reports and dashboards, both modules on",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C02",
+   "caption": "Settings → Reports and dashboards, only the dashboards module on",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour-north/settings/reporter_dashboards",
+   "title": "Settings - North quay - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C03",
+   "caption": "Reader opens project settings",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [
+    "Reports and dashboards"
+   ],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D01",
+   "caption": "Report templates of the project",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "rowCheckboxes": 0
+  },
+  {
+   "step": "D02",
+   "caption": "New report template: the gallery and the form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/new",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New report template",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "visibilityChoices": 3,
+   "projectField": 0
+  },
+  {
+   "step": "D03",
+   "caption": "The form after choosing the \"Report with charts\" starter",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/new?starter=chart-report",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New report template",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D04",
+   "caption": "Where Create lands: the rendered report",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/44",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D05",
+   "caption": "Top of the show page: no link back to the list",
+   "user": "manager",
+   "url": "/projects/harbour/reporter/templates/44",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "linksBackToList": 0
+  },
+  {
+   "step": "D06",
+   "caption": "Edit page of a project template",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/44/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D07",
+   "caption": "Preview, rendered under the editor",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/44/preview",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Preview: Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D08",
+   "caption": "Save with an empty name and a broken tag: errors and the lint panel",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/44",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template:",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Name cannot be blank"
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": [],
+   "typedContentKept": true
+  },
+  {
+   "step": "D09",
+   "caption": "Download as PDF from the show page",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/39",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "download": "Issue_list.pdf",
+   "bytes": 25534
+  },
+  {
+   "step": "D10",
+   "caption": "A per-issue template opened from the list: no way to pick an issue",
+   "user": "manager",
+   "status": 422,
+   "url": "/projects/harbour/reporter/templates/41",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue sheet",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This export was refused this export asks for 70 documents and the limit is 50; select fewer, or ask an administrator to raise the limit"
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D11",
+   "caption": "Export from the edit page",
+   "user": "manager",
+   "download": "Issue_list.json"
+  },
+  {
+   "step": "D12",
+   "caption": "After importing the exported file: lands in the editor, private, same name",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/45/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D13",
+   "caption": "Importing a multi-template bundle in the GUI",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/import",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This file contains 2 report templates, and this form imports one. Use the rake tasks reporter_dashboards:exchange:plan and :apply to import a whole bundle."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D14",
+   "caption": "After deleting a template from the list",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful deletion."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "dialog": "Are you sure?"
+  },
+  {
+   "step": "D15",
+   "caption": "Manager: the global template is listed without Edit",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "editLinks": 0
+  },
+  {
+   "step": "D16",
+   "caption": "Admin edits the global template from the project: nothing says it is global",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/42/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Open work by status",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D17",
+   "caption": "Reader: the list, with no New, Edit or Import",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D18",
+   "caption": "Reader opens the new-template URL",
+   "user": "reader",
+   "status": 403,
+   "url": "/projects/harbour/reporter/templates/new",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D19",
+   "caption": "Viewer opens the template list URL",
+   "user": "viewer",
+   "status": 403,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D20",
+   "caption": "North quay (reports module off): the template list URL",
+   "user": "admin",
+   "status": 404,
+   "url": "/projects/harbour-north/reporter/templates",
+   "title": "404 - North quay - Redmine",
+   "h2": "404",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The page you were trying to access doesn't exist or has been removed."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E01",
+   "caption": "Administration → Reports, templates tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E02",
+   "caption": "New global template",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/templates/new",
+   "title": "New report template - Redmine",
+   "h2": "Reports » New report template (Global)",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E03",
+   "caption": "Where Create lands for a global template",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=templates",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E04",
+   "caption": "Edit global template: \"Project\" select between Preview and Cancel",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/templates/42/edit",
+   "title": "Report template - Redmine",
+   "h2": "Reports » Open work by status (Global)",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "bottomFieldLabel": "Project"
+  },
+  {
+   "step": "E05",
+   "caption": "After Save with \"Harbour survey 2026\" in the bottom select: still Global",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=templates",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-schedules",
+   "caption": "Administration → Reports, schedules tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=schedules",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report schedules"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-mail_sends",
+   "caption": "Administration → Reports, mail_sends tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=mail_sends",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Sent reports"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-share_links",
+   "caption": "Administration → Reports, share_links tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=share_links",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Share links"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E07",
+   "caption": "Administration → Render preflight",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/preflight",
+   "title": "Redmine",
+   "h2": "Render preflight",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E08",
+   "caption": "The project list with the global templates",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "F01",
+   "caption": "Share links of a template, none yet",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/39/shares",
+   "title": "Share links - Harbour survey 2026 - Redmine",
+   "h2": "Share links",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "New share link"
+   ],
+   "errors": []
+  },
+  {
+   "step": "F02",
+   "caption": "New share link form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/39/shares/new",
+   "title": "New share link - Harbour survey 2026 - Redmine",
+   "h2": "New share link",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "F03",
+   "caption": "After creating a share link",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/39/shares",
+   "title": "Share links - Harbour survey 2026 - Redmine",
+   "h2": "Share links",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The share link was created."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New share link"
+   ],
+   "errors": [],
+   "shareUrl": "shown"
+  },
+  {
+   "step": "F04",
+   "caption": "The share link opened without an account",
+   "user": "anonymous",
+   "download": "report-issue-list-2.pdf"
+  },
+  {
+   "step": "G01",
+   "caption": "Send report by e-mail",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/mail/new?template_id=39",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Send report by e-mail",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Sent reports"
+   ],
+   "errors": []
+  },
+  {
+   "step": "G02",
+   "caption": "Where Send lands",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/39",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The report was sent to 1 recipient(s)."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": []
+  },
+  {
+   "step": "H01",
+   "caption": "Report schedules, none yet",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report schedules",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "New schedule"
+   ],
+   "errors": []
+  },
+  {
+   "step": "H02",
+   "caption": "New schedule form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules/new",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New schedule",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "templatesOffered": [
+    "",
+    "Created and closed per month",
+    "Issue list",
+    "Issue list",
+    "Issue sheet"
+   ]
+  },
+  {
+   "step": "H03",
+   "caption": "Where Create lands for a schedule",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules/2",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send a test",
+    "Delete"
+   ],
+   "errors": []
+  }
+ ],
+ "chromium-400": [
+  {
+   "step": "A01",
+   "caption": "Empty dashboard: the only content is \"No data to display\"",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A02",
+   "caption": "The gear was clicked on a dashboard that has no saved tab yet",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "settingsBoxVisible": false
+  },
+  {
+   "step": "A03",
+   "caption": "A report block straight after \"Add:\": not set up yet, options icon only on hover",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=12",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A04",
+   "caption": "Configure the report block",
+   "user": "admin",
+   "failed": "page.waitForSelector: Timeout 5000ms exceeded."
+  },
+  {
+   "step": "A06",
+   "caption": "Three blocks; moving is by arrow links, not drag and drop as on My page",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=12",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "moveLinks": 4
+  },
+  {
+   "step": "A07",
+   "caption": "Move a block",
+   "user": "admin",
+   "failed": "locator.click: Element is outside of the viewport"
+  },
+  {
+   "step": "A08",
+   "caption": "The dashboard settings box opened with the gear",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A09",
+   "caption": "Add a dashboard tab",
+   "user": "admin",
+   "failed": "page.click: Timeout 30000ms exceeded."
+  },
+  {
+   "step": "A11",
+   "caption": "After the close icon of the first block: removed without a question",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "dialog": null
+  },
+  {
+   "step": "A12",
+   "caption": "North quay has only the dashboards module: what \"Add:\" offers",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour-north/reporter",
+   "title": "Project dashboard - North quay - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "blocksOffered": [
+    "",
+    "Issues assigned to me",
+    "Reported issues",
+    "Updated issues",
+    "Watched issues",
+    "Issues",
+    "Latest news",
+    "Calendar",
+    "Documents",
+    "Spent time",
+    "Activity",
+    "Issue report",
+    "Spent time report"
+   ]
+  },
+  {
+   "step": "A12",
+   "caption": "Dashboards-only subproject",
+   "user": "admin",
+   "failed": "page.waitForSelector: Timeout 5000ms exceeded."
+  },
+  {
+   "step": "A13",
+   "caption": "Office move: neither module, no \"Project dashboard\" item",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/plain",
+   "title": "Overview - Office move - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark",
+    "New subproject",
+    "Close",
+    "Delete",
+    "Settings"
+   ],
+   "errors": []
+  },
+  {
+   "step": "A14",
+   "caption": "Office move: the dashboard URL with the module off",
+   "user": "admin",
+   "status": 404,
+   "url": "/projects/plain/reporter",
+   "title": "404 - Office move - Redmine",
+   "h2": "404",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The page you were trying to access doesn't exist or has been removed."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A15",
+   "caption": "Reader (view permission only): no Add, no gear, no block icons",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A16",
+   "caption": "Viewer (core Reporter role only): no \"Project dashboard\" item",
+   "user": "viewer",
+   "status": 200,
+   "url": "/projects/harbour",
+   "title": "Overview - Harbour survey 2026 - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark"
+   ],
+   "errors": []
+  },
+  {
+   "step": "A17",
+   "caption": "Viewer opens the dashboard URL directly",
+   "user": "viewer",
+   "status": 403,
+   "url": "/projects/harbour/reporter",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A18",
+   "caption": "Outsider opens the dashboard URL directly",
+   "user": "outsider",
+   "status": 403,
+   "url": "/projects/harbour/reporter",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "B01",
+   "caption": "My page after adding the plugin's \"Issue report\" block",
+   "user": "admin",
+   "status": 200,
+   "url": "/my/page",
+   "title": "My page - Redmine",
+   "h2": "My page",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "blocksOffered": [
+    "",
+    "Issues assigned to me",
+    "Reported issues",
+    "Updated issues",
+    "Watched issues",
+    "Issues",
+    "Latest news",
+    "Calendar",
+    "Documents",
+    "Spent time",
+    "Activity",
+    "Report by issues",
+    "Report by spent time"
+   ]
+  },
+  {
+   "step": "B02",
+   "caption": "Manager's My page: a report block that still points at a reporter template id",
+   "user": "manager",
+   "status": 200,
+   "url": "/my/page",
+   "title": "My page - Redmine",
+   "h2": "My page",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C01",
+   "caption": "Settings → Reports and dashboards, both modules on",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C02",
+   "caption": "Settings → Reports and dashboards, only the dashboards module on",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour-north/settings/reporter_dashboards",
+   "title": "Settings - North quay - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C03",
+   "caption": "Reader opens project settings",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Reports and dashboards"
+   ],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D01",
+   "caption": "Report templates of the project",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "rowCheckboxes": 0
+  },
+  {
+   "step": "D02",
+   "caption": "New report template: the gallery and the form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/new",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New report template",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "visibilityChoices": 3,
+   "projectField": 0
+  },
+  {
+   "step": "D03",
+   "caption": "The form after choosing the \"Report with charts\" starter",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/new?starter=chart-report",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New report template",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D04",
+   "caption": "Where Create lands: the rendered report",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/52",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D05",
+   "caption": "Top of the show page: no link back to the list",
+   "user": "manager",
+   "url": "/projects/harbour/reporter/templates/52",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "linksBackToList": 0
+  },
+  {
+   "step": "D06",
+   "caption": "Edit page of a project template",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/52/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D07",
+   "caption": "Preview, rendered under the editor",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/52/preview",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Preview: Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D08",
+   "caption": "Save with an empty name and a broken tag: errors and the lint panel",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/52",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template:",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Name cannot be blank"
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": [],
+   "typedContentKept": true
+  },
+  {
+   "step": "D09",
+   "caption": "Download as PDF from the show page",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/47",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "download": "Issue_list.pdf",
+   "bytes": 25534
+  },
+  {
+   "step": "D10",
+   "caption": "A per-issue template opened from the list: no way to pick an issue",
+   "user": "manager",
+   "status": 422,
+   "url": "/projects/harbour/reporter/templates/49",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue sheet",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This export was refused this export asks for 70 documents and the limit is 50; select fewer, or ask an administrator to raise the limit"
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D11",
+   "caption": "Export from the edit page",
+   "user": "manager",
+   "download": "Issue_list.json"
+  },
+  {
+   "step": "D12",
+   "caption": "After importing the exported file: lands in the editor, private, same name",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/53/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D13",
+   "caption": "Importing a multi-template bundle in the GUI",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/import",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This file contains 2 report templates, and this form imports one. Use the rake tasks reporter_dashboards:exchange:plan and :apply to import a whole bundle."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D14",
+   "caption": "After deleting a template from the list",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful deletion."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "dialog": "Are you sure?"
+  },
+  {
+   "step": "D15",
+   "caption": "Manager: the global template is listed without Edit",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "editLinks": 0
+  },
+  {
+   "step": "D16",
+   "caption": "Admin edits the global template from the project: nothing says it is global",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/50/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Open work by status",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D17",
+   "caption": "Reader: the list, with no New, Edit or Import",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D18",
+   "caption": "Reader opens the new-template URL",
+   "user": "reader",
+   "status": 403,
+   "url": "/projects/harbour/reporter/templates/new",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D19",
+   "caption": "Viewer opens the template list URL",
+   "user": "viewer",
+   "status": 403,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D20",
+   "caption": "North quay (reports module off): the template list URL",
+   "user": "admin",
+   "status": 404,
+   "url": "/projects/harbour-north/reporter/templates",
+   "title": "404 - North quay - Redmine",
+   "h2": "404",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The page you were trying to access doesn't exist or has been removed."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E01",
+   "caption": "Administration → Reports, templates tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E02",
+   "caption": "New global template",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/templates/new",
+   "title": "New report template - Redmine",
+   "h2": "Reports » New report template (Global)",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E03",
+   "caption": "Where Create lands for a global template",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=templates",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E04",
+   "caption": "Edit global template: \"Project\" select between Preview and Cancel",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/templates/50/edit",
+   "title": "Report template - Redmine",
+   "h2": "Reports » Open work by status (Global)",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "bottomFieldLabel": "Project"
+  },
+  {
+   "step": "E05",
+   "caption": "After Save with \"Harbour survey 2026\" in the bottom select: still Global",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=templates",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-schedules",
+   "caption": "Administration → Reports, schedules tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=schedules",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report schedules"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-mail_sends",
+   "caption": "Administration → Reports, mail_sends tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=mail_sends",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Sent reports"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-share_links",
+   "caption": "Administration → Reports, share_links tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=share_links",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Share links"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E07",
+   "caption": "Administration → Render preflight",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/preflight",
+   "title": "Redmine",
+   "h2": "Render preflight",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E08",
+   "caption": "The project list with the global templates",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "F01",
+   "caption": "Share links of a template, none yet",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/47/shares",
+   "title": "Share links - Harbour survey 2026 - Redmine",
+   "h2": "Share links",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "New share link"
+   ],
+   "errors": []
+  },
+  {
+   "step": "F02",
+   "caption": "New share link form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/47/shares/new",
+   "title": "New share link - Harbour survey 2026 - Redmine",
+   "h2": "New share link",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "F03",
+   "caption": "After creating a share link",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/47/shares",
+   "title": "Share links - Harbour survey 2026 - Redmine",
+   "h2": "Share links",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The share link was created."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New share link"
+   ],
+   "errors": [],
+   "shareUrl": "shown"
+  },
+  {
+   "step": "F04",
+   "caption": "The share link opened without an account",
+   "user": "anonymous",
+   "download": "report-issue-list-3.pdf"
+  },
+  {
+   "step": "G01",
+   "caption": "Send report by e-mail",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/mail/new?template_id=47",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Send report by e-mail",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Sent reports"
+   ],
+   "errors": []
+  },
+  {
+   "step": "G02",
+   "caption": "Where Send lands",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/47",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The report was sent to 1 recipient(s)."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": []
+  },
+  {
+   "step": "H01",
+   "caption": "Report schedules, none yet",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report schedules",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "New schedule"
+   ],
+   "errors": []
+  },
+  {
+   "step": "H02",
+   "caption": "New schedule form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules/new",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New schedule",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "templatesOffered": [
+    "",
+    "Created and closed per month",
+    "Issue list",
+    "Issue list",
+    "Issue sheet"
+   ]
+  },
+  {
+   "step": "H03",
+   "caption": "Where Create lands for a schedule",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules/3",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send a test",
+    "Delete"
+   ],
+   "errors": []
+  }
+ ],
+ "firefox-1366": [
+  {
+   "step": "A01",
+   "caption": "Empty dashboard: the only content is \"No data to display\"",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A02",
+   "caption": "The gear was clicked on a dashboard that has no saved tab yet",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "settingsBoxVisible": false
+  },
+  {
+   "step": "A03",
+   "caption": "A report block straight after \"Add:\": not set up yet, options icon only on hover",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A04",
+   "caption": "The report block options: query and template",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=15",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A05",
+   "caption": "The configured report block",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=15",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "templatesOffered": [
+    "",
+    "Created and closed per month",
+    "Issue list",
+    "Open work by status"
+   ]
+  },
+  {
+   "step": "A06",
+   "caption": "Three blocks; moving is by arrow links, not drag and drop as on My page",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=15",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "moveLinks": 4
+  },
+  {
+   "step": "A07",
+   "caption": "After pressing \"Move down\" on the first block",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=15",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A08",
+   "caption": "The dashboard settings box opened with the gear",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A09",
+   "caption": "The \"Add tab\" form",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?new_tab=1&tab=15",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Add tab",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A10",
+   "caption": "After adding the tab \"Fieldwork\"",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=16",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Fieldwork",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A11",
+   "caption": "After the close icon of the first block: removed without a question",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=15",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "dialog": null
+  },
+  {
+   "step": "A12",
+   "caption": "North quay has only the dashboards module: what \"Add:\" offers",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour-north/reporter",
+   "title": "Project dashboard - North quay - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "blocksOffered": [
+    "",
+    "Issues assigned to me",
+    "Reported issues",
+    "Updated issues",
+    "Watched issues",
+    "Issues",
+    "Latest news",
+    "Calendar",
+    "Documents",
+    "Spent time",
+    "Activity",
+    "Issue report",
+    "Spent time report"
+   ]
+  },
+  {
+   "step": "A12b",
+   "caption": "North quay: the report block added anyway, and what its options offer",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour-north/reporter?tab=17",
+   "title": "Project dashboard - North quay - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "templatesOffered": [
+    "",
+    "Open work by status"
+   ]
+  },
+  {
+   "step": "A13",
+   "caption": "Office move: neither module, no \"Project dashboard\" item",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/plain",
+   "title": "Overview - Office move - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Overview"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark",
+    "New subproject",
+    "Close",
+    "Delete",
+    "Settings"
+   ],
+   "errors": []
+  },
+  {
+   "step": "A14",
+   "caption": "Office move: the dashboard URL with the module off",
+   "user": "admin",
+   "status": 404,
+   "url": "/projects/plain/reporter",
+   "title": "404 - Office move - Redmine",
+   "h2": "404",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The page you were trying to access doesn't exist or has been removed."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A15",
+   "caption": "Reader (view permission only): no Add, no gear, no block icons",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A16",
+   "caption": "Viewer (core Reporter role only): no \"Project dashboard\" item",
+   "user": "viewer",
+   "status": 200,
+   "url": "/projects/harbour",
+   "title": "Overview - Harbour survey 2026 - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Overview"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark"
+   ],
+   "errors": []
+  },
+  {
+   "step": "A17",
+   "caption": "Viewer opens the dashboard URL directly",
+   "user": "viewer",
+   "status": 403,
+   "url": "/projects/harbour/reporter",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A18",
+   "caption": "Outsider opens the dashboard URL directly",
+   "user": "outsider",
+   "status": 403,
+   "url": "/projects/harbour/reporter",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "B01",
+   "caption": "My page after adding the plugin's \"Issue report\" block",
+   "user": "admin",
+   "status": 200,
+   "url": "/my/page",
+   "title": "My page - Redmine",
+   "h2": "My page",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "blocksOffered": [
+    "",
+    "Issues assigned to me",
+    "Reported issues",
+    "Updated issues",
+    "Watched issues",
+    "Issues",
+    "Latest news",
+    "Calendar",
+    "Documents",
+    "Spent time",
+    "Activity",
+    "Report by issues",
+    "Report by spent time"
+   ]
+  },
+  {
+   "step": "B02",
+   "caption": "Manager's My page: a report block that still points at a reporter template id",
+   "user": "manager",
+   "status": 200,
+   "url": "/my/page",
+   "title": "My page - Redmine",
+   "h2": "My page",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C01",
+   "caption": "Settings → Reports and dashboards, both modules on",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C02",
+   "caption": "Settings → Reports and dashboards, only the dashboards module on",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour-north/settings/reporter_dashboards",
+   "title": "Settings - North quay - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C03",
+   "caption": "Reader opens project settings",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [
+    "Reports and dashboards"
+   ],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D01",
+   "caption": "Report templates of the project",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "rowCheckboxes": 0
+  },
+  {
+   "step": "D02",
+   "caption": "New report template: the gallery and the form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/new",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New report template",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "visibilityChoices": 3,
+   "projectField": 0
+  },
+  {
+   "step": "D03",
+   "caption": "The form after choosing the \"Report with charts\" starter",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/new?starter=chart-report",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New report template",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D04",
+   "caption": "Where Create lands: the rendered report",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/60",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D05",
+   "caption": "Top of the show page: no link back to the list",
+   "user": "manager",
+   "url": "/projects/harbour/reporter/templates/60",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "linksBackToList": 0
+  },
+  {
+   "step": "D06",
+   "caption": "Edit page of a project template",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/60/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D07",
+   "caption": "Preview, rendered under the editor",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/60/preview",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Preview: Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D08",
+   "caption": "Save with an empty name and a broken tag: errors and the lint panel",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/60",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template:",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Name cannot be blank"
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": [],
+   "typedContentKept": true
+  },
+  {
+   "step": "D09",
+   "caption": "Download as PDF from the show page",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/55",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "download": "Issue_list.pdf",
+   "bytes": 25534
+  },
+  {
+   "step": "D10",
+   "caption": "A per-issue template opened from the list: no way to pick an issue",
+   "user": "manager",
+   "status": 422,
+   "url": "/projects/harbour/reporter/templates/57",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue sheet",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This export was refused this export asks for 70 documents and the limit is 50; select fewer, or ask an administrator to raise the limit"
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D11",
+   "caption": "Export from the edit page",
+   "user": "manager",
+   "download": "Issue_list.json"
+  },
+  {
+   "step": "D12",
+   "caption": "After importing the exported file: lands in the editor, private, same name",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/61/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D13",
+   "caption": "Importing a multi-template bundle in the GUI",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/import",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This file contains 2 report templates, and this form imports one. Use the rake tasks reporter_dashboards:exchange:plan and :apply to import a whole bundle."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D14",
+   "caption": "After deleting a template from the list",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful deletion."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "dialog": "Are you sure?"
+  },
+  {
+   "step": "D15",
+   "caption": "Manager: the global template is listed without Edit",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "editLinks": 0
+  },
+  {
+   "step": "D16",
+   "caption": "Admin edits the global template from the project: nothing says it is global",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/58/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Open work by status",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D17",
+   "caption": "Reader: the list, with no New, Edit or Import",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D18",
+   "caption": "Reader opens the new-template URL",
+   "user": "reader",
+   "status": 403,
+   "url": "/projects/harbour/reporter/templates/new",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D19",
+   "caption": "Viewer opens the template list URL",
+   "user": "viewer",
+   "status": 403,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D20",
+   "caption": "North quay (reports module off): the template list URL",
+   "user": "admin",
+   "status": 404,
+   "url": "/projects/harbour-north/reporter/templates",
+   "title": "404 - North quay - Redmine",
+   "h2": "404",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The page you were trying to access doesn't exist or has been removed."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E01",
+   "caption": "Administration → Reports, templates tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E02",
+   "caption": "New global template",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/templates/new",
+   "title": "New report template - Redmine",
+   "h2": "Reports » New report template (Global)",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E03",
+   "caption": "Where Create lands for a global template",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=templates",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E04",
+   "caption": "Edit global template: \"Project\" select between Preview and Cancel",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/templates/58/edit",
+   "title": "Report template - Redmine",
+   "h2": "Reports » Open work by status (Global)",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "bottomFieldLabel": "Project"
+  },
+  {
+   "step": "E05",
+   "caption": "After Save with \"Harbour survey 2026\" in the bottom select: still Global",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=templates",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-schedules",
+   "caption": "Administration → Reports, schedules tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=schedules",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report schedules"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-mail_sends",
+   "caption": "Administration → Reports, mail_sends tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=mail_sends",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Sent reports"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-share_links",
+   "caption": "Administration → Reports, share_links tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=share_links",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Share links"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E07",
+   "caption": "Administration → Render preflight",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/preflight",
+   "title": "Redmine",
+   "h2": "Render preflight",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E08",
+   "caption": "The project list with the global templates",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "F01",
+   "caption": "Share links of a template, none yet",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/55/shares",
+   "title": "Share links - Harbour survey 2026 - Redmine",
+   "h2": "Share links",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "New share link"
+   ],
+   "errors": []
+  },
+  {
+   "step": "F02",
+   "caption": "New share link form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/55/shares/new",
+   "title": "New share link - Harbour survey 2026 - Redmine",
+   "h2": "New share link",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "F03",
+   "caption": "After creating a share link",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/55/shares",
+   "title": "Share links - Harbour survey 2026 - Redmine",
+   "h2": "Share links",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The share link was created."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New share link"
+   ],
+   "errors": [],
+   "shareUrl": "shown"
+  },
+  {
+   "step": "F04",
+   "caption": "The share link opened without an account",
+   "user": "anonymous",
+   "download": "report-issue-list-4.pdf"
+  },
+  {
+   "step": "G01",
+   "caption": "Send report by e-mail",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/mail/new?template_id=55",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Send report by e-mail",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Sent reports"
+   ],
+   "errors": []
+  },
+  {
+   "step": "G02",
+   "caption": "Where Send lands",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/55",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The report was sent to 1 recipient(s)."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": []
+  },
+  {
+   "step": "H01",
+   "caption": "Report schedules, none yet",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report schedules",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "New schedule"
+   ],
+   "errors": []
+  },
+  {
+   "step": "H02",
+   "caption": "New schedule form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules/new",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New schedule",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "templatesOffered": [
+    "",
+    "Created and closed per month",
+    "Issue list",
+    "Issue list",
+    "Issue sheet"
+   ]
+  },
+  {
+   "step": "H03",
+   "caption": "Where Create lands for a schedule",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules/4",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send a test",
+    "Delete"
+   ],
+   "errors": []
+  }
+ ],
+ "firefox-400": [
+  {
+   "step": "A01",
+   "caption": "Empty dashboard: the only content is \"No data to display\"",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A02",
+   "caption": "The gear was clicked on a dashboard that has no saved tab yet",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "settingsBoxVisible": false
+  },
+  {
+   "step": "A03",
+   "caption": "A report block straight after \"Add:\": not set up yet, options icon only on hover",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A04",
+   "caption": "The report block options: query and template",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=19",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A05",
+   "caption": "The configured report block",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=19",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "templatesOffered": [
+    "",
+    "Created and closed per month",
+    "Issue list",
+    "Open work by status"
+   ]
+  },
+  {
+   "step": "A06",
+   "caption": "Three blocks; moving is by arrow links, not drag and drop as on My page",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=19",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [
+    "console: [JavaScript Error: \"downloadable font: download failed (font-family: \"Noto Sans\" style:normal weight:700 width:100 src index:0): status=2152398850 source: http://127.0.0.1:3000/reporter_dashboards/fonts/NotoSans-Bold.woff2\"]",
+    "console: [JavaScript Error: \"downloadable font: download failed (font-family: \"Noto Sans\" style:normal weight:400 width:100 src index:0): status=2152398850 source: http://127.0.0.1:3000/reporter_dashboards/fonts/NotoSans-Regular.woff2\"]"
+   ],
+   "moveLinks": 4
+  },
+  {
+   "step": "A07",
+   "caption": "Move a block",
+   "user": "admin",
+   "failed": "locator.click: Element is outside of the viewport"
+  },
+  {
+   "step": "A08",
+   "caption": "The dashboard settings box opened with the gear",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A09",
+   "caption": "Add a dashboard tab",
+   "user": "admin",
+   "failed": "page.click: Timeout 30000ms exceeded."
+  },
+  {
+   "step": "A11",
+   "caption": "After the close icon of the first block: removed without a question",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=19",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "dialog": null
+  },
+  {
+   "step": "A12",
+   "caption": "North quay has only the dashboards module: what \"Add:\" offers",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour-north/reporter",
+   "title": "Project dashboard - North quay - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "blocksOffered": [
+    "",
+    "Issues assigned to me",
+    "Reported issues",
+    "Updated issues",
+    "Watched issues",
+    "Issues",
+    "Latest news",
+    "Calendar",
+    "Documents",
+    "Spent time",
+    "Activity",
+    "Issue report",
+    "Spent time report"
+   ]
+  },
+  {
+   "step": "A12b",
+   "caption": "North quay: the report block added anyway, and what its options offer",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour-north/reporter?tab=20",
+   "title": "Project dashboard - North quay - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "templatesOffered": [
+    "",
+    "Open work by status"
+   ]
+  },
+  {
+   "step": "A13",
+   "caption": "Office move: neither module, no \"Project dashboard\" item",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/plain",
+   "title": "Overview - Office move - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark",
+    "New subproject",
+    "Close",
+    "Delete",
+    "Settings"
+   ],
+   "errors": []
+  },
+  {
+   "step": "A14",
+   "caption": "Office move: the dashboard URL with the module off",
+   "user": "admin",
+   "status": 404,
+   "url": "/projects/plain/reporter",
+   "title": "404 - Office move - Redmine",
+   "h2": "404",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The page you were trying to access doesn't exist or has been removed."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A15",
+   "caption": "Reader (view permission only): no Add, no gear, no block icons",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": null,
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A16",
+   "caption": "Viewer (core Reporter role only): no \"Project dashboard\" item",
+   "user": "viewer",
+   "status": 200,
+   "url": "/projects/harbour",
+   "title": "Overview - Harbour survey 2026 - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark"
+   ],
+   "errors": []
+  },
+  {
+   "step": "A17",
+   "caption": "Viewer opens the dashboard URL directly",
+   "user": "viewer",
+   "status": 403,
+   "url": "/projects/harbour/reporter",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "A18",
+   "caption": "Outsider opens the dashboard URL directly",
+   "user": "outsider",
+   "status": 403,
+   "url": "/projects/harbour/reporter",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "B01",
+   "caption": "My page after adding the plugin's \"Issue report\" block",
+   "user": "admin",
+   "status": 200,
+   "url": "/my/page",
+   "title": "My page - Redmine",
+   "h2": "My page",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "blocksOffered": [
+    "",
+    "Issues assigned to me",
+    "Reported issues",
+    "Updated issues",
+    "Watched issues",
+    "Issues",
+    "Latest news",
+    "Calendar",
+    "Documents",
+    "Spent time",
+    "Activity",
+    "Report by issues",
+    "Report by spent time"
+   ]
+  },
+  {
+   "step": "B02",
+   "caption": "Manager's My page: a report block that still points at a reporter template id",
+   "user": "manager",
+   "status": 200,
+   "url": "/my/page",
+   "title": "My page - Redmine",
+   "h2": "My page",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C01",
+   "caption": "Settings → Reports and dashboards, both modules on",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C02",
+   "caption": "Settings → Reports and dashboards, only the dashboards module on",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour-north/settings/reporter_dashboards",
+   "title": "Settings - North quay - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "C03",
+   "caption": "Reader opens project settings",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Reports and dashboards"
+   ],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D01",
+   "caption": "Report templates of the project",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "rowCheckboxes": 0
+  },
+  {
+   "step": "D02",
+   "caption": "New report template: the gallery and the form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/new",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New report template",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "visibilityChoices": 3,
+   "projectField": 0
+  },
+  {
+   "step": "D03",
+   "caption": "The form after choosing the \"Report with charts\" starter",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/new?starter=chart-report",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New report template",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D04",
+   "caption": "Where Create lands: the rendered report",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/68",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D05",
+   "caption": "Top of the show page: no link back to the list",
+   "user": "manager",
+   "url": "/projects/harbour/reporter/templates/68",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "linksBackToList": 0
+  },
+  {
+   "step": "D06",
+   "caption": "Edit page of a project template",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/68/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D07",
+   "caption": "Preview, rendered under the editor",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/68/preview",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Preview: Harbour charts",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D08",
+   "caption": "Save with an empty name and a broken tag: errors and the lint panel",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/68",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template:",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Name cannot be blank"
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": [],
+   "typedContentKept": true
+  },
+  {
+   "step": "D09",
+   "caption": "Download as PDF from the show page",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/63",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "download": "Issue_list.pdf",
+   "bytes": 25534
+  },
+  {
+   "step": "D10",
+   "caption": "A per-issue template opened from the list: no way to pick an issue",
+   "user": "manager",
+   "status": 422,
+   "url": "/projects/harbour/reporter/templates/65",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue sheet",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This export was refused this export asks for 70 documents and the limit is 50; select fewer, or ask an administrator to raise the limit"
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D11",
+   "caption": "Export from the edit page",
+   "user": "manager",
+   "download": "Issue_list.json"
+  },
+  {
+   "step": "D12",
+   "caption": "After importing the exported file: lands in the editor, private, same name",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/69/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D13",
+   "caption": "Importing a multi-template bundle in the GUI",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/import",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This file contains 2 report templates, and this form imports one. Use the rake tasks reporter_dashboards:exchange:plan and :apply to import a whole bundle."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D14",
+   "caption": "After deleting a template from the list",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful deletion."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "dialog": "Are you sure?"
+  },
+  {
+   "step": "D15",
+   "caption": "Manager: the global template is listed without Edit",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": [],
+   "editLinks": 0
+  },
+  {
+   "step": "D16",
+   "caption": "Admin edits the global template from the project: nothing says it is global",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/66/edit",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report template: Open work by status",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Export"
+   ],
+   "errors": []
+  },
+  {
+   "step": "D17",
+   "caption": "Reader: the list, with no New, Edit or Import",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D18",
+   "caption": "Reader opens the new-template URL",
+   "user": "reader",
+   "status": 403,
+   "url": "/projects/harbour/reporter/templates/new",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D19",
+   "caption": "Viewer opens the template list URL",
+   "user": "viewer",
+   "status": 403,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "403 - Redmine",
+   "h2": "403",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "You are not authorized to access this page."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "D20",
+   "caption": "North quay (reports module off): the template list URL",
+   "user": "admin",
+   "status": 404,
+   "url": "/projects/harbour-north/reporter/templates",
+   "title": "404 - North quay - Redmine",
+   "h2": "404",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The page you were trying to access doesn't exist or has been removed."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E01",
+   "caption": "Administration → Reports, templates tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E02",
+   "caption": "New global template",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/templates/new",
+   "title": "New report template - Redmine",
+   "h2": "Reports » New report template (Global)",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E03",
+   "caption": "Where Create lands for a global template",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=templates",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E04",
+   "caption": "Edit global template: \"Project\" select between Preview and Cancel",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/templates/66/edit",
+   "title": "Report template - Redmine",
+   "h2": "Reports » Open work by status (Global)",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "bottomFieldLabel": "Project"
+  },
+  {
+   "step": "E05",
+   "caption": "After Save with \"Harbour survey 2026\" in the bottom select: still Global",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=templates",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report templates"
+   ],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-schedules",
+   "caption": "Administration → Reports, schedules tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=schedules",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Report schedules"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-mail_sends",
+   "caption": "Administration → Reports, mail_sends tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=mail_sends",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Sent reports"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E06-share_links",
+   "caption": "Administration → Reports, share_links tab",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards?tab=share_links",
+   "title": "Reports - Redmine",
+   "h2": "Reports",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Reports"
+   ],
+   "currentTab": [
+    "Share links"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E07",
+   "caption": "Administration → Render preflight",
+   "user": "admin",
+   "status": 200,
+   "url": "/admin/reporter_dashboards/preflight",
+   "title": "Redmine",
+   "h2": "Render preflight",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "E08",
+   "caption": "The project list with the global templates",
+   "user": "admin",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report templates",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New report template"
+   ],
+   "errors": []
+  },
+  {
+   "step": "F01",
+   "caption": "Share links of a template, none yet",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/63/shares",
+   "title": "Share links - Harbour survey 2026 - Redmine",
+   "h2": "Share links",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "New share link"
+   ],
+   "errors": []
+  },
+  {
+   "step": "F02",
+   "caption": "New share link form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/63/shares/new",
+   "title": "New share link - Harbour survey 2026 - Redmine",
+   "h2": "New share link",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": []
+  },
+  {
+   "step": "F03",
+   "caption": "After creating a share link",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/63/shares",
+   "title": "Share links - Harbour survey 2026 - Redmine",
+   "h2": "Share links",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The share link was created."
+   ],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [
+    "New share link"
+   ],
+   "errors": [],
+   "shareUrl": "shown"
+  },
+  {
+   "step": "F04",
+   "caption": "The share link opened without an account",
+   "user": "anonymous",
+   "download": "report-issue-list-5.pdf"
+  },
+  {
+   "step": "G01",
+   "caption": "Send report by e-mail",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/mail/new?template_id=63",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Send report by e-mail",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Sent reports"
+   ],
+   "errors": []
+  },
+  {
+   "step": "G02",
+   "caption": "Where Send lands",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/63",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "The report was sent to 1 recipient(s)."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": []
+  },
+  {
+   "step": "H01",
+   "caption": "Report schedules, none yet",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Report schedules",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "New schedule"
+   ],
+   "errors": []
+  },
+  {
+   "step": "H02",
+   "caption": "New schedule form",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules/new",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "New schedule",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "templatesOffered": [
+    "",
+    "Created and closed per month",
+    "Issue list",
+    "Issue list",
+    "Issue sheet"
+   ]
+  },
+  {
+   "step": "H03",
+   "caption": "Where Create lands for a schedule",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/schedules/5",
+   "title": "Harbour survey 2026 - Redmine",
+   "h2": "Issue list",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send a test",
+    "Delete"
+   ],
+   "errors": []
+  }
+ ]
+}

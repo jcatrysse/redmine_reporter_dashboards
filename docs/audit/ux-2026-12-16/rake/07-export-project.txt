@@ -1,0 +1,3 @@
+$ RRD_PROJECT=harbour RRD_OUT=$WALK_OUT/bundle-harbour.json bundle exec rake reporter_dashboards:export:bundle
+wrote 4146 bytes to $WALK_OUT/bundle-harbour.json
+[exit 0]

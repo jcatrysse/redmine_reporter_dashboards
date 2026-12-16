@@ -1,0 +1,74 @@
+# UX walkthrough
+
+A re-runnable walk through every page and workflow of this plugin, done the way a person
+uses it: as an administrator, as a manager, as a reader who may only view, as a member
+without the plugin's permissions, as a non-member, with the modules on and off, in
+Chromium and Firefox, at desktop width (1366 px) and phone width (400 px).
+
+It is not a test suite and it asserts nothing: it records what each page shows (HTTP
+status, browser title, heading, the menu item marked current, sideways scrolling,
+JavaScript errors and failed requests) and takes a screenshot per step. The audit of
+2026-12-16 (`docs/audit/ux-walkthrough-2026-12-16.md`) cites the step ids; run the walk
+again after a fix and compare.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `seed.rb` | Synthetic users, projects, custom fields, ~110 issues, versions, time entries, five templates. `WALK_RESET=1` first deletes everything the plugin stored. |
+| `legacy_seed.rb` | A stand-in `report_templates` table of the old reporter plugin with six rows, plus an old-style report block on a project dashboard and on a My page. |
+| `walk.mjs` | The walk. Steps A (dashboard), B (My page), C (project settings tab), D (templates), E (Administration), F (share links), G (mail), H (schedules), N (Dutch). |
+| `lib.mjs` | The `Walker`: login, navigation, the per-page record, screenshots. |
+| `rake_walk.sh` | The administrator's rake workflows (migration from reporter, export, import, lint, schedules) with output and exit code per step. |
+
+## What it needs
+
+- A Redmine 7.0 checkout with this plugin under `plugins/redmine_reporter_dashboards`,
+  migrated, running in **development** mode on its own database (never a test or
+  production database: the seed deletes plugin data).
+- Mail delivered to files, so the mail steps send nothing, in `config/configuration.yml`:
+
+  ```yaml
+  development:
+    email_delivery:
+      delivery_method: :file
+      file_settings:
+        location: tmp/walkthrough_mails
+  ```
+- Node with Playwright, and Chromium and Firefox for it.
+
+## Running it
+
+```bash
+cd /path/to/redmine
+REDMINE_LANG=en bundle exec rake redmine:load_default_data RAILS_ENV=development   # once
+bundle exec rails server -e development -p 3000 &
+
+cd /path/to/redmine_reporter_dashboards
+export WALK_REDMINE_DIR=/path/to/redmine WALK_OUT=tmp/walkthrough
+test/walkthrough/rake_walk.sh          # first: it also writes the bundles step D13 uploads
+node test/walkthrough/walk.mjs         # chromium and firefox, 1366 and 400 px, ~15 minutes
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `WALK_URL` | `http://127.0.0.1:3000` | the Redmine to walk |
+| `WALK_PASSWORD` | `Walkthrough1!` | password of every seeded user |
+| `WALK_OUT` | `tmp/walkthrough` | where screenshots, records and rake output go |
+| `WALK_BROWSERS` | `chromium,firefox` | comma-separated |
+| `WALK_WIDTHS` | `1366,400` | comma-separated, in px |
+| `WALK_PARTS` | `walk,dutch` | `dutch` alone walks only the N steps |
+| `WALK_RESEED` | `1` | `0` skips the reseed before each browser/width pair |
+| `WALK_REDMINE_DIR` | `/opt/redmine70` | where `rails runner` and `rake` are run |
+
+Output: `<WALK_OUT>/<browser>-<width>/<step>.png`, `<browser>-<width>.json` (one record
+per step), `summary.json` (failed steps, JavaScript errors, pages that scroll sideways per
+pair) and `rake/NN-name.txt`.
+
+A step that fails does not stop the walk: it is recorded with `failed` and a
+`<step>-failed.png`. A failed step is often the finding itself (on 2026-12-16, A04, A07
+and A09 failed at 400 px because the dashboard controls were not reachable there).
+
+Firefox can log `downloadable font: download failed … status=2152398850` when a step
+reloads the page while the report frame is still loading its font. That code is
+`NS_BINDING_ABORTED`, a download cancelled by the navigation, not a missing font.

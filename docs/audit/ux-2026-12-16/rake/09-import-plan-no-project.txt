@@ -1,0 +1,23 @@
+$ RRD_FILE=$WALK_OUT/bundle-harbour.json bundle exec rake reporter_dashboards:import:plan
+Template bundle — plan
+======================
+
+PLAN ONLY — nothing was written.
+
+format_version: 1
+exported_at:    2026-12-16T17:40:44Z
+plugin_version: 0.5.0
+templates:      7
+
+7      imported
+
+  Created and closed per month: imported
+  Hours per person (reporter): imported
+  Inspection sheet (reporter): imported
+  Issue list: imported
+  Issue sheet: imported
+  Legacy chart (reporter): imported [1 lint error(s)]
+  Weekly progress (reporter): imported
+
+Plan complete.
+[exit 0]

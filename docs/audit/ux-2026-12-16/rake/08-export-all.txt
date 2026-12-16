@@ -1,0 +1,3 @@
+$ RRD_OUT=$WALK_OUT/bundle-all.json bundle exec rake reporter_dashboards:export:bundle
+wrote 1436 bytes to $WALK_OUT/bundle-all.json
+[exit 0]

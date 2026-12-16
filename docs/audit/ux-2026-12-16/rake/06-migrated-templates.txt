@@ -1,0 +1,6 @@
+19 | Weekly progress (reporter) | harbour | visibility=0 | admin
+20 | Inspection sheet (reporter) | harbour | visibility=0 | admin
+21 | Hours per person (reporter) | harbour | visibility=0 | admin
+22 | Fleet status (reporter) | fleet | visibility=0 | admin
+23 | Company overview (reporter) | (global) | visibility=0 | admin
+24 | Legacy chart (reporter) | harbour | visibility=0 | admin

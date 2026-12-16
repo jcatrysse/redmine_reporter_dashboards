@@ -1,0 +1,5 @@
+$ bundle exec rake reporter_dashboards:schedules:status
+enabled schedules: 0
+last attempt:      never
+  no warnings
+[exit 0]

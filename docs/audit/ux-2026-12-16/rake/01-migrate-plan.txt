@@ -1,0 +1,69 @@
+$ bundle exec rake reporter_dashboards:migrate_from_reporter:plan
+
+------------------------------------------------------------------------------
+reporter_dashboards:migrate_from_reporter:plan — read-only survey
+------------------------------------------------------------------------------
+Nothing was written. This task only reads.
+
+------------------------------------------------------------------------------
+1. reporter's tables
+------------------------------------------------------------------------------
+  report_templates         present
+  report_schedules         ABSENT
+  report_schedules_users   ABSENT
+
+------------------------------------------------------------------------------
+2. templates by type  (R-15 query 1)
+------------------------------------------------------------------------------
+  IssueListReportTemplate                 4
+  IssueReportTemplate                     1
+  TimeEntriesReportTemplate               1
+  TOTAL                                   6
+  surveyed in detail: 6
+
+------------------------------------------------------------------------------
+3. schedules and recipients  (R-15 query 2)
+------------------------------------------------------------------------------
+  report_schedules is absent
+  report_schedules_users is absent
+
+------------------------------------------------------------------------------
+4. what the templates actually use  (R-15 query 3)
+------------------------------------------------------------------------------
+  no tracked accessor, filter or tag appears in any template body.
+  So no template needs redmine_tags, redmine_agile, redmine_checklists or
+  redmine_contacts_helpdesk for its accessors: nothing here depends on them.
+
+  Chart.js instances: none
+
+------------------------------------------------------------------------------
+5. templates needing rework
+------------------------------------------------------------------------------
+  1 of 6 template(s) have at least one blocking finding.
+
+  #706 Legacy chart (reporter)  [IssueListReportTemplate]  2 lines
+    ERROR   line 2:46      script.unfiltered_interpolation
+              A value inside <script> without `| json` or `| js`. Written as JavaScript
+              code, a value from the report's data is left out when the report is drawn,
+              a notice names the line, and a chart that reads it stays empty. Write `var
+              created = {{ x.created | json }};`, not `var created = [{{ x.created |
+              join: "," }}];`. Inside quotes, `'{{ x | js }}'` says the same explicitly
+              > <script>var data = [{% for issue in issues %}{{ issue.id }},{% endfor %}];</script>
+
+------------------------------------------------------------------------------
+6. what this survey could NOT answer
+------------------------------------------------------------------------------
+
+  R-15 query 4 — how much the ad-hoc mail and public-token paths are actually
+  used — cannot be answered from a database connection. It lives in the request
+  log. Run this on the Redmine host:
+  
+      grep -cE '(/issue_mails|[?&]token=)' log/production.log*
+  
+  Until it has been run, the keep/drop decision for those two features rests on
+  inference rather than measurement.
+
+  report_schedules is not present, so no schedule could be counted.
+
+  report_schedules_users is not present, so recipients could not be counted.
+[exit 0]
