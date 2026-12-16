@@ -44,7 +44,7 @@ class ExchangeRakeTest < ActiveSupport::TestCase
     Rake.application = @previous
     Rake::TaskManager.record_task_metadata = @previous_metadata
     File.delete(@tmp) if File.exist?(@tmp)
-    %w[RRD_FILE RRD_PROJECT RRD_ON_CONFLICT RRD_ACTOR RRD_OUT].each { |k| ENV.delete(k) }
+    %w[RRD_FILE RRD_PROJECT RRD_GLOBAL RRD_ALL RRD_ON_CONFLICT RRD_ACTOR RRD_OUT].each { |k| ENV.delete(k) }
   end
 
   # ------------------------------------------------------------------ helpers
@@ -58,10 +58,14 @@ class ExchangeRakeTest < ActiveSupport::TestCase
   # such test, printing no summary line at all. `rake` answered 1 with no failing test
   # named, which reads as an infrastructure problem rather than a test bug. Measured here
   # before it was understood, and worth knowing for any future rake-task test.
+  # What the task wrote to stderr (`warn`) is kept in `@err`.
   def invoke(name)
     out = StringIO.new
+    err = StringIO.new
     previous = $stdout
+    previous_err = $stderr
     $stdout = out
+    $stderr = err
     status = 0
     begin
       Rake::Task[name].reenable
@@ -69,9 +73,11 @@ class ExchangeRakeTest < ActiveSupport::TestCase
     rescue SystemExit => e
       status = e.status
     end
+    @err = err.string
     [out.string, status]
   ensure
     $stdout = previous
+    $stderr = previous_err
   end
 
   def write_bundle(*templates)
@@ -208,5 +214,58 @@ class ExchangeRakeTest < ActiveSupport::TestCase
     _output, status = invoke('reporter_dashboards:import:run')
 
     assert_equal 1, status
+  end
+
+  # ------------------------------------------------------------------ the target (UX-37)
+
+  # A PROJECT'S BUNDLE IMPORTED WITHOUT RRD_PROJECT BECAME GLOBAL, SILENTLY. Both tasks
+  # now refuse until the operator names the target, and write nothing.
+  def test_import_without_a_target_is_refused_with_exit_2_and_writes_nothing
+    ENV['RRD_FILE'] = write_bundle(entry)
+
+    %w[reporter_dashboards:import:plan reporter_dashboards:import:run].each do |name|
+      status = nil
+      assert_no_difference 'RedmineReporterDashboards::Template.count' do
+        _output, status = invoke(name)
+      end
+      assert_equal 2, status, name
+      assert_match(/RRD_PROJECT=<identifier>.*RRD_GLOBAL=1/, @err, name)
+    end
+  end
+
+  def test_project_and_global_together_are_refused
+    ENV['RRD_FILE'] = write_bundle(entry)
+    ENV['RRD_PROJECT'] = @project.identifier
+    ENV['RRD_GLOBAL'] = '1'
+
+    _output, status = invoke('reporter_dashboards:import:run')
+
+    assert_equal 2, status
+    assert_match(/not both/, @err)
+  end
+
+  def test_rrd_global_imports_global_templates_and_says_so
+    ENV['RRD_FILE'] = write_bundle(entry)
+    ENV['RRD_GLOBAL'] = '1'
+
+    output, status = invoke('reporter_dashboards:import:run')
+
+    assert_equal 0, status
+    assert Template.exists?(project_id: nil, name: 'From a file')
+    assert_match(/^Target: +global, offered in every project$/, output)
+  end
+
+  def test_the_plan_names_the_target_the_owner_and_the_visibility
+    ENV['RRD_FILE'] = write_bundle(entry)
+    ENV['RRD_PROJECT'] = @project.identifier
+    ENV['RRD_ACTOR'] = @admin.login
+
+    output, status = invoke('reporter_dashboards:import:plan')
+
+    assert_equal 0, status
+    assert_match(/^Target: +project #{@project.identifier} \(#{Regexp.escape(@project.name)}\)$/,
+                 output)
+    assert_match(/^Owner: +#{@admin.login} \(#{Regexp.escape(@admin.name)}\)$/, output)
+    assert_match(/^Visibility: +a new template is private to its owner/, output)
   end
 end

@@ -138,7 +138,8 @@ namespace :reporter_dashboards do
   # `export:` namespace for who moved and why.
   namespace :import do
     desc 'Say what importing RRD_FILE would do, and write NOTHING ' \
-         '(RRD_PROJECT=id|identifier, RRD_ON_CONFLICT=skip|rename|overwrite)'
+         '(RRD_PROJECT=id|identifier or RRD_GLOBAL=1, one of the two is required; ' \
+         'RRD_ON_CONFLICT=skip|rename|overwrite)'
     task plan: :environment do
       require File.expand_path('../redmine_reporter_dashboards/exchange_tasks', __dir__)
 
@@ -158,7 +159,8 @@ namespace :reporter_dashboards do
     end
 
     desc 'Import the template bundle in RRD_FILE, one transaction per template ' \
-         '(RRD_PROJECT=id|identifier, RRD_ON_CONFLICT=skip|rename|overwrite, ' \
+         '(RRD_PROJECT=id|identifier or RRD_GLOBAL=1, one of the two is required; ' \
+         'RRD_ON_CONFLICT=skip|rename|overwrite, ' \
          'RRD_ACTOR=login|id; exit 1 if any template failed)'
     task run: :environment do
       require File.expand_path('../redmine_reporter_dashboards/exchange_tasks', __dir__)

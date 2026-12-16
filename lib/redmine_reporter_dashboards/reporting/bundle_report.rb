@@ -41,6 +41,7 @@ module RedmineReporterDashboards
             lines << ''
           end
 
+          lines.concat(target_lines(report))
           lines.concat(provenance_lines(report))
           lines.concat(summary_lines(report))
           lines.concat(detail_lines(report))
@@ -51,6 +52,26 @@ module RedmineReporterDashboards
         end
 
         private
+
+        # WHERE THE TEMPLATES GO, WHO OWNS THEM AND WHO SEES THEM, before anything else
+        # (UX-37). A project bundle imported as global looked exactly like one imported into
+        # its project, because neither output named the target. Printed only when the
+        # report carries an owner: a report built without one has no target to state.
+        def target_lines(report)
+          return [] if report.actor.nil?
+
+          target = if report.project
+                     "project #{report.project.identifier} (#{report.project.name})"
+                   else
+                     'global, offered in every project'
+                   end
+          [
+            "Target:     #{target}",
+            "Owner:      #{report.actor.login} (#{report.actor.name})",
+            'Visibility: a new template is private to its owner; an overwritten one keeps its own',
+            ''
+          ]
+        end
 
         # WHERE THE FILE CAME FROM. `Bundle::Parsed` keeps the envelope rather than
         # discarding it precisely so this can be printed: an operator deciding whether to

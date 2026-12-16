@@ -70,7 +70,10 @@ module RedmineReporterDashboards
         end
       end
 
-      Report = Struct.new(:outcomes, :notes, :planned, :bundle, keyword_init: true) do
+      # `project` and `actor` are the TARGET and the OWNER, carried so the report can name
+      # them (UX-37); a nil project is a global import.
+      Report = Struct.new(:outcomes, :notes, :planned, :bundle, :project, :actor,
+                          keyword_init: true) do
         def failed?
           outcomes.any?(&:failed?)
         end
@@ -117,7 +120,8 @@ module RedmineReporterDashboards
                       lint_errors: lint[:errors], lint_warnings: lint[:warnings])
         end
 
-        Report.new(outcomes: outcomes, notes: notes, planned: true, bundle: parsed)
+        Report.new(outcomes: outcomes, notes: notes, planned: true, bundle: parsed,
+                   project: project, actor: actor)
       end
 
       # ONE TRANSACTION PER TEMPLATE, which is the whole of FR-56's second half.
@@ -134,7 +138,8 @@ module RedmineReporterDashboards
         state = initial_state
         outcomes = parsed.entries.map { |entry| apply_entry(entry, notes, state) }
 
-        Report.new(outcomes: outcomes, notes: notes, planned: false, bundle: parsed)
+        Report.new(outcomes: outcomes, notes: notes, planned: false, bundle: parsed,
+                   project: project, actor: actor)
       end
 
       private

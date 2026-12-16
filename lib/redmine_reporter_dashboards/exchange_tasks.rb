@@ -27,7 +27,7 @@ module RedmineReporterDashboards
     class << self
       def call(plan:)
         content = read_file(ENV['RRD_FILE'])
-        project = find_project(ENV['RRD_PROJECT'])
+        project = import_target(ENV['RRD_PROJECT'], ENV['RRD_GLOBAL'])
         actor = resolve_actor(ENV['RRD_ACTOR'])
 
         importer = Reporting::BundleImport.new(
@@ -38,6 +38,23 @@ module RedmineReporterDashboards
         )
 
         plan ? importer.plan(content) : importer.apply(content)
+      end
+
+      # WHERE AN IMPORT WRITES, AND IT IS NEVER A DEFAULT (UX-37). An absent `RRD_PROJECT`
+      # used to mean "global", so a project's bundle imported without it became templates
+      # listed in every project, and both outputs said only "imported". The operator now
+      # names the target: `RRD_PROJECT` for a project, `RRD_GLOBAL=1` for global templates.
+      # `nil` is answered only for the second.
+      def import_target(project_reference, global_flag)
+        global = global_flag.to_s.strip == '1'
+        named = !project_reference.to_s.strip.empty?
+        raise Refused, 'set RRD_PROJECT or RRD_GLOBAL=1, not both' if global && named
+        return find_project(project_reference) if named
+        return nil if global
+
+        raise Refused,
+              'say where the templates go: RRD_PROJECT=<identifier> imports them into that ' \
+              'project, RRD_GLOBAL=1 makes them global templates, offered in every project.'
       end
 
       # `nil` MEANS "TEMPLATES WITH NO PROJECT", WHICH IS A REAL AND DIFFERENT THING from
