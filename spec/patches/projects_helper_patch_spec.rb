@@ -111,7 +111,9 @@ module RedmineReporterDashboards
 
     let(:actor) { double('User', allowed_to?: true, today: ::Date.new(2026, 8, 21)) }
     let(:project) do
-      double('Project', reporter_project_tabs: double('tabs', count: 2), id: 1)
+      # `module_enabled?` answers for the reports module, which decides whether the tab exists.
+      double('Project', reporter_project_tabs: double('tabs', count: 2), id: 1,
+                        module_enabled?: true)
     end
 
     # ------------------------------------------------------------------

@@ -70,8 +70,14 @@ module RedmineReporterDashboards
     end
 
     # The permission the tab is registered under, or nil when the actor may see no section.
+    #
+    # NO TAB WHERE THE REPORTS MODULE IS OFF (UX-30, decided 2026-12-16). With the dashboards
+    # module alone the tab was a name and a count; the dashboard is managed on the dashboard
+    # itself. This is a module check and not `allowed?`'s question: a section's visibility
+    # stays the permission's, this decides only whether the tab exists.
     def self.tab_action(project, actor)
       return nil if project.nil? || actor.nil?
+      return nil unless project.module_enabled?(:reporter_dashboards_reports)
 
       SECTIONS.each do |section, permission|
         return permission if allowed?(section, project, actor)

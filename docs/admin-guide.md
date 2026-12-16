@@ -97,7 +97,8 @@ answer.
 One tab, covering both modules: the **report templates** list and the **schedules** list
 (with the scheduler warning), a small link to **Sent reports**, and one to **Import a
 template**. There is deliberately no link to the project dashboard here: the dashboard is a
-menu item, this is where things are configured.
+menu item, this is where things are configured. A project with the dashboards module only has
+no such tab: its dashboard is managed on the dashboard itself.
 
 The tab is a **remote tab**, the mechanism core uses for an issue's time-entries and
 changesets tabs. Redmine renders every settings tab's content on every visit to Project

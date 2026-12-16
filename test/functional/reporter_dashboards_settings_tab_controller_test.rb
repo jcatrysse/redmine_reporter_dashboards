@@ -144,14 +144,16 @@ class ReporterDashboardsSettingsTabControllerTest < Redmine::ControllerTest
     assert_response :forbidden
   end
 
-  def test_the_reports_module_off_hides_templates_and_schedules_but_not_the_dashboard_line
+  # UX-30 (decided 2026-12-16) REVERSES what this example used to assert: with the reports
+  # module off the tab was the dashboard-tabs line alone, a name and a count. There is no
+  # tab now, so its content is refused like any section the actor may not see; the
+  # dashboard is managed on the dashboard.
+  def test_the_reports_module_off_means_no_tab_for_a_holder_of_every_permission
     @project.disable_module!(:reporter_dashboards_reports)
 
     fetch
 
-    assert_response :success
-    assert_select 'h3', count: 0
-    assert_select 'p em.info', count: 1
+    assert_response :forbidden
   end
 
   def test_a_private_template_of_somebody_else_is_not_listed

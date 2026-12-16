@@ -18,8 +18,10 @@ module RedmineReporterDashboards
   RSpec.describe SettingsTab do
     # A project double that counts its dashboard tabs and nothing else. `allowed_to?` lives
     # on the ACTOR in Redmine, so the project needs no permission behaviour here.
-    def project_double(tab_count: 3)
-      instance_double('Project', reporter_project_tabs: double('tabs', count: tab_count))
+    # `module_enabled?` answers for the reports module, which decides whether the tab exists.
+    def project_double(tab_count: 3, reports_module: true)
+      instance_double('Project', reporter_project_tabs: double('tabs', count: tab_count),
+                                 module_enabled?: reports_module)
     end
 
     # An actor holding exactly the named permissions. Mirrors `User#allowed_to?(permission,
@@ -52,6 +54,14 @@ module RedmineReporterDashboards
 
         expect(described_class.tab_action(project_double, actor))
           .to eq(:view_reporter_dashboards_reports)
+      end
+
+      # UX-30 — with the dashboards module alone the tab was a name and a count.
+      it 'is nil where the reports module is off, whatever the actor holds' do
+        actor = actor_holding(:manage_reporter_project_tabs, :view_reporter_dashboards_reports)
+
+        expect(described_class.tab_action(project_double(reports_module: false), actor)).to be_nil
+        expect(described_class.tabs(project_double(reports_module: false), actor)).to eq([])
       end
 
       it 'is nil without a project rather than raising inside a view' do
