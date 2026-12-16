@@ -453,6 +453,13 @@ pt-BR:
   # --- T-32 round 2: a sentence for every delivery refusal (was a blank form) ---
   error_reporter_adhoc_issues_not_visible: "Uma ou mais das tarefas indicadas não estão no seu escopo visível, portanto nada foi enviado."
   error_reporter_adhoc_issue_ids_malformed: "Um ou mais dos IDs indicados não são números. Use o número puro, sem # na frente."
+  # UX-07 / UX-08 — the report page's selection and the report entries on issues.
+  label_reporter_issue_reports: "Relatórios"
+  text_reporter_report_query_info: "Deixe vazio para gerar o relatório sobre tudo o que você pode ver neste projeto."
+  text_reporter_report_issue_ids_info: "Opcional. Separe os números com vírgulas. Deixe vazio para todas as tarefas."
+  error_reporter_report_issues_not_visible: "Uma ou mais das tarefas indicadas não estão no escopo deste relatório (uma tarefa que você não pode ver ou que a consulta escolhida exclui), portanto o relatório não foi gerado."
+  error_reporter_report_issue_ids_malformed: "Um ou mais dos IDs indicados não são números. Use o número puro, sem # na frente."
+  error_reporter_report_issue_ids_not_applicable: "Este relatório trata de tempo gasto, portanto não pode ser limitado a uma lista de tarefas."
   error_reporter_adhoc_query_unavailable: "A consulta salva na qual este relatório se baseia não está mais disponível para você, portanto nada foi enviado."
   error_reporter_adhoc_no_documents: "Este relatório não produziu nenhum documento, portanto nada foi enviado."
   error_reporter_adhoc_external_not_permitted: "Um ou mais endereços não são permitidos nesta instalação."

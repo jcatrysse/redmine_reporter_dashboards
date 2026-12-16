@@ -145,6 +145,38 @@ module RedmineReporterDashboards
         nil
       end
 
+      # A NAMED SET OF ISSUES, narrowed by one rule for every caller (UX-07): the ad-hoc
+      # mail and the report page. The rule is `AdhocDelivery`'s, and its comment there says
+      # why: a malformed id or an issue outside the actor's scope REFUSES the whole set
+      # rather than being dropped, and the refusal counts rather than lists, so it does not
+      # tell an existing issue from an invisible one. Answers `[relation, nil, nil]` or
+      # `[nil, code, message]`.
+      def narrow_to_named(scope, ids)
+        entries = Array(ids).map { |id| id.to_s.strip }.reject(&:empty?)
+        # NOT the whole scope. Reaching this method means a set WAS named, and an empty one
+        # falling back to everything is the boundary case that made `issue_ids=abc` mail
+        # everything.
+        return [nil, :issue_ids_malformed, 'no issue ID was recognised'] if entries.empty?
+
+        malformed = entries.grep_v(/\A\d+\z/)
+        unless malformed.empty?
+          return [nil, :issue_ids_malformed,
+                  "#{malformed.length} of the #{entries.length} issue ID(s) named " \
+                  'are not numbers. Use the bare number, without a # in front of it']
+        end
+
+        wanted = entries.map { |id| Integer(id, 10) }.uniq
+        narrowed = scope.where(id: wanted)
+        # `pluck` and not `count`: only "which" can be compared with what was asked for; a
+        # count answers equal for a request naming one visible id twice.
+        missing = wanted - narrowed.pluck(:id).uniq
+        return [narrowed, nil, nil] if missing.empty?
+
+        [nil, :issues_not_visible,
+         "#{missing.length} of the #{wanted.length} issue(s) named are not in " \
+         'your visible scope']
+      end
+
       # Both models name the column `project_id` on their own table, so one clause serves
       # both relations. A nil id list means "no project context" — a template outside a
       # project, which the schema permits — and constrains nothing.

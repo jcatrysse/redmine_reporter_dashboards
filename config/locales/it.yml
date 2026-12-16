@@ -453,6 +453,13 @@ it:
   # --- T-32 round 2: a sentence for every delivery refusal (was a blank form) ---
   error_reporter_adhoc_issues_not_visible: "Una o più delle segnalazioni indicate non rientrano nel tuo ambito visibile, quindi non è stato inviato nulla."
   error_reporter_adhoc_issue_ids_malformed: "Uno o più degli ID indicati non sono numeri. Usa il numero puro, senza # davanti."
+  # UX-07 / UX-08 — the report page's selection and the report entries on issues.
+  label_reporter_issue_reports: "Report"
+  text_reporter_report_query_info: "Lascia vuoto per un report su tutto ciò che puoi vedere in questo progetto."
+  text_reporter_report_issue_ids_info: "Facoltativo. Separa i numeri con virgole. Lascia vuoto per tutte le segnalazioni."
+  error_reporter_report_issues_not_visible: "Una o più delle segnalazioni indicate non rientrano nell'ambito di questo report (una segnalazione che non puoi vedere o che la query scelta esclude), quindi il report non è stato prodotto."
+  error_reporter_report_issue_ids_malformed: "Uno o più degli ID indicati non sono numeri. Usa il numero puro, senza # davanti."
+  error_reporter_report_issue_ids_not_applicable: "Questo report riguarda il tempo impiegato, quindi non può essere limitato a un elenco di segnalazioni."
   error_reporter_adhoc_query_unavailable: "La query salvata su cui si basa questo report non è più disponibile per te, quindi non è stato inviato nulla."
   error_reporter_adhoc_no_documents: "Questo report non ha prodotto alcun documento, quindi non è stato inviato nulla."
   error_reporter_adhoc_external_not_permitted: "Uno o più indirizzi non sono consentiti su questa installazione."

@@ -453,6 +453,13 @@ en:
   # --- T-32 round 2: a sentence for every delivery refusal (was a blank form) ---
   error_reporter_adhoc_issues_not_visible: "One or more of the issues you named is not in your visible scope, so nothing was sent."
   error_reporter_adhoc_issue_ids_malformed: "One or more of the issue IDs you named is not a number. Use the bare number, without a # in front of it."
+  # UX-07 / UX-08 — the report page's selection and the report entries on issues.
+  label_reporter_issue_reports: "Reports"
+  text_reporter_report_query_info: "Leave empty to report on everything in this project you may see."
+  text_reporter_report_issue_ids_info: "Optional. Separate the numbers with commas. Leave empty for every issue."
+  error_reporter_report_issues_not_visible: "One or more of the issues you named is not in this report's scope (an issue you cannot see, or one the chosen query leaves out), so the report was not produced."
+  error_reporter_report_issue_ids_malformed: "One or more of the issue IDs you named is not a number. Use the bare number, without a # in front of it."
+  error_reporter_report_issue_ids_not_applicable: "This report is about spent time, so it cannot be limited to a list of issues."
   error_reporter_adhoc_query_unavailable: "The saved query this report is built on is no longer available to you, so nothing was sent."
   error_reporter_adhoc_no_documents: "This report produced no document, so nothing was sent."
   error_reporter_adhoc_external_not_permitted: "One or more addresses are not permitted by this installation."

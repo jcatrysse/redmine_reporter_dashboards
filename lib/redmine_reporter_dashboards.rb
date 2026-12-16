@@ -107,6 +107,8 @@ require File.dirname(__FILE__) + '/redmine_reporter_dashboards/reporting/failure
 # (ReportScope, ReportRun) rather than with the other top-level modules, because it names
 # them at load time through this file's own ordering rather than through require_relative.
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/widget_report'
+# UX-07 — the report entries on the issue page and in the issue list's context menu.
+require File.dirname(__FILE__) + '/redmine_reporter_dashboards/issue_report_hooks'
 # T-32 — the ad-hoc mail policy and its delivery. `mail_policy` is required first because
 # `adhoc_delivery` reads it at load time through `require_relative`; listing both here keeps
 # the boot order explicit rather than depending on which file happens to be loaded first.

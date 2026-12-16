@@ -40,6 +40,14 @@ module ReporterDashboards
       Role.givable.sorted
     end
 
+    # UX-08 — the saved queries a reader may build a report on: the template's own query
+    # class, visible to the actor, in this project or global. The schedule form offers the
+    # same set.
+    def reporter_report_query_options(template, project)
+      query_class = template.source.to_s == 'time_entries' ? ::TimeEntryQuery : ::IssueQuery
+      query_class.visible(User.current).where(project_id: [nil, project.id]).order(:name, :id)
+    end
+
     def reporter_template_output_options
       RedmineReporterDashboards::Template::OUTPUTS.map do |output|
         [l(:"label_reporter_template_output_#{output}"), output]

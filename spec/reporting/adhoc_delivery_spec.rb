@@ -39,6 +39,7 @@ RSpec.describe 'the ad-hoc mail layer, structurally' do
 
   let(:delivery) { 'lib/redmine_reporter_dashboards/reporting/adhoc_delivery.rb' }
   let(:mailer)   { 'app/models/reporter_dashboards_mailer.rb' }
+  let(:report_scope) { 'lib/redmine_reporter_dashboards/reporting/report_scope.rb' }
 
   describe 'S-19: the audit address is written by nothing that sends' do
     # THE CONTROL S-19's WHOLE ARGUMENT RESTS ON.
@@ -107,8 +108,13 @@ RSpec.describe 'the ad-hoc mail layer, structurally' do
       # forget — but read with a check that the reading worked, because a scan that
       # silently matches nothing is the AST reader's failure mode from T-40 (§Findings
       # E-20) one regexp in.
-      code_only(delivery)
-        .scan(/\bcode:\s*:([a-z_]+)|\brefusal\(:([a-z_]+)|\brefuse\([a-z_]+,\s*:([a-z_]+)/)
+      #
+      # A FOURTH, in a second file: the refusals of a named issue list are
+      # `ReportScope.narrow_to_named`'s (UX-07, shared with the report page), which answers
+      # them as `[nil, :code, message]` and the delivery hands on.
+      (code_only(delivery)
+        .scan(/\bcode:\s*:([a-z_]+)|\brefusal\(:([a-z_]+)|\brefuse\([a-z_]+,\s*:([a-z_]+)/) +
+       code_only(report_scope).scan(/\[nil, :([a-z_]+)/))
         .flatten.compact.uniq -
         # Not a refusal: `:sent` is the success result.
         ['sent']

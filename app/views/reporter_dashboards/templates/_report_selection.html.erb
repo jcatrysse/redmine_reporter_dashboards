@@ -1,0 +1,38 @@
+<%#
+  UX-07 / UX-08 — WHAT THE REPORT COVERS, chosen by the reader: a saved query and, for an issue
+  report, a list of issues. Without it a per-issue template over a large project could only be
+  refused ("select fewer") with nothing on the page to select with, and every report covered
+  the whole project. A GET, so the choice is in the address and the PDF link carries it.
+
+  The query select lists what the schedule form lists (`reporter_report_query_options`), and
+  the controller resolves the id through the query class's own `visible` scope, so the picker
+  offers nothing the render would not accept.
+%>
+<%= form_tag(project_reporter_template_path(@project, template), method: :get,
+             id: 'reporter-report-selection') do %>
+  <fieldset class="box tabular">
+    <legend><%= l(:label_filter_plural) %></legend>
+    <p>
+      <label for="query_id"><%= l(:label_query) %></label>
+      <%= select_tag 'query_id',
+                     options_from_collection_for_select(
+                       reporter_report_query_options(template, @project),
+                       :id, :name, params[:query_id].to_s
+                     ),
+                     include_blank: true, id: 'query_id' %>
+      <em class="info"><%= l(:text_reporter_report_query_info) %></em>
+    </p>
+    <% if template.source.to_s == 'issues' %>
+      <p>
+        <label for="issue_ids"><%= l(:label_reporter_adhoc_mail_issue_ids) %></label>
+        <%= text_field_tag 'issue_ids', requested_issue_ids&.join(','), size: 30,
+                           id: 'issue_ids' %>
+        <em class="info"><%= l(:text_reporter_report_issue_ids_info) %></em>
+      </p>
+    <% end %>
+  </fieldset>
+  <p class="buttons">
+    <%= submit_tag l(:button_apply), name: nil %>
+    <%= link_to l(:button_clear), project_reporter_template_path(@project, template) %>
+  </p>
+<% end %>

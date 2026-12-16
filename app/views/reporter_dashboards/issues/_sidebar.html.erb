@@ -1,0 +1,17 @@
+<%#
+  UX-07 — the issue page's sidebar: the issue templates the reader may run, each opening the
+  template's page for this issue. The sidebar partial is shared with the issue list, so this
+  draws only on an issue's own page.
+%>
+<% if controller_name == 'issues' && action_name == 'show' && @issue && @issue.persisted? %>
+  <% templates = RedmineReporterDashboards::IssueReportHooks.templates_for(@project, User.current).to_a %>
+  <% if templates.any? %>
+    <h3><%= l(:label_reporter_issue_reports) %></h3>
+    <ul class="reporter-issue-reports">
+      <% templates.each do |template| %>
+        <li><%= link_to template.name,
+                        project_reporter_template_path(@project, template, issue_ids: @issue.id) %></li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

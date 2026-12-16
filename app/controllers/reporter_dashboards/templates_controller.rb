@@ -438,7 +438,8 @@ module ReporterDashboards
       # reading both in one argument list made the binding depend on keyword evaluation
       # order — reorder the two keywords and the report silently loses its query, with
       # nothing raising anywhere.
-      scope = report_scope(@project)
+      scope = narrow_to_requested_issues(report_scope(@project))
+      return if @diagnostic
 
       @outcome = Reporting::ReportRun.new(template: @template,
                                           actor: User.current,
@@ -448,6 +449,37 @@ module ReporterDashboards
                                           output_class: :report,
                                           logger: Rails.logger).call(pdf: pdf)
       @diagnostic = @outcome.diagnostic
+    end
+
+    # UX-07 — THE ISSUES THE READER CHOSE on this page, from the issue page or from the issue
+    # list's context menu. Narrowed by the ad-hoc mail's rule (`ReportScope.narrow_to_named`):
+    # a malformed id or an issue outside the reader's scope refuses the report rather than
+    # being dropped from it. A spent-time report has no issue list to narrow, so a named set
+    # is refused there too instead of being read as time-entry ids.
+    def narrow_to_requested_issues(scope)
+      ids = requested_issue_ids
+      return scope if ids.nil? || scope.nil?
+      return refuse_selection(:issue_ids_not_applicable) unless @template.source.to_s == 'issues'
+
+      narrowed, code, = Reporting::ReportScope.narrow_to_named(scope, ids)
+      code ? refuse_selection(code) : narrowed
+    end
+
+    # `nil` when none were named: "the whole scope", as on the mail form.
+    def requested_issue_ids
+      raw = params[:issue_ids]
+      list = raw.is_a?(Array) ? raw : raw.to_s.split(/[\s,;]+/)
+      cleaned = list.map { |id| id.to_s.strip }.reject(&:empty?)
+      cleaned.empty? ? nil : cleaned
+    end
+    helper_method :requested_issue_ids
+
+    def refuse_selection(code)
+      @diagnostic = Reporting::Diagnostic.new(origin: :batch, code: code,
+                                              template_name: @template.name,
+                                              message: l(:"error_reporter_report_#{code}"),
+                                              correlation_id: SecureRandom.uuid)
+      nil
     end
 
     # 422 FOR A REFUSAL, 500 FOR A FAILURE, 200 FOR NEITHER — in ONE place, because the

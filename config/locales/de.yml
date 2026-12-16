@@ -453,6 +453,13 @@ de:
   # --- T-32 round 2: a sentence for every delivery refusal (was a blank form) ---
   error_reporter_adhoc_issues_not_visible: "Eines oder mehrere der genannten Tickets liegen außerhalb Ihres sichtbaren Bereichs, daher wurde nichts gesendet."
   error_reporter_adhoc_issue_ids_malformed: "Eine oder mehrere der genannten Ticket-IDs sind keine Zahlen. Verwenden Sie die reine Nummer, ohne # davor."
+  # UX-07 / UX-08 — the report page's selection and the report entries on issues.
+  label_reporter_issue_reports: "Berichte"
+  text_reporter_report_query_info: "Leer lassen, um über alles in diesem Projekt zu berichten, was Sie sehen dürfen."
+  text_reporter_report_issue_ids_info: "Optional. Nummern durch Kommas trennen. Leer lassen für alle Tickets."
+  error_reporter_report_issues_not_visible: "Eines oder mehrere der genannten Tickets liegen außerhalb des Bereichs dieses Berichts (ein Ticket, das Sie nicht sehen dürfen, oder eines, das die gewählte Abfrage ausschließt), daher wurde der Bericht nicht erstellt."
+  error_reporter_report_issue_ids_malformed: "Eine oder mehrere der genannten Ticket-IDs sind keine Zahlen. Verwenden Sie die reine Nummer, ohne # davor."
+  error_reporter_report_issue_ids_not_applicable: "Dieser Bericht betrifft Zeitaufwand und kann daher nicht auf eine Liste von Tickets beschränkt werden."
   error_reporter_adhoc_query_unavailable: "Die gespeicherte Abfrage, auf der dieser Bericht beruht, steht Ihnen nicht mehr zur Verfügung, daher wurde nichts gesendet."
   error_reporter_adhoc_no_documents: "Dieser Bericht hat kein Dokument erzeugt, daher wurde nichts gesendet."
   error_reporter_adhoc_external_not_permitted: "Eine oder mehrere Adressen sind auf dieser Installation nicht zulässig."

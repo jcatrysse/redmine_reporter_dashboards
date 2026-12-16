@@ -453,6 +453,13 @@ fr:
   # --- T-32 round 2: a sentence for every delivery refusal (was a blank form) ---
   error_reporter_adhoc_issues_not_visible: "Une ou plusieurs des demandes que vous avez nommées ne sont pas dans votre périmètre visible : rien n'a donc été envoyé."
   error_reporter_adhoc_issue_ids_malformed: "Un ou plusieurs des identifiants de demande que vous avez nommés ne sont pas des nombres. Utilisez le numéro seul, sans # devant."
+  # UX-07 / UX-08 — the report page's selection and the report entries on issues.
+  label_reporter_issue_reports: "Rapports"
+  text_reporter_report_query_info: "Laisser vide pour un rapport sur tout ce que vous pouvez voir dans ce projet."
+  text_reporter_report_issue_ids_info: "Facultatif. Séparez les numéros par des virgules. Laisser vide pour toutes les demandes."
+  error_reporter_report_issues_not_visible: "Une ou plusieurs des demandes que vous avez nommées ne sont pas dans le périmètre de ce rapport (une demande que vous ne pouvez pas voir, ou que la requête choisie exclut) : le rapport n'a donc pas été produit."
+  error_reporter_report_issue_ids_malformed: "Un ou plusieurs des identifiants de demande que vous avez nommés ne sont pas des nombres. Utilisez le numéro seul, sans # devant."
+  error_reporter_report_issue_ids_not_applicable: "Ce rapport porte sur le temps passé : il ne peut donc pas être limité à une liste de demandes."
   error_reporter_adhoc_query_unavailable: "La requête enregistrée sur laquelle ce rapport est bâti ne vous est plus accessible : rien n'a donc été envoyé."
   error_reporter_adhoc_no_documents: "Ce rapport n'a produit aucun document : rien n'a donc été envoyé."
   error_reporter_adhoc_external_not_permitted: "Une ou plusieurs adresses ne sont pas autorisées par cette installation."

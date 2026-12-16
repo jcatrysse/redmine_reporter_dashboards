@@ -74,11 +74,14 @@ module RedmineReporterDashboards
       # SENTENCE is false is worse, because the first person to see it will believe it.
       # The inventory check in `spec/reporting/diagnostic_spec.rb` reads the tree for
       # `code:` literals and is one-directional, so it would not have caught either.
+      # The last three are the report page's refusals of a named issue list (UX-07), minted
+      # from `ReportScope.narrow_to_named`'s codes rather than from literals.
       APPLICATION_CODES = %i[
         unsupported_source no_documents
         partial_delivery attachments_too_large no_recipients
         schedule_unusable scope_unavailable template_missing
         diagnostics_truncated
+        issue_ids_malformed issues_not_visible issue_ids_not_applicable
       ].freeze
 
       def self.codes

@@ -454,6 +454,13 @@ pl:
   # --- T-32 round 2: a sentence for every delivery refusal (was a blank form) ---
   error_reporter_adhoc_issues_not_visible: "Co najmniej jedno ze wskazanych zagadnień jest poza Twoim widocznym zakresem, więc nic nie zostało wysłane."
   error_reporter_adhoc_issue_ids_malformed: "Co najmniej jeden ze wskazanych identyfikatorów nie jest liczbą. Użyj samej liczby, bez # z przodu."
+  # UX-07 / UX-08 — the report page's selection and the report entries on issues.
+  label_reporter_issue_reports: "Raporty"
+  text_reporter_report_query_info: "Pozostaw puste, aby raportować o wszystkim w tym projekcie, co możesz zobaczyć."
+  text_reporter_report_issue_ids_info: "Opcjonalne. Oddziel numery przecinkami. Pozostaw puste dla wszystkich zagadnień."
+  error_reporter_report_issues_not_visible: "Co najmniej jedno ze wskazanych zagadnień jest poza zakresem tego raportu (zagadnienie, którego nie możesz zobaczyć, lub wykluczone przez wybrane zapytanie), więc raport nie został utworzony."
+  error_reporter_report_issue_ids_malformed: "Co najmniej jeden ze wskazanych identyfikatorów nie jest liczbą. Użyj samej liczby, bez # z przodu."
+  error_reporter_report_issue_ids_not_applicable: "Ten raport dotyczy przepracowanego czasu, więc nie można go ograniczyć do listy zagadnień."
   error_reporter_adhoc_query_unavailable: "Zapisane zapytanie, na którym oparty jest ten raport, nie jest już dla Ciebie dostępne, więc nic nie zostało wysłane."
   error_reporter_adhoc_no_documents: "Ten raport nie utworzył żadnego dokumentu, więc nic nie zostało wysłane."
   error_reporter_adhoc_external_not_permitted: "Co najmniej jeden adres nie jest dozwolony w tej instalacji."

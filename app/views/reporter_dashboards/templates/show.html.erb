@@ -61,14 +61,16 @@
   <% if @outcome && @outcome.ok? && @outcome.sections.length == 1 %>
     <%= link_to reporter_dashboard_icon('download', l(:label_reporter_template_download_pdf)),
                 document_project_reporter_template_path(@project, @template,
-                                                        query_id: params[:query_id]),
+                                                        query_id: params[:query_id],
+                                                        issue_ids: requested_issue_ids&.join(',')),
                 class: 'icon icon-download' %>
   <% elsif @outcome && @outcome.ok? && @outcome.sections.length > 1 %>
     <%= link_to reporter_dashboard_icon('download',
                                         l(:label_reporter_template_download_archive,
                                           count: @outcome.sections.length)),
                 document_project_reporter_template_path(@project, @template,
-                                                        query_id: params[:query_id]),
+                                                        query_id: params[:query_id],
+                                                        issue_ids: requested_issue_ids&.join(',')),
                 class: 'icon icon-download' %>
   <% elsif @diagnostic && @template.failure_document? %>
     <%# T-30 / FR-59, AND THE UX PASS FOUND THIS. The branch above draws the download only
@@ -85,12 +87,15 @@
     <%= link_to reporter_dashboard_icon('download',
                                         l(:label_reporter_failure_document_download)),
                 document_project_reporter_template_path(@project, @template,
-                                                        query_id: params[:query_id]),
+                                                        query_id: params[:query_id],
+                                                        issue_ids: requested_issue_ids&.join(',')),
                 class: 'icon icon-download' %>
   <% end %>
 </div>
 
 <%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)], @template.name %>
+
+<%= render partial: 'report_selection', locals: { template: @template } %>
 
 <%# §Findings S-14 — the narrowing is stated, never silent. Answers nil for an issue
     template and for an actor who sees every hour in the project, so this is rendered

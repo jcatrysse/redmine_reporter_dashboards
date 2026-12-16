@@ -200,34 +200,10 @@ module RedmineReporterDashboards
       # refused rather than accepted — being liberal about the input is a separate decision
       # from being silent about it, and only the silence is a defect. The refusal names the
       # count, and the message tells the requester what a valid entry looks like.
+      # The rule itself is `ReportScope.narrow_to_named`, shared with the report page.
       def narrow_to_named_issues(scope, issue_ids)
-        entries = Array(issue_ids).map { |id| id.to_s.strip }.reject(&:empty?)
-        # NOT `return scope`. An empty list here means the caller passed something that
-        # cleaned away to nothing; the controller answers `nil` for "no set was named", so
-        # reaching this method at all means a set WAS named. Falling back to the whole scope
-        # is the boundary case that made `issue_ids=abc` mail everything.
-        return refusal(:issue_ids_malformed, 'no issue ID was recognised') if entries.empty?
-
-        malformed = entries.reject { |id| id.match?(/\A\d+\z/) }
-        unless malformed.empty?
-          return refusal(:issue_ids_malformed,
-                         "#{malformed.length} of the #{entries.length} issue ID(s) named " \
-                         'are not numbers. Use the bare number, without a # in front of it')
-        end
-
-        wanted = entries.map { |id| Integer(id, 10) }.uniq
-        narrowed = scope.where(id: wanted)
-        # `pluck` and not `count`: the two questions are "how many are visible" and "which",
-        # and only the second can be compared with what was asked for. A count would answer
-        # equal for a request naming one visible id twice.
-        visible = narrowed.pluck(:id).uniq
-        missing = wanted - visible
-
-        return narrowed if missing.empty?
-
-        refusal(:issues_not_visible,
-                "#{missing.length} of the #{wanted.length} issue(s) named are not in " \
-                'your visible scope')
+        narrowed, code, message = ReportScope.narrow_to_named(scope, issue_ids)
+        code ? refusal(code, message) : narrowed
       end
 
       # A scope-resolution refusal, as a `Result` the caller recognises by class. One

@@ -454,6 +454,13 @@ ru:
   # --- T-32 round 2: a sentence for every delivery refusal (was a blank form) ---
   error_reporter_adhoc_issues_not_visible: "Одна или несколько указанных задач находятся вне видимой вам области, поэтому ничего не отправлено."
   error_reporter_adhoc_issue_ids_malformed: "Один или несколько указанных идентификаторов не являются числами. Укажите номер без символа # перед ним."
+  # UX-07 / UX-08 — the report page's selection and the report entries on issues.
+  label_reporter_issue_reports: "Отчёты"
+  text_reporter_report_query_info: "Оставьте пустым, чтобы построить отчёт по всему, что вы можете видеть в этом проекте."
+  text_reporter_report_issue_ids_info: "Необязательно. Разделяйте номера запятыми. Оставьте пустым для всех задач."
+  error_reporter_report_issues_not_visible: "Одна или несколько указанных задач не входят в область этого отчёта (задача, которую вы не можете видеть, или исключённая выбранным запросом), поэтому отчёт не создан."
+  error_reporter_report_issue_ids_malformed: "Один или несколько указанных идентификаторов не являются числами. Укажите номер без символа # перед ним."
+  error_reporter_report_issue_ids_not_applicable: "Этот отчёт о затраченном времени, поэтому его нельзя ограничить списком задач."
   error_reporter_adhoc_query_unavailable: "Сохранённый запрос, на котором построен этот отчёт, больше вам недоступен, поэтому ничего не отправлено."
   error_reporter_adhoc_no_documents: "Этот отчёт не создал ни одного документа, поэтому ничего не отправлено."
   error_reporter_adhoc_external_not_permitted: "Один или несколько адресов не разрешены в этой установке."

@@ -452,6 +452,13 @@ zh:
   # --- T-32 round 2: a sentence for every delivery refusal (was a blank form) ---
   error_reporter_adhoc_issues_not_visible: "您指定的问题中有一个或多个不在您的可见范围内，因此未发送任何内容。"
   error_reporter_adhoc_issue_ids_malformed: "您指定的问题编号中有一个或多个不是数字。请使用不带 # 的纯数字。"
+  # UX-07 / UX-08 — the report page's selection and the report entries on issues.
+  label_reporter_issue_reports: "报表"
+  text_reporter_report_query_info: "留空则报告本项目中您可查看的全部内容。"
+  text_reporter_report_issue_ids_info: "可选。用逗号分隔编号。留空表示全部问题。"
+  error_reporter_report_issues_not_visible: "您指定的问题中有一个或多个不在本报表的范围内（您无权查看的问题，或被所选查询排除的问题），因此未生成报表。"
+  error_reporter_report_issue_ids_malformed: "您指定的问题编号中有一个或多个不是数字。请使用不带 # 的纯数字。"
+  error_reporter_report_issue_ids_not_applicable: "此报表针对耗时，因此不能限定为问题列表。"
   error_reporter_adhoc_query_unavailable: "此报表所基于的已保存查询对您不再可用，因此未发送任何内容。"
   error_reporter_adhoc_no_documents: "此报表未生成任何文档，因此未发送任何内容。"
   error_reporter_adhoc_external_not_permitted: "有一个或多个地址在此安装中不被允许。"

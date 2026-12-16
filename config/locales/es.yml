@@ -453,6 +453,13 @@ es:
   # --- T-32 round 2: a sentence for every delivery refusal (was a blank form) ---
   error_reporter_adhoc_issues_not_visible: "Una o más de las peticiones indicadas no están en su ámbito visible, por lo que no se envió nada."
   error_reporter_adhoc_issue_ids_malformed: "Uno o más de los ID de petición indicados no son números. Use el número sin el # delante."
+  # UX-07 / UX-08 — the report page's selection and the report entries on issues.
+  label_reporter_issue_reports: "Informes"
+  text_reporter_report_query_info: "Déjelo vacío para informar sobre todo lo que puede ver en este proyecto."
+  text_reporter_report_issue_ids_info: "Opcional. Separe los números con comas. Déjelo vacío para todas las peticiones."
+  error_reporter_report_issues_not_visible: "Una o más de las peticiones indicadas no están en el ámbito de este informe (una petición que no puede ver o que la consulta elegida excluye), por lo que no se generó el informe."
+  error_reporter_report_issue_ids_malformed: "Uno o más de los ID de petición indicados no son números. Use el número sin el # delante."
+  error_reporter_report_issue_ids_not_applicable: "Este informe trata del tiempo dedicado, por lo que no se puede limitar a una lista de peticiones."
   error_reporter_adhoc_query_unavailable: "La consulta guardada en la que se basa este informe ya no está disponible para usted, por lo que no se envió nada."
   error_reporter_adhoc_no_documents: "Este informe no produjo ningún documento, por lo que no se envió nada."
   error_reporter_adhoc_external_not_permitted: "Una o más direcciones no están permitidas en esta instalación."

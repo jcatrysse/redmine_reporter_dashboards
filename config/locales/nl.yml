@@ -453,6 +453,13 @@ nl:
   # --- T-32 round 2: a sentence for every delivery refusal (was a blank form) ---
   error_reporter_adhoc_issues_not_visible: "Een of meer van de issues die u noemde valt buiten uw zichtbare bereik, dus er is niets verstuurd."
   error_reporter_adhoc_issue_ids_malformed: "Een of meer van de issue-ID's die u noemde is geen getal. Gebruik het kale nummer, zonder # ervoor."
+  # UX-07 / UX-08 — the report page's selection and the report entries on issues.
+  label_reporter_issue_reports: "Rapporten"
+  text_reporter_report_query_info: "Laat leeg om te rapporteren over alles in dit project dat u mag zien."
+  text_reporter_report_issue_ids_info: "Optioneel. Scheid de nummers met komma's. Laat leeg voor alle issues."
+  error_reporter_report_issues_not_visible: "Een of meer van de issues die u noemde valt buiten het bereik van dit rapport (een issue dat u niet mag zien, of een dat de gekozen query uitsluit), dus het rapport is niet gemaakt."
+  error_reporter_report_issue_ids_malformed: "Een of meer van de issue-ID's die u noemde is geen getal. Gebruik het kale nummer, zonder # ervoor."
+  error_reporter_report_issue_ids_not_applicable: "Dit rapport gaat over bestede tijd en kan dus niet tot een lijst van issues worden beperkt."
   error_reporter_adhoc_query_unavailable: "De opgeslagen query waarop dit rapport is gebouwd is niet langer voor u beschikbaar, dus er is niets verstuurd."
   error_reporter_adhoc_no_documents: "Dit rapport produceerde geen document, dus er is niets verstuurd."
   error_reporter_adhoc_external_not_permitted: "Een of meer adressen zijn niet toegestaan door deze installatie."

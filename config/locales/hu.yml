@@ -453,6 +453,13 @@ hu:
   # --- T-32 round 2: a sentence for every delivery refusal (was a blank form) ---
   error_reporter_adhoc_issues_not_visible: "A megadott feladatok közül legalább egy kívül esik az Ön által látható körön, ezért semmi sem került elküldésre."
   error_reporter_adhoc_issue_ids_malformed: "A megadott azonosítók közül legalább egy nem szám. Használja a puszta számot, # nélkül."
+  # UX-07 / UX-08 — the report page's selection and the report entries on issues.
+  label_reporter_issue_reports: "Jelentések"
+  text_reporter_report_query_info: "Hagyja üresen, ha a projektben minden Ön által láthatóról szeretne jelentést."
+  text_reporter_report_issue_ids_info: "Nem kötelező. A számokat vesszővel válassza el. Hagyja üresen az összes feladathoz."
+  error_reporter_report_issues_not_visible: "A megadott feladatok közül legalább egy kívül esik a jelentés körén (olyan feladat, amelyet nem láthat, vagy amelyet a választott lekérdezés kizár), ezért a jelentés nem készült el."
+  error_reporter_report_issue_ids_malformed: "A megadott azonosítók közül legalább egy nem szám. Használja a puszta számot, # nélkül."
+  error_reporter_report_issue_ids_not_applicable: "Ez a jelentés a ráfordított időről szól, ezért nem szűkíthető feladatok listájára."
   error_reporter_adhoc_query_unavailable: "A mentett szűrő, amelyre ez a jelentés épül, már nem érhető el Önnek, ezért semmi sem került elküldésre."
   error_reporter_adhoc_no_documents: "Ez a jelentés nem hozott létre dokumentumot, ezért semmi sem került elküldésre."
   error_reporter_adhoc_external_not_permitted: "Legalább egy cím nem engedélyezett ezen a telepítésen."

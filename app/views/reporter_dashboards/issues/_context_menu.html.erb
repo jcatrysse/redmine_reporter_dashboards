@@ -1,0 +1,21 @@
+<%#
+  UX-07 — the issue list's context menu: a "Reports" folder with the issue templates the reader
+  may run, each opening the template's page for the selected issues. Only when the selection
+  is in one project (`project` is then core's `@project`): a report runs inside one project's
+  permissions, and its page refuses an issue outside that project's scope.
+%>
+<% templates = project ? RedmineReporterDashboards::IssueReportHooks.templates_for(project, User.current).to_a : [] %>
+<% if templates.any? %>
+  <li class="folder">
+    <a href="#" class="submenu"><%= l(:label_reporter_issue_reports) %></a>
+    <span class="icon-only"><%= sprite_icon('angle-right', rtl: true) %></span>
+    <ul>
+      <% templates.each do |template| %>
+        <li><%= context_menu_link template.name,
+                                  project_reporter_template_path(project, template,
+                                                                 issue_ids: issues.map(&:id).sort.join(',')),
+                                  class: 'reporter-issue-report' %></li>
+      <% end %>
+    </ul>
+  </li>
+<% end %>
