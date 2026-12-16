@@ -204,7 +204,8 @@ module ReporterProjectPagesHelper
   def reporter_project_block_select_tag(tab, project)
     blocks_in_use = tab.block_rows.flatten
     options = content_tag('option')
-    RedmineReporterDashboards::ProjectPage.block_options(blocks_in_use).each do |label, block|
+    RedmineReporterDashboards::ProjectPage.block_options(blocks_in_use, project: project)
+                                           .each do |label, block|
       options << content_tag('option', label, value: block, disabled: block.blank?)
     end
     select_tag('block', options, id: 'reporter-block-select',

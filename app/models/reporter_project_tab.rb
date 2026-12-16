@@ -78,7 +78,8 @@ class ReporterProjectTab < RedmineReporterDashboards::Compat.base_record
     rows = block_rows
     existing = rows.flatten
     # If already present, move it; otherwise validate (prevents invalid or over-counted blocks).
-    return unless existing.include?(block) || RedmineReporterDashboards::ProjectPage.valid_block?(block, existing)
+    return unless existing.include?(block) ||
+                  RedmineReporterDashboards::ProjectPage.valid_block?(block, existing, project: project)
 
     self.layout = RedmineReporterDashboards::RowLayout.add(rows, block)
   end

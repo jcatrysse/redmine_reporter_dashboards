@@ -38,4 +38,20 @@ class ReporterDashboardsDashboardLayoutSystemTest < ReporterDashboardsSystemTest
     find('#reporter-dashboard-settings-toggle').click
     assert_selector '#reporter-dashboard-settings', visible: true
   end
+
+  # UX-22 — in a project with the dashboards module only, the report blocks were offered
+  # and, once added, could never be set up. They are left out of Add there.
+  def test_report_blocks_are_not_offered_where_the_reports_module_is_off
+    @project.enabled_modules.where(name: 'reporter_dashboards_reports').destroy_all
+    visit project_reporter_page_path(@project)
+
+    assert_selector '#reporter-block-select option[value=issuesassignedtome]', visible: :all
+    assert_no_selector '#reporter-block-select option[value^=report_by_]', visible: :all
+  end
+
+  def test_report_blocks_are_offered_where_the_reports_module_is_on
+    visit project_reporter_page_path(@project)
+
+    assert_selector '#reporter-block-select option[value=report_by_issues]', visible: :all
+  end
 end

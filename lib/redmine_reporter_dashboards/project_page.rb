@@ -29,7 +29,9 @@ module RedmineReporterDashboards
     # conditionally on. They still render nothing when this project has no template they
     # can use — the reports module switched off, or none written yet — which is a state of
     # this plugin's own data and is answered by the settings form's empty state, not by
-    # withholding the widget. (The absolute version of this sentence — "no configuration in
+    # withholding the widget. The one exception is the module (UX-22, decided 2026-12-16):
+    # where the reports module is off they are not OFFERED, because no template of the
+    # project can be chosen in them; one already placed stays where it is. (The absolute version of this sentence — "no configuration in
     # which these two cannot render" — was written here and was false in two ways within a
     # day: that one, and the `__N` bug above.) The optional-widget machinery went with them
     # rather than being
@@ -71,9 +73,14 @@ module RedmineReporterDashboards
       CORE_BLOCKS.merge(additional_blocks).merge(REPORT_BLOCKS).freeze
     end
 
-    def self.block_options(blocks_in_use = [])
+    # `project:` leaves the report blocks out where its reports module is off (UX-22).
+    def self.block_options(blocks_in_use = [], project: nil)
       options = []
-      blocks.each do |block, block_options|
+      offered = blocks
+      if project && !project.module_enabled?(:reporter_dashboards_reports)
+        offered = offered.reject { |name, _| REPORT_BLOCKS.key?(name) }
+      end
+      offered.each do |block, block_options|
         indexes = blocks_in_use.filter_map do |name|
           if name =~ /\A#{block}(__(\d+))?\z/
             Regexp.last_match(2).to_i
@@ -90,8 +97,8 @@ module RedmineReporterDashboards
       options
     end
 
-    def self.valid_block?(block, blocks_in_use = [])
-      block.present? && block_options(blocks_in_use).map(&:last).include?(block)
+    def self.valid_block?(block, blocks_in_use = [], project: nil)
+      block.present? && block_options(blocks_in_use, project: project).map(&:last).include?(block)
     end
 
     # A PLACED WIDGET IS `<name>` OR `<name>__<n>`, AND THE STRIP IS NOW SAID ONCE.

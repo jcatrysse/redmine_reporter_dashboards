@@ -1140,6 +1140,28 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     assert_equal 1, srcdoc.scan('evil.example').length, 'only the policy may carry it'
   end
 
+  # UX-22 — a report block cannot be added by a hand-made request where the reports module
+  # is off; one placed before stays, and can still be moved.
+  def test_a_report_block_is_refused_where_the_reports_module_is_off
+    @project.enabled_modules.where(name: 'reporter_dashboards_reports').destroy_all
+
+    post :add_block, params: { project_id: @project.identifier, tab: @tab.id,
+                               block: 'report_by_issues' }
+
+    assert_response :unprocessable_entity
+    assert_empty @tab.reload.block_rows.flatten
+  end
+
+  def test_a_report_block_placed_before_the_module_went_off_stays
+    @tab.update!(layout: [%w[activity report_by_issues]])
+    @project.enabled_modules.where(name: 'reporter_dashboards_reports').destroy_all
+
+    patch :move_block, params: { project_id: @project.identifier, tab: @tab.id,
+                                 block: 'report_by_issues', direction: 'left' }
+
+    assert_equal %w[report_by_issues activity], @tab.reload.block_rows.flatten
+  end
+
   private
 
   # UX decision 4: the settings form is fetched over XHR as JavaScript. These read the HTML
@@ -1260,5 +1282,4 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
   ensure
     mod.send(:define_method, name, original)
   end
-
 end
