@@ -266,7 +266,7 @@ module ReporterDashboards
     # The picker is not the check — HANDOVER §1, from T-25's escalation — but a picker that
     # offers what the check will refuse is a form that answers 422 for no visible reason.
     def may_receive_reports?(user)
-      user.allowed_to?(:view_reporter_dashboards_reports, @project)
+      RedmineReporterDashboards::ReportRecipients.permitted?(user, @project)
     end
 
     # The accounts the compose form offers. Active project members who may actually open a
@@ -276,36 +276,20 @@ module ReporterDashboards
     # not listed, because listing every administrator in the picker is noise for the common
     # case and they are reachable by anybody who really means to name them.
     def recipient_choices
-      # ONE QUERY FOR THE ROLES, NOT ONE PER MEMBER — and the first version introduced an
-      # N+1 in the commit whose whole purpose was removing one. Measured by an independent
-      # review: 30 queries at 2 members, 50 at 12, 130 at 52, i.e. +2 per member, because
-      # `allowed_to?` resolves `roles_for_project` per User object.
-      #
-      # The permission is a property of a ROLE, so the roles that carry it are asked for
-      # once and the members are filtered against their membership rows.
-      permitted = ::Role.where(id: permitted_role_ids)
-      members = @project.memberships.active.preload(:principal, :roles).to_a
-      chosen = members.select { |member| (member.roles & permitted).any? }
-                      .map(&:principal)
-                      .select { |principal| principal.is_a?(::User) && principal.active? }
+      # The members come from `ReportRecipients.choices`, shared with the schedule form,
+      # which asks for the roles once rather than once per member.
+      chosen = RedmineReporterDashboards::ReportRecipients.choices(@project)
 
       # THE REQUESTER, EVEN WHEN THEY ARE NOT A MEMBER. §4.1's `require: :loggedin` exists
       # so *"a logged-in non-member legitimately mails themselves a report they can already
       # read"* — and the review measured that flow getting an EMPTY picker, because the list
       # was members-only while the check is permission-based. They are the one person the
       # form must always be able to name.
-      chosen << User.current if may_receive_reports?(User.current)
+      chosen += [User.current] if may_receive_reports?(User.current)
 
       chosen.uniq.sort_by { |user| user.name.to_s.downcase }
     end
 
-    # The roles that grant the reports permission, asked of Redmine's own registry rather
-    # than of each user in turn. `Role#allowed_to?` is a set lookup on an already-loaded
-    # role, so this is bounded by the number of ROLES an installation has.
-    def permitted_role_ids
-      ::Role.givable.select { |role| role.allowed_to?(:view_reporter_dashboards_reports) }
-            .map(&:id)
-    end
     helper_method :recipient_choices
 
     def split_addresses(raw)

@@ -87,14 +87,15 @@ module RedmineReporterDashboards
         @notify_owner = notify_owner
         correlation_id = run.correlation_id
 
-        recipients = recipients ? Array(recipients) : active_recipients(schedule)
+        recipients, @skipped_recipients =
+          recipients ? [Array(recipients), 0] : active_recipients(schedule)
         if recipients.empty?
           # THE OWNER IS TOLD, and this goes through the same notice as a render failure
           # rather than only into `last_error`. A schedule whose last recipient was locked
           # last month otherwise fails silently every day: nothing is mailed, so nobody
           # notices, and the only trace is a column somebody has to go and look at.
           return notify_failure(schedule, occurrence_date,
-                                no_recipients_diagnostic(correlation_id), [])
+                                no_recipients_diagnostic(correlation_id, schedule), [])
         end
 
         if schedule.template.nil?
@@ -143,7 +144,7 @@ module RedmineReporterDashboards
                     "#{occurrence_date} — the scope is empty. Nothing was sent " \
                     "to the #{recipients.length} recipient(s).")
           return Delivered.new(recipients_count: 0, document_count: 0, bytes_total: 0,
-                               correlation_id: correlation_id)
+                               correlation_id: correlation_id, note: skipped_note)
         end
 
         deliver(schedule, occurrence_date, outcome, recipients, actor, correlation_id)
@@ -249,8 +250,25 @@ module RedmineReporterDashboards
       # dropped rather than mailed: they are the same departed employee `Runner`'s identity
       # check refuses to render AS, and mailing them their old team's numbers is the same
       # leak from the other end.
+      #
+      # AND THE PERMISSION IS ASKED AGAIN HERE, at send time: a recipient who may no longer
+      # view reports in the schedule's project (`ReportRecipients`, the mail form's rule) is
+      # skipped and counted: the run row says how many, and when nobody is left the owner's
+      # failure notice says why. Answers `[recipients, skipped]`.
       def active_recipients(schedule)
-        schedule.recipient_users.select { |user| user.active? && user.mail.present? }
+        reachable = schedule.recipient_users.select { |user| user.active? && user.mail.present? }
+        permitted = reachable.select do |user|
+          ::RedmineReporterDashboards::ReportRecipients.permitted?(user, schedule.project)
+        end
+        [permitted, reachable.length - permitted.length]
+      end
+
+      # What the run row says about the recipients skipped above, or nil.
+      def skipped_note
+        return nil unless @skipped_recipients.to_i.positive?
+
+        "#{@skipped_recipients} recipient(s) skipped: no longer allowed to view reports " \
+          'in this project'
       end
 
       def deliver(schedule, occurrence_date, outcome, recipients, actor, correlation_id)
@@ -305,7 +323,8 @@ module RedmineReporterDashboards
         Delivered.new(recipients_count: sent,
                       document_count: outcome.documents.length,
                       bytes_total: bytes,
-                      correlation_id: correlation_id)
+                      correlation_id: correlation_id,
+                      note: skipped_note)
       end
 
       # FR-43. The OWNER is told, with the correlation id; the recipients are told nothing.
@@ -382,14 +401,25 @@ module RedmineReporterDashboards
         )
       end
 
-      def no_recipients_diagnostic(correlation_id)
-        Diagnostic.new(
-          origin: :template,
-          code: :no_recipients,
-          message: 'this schedule has no active recipient, so rendering it would produce ' \
-                   'a report nobody receives. Add a recipient, or disable the schedule',
-          correlation_id: correlation_id
-        )
+      def no_recipients_diagnostic(correlation_id, schedule)
+        # The reports module switched off refuses every recipient at once; the cause to name is
+        # the module, which only an administrator can act on (the schedule's own pages answer
+        # 404 then, Administration -> Reports can pause it).
+        message = if @skipped_recipients.to_i.positive? &&
+                     !schedule.project&.module_enabled?(:reporter_dashboards_reports)
+                    'the Reports module is switched off in this project, so nobody may view ' \
+                      'the report. Switch the module on again, or pause the schedule under ' \
+                      'Administration -> Reports'
+                  elsif @skipped_recipients.to_i.positive?
+                    "none of this schedule's recipients may view reports in this project " \
+                      "any more (#{@skipped_recipients} skipped), so nobody would receive " \
+                      'the report. Choose recipients who may, or disable the schedule'
+                  else
+                    'this schedule has no active recipient, so rendering it would produce ' \
+                      'a report nobody receives. Add a recipient, or disable the schedule'
+                  end
+        Diagnostic.new(origin: :template, code: :no_recipients, message: message,
+                       correlation_id: correlation_id)
       end
 
       # --- attachments ----------------------------------------------------------------------

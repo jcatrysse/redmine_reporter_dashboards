@@ -10,6 +10,14 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Usability fixes, round 1
+
+- **Schedule recipients must be allowed to view reports, checked again at delivery.** The
+  schedule form offers, and saves, only project members who may view reports in the project
+  (the rule the ad-hoc mail form already had). At send time each recipient is checked
+  again; anyone who no longer may is skipped, the run row says how many, and the schedule
+  page says it before the next run.
+
 ### Report widgets carry their origin (build I)
 
 - **The reporter migration no longer repoints widgets you configured here.** A report widget

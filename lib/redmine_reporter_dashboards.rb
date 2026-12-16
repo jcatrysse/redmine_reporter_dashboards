@@ -109,6 +109,8 @@ require File.dirname(__FILE__) + '/redmine_reporter_dashboards/reporting/failure
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/widget_report'
 # UX-07 — the report entries on the issue page and in the issue list's context menu.
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/issue_report_hooks'
+# Who may receive a report: the mail form, the schedule form and the scheduled delivery.
+require File.dirname(__FILE__) + '/redmine_reporter_dashboards/report_recipients'
 # T-32 — the ad-hoc mail policy and its delivery. `mail_policy` is required first because
 # `adhoc_delivery` reads it at load time through `require_relative`; listing both here keeps
 # the boot order explicit rather than depending on which file happens to be loaded first.

@@ -135,6 +135,22 @@ class ReporterDashboardsScheduleRunnerTest < ActiveSupport::TestCase
     assert_not_nil run.correlation_id
   end
 
+  # A successful run that skipped recipients says so in its row, and is still a success.
+  def test_a_note_from_the_delivery_reaches_the_run_row_of_a_success
+    schedule = build_schedule
+    delivery = RecordingDelivery.new do
+      Runner::Delivered.new(recipients_count: 1, document_count: 1, bytes_total: 10,
+                            note: '1 recipient(s) skipped')
+    end
+
+    summary = run_now(delivery: delivery)
+
+    run = ScheduleRun.find_by(schedule_id: schedule.id)
+    assert_equal 1, summary.succeeded
+    assert_equal ScheduleRun::STATUS_SUCCESS, run.status
+    assert_equal '1 recipient(s) skipped', run.error
+  end
+
   def test_success_writes_the_schedules_run_state
     schedule = build_schedule
     schedule.update_columns(consecutive_failures: 4)

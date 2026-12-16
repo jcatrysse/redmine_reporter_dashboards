@@ -124,6 +124,13 @@ class ReporterDashboardsScheduledDeliveryTest < ActiveSupport::TestCase
 
   def setup
     @project = Project.find(1)
+    # A RECIPIENT MUST BE ALLOWED TO VIEW REPORTS in the project, and the delivery checks it
+    # at send time: the module is on and the fixture roles of project 1, Non member (4)
+    # included for the examples that add users 4 and 8, carry the permission, so the
+    # examples below are about what they say and not about that rule. The rule's own
+    # examples take it away again.
+    @project.enable_module!(:reporter_dashboards_reports)
+    Role.where(id: [1, 2, 3, 4]).find_each { |role| role.add_permission!(:view_reporter_dashboards_reports) }
     @author = User.find(2)
     @recipient = User.find(3)
     @template = Template.create!(project: @project, author_id: @author.id,
@@ -797,5 +804,67 @@ class ReporterDashboardsScheduledDeliveryTest < ActiveSupport::TestCase
     end
 
     assert_includes mail_body(ActionMailer::Base.deliveries.last), 'Hier ist der Bericht'
+  end
+
+  # --- the recipient's permission, asked again at send time --------------------------------
+
+  def test_a_recipient_who_lost_the_permission_after_saving_gets_no_mail
+    add_recipient(@author)
+    add_recipient(@recipient)
+    Role.find(2).remove_permission!(:view_reporter_dashboards_reports)
+    assert_not User.find(3).allowed_to?(:view_reporter_dashboards_reports, @project),
+               'precondition: the recipient lost the permission'
+
+    result = deliver
+
+    assert result.ok?
+    assert_equal [@author], @mailer.reports.pluck(:user)
+    assert_equal 1, result.recipients_count
+    assert_match(/1 recipient\(s\) skipped: no longer allowed to view reports/, result.note)
+  end
+
+  def test_a_recipient_removed_from_the_project_gets_no_mail
+    add_recipient(@author)
+    add_recipient(@recipient)
+    # Non members may not view reports here, as in a default installation; otherwise a
+    # former member could still open the reports through the public project, and would
+    # rightly still receive them.
+    Role.find(4).remove_permission!(:view_reporter_dashboards_reports)
+    Member.where(project_id: @project.id, user_id: @recipient.id).destroy_all
+
+    result = deliver
+
+    assert_equal [@author], @mailer.reports.pluck(:user)
+    assert_match(/1 recipient\(s\) skipped/, result.note)
+  end
+
+  def test_a_schedule_whose_recipients_all_lost_the_permission_refuses_and_says_why
+    add_recipient(@recipient)
+    Role.find(2).remove_permission!(:view_reporter_dashboards_reports)
+
+    result = deliver
+
+    assert_not result.ok?
+    assert_empty @mailer.reports
+    assert_includes result.error, 'may view reports in this project any more (1 skipped)'
+  end
+
+  def test_nothing_is_noted_when_nobody_was_skipped
+    add_recipient(@recipient)
+
+    assert_nil deliver.note
+  end
+
+  # With the reports module off nobody may view the report, and the owner is told that cause,
+  # not that the recipients lost their roles.
+  def test_the_reports_module_off_is_named_as_the_cause
+    add_recipient(@recipient)
+    @project.enabled_modules.where(name: 'reporter_dashboards_reports').destroy_all
+    # A fresh schedule and project: `enabled_module_names` is memoised on the loaded project.
+    result = deliver(schedule: Schedule.find(@schedule.id))
+
+    assert_not result.ok?
+    assert_empty @mailer.reports
+    assert_includes result.error, 'the Reports module is switched off in this project'
   end
 end

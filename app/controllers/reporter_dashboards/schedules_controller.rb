@@ -356,8 +356,8 @@ module ReporterDashboards
     #
     # §7's row for `reporter_dashboards_schedule_recipients`: "**`user_id` only** — no
     # free-text `to`/`cc`/`bcc`/`from`, which is the exfiltration-and-spoofing-relay
-    # finding." The ids are additionally intersected with the project's own members, so the
-    # form cannot address somebody who has no business with this project at all.
+    # finding." The ids are additionally intersected with the project's members who may view
+    # reports here, so the form cannot address somebody who may not read the report.
     #
     # In ONE transaction with the schedule, because a schedule saved with the previous
     # recipient list is a schedule that mails the wrong people until somebody notices.
@@ -387,9 +387,17 @@ module ReporterDashboards
       requested & assignable_recipient_ids
     end
 
+    # The members the form offers, who may view reports here: the ad-hoc mail form's rule
+    # (`ReportRecipients`), checked again by the delivery at send time.
     def assignable_recipient_ids
-      @assignable_recipient_ids ||= @project.users.active.pluck(:id)
+      @assignable_recipient_ids ||= assignable_recipients.map(&:id)
     end
+
+    def assignable_recipients
+      @assignable_recipients ||= RedmineReporterDashboards::ReportRecipients.choices(@project,
+                                                                                   admins: true)
+    end
+    helper_method :assignable_recipients
 
     # WHAT THE FORM SHOULD SHOW AS SELECTED, which is not the same as what is stored once a
     # save has failed. Every other field survived a 422 and the one that takes eight clicks

@@ -55,8 +55,12 @@ module RedmineReporterDashboards
       # `reported` — the deliverer has ALREADY told the schedule's owner about this failure.
       # Without it the runner's own notice fires as well and one broken render produces two
       # mails, which is how a diagnostic becomes something people filter.
+      #
+      # `note` — something a successful run should still say, such as recipients the
+      # delivery skipped. It goes into the run row's error column and leaves `ok?` alone.
       Delivered = Struct.new(:recipients_count, :document_count, :bytes_total,
-                             :correlation_id, :error, :reported, keyword_init: true) do
+                             :correlation_id, :error, :reported, :note,
+                             keyword_init: true) do
         def ok?
           error.nil?
         end
@@ -591,7 +595,7 @@ module RedmineReporterDashboards
           finished_at: now + (duration / 1000.0),
           status: status,
           duration_ms: duration,
-          error: bounded(result.error),
+          error: bounded(result.error || result.note),
           recipients_count: result.recipients_count,
           document_count: result.document_count,
           bytes_total: result.bytes_total

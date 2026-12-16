@@ -307,6 +307,7 @@ fr:
   text_reporter_scheduler_never_ran: "Aucun rapport planifié n'a encore été exécuté."
   text_reporter_schedule_never_run: "Cette planification n'a jamais été exécutée."
   text_reporter_schedule_no_recipients: "Aucun destinataire — rien ne serait envoyé."
+  text_reporter_schedule_recipients_skipped: "%{count} d'entre eux ne peuvent pas voir les rapports de ce projet et seront ignorés."
   text_reporter_schedule_template_missing: "Le modèle de rapport visé par cette planification n'existe plus."
   text_reporter_schedule_identity_missing: "Aucune identité utilisable — cette planification ne peut pas s'exécuter."
   text_reporter_schedule_query_info: "Laisser vide pour porter sur chaque demande de ce projet que l'identité de rendu peut voir."

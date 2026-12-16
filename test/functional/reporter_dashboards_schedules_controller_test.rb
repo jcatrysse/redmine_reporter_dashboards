@@ -41,6 +41,9 @@ class ReporterDashboardsSchedulesControllerTest < Redmine::ControllerTest
     # mail its output to a list of people. There is an example for that below.
     grant(:view_reporter_dashboards_reports, :view_reporter_dashboards_schedules,
           :manage_reporter_dashboards_schedules)
+    # A RECIPIENT MUST BE ALLOWED TO VIEW REPORTS HERE, so `@other`'s role (Developer) may;
+    # the examples of that rule take it away again.
+    Role.find(2).add_permission!(:view_reporter_dashboards_reports)
     User.current = nil
     @request.session[:user_id] = @author.id
   end
@@ -834,5 +837,49 @@ class ReporterDashboardsSchedulesControllerTest < Redmine::ControllerTest
                                           start_date: '2026-03-01' } }
     end
     assert_response :unprocessable_entity
+  end
+
+  # A recipient must be allowed to view reports in the project: the member who may not is
+  # neither offered nor stored when posted by hand.
+  def test_a_member_who_may_not_view_reports_is_not_offered_and_not_saved_if_posted
+    Role.find(2).remove_permission!(:view_reporter_dashboards_reports)
+
+    get :new, params: { project_id: @project.id }
+    assert_select 'select#schedule_recipient_user_ids option[value=?]', @author.id.to_s
+    assert_select 'select#schedule_recipient_user_ids option[value=?]', @other.id.to_s,
+                  count: 0
+
+    post :create, params: { project_id: @project.id,
+                            schedule: { template_id: @template.id, repeat: 'daily',
+                                        start_date: '2026-03-01',
+                                        recipient_user_ids: [@author.id.to_s, @other.id.to_s] } }
+    assert_equal [@author.id], Schedule.order(:id).last.recipients.map(&:user_id)
+  end
+
+  def test_the_schedule_page_says_how_many_recipients_will_be_skipped
+    RedmineReporterDashboards::ScheduleRecipient.create!(schedule_id: @schedule.id,
+                                                          user_id: @other.id)
+    Role.find(2).remove_permission!(:view_reporter_dashboards_reports)
+
+    get :show, params: { project_id: @project.id, id: @schedule.id }
+
+    assert_select 'table.attributes em.info',
+                  text: '1 of them may not view reports in this project and will be skipped.'
+  end
+
+  # An administrator who is a member without a reports role may still receive the report
+  # (`allowed_to?` lets an administrator through), so the form keeps them on a save.
+  def test_an_administrator_member_without_the_role_is_offered_and_kept
+    admin = User.find(1)
+    Member.create!(project: @project, principal: admin, role_ids: [3])
+    RedmineReporterDashboards::ScheduleRecipient.create!(schedule_id: @schedule.id,
+                                                          user_id: admin.id)
+
+    get :edit, params: { project_id: @project.id, id: @schedule.id }
+    assert_select 'select#schedule_recipient_user_ids option[selected][value=?]', admin.id.to_s
+
+    patch :update, params: { project_id: @project.id, id: @schedule.id,
+                             schedule: { recipient_user_ids: ['', admin.id.to_s] } }
+    assert_equal [admin.id], @schedule.reload.recipients.map(&:user_id)
   end
 end

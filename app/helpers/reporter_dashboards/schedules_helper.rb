@@ -111,7 +111,18 @@ module ReporterDashboards
       users = schedule.recipient_users.to_a
       return content_tag(:em, l(:text_reporter_schedule_no_recipients)) if users.empty?
 
-      safe_join(users.map { |user| link_to_user(user) }, ', ')
+      list = safe_join(users.map { |user| link_to_user(user) }, ', ')
+      # SAID BEFORE THE RUN, not only in its row: the delivery skips a recipient who may not
+      # view reports in this project (`ReportRecipients`).
+      # Against the form's own list, one roles query rather than `allowed_to?` per recipient.
+      allowed = ::RedmineReporterDashboards::ReportRecipients.choices(schedule.project, admins: true)
+                                                             .map(&:id)
+      skipped = users.count { |user| !allowed.include?(user.id) }
+      return list if skipped.zero?
+
+      safe_join([list, tag.br,
+                 content_tag(:em, l(:text_reporter_schedule_recipients_skipped, count: skipped),
+                             class: 'info')])
     end
   end
 end
