@@ -1,0 +1,28 @@
+# frozen_string_literal: true
+
+require File.expand_path('../system_test_case', __dir__)
+
+# UX-20 / UX-21 / UX-22 — the dashboard's own controls: reachable at phone width, the settings
+# gear drawn only when it opens something, and no report block offered where the reports
+# module is off.
+class ReporterDashboardsDashboardLayoutSystemTest < ReporterDashboardsSystemTestCase
+  def teardown
+    page.driver.browser.manage.window.resize_to(1024, 900)
+    super
+  end
+
+  # UX-21 — at 400 px the tab bar had zero width and the first block was squeezed to one
+  # word per line, beside the full-width float of the Add select and the gear.
+  def test_at_phone_width_the_tabs_and_the_first_block_keep_their_width
+    tab = ReporterProjectTab.create!(project_id: @project.id, title: 'Overview')
+    tab.update!(layout: [%w[issuesassignedtome issuesreportedbyme]])
+    page.driver.browser.manage.window.resize_to(400, 900)
+
+    visit project_reporter_page_path(@project, tab: tab.id)
+
+    assert_selector '#reporter-tab-add', visible: true
+    assert_operator find('#reporter-tab-add').evaluate_script('this.getBoundingClientRect().width'), :>, 0
+    first_box = first('#reporter-project-page .mypage-box')
+    assert_operator first_box.evaluate_script('this.getBoundingClientRect().width'), :>, 300
+  end
+end

@@ -37,6 +37,14 @@
 
 #reporter-project-page .mypage-box { margin-bottom: 12px; }
 
+/* UX-21 — at core's narrow layout (its responsive breakpoint) the contextual box (Add,
+   settings) becomes a full-width float, and the tab bar and the first row, which each start
+   a new block formatting context, were laid out beside it at width zero: the tabs vanished
+   and the first block was squeezed to a word per line. They start below it instead. */
+@media screen and (max-width: 899px) {
+  #reporter-dashboard-tabs, #reporter-project-page { clear: both; }
+}
+
 /* "Export as PDF" link in a report widget header. */
 .reporter-report-pdf { margin-left: 6px; }
 
