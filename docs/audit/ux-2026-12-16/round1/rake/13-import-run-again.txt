@@ -1,0 +1,25 @@
+$ RRD_FILE=$WALK_OUT/bundle-harbour.json RRD_PROJECT=fleet RRD_ACTOR=admin bundle exec rake reporter_dashboards:import:run
+Template bundle — apply
+=======================
+
+Target:     project fleet (Fleet maintenance)
+Owner:      admin (Ada Admin)
+Visibility: a new template is private to its owner; an overwritten one keeps its own
+
+format_version: 1
+exported_at:    2026-12-16T20:53:08Z
+plugin_version: 0.5.0
+templates:      7
+
+7      SKIPPED — already here
+
+  Created and closed per month: SKIPPED — already here (a template called "Created and closed per month" was already in this project before this import started)
+  Hours per person (reporter): SKIPPED — already here (a template called "Hours per person (reporter)" was already in this project before this import started)
+  Inspection sheet (reporter): SKIPPED — already here (a template called "Inspection sheet (reporter)" was already in this project before this import started)
+  Issue list: SKIPPED — already here (a template called "Issue list" was already in this project before this import started)
+  Issue sheet: SKIPPED — already here (a template called "Issue sheet" was already in this project before this import started)
+  Legacy chart (reporter): SKIPPED — already here (a template called "Legacy chart (reporter)" was already in this project before this import started) [1 lint error(s)]
+  Weekly progress (reporter): SKIPPED — already here (a template called "Weekly progress (reporter)" was already in this project before this import started)
+
+Nothing was imported: every template in this bundle was skipped.
+[exit 0]

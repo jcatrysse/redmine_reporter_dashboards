@@ -1,0 +1,3 @@
+$ RRD_FILE=$WALK_OUT/bundle-harbour.json RRD_PROJECT=nosuch bundle exec rake reporter_dashboards:import:plan
+no project matches RRD_PROJECT=nosuch
+[exit 2]

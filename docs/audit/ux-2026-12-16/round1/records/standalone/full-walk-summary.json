@@ -1,0 +1,48 @@
+[
+  {
+    "browserName": "chromium",
+    "width": 1366,
+    "steps": 66,
+    "failed": [
+      "A02: page.click: Timeout 30000ms exceeded."
+    ],
+    "jsErrors": [],
+    "sideways": []
+  },
+  {
+    "browserName": "chromium",
+    "width": 400,
+    "steps": 66,
+    "failed": [
+      "A02: page.click: Timeout 30000ms exceeded."
+    ],
+    "jsErrors": [],
+    "sideways": []
+  },
+  {
+    "browserName": "firefox",
+    "width": 1366,
+    "steps": 66,
+    "failed": [
+      "A02: page.click: Timeout 30000ms exceeded."
+    ],
+    "jsErrors": [
+      "A06: console: [JavaScript Error: \"downloadable font: download failed (font-family: \"Noto Sans\" style:normal weight:700 width:100 src index:0): status=2152398850 source: http://127.0.0.1:3000/reporter_dashboards/fonts/NotoSans-Bold.woff2\"]",
+      "A06: console: [JavaScript Error: \"downloadable font: download failed (font-family: \"Noto Sans\" style:normal weight:400 width:100 src index:0): status=2152398850 source: http://127.0.0.1:3000/reporter_dashboards/fonts/NotoSans-Regular.woff2\"]"
+    ],
+    "sideways": []
+  },
+  {
+    "browserName": "firefox",
+    "width": 400,
+    "steps": 66,
+    "failed": [
+      "A02: page.click: Timeout 30000ms exceeded."
+    ],
+    "jsErrors": [
+      "A06: console: [JavaScript Error: \"downloadable font: download failed (font-family: \"Noto Sans\" style:normal weight:700 width:100 src index:0): status=2152398850 source: http://127.0.0.1:3000/reporter_dashboards/fonts/NotoSans-Bold.woff2\"]",
+      "A06: console: [JavaScript Error: \"downloadable font: download failed (font-family: \"Noto Sans\" style:normal weight:400 width:100 src index:0): status=2152398850 source: http://127.0.0.1:3000/reporter_dashboards/fonts/NotoSans-Regular.woff2\"]"
+    ],
+    "sideways": []
+  }
+]

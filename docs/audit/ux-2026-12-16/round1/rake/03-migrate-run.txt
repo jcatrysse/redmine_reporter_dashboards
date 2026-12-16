@@ -1,0 +1,26 @@
+$ bundle exec rake reporter_dashboards:migrate_from_reporter:run
+Import run
+==========
+
+Summary
+  created                      6
+
+Dashboard report widgets
+  repointed at the copy        1
+
+My page report blocks
+  repointed at the copy        1
+
+Visibility
+  private to you               6
+
+  Every copy is visible to you alone. Nobody else sees them in Reports →
+  Templates, and a report widget on a shared project dashboard shows its
+  settings form rather than the report to every other user.
+
+  Open each template, set Visible to "to these roles only" or "to any users",
+  and save. That needs manage_public_reporter_dashboards_templates, which is
+  the permission this decision belongs to.
+
+Every template is imported and matches its source.
+[exit 0]

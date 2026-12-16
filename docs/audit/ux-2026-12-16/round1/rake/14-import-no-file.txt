@@ -1,0 +1,3 @@
+$ bundle exec rake reporter_dashboards:import:plan
+set RRD_FILE to the bundle to read
+[exit 2]

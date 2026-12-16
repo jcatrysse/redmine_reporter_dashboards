@@ -769,3 +769,82 @@ system test per kind would have caught them:
 
 `test/walkthrough/walk.mjs` walks all three today but only records; each of the "Test" lines above is the assertion that would turn a record into a
 system test.
+
+---
+
+## Round 1, 2026-12-16
+
+Branch `fix/ux-round1`, from `0d82bed`. The thirteen findings of rows 1 to 13 of the fix list,
+plus one security item added to the round (schedule recipients). The findings above are
+left as they were found; this section says what became of them.
+
+### How it was checked again
+
+- **Two installations**, same Redmine `7.0-stable-GEOxyz` `d69b485`, PostgreSQL 16, production
+  mode, the data of `test/walkthrough/seed.rb`:
+  - *standalone*: Redmine with this plugin only, at `a844ded`;
+  - *combined*: the framework's `harness/redmine7/kit`, 44 plugins on their
+    `redmine70-migration` heads with this plugin at `a844ded` in place of the kit's head
+    (`round1/combined-plugins.tsv` lists every plugin and commit).
+- **The round-1 walk**, `test/walkthrough/round1.mjs`: 19 steps (R01 to R18, R05b, R06b),
+  the workflows the fixes changed or added, through the visible controls only, in Chromium
+  and Firefox at 1366, 1024 and 400 px, on both installations. All 12 runs: no failed step,
+  no JavaScript error, no page that scrolls sideways (`round1/records/*/summary.json`).
+- **The audit's own walk** (`walk.mjs`) again on the standalone installation, Chromium and
+  Firefox at 1366 and 400 px: the four 400 px failures of A04, A07, A09 and A12 are gone.
+  One step now fails by design: A02 clicks the settings gear of a dashboard that was never
+  written to, and that gear is no longer drawn (UX-20). Firefox still logs the cancelled
+  font download of A06 (`NS_BINDING_ABORTED`, see above).
+- **The rake walk** (`rake_walk.sh`) on the standalone installation: `round1/rake/`.
+- Development mode could not be used for the walks: a code reload re-runs `init.rb`, which
+  then fails with `superclass mismatch for class RedmineReporterDashboardsLoader` and leaves
+  the plugin's patches unapplied. Measured on `0d82bed` as well, so it is not from this
+  round; it is listed under "Found on the way".
+
+### The thirteen, and the fourteenth
+
+| # | Finding | Result | Commit | After |
+|---|---|---|---|---|
+| 1 | UX-37 import without RRD_PROJECT goes global | fixed: `import:plan`/`import:run` refuse (exit 2) without `RRD_PROJECT` or `RRD_GLOBAL=1`, and open with Target, Owner and Visibility | `UX-37: a bundle import names its target…` | `round1/rake/09-import-plan-no-project.txt`, `10-…`, `12-import-run-fleet.txt` |
+| 2 | UX-07 per-issue template unusable from its page | fixed: query select and issue-ID field on the report page; "Reports" in the issue page's sidebar and in the issue list's context menu | `UX-07, UX-08: a report covers the issues the reader chooses` | `R01-standalone-chromium-1366.png` (form above the refusal), `R02-…` (two issues, two documents), `R05-…`, `R05b-standalone-firefox-400.png`, `R06-combined-firefox-1366.png`, `R06b-…` |
+| 3 | UX-21 dashboard collapses at phone width | fixed | `UX-21: the dashboard keeps its tabs…` | `R13-standalone-chromium-400.png`, `R13-combined-firefox-400.png` |
+| 4 | UX-01 / UX-02 way back, menu item, title | fixed on every template, schedule, mail and share-link page | `UX-01, UX-02: every template, schedule, mail and share page has a way back` | `R04-standalone-chromium-1366.png`, `R16-standalone-chromium-1024.png` |
+| 5 | UX-39 refusal names tasks that do not exist | fixed in all twelve locales and the admin guide | `UX-39: the import refusal and the admin guide name rake tasks that exist` | `D13-walk-standalone-chromium-1366.png` |
+| 6 | UX-38 export without RRD_PROJECT is globals only | fixed: says "global templates only"; `RRD_ALL=1` writes every template | `UX-38: export:bundle says what it wrote…` | `round1/rake/08-export-all.txt` |
+| 7 | UX-20 gear does nothing on a new dashboard | fixed: the gear is drawn only when its settings box is (My page's rule) | `UX-20: the settings gear is drawn only when it opens the settings` | `R10-standalone-chromium-1366.png` (no gear, nothing saved yet) |
+| 8 | UX-50 global template not schedulable | fixed, and marked "(Global)" in the picker | `UX-50: a global template can be scheduled` | `R08-standalone-chromium-1366.png`, `R09-combined-firefox-1366.png` |
+| 9 | UX-15 chart starter mislabels data | fixed (`state: open`); every starter opens with two lines for the author; thumbnails redrawn | `UX-15: the chart starter counts what its titles say…` | `assets/images/starters/chart-report.png` |
+| 10 | UX-05 preview-project field | fixed: "Preview with data from", on its own line; the error names the preview; "(Global)" in the heading on the project side | `UX-05: the preview project of a global template says what it is` | `R14-standalone-firefox-1366.png`, `R15-combined-chromium-1366.png` |
+| 11 | UX-22 report blocks without the module | fixed: not offered, and refused when posted by hand; a block placed earlier stays | `UX-22: report blocks are not offered where the reports module is off` | `R10-standalone-chromium-1366.png` |
+| 12 | UX-30 dashboards-only settings tab | fixed: no tab where the reports module is off (see the open point below) | `UX-30: no settings tab where the reports module is off` | `R11-combined-firefox-1366.png` |
+| 13 | UX-08 the reader cannot choose a saved query | fixed with #2 | see #2 | `R03-standalone-firefox-1366.png` |
+| 14 | schedule recipients | fixed: only members who may view reports are offered and stored; checked again at send time, skipped recipients counted in the run row, and the schedule page says how many will be skipped | `Schedule recipients must be allowed to view reports, checked again at delivery` | `R08-standalone-chromium-1366.png` (recipients) |
+
+In Dutch the new labels and the issue-page section read as the rest of the page
+(`R17-combined-chromium-1366.png`, `R18-standalone-firefox-1366.png`).
+
+### Still open after round 1
+
+- **UX-30 leaves one role at an empty Settings page.** A role that holds only
+  `manage_reporter_project_tabs` in a project with the dashboards module alone still gets the
+  Settings menu item (the permission is mapped to the settings tab), and Settings then shows
+  core's "No data". Either that permission stops opening Settings, or the tab stays for it;
+  both change who sees what, so it is left for a decision.
+- **Stored recipients who lost the permission are dropped on the next save of the schedule**,
+  as the schedule page warns; the edit form itself does not say so.
+- **The skipped-recipients note in the run row is English**, as the run row's other messages are.
+
+### Found on the way, not part of this round
+
+- Development mode: any code reload makes `init.rb` fail with `superclass mismatch for class
+  RedmineReporterDashboardsLoader` (it is a top-level class while `Redmine::Hook::Listener` is
+  reloaded), the plugin's patches are then missing and its pages answer 500. Reproduced on
+  `0d82bed`.
+- `test_without_redmine_checklists_there_are_no_checklists` fails on MySQL on `0d82bed` and on
+  this branch: MySQL inlines the values, so the INSERT that creates the test's own template
+  contains the word it greps for.
+- The ad-hoc mail form's "Issue IDs" narrows a spent-time template by time-entry id; the
+  report page now refuses an issue list for a spent-time template instead.
+- `script/gates/zero_reporter.sh` fails on `0d82bed` already, on a comment in
+  `reporter_project_pages_controller.rb`; `.codex/check_ruby_floor.sh` fails on files this
+  round does not touch.

@@ -1,0 +1,4 @@
+$ RRD_OUT=$WALK_OUT/bundle-all.json bundle exec rake reporter_dashboards:export:bundle
+2 template(s): global templates only (RRD_PROJECT=<identifier> for one project, RRD_ALL=1 for every template)
+wrote 1436 bytes to $WALK_OUT/bundle-all.json
+[exit 0]

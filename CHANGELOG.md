@@ -17,6 +17,25 @@ template that can cover spent time.
   (the rule the ad-hoc mail form already had). At send time each recipient is checked
   again; anyone who no longer may is skipped, the run row says how many, and the schedule
   page says it before the next run.
+- **A report covers the issues the reader chooses.** The report page has a saved-query select
+  and, for an issue report, an issue-ID field, both kept in the PDF link; the issue page's
+  sidebar and the issue list's context menu offer the issue templates the reader may run. A
+  per-issue template over a large project is no longer refused with nothing to select with.
+- **`import:plan` and `import:run` need a target**: `RRD_PROJECT=<identifier>` or
+  `RRD_GLOBAL=1`. Without one they refuse (exit 2) instead of importing every template as a
+  global one, and both print the target, the owner and the visibility first.
+- **`export:bundle` says what it wrote**: without a variable it still writes the global
+  templates only and now says so; `RRD_ALL=1` writes every template.
+- Every template, schedule, mail and share-link page keeps Settings marked, has a heading that
+  links back to its list, and a browser title that names it.
+- The dashboard keeps its tabs and its first row at phone width; the settings gear appears
+  only once there is a tab to set up; report blocks are not offered where the reports module
+  is off, and such a project has no "Reports and dashboards" settings tab.
+- A global template can be scheduled; a global template's preview project is labelled
+  "Preview with data from"; a global template opened from a project says Global.
+- The chart starter's "Open issues by assignee" counts open issues only, and every starter
+  opens with two lines for the author instead of developer notes.
+- The import refusal and the admin guide name rake tasks that exist.
 
 ### Report widgets carry their origin (build I)
 

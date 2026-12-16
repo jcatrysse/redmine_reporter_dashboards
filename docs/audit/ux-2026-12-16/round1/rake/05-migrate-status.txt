@@ -1,0 +1,9 @@
+$ bundle exec rake reporter_dashboards:migrate_from_reporter:status
+Import status
+=============
+
+Summary
+  already up to date           6
+
+Every template is imported and matches its source.
+[exit 0]

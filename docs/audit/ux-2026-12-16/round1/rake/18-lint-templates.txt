@@ -1,0 +1,37 @@
+$ bundle exec rake reporter_dashboards:lint_templates
+
+==============================================================================
+reporter_dashboards — template lint
+==============================================================================
+
+  18 template(s) examined.
+
+  2 error(s), 0 warning(s).
+  2 template(s) have at least one error.
+
+  An error is something that will break when the render path changes; a warning
+  may be a false positive and says so in its own message.
+
+------------------------------------------------------------------------------
+findings
+------------------------------------------------------------------------------
+
+  #16 Legacy chart (reporter)  2 lines
+    ERROR   2:46      script.unfiltered_interpolation
+              A value inside <script> without `| json` or `| js`. Written as JavaScript
+              code, a value from the report's data is left out when the report is drawn, a
+              notice names the line, and a chart that reads it stays empty. Write `var
+              created = {{ x.created | json }};`, not `var created = [{{ x.created | join:
+              "," }}];`. Inside quotes, `'{{ x | js }}'` says the same explicitly
+              > <script>var data = [{% for issue in issues %}{{ issue.id }},{% endfor %}];</script>
+
+  #22 Legacy chart (reporter)  2 lines
+    ERROR   2:46      script.unfiltered_interpolation
+              A value inside <script> without `| json` or `| js`. Written as JavaScript
+              code, a value from the report's data is left out when the report is drawn, a
+              notice names the line, and a chart that reads it stays empty. Write `var
+              created = {{ x.created | json }};`, not `var created = [{{ x.created | join:
+              "," }}];`. Inside quotes, `'{{ x | js }}'` says the same explicitly
+              > <script>var data = [{% for issue in issues %}{{ issue.id }},{% endfor %}];</script>
+
+[exit 1]

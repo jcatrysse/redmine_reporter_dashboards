@@ -1,0 +1,4 @@
+$ RRD_PROJECT=harbour RRD_OUT=$WALK_OUT/bundle-harbour.json bundle exec rake reporter_dashboards:export:bundle
+7 template(s): the templates of project harbour
+wrote 4146 bytes to $WALK_OUT/bundle-harbour.json
+[exit 0]

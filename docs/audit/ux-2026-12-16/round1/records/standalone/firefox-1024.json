@@ -1,0 +1,573 @@
+[
+  {
+    "step": "R01",
+    "caption": "Issue sheet from its list: the selection form above the refusal",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/163",
+    "title": "Issue sheet - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Issue sheet",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [
+      "This export was refused this export asks for 70 documents and the limit is 50; select fewer, or ask an administrator to raise the limit"
+    ],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Send report by e-mail",
+      "Share links"
+    ],
+    "errors": [],
+    "selectionForm": 1,
+    "frames": 0
+  },
+  {
+    "step": "R02",
+    "caption": "Two issues (1, 2): two documents",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/163?query_id=&issue_ids=1%2C2",
+    "title": "Issue sheet - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Issue sheet",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Send report by e-mail",
+      "Share links",
+      "Download 2 PDFs as a zip"
+    ],
+    "errors": [],
+    "frames": 2,
+    "download": "/projects/harbour/reporter/templates/163/document?issue_ids=1%2C2&query_id="
+  },
+  {
+    "step": "R03",
+    "caption": "Issue list with the first saved query applied",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/161?query_id=1&issue_ids=",
+    "title": "Issue list - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Issue list",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Send report by e-mail",
+      "Share links",
+      "Download as PDF"
+    ],
+    "errors": [],
+    "queriesOffered": [
+      "",
+      "Issues assigned to me",
+      "Reported issues",
+      "Updated issues",
+      "Watched issues"
+    ]
+  },
+  {
+    "step": "R04",
+    "caption": "The heading link leads back to Report templates",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates",
+    "title": "Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [
+      "New report template"
+    ],
+    "errors": []
+  },
+  {
+    "step": "R05",
+    "caption": "The issue page offers the issue templates in the sidebar",
+    "user": "manager",
+    "status": 200,
+    "url": "/issues/1?tab=time_entries",
+    "title": "Bug #1: Multibeam pass harbour 1 - Harbour survey 2026 - Redmine",
+    "h2": "Bug #1",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Issues"
+    ],
+    "currentTab": [
+      "Spent time",
+      "Edit",
+      "Edit"
+    ],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Log time",
+      "Unwatch",
+      "Copy",
+      "Copy link",
+      "Delete issue",
+      "Edit",
+      "Log time",
+      "Unwatch",
+      "Copy",
+      "Copy link",
+      "Delete issue"
+    ],
+    "errors": [],
+    "reportEntries": [
+      "Created and closed per month",
+      "Issue list",
+      "Issue sheet",
+      "Open work by status"
+    ]
+  },
+  {
+    "step": "R05b",
+    "caption": "Issue sheet for that one issue",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/163?issue_ids=1",
+    "title": "Issue sheet - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Issue sheet",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Send report by e-mail",
+      "Share links",
+      "Download as PDF"
+    ],
+    "errors": [],
+    "frames": 1
+  },
+  {
+    "step": "R06",
+    "caption": "Three issues selected, the Reports folder open",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/issues?set_filter=1&f[]=subproject_id&op[subproject_id]=!*&sort=id",
+    "title": "Issues - Harbour survey 2026 - Redmine",
+    "h2": "Issues",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Issues"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [
+      "New issue",
+      "Summary",
+      "Import",
+      "Settings"
+    ],
+    "errors": [],
+    "contextMenu": [
+      "Bulk edit",
+      "Tracker",
+      "Priority",
+      "Target version",
+      "Assignee",
+      "% Done",
+      "Survey area",
+      "Watchers",
+      "Unwatch",
+      "Filter",
+      "Copy link",
+      "Copy",
+      "Delete issues",
+      "Reports"
+    ]
+  },
+  {
+    "step": "R06b",
+    "caption": "Issue sheet for the three selected issues",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/163?issue_ids=1%2C2%2C3",
+    "title": "Issue sheet - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Issue sheet",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Send report by e-mail",
+      "Share links",
+      "Download 3 PDFs as a zip"
+    ],
+    "errors": [],
+    "frames": 3
+  },
+  {
+    "step": "R07",
+    "caption": "No Reports section for a member without the permission",
+    "user": "viewer",
+    "status": 200,
+    "url": "/issues/1?tab=time_entries",
+    "title": "Bug #1: Multibeam pass harbour 1 - Harbour survey 2026 - Redmine",
+    "h2": "Bug #1",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Issues"
+    ],
+    "currentTab": [
+      "Spent time",
+      "Edit"
+    ],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Log time",
+      "Watch",
+      "Copy link",
+      "Edit",
+      "Log time",
+      "Watch",
+      "Copy link"
+    ],
+    "errors": [],
+    "reportEntries": 0
+  },
+  {
+    "step": "R08",
+    "caption": "The template select lists the global template; recipients may view reports",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/schedules/new",
+    "title": "New schedule - Report schedules - Harbour survey 2026 - Redmine",
+    "h2": "Report schedules » New schedule",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "templatesOffered": [
+      "",
+      "Created and closed per month",
+      "Issue list",
+      "Issue sheet",
+      "Open work by status (Global)"
+    ],
+    "recipientsOffered": [
+      "Bram Beheerder",
+      "Mira Manager",
+      "Ruben Reader"
+    ]
+  },
+  {
+    "step": "R09",
+    "caption": "The schedule with the global template is saved",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/schedules/15",
+    "title": "Open work by status - Report schedules - Harbour survey 2026 - Redmine",
+    "h2": "Report schedules » Open work by status",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [
+      "Successful creation."
+    ],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Send a test",
+      "Delete"
+    ],
+    "errors": []
+  },
+  {
+    "step": "R10",
+    "caption": "North quay: Add offers no report block",
+    "user": "admin",
+    "status": 200,
+    "url": "/projects/harbour-north/reporter",
+    "title": "Project dashboard - North quay - Redmine",
+    "h2": null,
+    "breadcrumb": false,
+    "currentMenu": [
+      "Project dashboard"
+    ],
+    "currentTab": [
+      "Overview"
+    ],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "blocksOffered": [
+      "",
+      "Issues assigned to me",
+      "Reported issues",
+      "Updated issues",
+      "Watched issues",
+      "Issues",
+      "Latest news",
+      "Calendar",
+      "Documents",
+      "Spent time",
+      "Activity"
+    ],
+    "gear": 0
+  },
+  {
+    "step": "R11",
+    "caption": "North quay settings: no Reports and dashboards tab",
+    "user": "admin",
+    "status": 200,
+    "url": "/projects/harbour-north/settings",
+    "title": "Settings - North quay - Redmine",
+    "h2": "Settings",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [
+      "Project",
+      "Edit"
+    ],
+    "flash": [],
+    "firstListCellAlign": "start",
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "tabs": [
+      "Project",
+      "Members",
+      "Issue tracking",
+      "Versions",
+      "Issue categories",
+      "Repositories",
+      "Forums",
+      "Time tracking",
+      "Edit",
+      "Preview"
+    ]
+  },
+  {
+    "step": "R12",
+    "caption": "Fleet dashboard before its first write: gear drawn only when it opens something",
+    "user": "admin",
+    "status": 200,
+    "url": "/projects/fleet/reporter",
+    "title": "Project dashboard - Fleet maintenance - Redmine",
+    "h2": null,
+    "breadcrumb": false,
+    "currentMenu": [
+      "Project dashboard"
+    ],
+    "currentTab": [
+      "Legacy",
+      "Edit"
+    ],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "gear": 1,
+    "addTab": 1
+  },
+  {
+    "step": "R13",
+    "caption": "Harbour dashboard: tabs and the first block keep their width",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter?tab=47",
+    "title": "Project dashboard - Harbour survey 2026 - Redmine",
+    "h2": null,
+    "breadcrumb": false,
+    "currentMenu": [
+      "Project dashboard"
+    ],
+    "currentTab": [
+      "Overview",
+      "Edit"
+    ],
+    "flash": [],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "tabsWidth": 769,
+    "addTabVisible": true,
+    "firstBoxWidth": 984
+  },
+  {
+    "step": "R14",
+    "caption": "The preview project is labelled as the preview's data source",
+    "user": "admin",
+    "status": 200,
+    "url": "/admin/reporter_dashboards/templates/164/edit",
+    "title": "Report template - Redmine",
+    "h2": "Reports » Open work by status (Global)",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Reports"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "previewLabel": "Preview with data from"
+  },
+  {
+    "step": "R15",
+    "caption": "Opened from Harbour: the heading says Global",
+    "user": "admin",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/164",
+    "title": "Open work by status (Global) - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Open work by status (Global)",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Send report by e-mail",
+      "Share links",
+      "Download as PDF"
+    ],
+    "errors": []
+  },
+  {
+    "step": "R16",
+    "caption": "Sent reports: Settings marked, a title that names the page",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/mail",
+    "title": "Sent reports - Harbour survey 2026 - Redmine",
+    "h2": "Sent reports",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": []
+  },
+  {
+    "step": "R17",
+    "caption": "The selection form and the heading in Dutch",
+    "user": "beheerder",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/161",
+    "title": "Issue list - Rapportsjablonen - Harbour survey 2026 - Redmine",
+    "h2": "Rapportsjablonen » Issue list",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Instellingen"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Bewerken",
+      "Rapport per e-mail versturen",
+      "Deellinks",
+      "Downloaden als PDF"
+    ],
+    "errors": []
+  },
+  {
+    "step": "R18",
+    "caption": "The Reports section of the sidebar in Dutch",
+    "user": "beheerder",
+    "status": 200,
+    "url": "/issues/1?tab=time_entries",
+    "title": "Bug #1: Multibeam pass harbour 1 - Harbour survey 2026 - Redmine",
+    "h2": "Bug #1",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Issues"
+    ],
+    "currentTab": [
+      "Tijdregistraties",
+      "Bewerken",
+      "Bewerken"
+    ],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Bewerken",
+      "Tijd registreren",
+      "Volgen",
+      "Kopiëren",
+      "Copy link",
+      "Delete issue",
+      "Bewerken",
+      "Tijd registreren",
+      "Volgen",
+      "Kopiëren",
+      "Copy link",
+      "Delete issue"
+    ],
+    "errors": [],
+    "sidebarHeadings": [
+      "Eigen zoekopdrachten",
+      "Rapporten",
+      "Volgers (1)"
+    ]
+  }
+]

@@ -1,0 +1,3 @@
+$ RRD_FILE=$WALK_OUT/bundle-harbour.json bundle exec rake reporter_dashboards:import:plan
+say where the templates go: RRD_PROJECT=<identifier> imports them into that project, RRD_GLOBAL=1 makes them global templates, offered in every project.
+[exit 2]
