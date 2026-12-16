@@ -25,4 +25,17 @@ class ReporterDashboardsDashboardLayoutSystemTest < ReporterDashboardsSystemTest
     first_box = first('#reporter-project-page .mypage-box')
     assert_operator first_box.evaluate_script('this.getBoundingClientRect().width'), :>, 300
   end
+
+  # UX-20 — on a dashboard that was never written to, the gear toggled a settings box that
+  # is not rendered, so it did nothing. It is drawn once there is a tab to set up.
+  def test_the_settings_gear_is_drawn_only_when_it_opens_the_settings
+    visit project_reporter_page_path(@project)
+    assert_no_selector '#reporter-dashboard-settings-toggle'
+    assert_selector '#reporter-tab-add'
+
+    ReporterProjectTab.create!(project_id: @project.id, title: 'Overview')
+    visit project_reporter_page_path(@project)
+    find('#reporter-dashboard-settings-toggle').click
+    assert_selector '#reporter-dashboard-settings', visible: true
+  end
 end
