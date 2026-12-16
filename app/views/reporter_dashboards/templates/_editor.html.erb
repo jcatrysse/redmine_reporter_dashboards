@@ -49,15 +49,20 @@
                    name: 'preview',
                    formaction: preview_url,
                    formmethod: 'post' %>
-    <% if local_assigns[:preview_projects] %>
-      <%= label_tag 'preview_project_id', l(:field_project) %>
-      <%= select_tag 'preview_project_id',
-                     project_tree_options_for_select(preview_projects,
-                                                     selected: local_assigns[:preview_project]) %>
-    <% end %>
     <%= link_to l(:button_cancel),
                 local_assigns.fetch(:cancel_url) { project_reporter_templates_path(@project) } %>
   </p>
+  <%# UX-05 — THE PROJECT A GLOBAL TEMPLATE'S PREVIEW TAKES ITS DATA FROM, on the preview's
+      own line and named for what it is. Between Preview and Cancel, labelled "Project", it
+      read as the project the template belongs to; it decides nothing about the template. %>
+  <% if local_assigns[:preview_projects] %>
+    <p id="reporter-preview-project">
+      <%= label_tag 'preview_project_id', l(:label_reporter_preview_project) %>
+      <%= select_tag 'preview_project_id',
+                     project_tree_options_for_select(preview_projects,
+                                                     selected: local_assigns[:preview_project]) %>
+    </p>
+  <% end %>
   <%# Build H2 — one picker per declared extra list, so an author can preview the lists the
       way a dashboard block will fill them. ON THEIR OWN LINE under the buttons (Jan,
       2026-12-14: inline between Preview and Cancel read as clutter). They post with the

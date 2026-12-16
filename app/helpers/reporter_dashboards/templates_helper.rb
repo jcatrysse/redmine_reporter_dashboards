@@ -40,6 +40,16 @@ module ReporterDashboards
       Role.givable.sorted
     end
 
+    # A template's name in a heading: the stored one, so a rejected rename does not replace
+    # it, and marked Global when it is one (UX-05), as the list marks it, because a global
+    # template opened from a project otherwise looks like the project's own.
+    def reporter_template_heading_name(template)
+      name = template.name_was.presence || template.name
+      return name unless template.project_id.nil?
+
+      "#{name} (#{l(:label_reporter_template_global)})"
+    end
+
     # UX-08 — the saved queries a reader may build a report on: the template's own query
     # class, visible to the actor, in this project or global. The schedule form offers the
     # same set.

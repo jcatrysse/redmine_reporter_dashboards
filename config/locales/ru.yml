@@ -532,3 +532,5 @@ ru:
   error_reporter_extra_lists_issues_only: "доступны только в шаблонах по задачам"
   error_reporter_extra_lists_reserved: "не могут использовать имя «%{name}»: шаблон уже использует его"
   label_reporter_preview_with: "Предпросмотр с:"
+  label_reporter_preview_project: "Предпросмотр с данными из"
+  error_reporter_preview_project_missing: "Выберите проект, из которого предпросмотр берёт данные."

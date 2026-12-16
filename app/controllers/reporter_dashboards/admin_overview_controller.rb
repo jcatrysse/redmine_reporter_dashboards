@@ -136,7 +136,8 @@ module ReporterDashboards
 
       if @preview_project.nil?
         # After `preview_blocking_errors?`, which validates and so clears `errors`.
-        @template.errors.add(:base, "#{l(:field_project)} #{l('activerecord.errors.messages.blank')}")
+        # A PREVIEW error, worded as one (UX-05): the template itself has no project to miss.
+        @template.errors.add(:base, l(:error_reporter_preview_project_missing))
         return render_preview(:unprocessable_entity)
       end
 

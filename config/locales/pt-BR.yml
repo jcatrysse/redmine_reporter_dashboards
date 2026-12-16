@@ -531,3 +531,5 @@ pt-BR:
   error_reporter_extra_lists_issues_only: "só estão disponíveis em modelos sobre tarefas"
   error_reporter_extra_lists_reserved: "não podem usar o nome \"%{name}\": o modelo já o usa"
   label_reporter_preview_with: "Pré-visualizar com:"
+  label_reporter_preview_project: "Pré-visualizar com dados de"
+  error_reporter_preview_project_missing: "Escolha o projeto do qual a pré-visualização obtém os dados."

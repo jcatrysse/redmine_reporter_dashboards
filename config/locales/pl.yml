@@ -532,3 +532,5 @@ pl:
   error_reporter_extra_lists_issues_only: "są dostępne tylko w szablonach dotyczących zagadnień"
   error_reporter_extra_lists_reserved: "nie mogą używać nazwy „%{name}”: szablon już jej używa"
   label_reporter_preview_with: "Podgląd z:"
+  label_reporter_preview_project: "Podgląd z danymi z"
+  error_reporter_preview_project_missing: "Wybierz projekt, z którego podgląd pobiera dane."

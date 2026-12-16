@@ -530,7 +530,9 @@ class ReporterDashboardsAdminOverviewControllerTest < ActionController::TestCase
 
     post :preview_template, params: { template: template_form }
     assert_response :unprocessable_entity
-    assert_select '#errorExplanation', text: /#{l(:field_project)}/
+    # Worded as the PREVIEW's missing data source (UX-05), not as a project the template
+    # lacks: a global template has none by design.
+    assert_select '#errorExplanation', text: /#{Regexp.escape(l(:error_reporter_preview_project_missing))}/
     assert_select '#reporter-template-form'
   end
 

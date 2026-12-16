@@ -531,3 +531,5 @@ it:
   error_reporter_extra_lists_issues_only: "sono disponibili solo per i modelli sulle segnalazioni"
   error_reporter_extra_lists_reserved: "non possono usare il nome \"%{name}\": il modello lo usa già"
   label_reporter_preview_with: "Anteprima con:"
+  label_reporter_preview_project: "Anteprima con i dati di"
+  error_reporter_preview_project_missing: "Scegli il progetto da cui l'anteprima prende i dati."

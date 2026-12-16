@@ -531,3 +531,5 @@ fr:
   error_reporter_extra_lists_issues_only: "ne sont disponibles que pour les modèles portant sur des demandes"
   error_reporter_extra_lists_reserved: "ne peuvent pas utiliser le nom « %{name} » : le modèle l'utilise déjà"
   label_reporter_preview_with: "Aperçu avec :"
+  label_reporter_preview_project: "Aperçu avec les données de"
+  error_reporter_preview_project_missing: "Choisissez le projet dont l'aperçu prend ses données."

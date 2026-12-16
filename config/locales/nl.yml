@@ -531,3 +531,5 @@ nl:
   error_reporter_extra_lists_issues_only: "zijn alleen beschikbaar voor sjablonen over issues"
   error_reporter_extra_lists_reserved: "kunnen de naam \"%{name}\" niet gebruiken: die naam gebruikt het sjabloon al"
   label_reporter_preview_with: "Voorbeeld met:"
+  label_reporter_preview_project: "Voorbeeld met gegevens uit"
+  error_reporter_preview_project_missing: "Kies het project waaruit het voorbeeld zijn gegevens haalt."

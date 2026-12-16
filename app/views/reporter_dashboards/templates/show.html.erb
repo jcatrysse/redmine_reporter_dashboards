@@ -93,7 +93,8 @@
   <% end %>
 </div>
 
-<%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)], @template.name %>
+<%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)],
+          reporter_template_heading_name(@template) %>
 
 <%= render partial: 'report_selection', locals: { template: @template } %>
 

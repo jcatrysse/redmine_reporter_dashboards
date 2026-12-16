@@ -530,3 +530,5 @@ zh:
   error_reporter_extra_lists_issues_only: "仅适用于关于问题的模板"
   error_reporter_extra_lists_reserved: "不能使用名称“%{name}”：模板已在使用该名称"
   label_reporter_preview_with: "预览使用："
+  label_reporter_preview_project: "预览数据来源"
+  error_reporter_preview_project_missing: "请选择预览从中获取数据的项目。"

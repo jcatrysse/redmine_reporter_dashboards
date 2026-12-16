@@ -531,3 +531,5 @@ hu:
   error_reporter_extra_lists_issues_only: "csak feladatokról szóló sablonokban érhetők el"
   error_reporter_extra_lists_reserved: "nem használhatják ezt a nevet: „%{name}”, mert a sablon már használja"
   label_reporter_preview_with: "Előnézet ezzel:"
+  label_reporter_preview_project: "Előnézet adatai innen"
+  error_reporter_preview_project_missing: "Válassza ki a projektet, amelyből az előnézet az adatait veszi."

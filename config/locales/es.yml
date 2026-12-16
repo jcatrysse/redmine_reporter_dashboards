@@ -531,3 +531,5 @@ es:
   error_reporter_extra_lists_issues_only: "solo están disponibles en plantillas sobre peticiones"
   error_reporter_extra_lists_reserved: "no pueden usar el nombre \"%{name}\": la plantilla ya lo usa"
   label_reporter_preview_with: "Vista previa con:"
+  label_reporter_preview_project: "Vista previa con datos de"
+  error_reporter_preview_project_missing: "Elija el proyecto del que la vista previa toma sus datos."

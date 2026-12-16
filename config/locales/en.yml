@@ -531,3 +531,5 @@ en:
   error_reporter_extra_lists_issues_only: "are only available on templates about issues"
   error_reporter_extra_lists_reserved: "cannot use the name \"%{name}\": it is a name the template already uses"
   label_reporter_preview_with: "Preview with:"
+  label_reporter_preview_project: "Preview with data from"
+  error_reporter_preview_project_missing: "Choose the project the preview takes its data from."
