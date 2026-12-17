@@ -9,7 +9,7 @@
 // The scenarios (role, start, what the person expects to see):
 //   U01 tabber    Projects » Harbour      no Settings in the project menu (UX-30, Jan 17/12)
 //   U02 tabber    Project dashboard       "Add tab" in the tab bar
-//   U03 tabber    Add tab                 the new tab is saved and selected
+//   U03 tabber    Add tab                 the new tab is saved and selected, and says who adds blocks
 //   U04 manager   Settings, Reports tab   templates, schedules and the dashboard-tabs line, as before
 //   U05 reader    Settings, Reports tab   the templates, as before (view permission)
 //   P01 admin     Administration » Plugins » Configure: the asset settings
@@ -21,8 +21,8 @@
 //   P05 admin     the pin changed to a hash the file does not have
 //   P06 manager   the pinned template again: the report fails, saying the content does not
 //                 match its hash
-//   P07 admin, manager  the host listed as well as the pin: chart.js 4.4.0 on that host is
-//                 still refused, because a host with a pin admits only its pinned URLs (round 3b)
+//   P07 admin, manager  the host listed as well as the pin: the page warns that the host line
+//                 admits every file there, and chart.js 4.4.0 on that host runs (Jan, 17/12)
 //   Q01 manager   New template from "One document per issue": the QR code under issue 1
 //   N01 admin     language Nederlands: the asset settings list in Dutch, then back to English
 //
@@ -188,9 +188,10 @@ async function walk(t) {
     await t.page.fill('input[name="reporter_project_tab[title]"]', `Round 3 ${t.browserName} ${t.width}`);
     await t.page.locator('#reporter-dashboard-settings input[type=submit][value="Add"]').click();
     await t.settle();
-    await t.shot('U03', 'The new tab is saved and selected', {
+    await t.shot('U03', 'The new tab is saved and selected, and says who adds blocks', {
       tabs: await t.page.locator('#reporter-dashboard-tabs a').allInnerTexts(),
-      selected: await t.page.locator('#reporter-dashboard-tabs a.selected').allInnerTexts()
+      selected: await t.page.locator('#reporter-dashboard-tabs a.selected').allInnerTexts(),
+      empty: await t.page.locator('#reporter-project-page p.nodata').allInnerTexts()
     });
   });
 
@@ -256,7 +257,10 @@ async function walk(t) {
   await t.step('P07a', 'The host listed as well as the pin', async () => {
     await openPluginSettings(t);
     await saveAssets(t, `cdn.jsdelivr.net\n${PINNED} ${PINNED_HASH}`);
-    await t.shot('P07a', 'Saved: the host and the pinned URL', await assetFacts(t));
+    await t.shot('P07a', 'Saved: the page warns that the host line admits every file there', {
+      ...(await assetFacts(t)),
+      exposed: await t.page.locator('#reporter-asset-pins-exposed li').allInnerTexts()
+    });
   });
   await t.login('manager');
   await t.step('P07', 'Another file on the pinned host', async () => {
@@ -264,7 +268,7 @@ async function walk(t) {
     await t.page.locator('#tab-content-reporter_dashboards table.list td.name a', { hasText: `Round 3 unpinned chart ${t.width}` }).click();
     await t.settle();
     await t.page.waitForTimeout(1500);
-    await t.shot('P07', 'Refused: on a host with a pin only the pinned URLs are fetched', await reportFacts(t));
+    await t.shot('P07', 'The host line admits chart.js 4.4.0: the report runs it', await reportFacts(t));
   });
   await t.step('Q01', 'One document per issue, with its QR code', async () => {
     await openSettingsTab(t);

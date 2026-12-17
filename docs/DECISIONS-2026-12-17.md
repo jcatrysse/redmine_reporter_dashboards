@@ -166,13 +166,12 @@ After a security review of round 3, asked by the coordinator:
   schedule, a snapshot or ad-hoc mail failure without a sentence of its own, a dashboard save
   failure, the preflight's engine list), as round 3 did for the older four. A render failure
   names the template's URLs, and a URL can carry markup.
-- **Class B, the default built: a host that has a pinned URL admits only its pinned URLs**
-  under External, even when the host is listed as a line of its own. Otherwise
-  `lib.min.js?v=1`, `/./lib.min.js` or a percent-encoded spelling of the pinned file arrives
-  through the host line with no hash check. The alternative (a host line wins) keeps more
-  templates working and leaves the pin as decoration. The settings page and the admin guide say
-  it; the refusal names the reason. It includes what a pinned stylesheet refers to on its own
-  host (fonts, images): those need pins of their own, or the report fails naming them.
+- **A host line admits every file on its host, a pinned host included** (Jan, 2026-12-17). A
+  host line already trusts the whole host, so a variant of a pinned URL (`?v=1`) coming through
+  it is no worse than another package from that host; the real risk is an administrator
+  believing the pin locks the host. So the settings page warns per pin whose host is also
+  listed, the admin guide says it, and the exact pinned URL is always checked against its hash.
+  (Built first as "a pinned host admits only its pinned URLs" and reverted on Jan's answer.)
 - **`| qr_code` is bounded in bytes** (500), in codes (100) and in time (2 s) per render, and asks
   the render's own deadline before each code. Measured: the cost follows the bytes.
 - **Pins outside External are shown as such**: "Only under External" in the list, and the
@@ -184,7 +183,17 @@ After a security review of round 3, asked by the coordinator:
 
 ## Open, for Jan
 
-- **Should a host with a pin admit only its pinned URLs?** Built as yes (round 3b, above).
+## Decided by Jan, 2026-12-17 (answers to round 3)
+
+- **External does NOT require pinned scripts.** Host lines keep admitting scripts.
+- **A host line admits every file on its host, a pinned host included**; the page warns per
+  pin (round 3b, above).
+- **The empty tab tells a Tab manager who adds blocks**: members whose role may manage the
+  project dashboard widgets. Text only; permissions unchanged.
+- **UX-27, drag and drop on the dashboard: not built.**
+
+## Superseded
+
 - **Should External accept only pinned scripts?** Built as NOT enforced: a script on a
   listed host is still fetched without a hash, so existing templates keep working.
   Recommendation: enforce it for scripts (and only scripts) in the next release. A host line
