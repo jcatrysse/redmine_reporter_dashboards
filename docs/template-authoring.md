@@ -1567,6 +1567,28 @@ A per-issue document with a summary on top:
 Every object and accessor a template can read is listed in
 [the drop reference](drop-reference.md), which is generated from the code.
 
+### Descriptions and notes with images
+
+`{{ issue.description | wiki }}` formats the text, but an inline image (`!shot.png!` in
+Textile, `![](shot.png)` in Markdown) keeps its bare file name, so the report leaves it out and
+says so. Give the filter the issue or the journal the text belongs to, and the image shows the
+attachment, as on the issue page:
+
+```liquid
+{{ issue.description | wiki: issue }}
+{% for journal in issue.journals %}
+  {{ journal.notes | wiki: journal }}
+{% endfor %}
+```
+
+An issue offers its own attachments, a journal those of its issue; the newest attachment with
+that name wins, the name compared without case. Only attachments the reader may see are used.
+They are embedded in the report under every asset policy. An image on another site stays out
+under the **Bundled** policy. Several left-out images are named in one notice.
+
+Embedded images count towards what a report may hold. Past it, a block says the images are too
+large; the report page and the failure mail give both sizes.
+
 ## What the lint panel catches before you render
 
 The lint panel and `rake reporter_dashboards:lint_templates` read the template without running
@@ -1596,7 +1618,7 @@ a report that quietly covers less than it says.
 | Breakdown rows | 200, then the rest collapses into `Other` |
 | Diagram source | 16 KB |
 | Mail attachments | 10 MB total |
-| Execution time and output size | Bounded per render; the message names which limit |
+| Execution time and output size | Bounded per render; the message names which limit. The output limit is an administrator setting: 2 MB for a block and a preview, 16 MB for a report, by default |
 
 A report reports on issues **or** time entries, never both.
 

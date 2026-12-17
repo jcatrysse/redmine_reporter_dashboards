@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'cgi'
+require 'erb'
 
 require_relative 'support'
 require_relative 'qr_code'
@@ -73,7 +74,11 @@ module RedmineReporterDashboards
         # which escapes or sanitises the text the way the issue page does (measured per
         # formatter, `test/unit/reporter_dashboards_escape_by_default_test.rb`), so it is printed
         # as markup and not escaped a second time.
-        def wiki(input)
+        #
+        # `{{ issue.description | wiki: issue }}` and `{{ journal.notes | wiki: journal }}`: with
+        # the issue or journal the text belongs to, an inline image (`!shot.png!`) that names one
+        # of its attachments shows that attachment, as on the issue page (`InlineImages`).
+        def wiki(input, owner = nil)
           text = input.to_s
           return '' if text.empty?
           unless defined?(::Redmine::WikiFormatting)
@@ -83,7 +88,53 @@ module RedmineReporterDashboards
             return SafeHtml.wrap(CGI.escapeHTML(text))
           end
 
-          SafeHtml.wrap(::Redmine::WikiFormatting.to_html(::Setting.text_formatting, text).to_s)
+          html = ::Redmine::WikiFormatting.to_html(::Setting.text_formatting, text).to_s
+          SafeHtml.wrap(InlineImages.resolve(html, owner))
+        end
+
+        # What core's `InlineAttachmentsScrubber` does for `textilizable(issue, ...)`: an `<img>`
+        # whose src is a bare image file name that matches an attachment (case-insensitive,
+        # the newest first) gets that attachment's download path. An issue offers its own
+        # attachments, a journal those of its issue, as core does. The attachments come from the
+        # drop, so only those the actor may see; the path is the one the asset layer embeds
+        # under every policy. A module, not a method of `Formatting`, so it is not a filter.
+        module InlineImages
+          IMAGE = /\A[^\/"]+?\.(?:avif|bmp|gif|jpg|jpeg|jpe|png|webp)\z/i
+
+          module_function
+
+          def resolve(html, owner)
+            attachments = attachments_of(owner)
+            return html if attachments.empty? || !html.include?('<img') || !defined?(::Loofah)
+
+            fragment = ::Loofah.html5_fragment(html)
+            fragment.css('img[src]').each { |node| point(node, attachments) }
+            fragment.to_s
+          end
+
+          def attachments_of(owner)
+            owner = owner.issue if defined?(Drops::JournalDrop) && owner.is_a?(Drops::JournalDrop)
+            return [] unless defined?(Drops::IssueDrop) && owner.is_a?(Drops::IssueDrop)
+
+            owner.attachments.sort_by { |attachment| [attachment.created_on, attachment.id] }.reverse
+          end
+
+          def point(node, attachments)
+            return unless IMAGE.match?(node['src'])
+
+            name = CGI.unescape(node['src'])
+            return unless name.valid_encoding?
+
+            found = attachments.find { |attachment| name.casecmp?(attachment.filename.to_s) }
+            return unless found
+
+            node['src'] = "/attachments/download/#{found.id}/#{ERB::Util.url_encode(found.filename)}"
+            description = found.description.to_s.delete('"')
+            return if description.empty? || node['alt'].to_s != ''
+
+            node['alt'] = description
+            node['title'] = description
+          end
         end
 
         # `{{ journal.notes | textilize }}` — Textile, whatever the configured text

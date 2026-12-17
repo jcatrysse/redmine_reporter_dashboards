@@ -42,6 +42,9 @@ module RedmineReporterDashboards
   # `Success` by design. The normalisation lives here because a view is the one place that
   # must speak both.
   module DegradationText
+    # Left-out images are named, up to this many, in the one sentence that groups them.
+    IMAGE_NAMES_SHOWN = 10
+
     class << self
       include ::Redmine::I18n
 
@@ -59,7 +62,23 @@ module RedmineReporterDashboards
       # (INV-4), not author diagnostics. The template's own page and the preview keep the
       # list (`templates/_degradations`), where the author reads them one by one.
       def line(degradations)
-        Array(degradations).map { |degradation| self.for(degradation) }.join(' ')
+        entries(degradations).join(' ')
+      end
+
+      # One sentence per degradation, except left-out images: two or more become one sentence
+      # with their count and names, where the first one was. A description migrated from Jira
+      # can leave out a dozen images, and a dozen identical sentences read as one paragraph.
+      def entries(degradations)
+        list = Array(degradations)
+        images = list.select { |degradation| image_dropped?(degradation) }
+        return list.map { |degradation| self.for(degradation) } if images.size < 2
+
+        grouped = images_sentence(images)
+        list.each_with_object([]) do |degradation, sentences|
+          next sentences << self.for(degradation) unless image_dropped?(degradation)
+
+          sentences << grouped if degradation.equal?(images.first)
+        end
       end
 
       def sentence(degradation)
@@ -91,6 +110,18 @@ module RedmineReporterDashboards
         return {} unless degradation.respond_to?(:data)
 
         degradation.data.transform_keys(&:to_sym)
+      end
+
+      def image_dropped?(degradation)
+        code_of(degradation).to_s == 'asset_image_dropped'
+      end
+
+      def images_sentence(images)
+        names = images.map { |image| data_of(image)[:url].to_s }.uniq
+        shown = names.first(IMAGE_NAMES_SHOWN).join(', ')
+        rest = names.size - IMAGE_NAMES_SHOWN
+        shown = "#{shown} #{l(:text_reporter_degradation_and_more, count: rest)}" if rest.positive?
+        l(:text_reporter_degradation_asset_images_dropped, count: names.size, names: shown)
       end
 
       def count_of(degradation)

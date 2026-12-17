@@ -62,11 +62,17 @@ RSpec.describe RedmineReporterDashboards::FailureText do
     end
   end
 
+  it 'tells a block that its images are too large, and leaves the page its message with both sizes' do
+    expect(described_class.key(diagnostic(:assets, :resource_limit), :block)).to eq(:text_reporter_failure_assets_too_large_block)
+    expect(described_class.key(diagnostic(:assets, :resource_limit), :page)).to be_nil
+  end
+
   it 'has nothing to add for a failure the reader cannot act on' do
     expect(described_class.key(diagnostic(:template, :syntax_error), :block)).to be_nil
     expect(described_class.key(diagnostic(:engine, :engine_crashed))).to be_nil
     expect(described_class.key(diagnostic(:batch, :resource_limit))).to be_nil
     expect(described_class.key(diagnostic(:assets, :resource_limit))).to be_nil
+    expect(described_class.key(diagnostic(:assets, :asset_unresolved), :block)).to be_nil
     expect(described_class.key(nil)).to be_nil
   end
 

@@ -78,7 +78,7 @@ module RedmineReporterDashboards
       ALL_KEYS = (ORIGIN_KEYS.values + [TITLE_KEY, NOTICE_KEY, TEMPLATE_KEY, GENERATED_KEY,
                                         CODE_KEY, LINE_KEY, CORRELATION_KEY, ENGINE_KEY,
                                         DURATION_KEY, UNDRAWABLE_KEY] +
-                  ::RedmineReporterDashboards::FailureText::KEYS.values.map { |keys| keys[:page] }).uniq.freeze
+                  ::RedmineReporterDashboards::FailureText::KEYS.values.filter_map { |keys| keys[:page] }).uniq.freeze
 
       attr_reader :diagnostic, :generated_at, :locale
 

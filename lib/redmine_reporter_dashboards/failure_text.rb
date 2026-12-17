@@ -8,8 +8,8 @@ module RedmineReporterDashboards
   # could not be rendered" over a report that was simply larger than a dashboard block may
   # hold left the reader nothing to act on. For these codes the sentence replaces the
   # headline on a block and the message everywhere else, which says the same in English
-  # only; every other code keeps both. A limit on embedded images and files is not here: its
-  # message already names both sizes and what to do (`ReportRun#run_budget_refusal`).
+  # only; every other code keeps both. A limit on embedded images and files has a sentence on a
+  # block only: elsewhere its message names both sizes and what to do (`ReportRun#run_budget_refusal`).
   #
   # A module, like `DegradationText`, because a My page block cannot reach this plugin's
   # helpers (`include_all_helpers = false`).
@@ -23,7 +23,10 @@ module RedmineReporterDashboards
       [:template, :deadline_exceeded] => { block: :text_reporter_failure_too_slow_block,
                                             page: :text_reporter_failure_too_slow },
       [:engine, :timeout] => { page: :text_reporter_failure_pdf_too_slow },
-      [:engine, :readiness_timeout] => { page: :text_reporter_failure_pdf_too_slow }
+      [:engine, :readiness_timeout] => { page: :text_reporter_failure_pdf_too_slow },
+      # Images embedded past the run's budget, for example from `| wiki: issue`. Only on a block:
+      # everywhere else the message names both sizes, which a block has no room to explain.
+      [:assets, :resource_limit] => { block: :text_reporter_failure_assets_too_large_block }
     }.freeze
 
     # The locale key for this diagnostic on this surface (`:block` or `:page`), or nil.

@@ -20,6 +20,11 @@ template that can cover spent time.
   end tag. A report with broken UTF-8 is now scanned for its images and files instead of
   failing with an error, and broken UTF-8 inside a style or a text area is read as text, as a
   browser reads it.
+- **Images in a description or a note show the attachment.** `{{ issue.description | wiki:
+  issue }}` and `{{ journal.notes | wiki: journal }}` point an inline image that names one of the
+  issue's attachments at that attachment, as the issue page does, so it is embedded instead of
+  left out. Several left-out images are one notice with a count and the names. A block over
+  the budget for embedded images says so in one sentence.
 - **The output limits are a setting.** The PDF tab of the plugin settings has an output
   limit for a block (default 2 MB, at most 32) and one for a report page and its PDF (default
   16 MB, at most 128). The limits on rendering work rise with them. The sentence a reader

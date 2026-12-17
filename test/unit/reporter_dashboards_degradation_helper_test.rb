@@ -103,6 +103,38 @@ class ReporterDashboardsDegradationHelperTest < ActionView::TestCase
     end
   end
 
+  # --- left-out images: one sentence with a count and the names (Jan, 2026-12-17) ------
+
+  def image(url)
+    Render::Degradation.new(capability: :asset_image_dropped, detail: "image left out: #{url}", data: { url: url })
+  end
+
+  def test_two_left_out_images_are_one_sentence_where_the_first_one_was
+    set_language_if_valid('en')
+    legacy = Render::Degradation.new(capability: :legacy_engine)
+    entries = RedmineReporterDashboards::DegradationText.entries([legacy, image('a.png'), image('b.png'), image('a.png')])
+
+    assert_equal [reporter_degradation_text(legacy),
+                  '2 images could not be included and were left out of the document: a.png, b.png.'], entries
+    assert_equal entries.join(' '), RedmineReporterDashboards::DegradationText.line([legacy, image('a.png'), image('b.png')])
+  end
+
+  def test_one_left_out_image_keeps_its_own_sentence
+    set_language_if_valid('en')
+
+    assert_equal [reporter_degradation_text(image('a.png'))],
+                 RedmineReporterDashboards::DegradationText.entries([image('a.png')])
+  end
+
+  def test_past_ten_names_the_rest_are_counted
+    set_language_if_valid('en')
+    names = (1..12).map { |n| "shot#{n}.png" }
+    sentence = RedmineReporterDashboards::DegradationText.entries(names.map { |name| image(name) }).sole
+
+    assert_equal "12 images could not be included and were left out of the document: #{names.first(10).join(', ')} and 2 more.",
+                 sentence
+  end
+
   # --- the Liquid vocabulary, which must be unchanged ---------------------------------
 
   def test_a_liquid_degradation_still_falls_back_to_its_raw_to_s
