@@ -1,0 +1,885 @@
+[
+  {
+    "step": "S01",
+    "caption": "Template list: a box per row, names at the left, badges, icon actions",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates",
+    "title": "Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [
+      "New report template"
+    ],
+    "errors": [],
+    "boxes": 3,
+    "nameAlign": "start",
+    "badges": [
+      "GLOBAL"
+    ],
+    "deleteReachable": true,
+    "visibility": [
+      "Created and closed per month Line chart of the last six months One document for the whole set to me only Mira Manager",
+      "Issue list Every issue in the project with its status and assignee One document for the whole set to any users Mira Manager",
+      "Issue sheet One page per issue One document per issue to these roles only Mira Manager",
+      "Open work by status GLOBAL Global: issue count per status for any project One document for the whole set to any users Ada Admin"
+    ]
+  },
+  {
+    "step": "S02a",
+    "caption": "Right-click on two templates, Visible open",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates",
+    "title": "Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [
+      "New report template"
+    ],
+    "errors": [],
+    "menu": [
+      "Edit",
+      "Visible",
+      "Enabled",
+      "Project",
+      "Delete"
+    ]
+  },
+  {
+    "step": "S02",
+    "caption": "Both now \"to any users\"",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates",
+    "title": "Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [
+      "Successful update."
+    ],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [
+      "New report template"
+    ],
+    "errors": [],
+    "boxes": 3,
+    "nameAlign": "start",
+    "badges": [
+      "GLOBAL"
+    ],
+    "deleteReachable": true,
+    "visibility": [
+      "Created and closed per month Line chart of the last six months One document for the whole set to any users Mira Manager",
+      "Issue list Every issue in the project with its status and assignee One document for the whole set to any users Mira Manager",
+      "Issue sheet One page per issue One document per issue to any users Mira Manager",
+      "Open work by status GLOBAL Global: issue count per status for any project One document for the whole set to any users Ada Admin"
+    ]
+  },
+  {
+    "step": "S03a",
+    "caption": "Bulk edit form: to these roles only, Report reader",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/bulk_edit?back_url=%2Fprojects%2Fharbour%2Freporter%2Ftemplates&ids%5B%5D=184&ids%5B%5D=185",
+    "title": "Bulk edit selected report templates - Harbour survey 2026 - Redmine",
+    "h2": "Bulk edit selected report templates",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": []
+  },
+  {
+    "step": "S03",
+    "caption": "Back on the list, both \"to these roles only\"",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates",
+    "title": "Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [
+      "Successful update."
+    ],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [
+      "New report template"
+    ],
+    "errors": [],
+    "boxes": 3,
+    "nameAlign": "start",
+    "badges": [
+      "GLOBAL"
+    ],
+    "deleteReachable": true,
+    "visibility": [
+      "Created and closed per month Line chart of the last six months One document for the whole set to these roles only Mira Manager",
+      "Issue list Every issue in the project with its status and assignee One document for the whole set to any users Mira Manager",
+      "Issue sheet One page per issue One document per issue to these roles only Mira Manager",
+      "Open work by status GLOBAL Global: issue count per status for any project One document for the whole set to any users Ada Admin"
+    ]
+  },
+  {
+    "step": "S04a",
+    "caption": "Edit: Project select set to Fleet maintenance",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/184/edit",
+    "title": "Edit - Created and closed per month - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Created and closed per month » Edit",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "History",
+      "Copy",
+      "Export"
+    ],
+    "errors": [],
+    "projectsOffered": [
+      "Fleet maintenance",
+      "Harbour survey 2026"
+    ],
+    "forAllBox": 0
+  },
+  {
+    "step": "S04",
+    "caption": "Saved: the template is shown in Fleet",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/fleet/reporter/templates/184",
+    "title": "Created and closed per month - Report templates - Fleet maintenance - Redmine",
+    "h2": "Report templates » Created and closed per month",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [
+      "Successful update."
+    ],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Send report by e-mail",
+      "Share links",
+      "Download as PDF"
+    ],
+    "errors": []
+  },
+  {
+    "step": "S05a",
+    "caption": "History: the versions, newest first",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/183/history",
+    "title": "History - Issue list - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Issue list » History",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "versions": 2
+  },
+  {
+    "step": "S05b",
+    "caption": "View differences: the added line marked",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/183/diff?version=97&version_from=96",
+    "title": "View differences - History - Issue list - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Issue list » History » View differences",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "History"
+    ],
+    "errors": []
+  },
+  {
+    "step": "S05",
+    "caption": "Rolled back: saved as a new version, back on the edit page",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/183/edit",
+    "title": "Edit - Issue list - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Issue list » Edit",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [
+      "The version was restored and saved as a new version; the earlier ones are kept."
+    ],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "History",
+      "Copy",
+      "Export"
+    ],
+    "errors": [],
+    "dialog": "Are you sure?"
+  },
+  {
+    "step": "S06a",
+    "caption": "New template prefilled from Issue list",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/new?copy=183",
+    "title": "New report template - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » New report template",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "name": "Issue list (copy)"
+  },
+  {
+    "step": "S06",
+    "caption": "The copy, created",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/188",
+    "title": "Issue list (copy) - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Issue list (copy)",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [
+      "Successful creation."
+    ],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Send report by e-mail",
+      "Share links",
+      "Download as PDF"
+    ],
+    "errors": []
+  },
+  {
+    "step": "S07a",
+    "caption": "The plan: one name taken (skip), one new",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/import",
+    "title": "Import report templates - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Import report templates",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "start",
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "rows": [
+      "Issue list\tSkip\n\nA template with this name is already here.\n\tIssue list\t0 error(s) and 0 warning(s).",
+      "Walk bundle report\tCreate\tWalk bundle report\t0 error(s) and 0 warning(s)."
+    ]
+  },
+  {
+    "step": "S07b",
+    "caption": "Plan again with \"Import it under a new name\"",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/import",
+    "title": "Import report templates - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Import report templates",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "start",
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "rows": [
+      "Issue list\tCreate under a new name\n\nRenamed from Issue list.\n\tIssue list (2)\t0 error(s) and 0 warning(s).",
+      "Walk bundle report\tCreate\tWalk bundle report\t0 error(s) and 0 warning(s)."
+    ]
+  },
+  {
+    "step": "S07",
+    "caption": "Imported: what was done, with links",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/import/apply",
+    "title": "Import report templates - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Import report templates",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [
+      "The import is done."
+    ],
+    "firstListCellAlign": "start",
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "rows": [
+      "Issue list\tCreate under a new name\n\nRenamed from Issue list.\n\tIssue list (2)",
+      "Walk bundle report\tCreate\tWalk bundle report"
+    ]
+  },
+  {
+    "step": "S08a",
+    "caption": "Schedule form: time zone is a select",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/schedules/new",
+    "title": "New schedule - Report schedules - Harbour survey 2026 - Redmine",
+    "h2": "Report schedules » New schedule",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "zones": 153
+  },
+  {
+    "step": "S08",
+    "caption": "Saved switched off: the page says so and why there is no next run",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/schedules/22",
+    "title": "Issue list (Weekly, from 12/17/2026) - Report schedules - Harbour survey 2026 - Redmine",
+    "h2": "Report schedules » Issue list (Weekly, from 12/17/2026)",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [
+      "Successful creation.",
+      "This schedule is switched off and sends nothing. Edit it and tick Enabled to start sending."
+    ],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Edit",
+      "Send a test",
+      "Delete"
+    ],
+    "errors": []
+  },
+  {
+    "step": "S09a",
+    "caption": "Empty tab: a heading, and the hint to use Add",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter?tab=53",
+    "title": "Project dashboard - Harbour survey 2026 - Redmine",
+    "h2": "Project dashboard",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Project dashboard"
+    ],
+    "currentTab": [
+      "Walk tab",
+      "Edit"
+    ],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": []
+  },
+  {
+    "step": "S09",
+    "caption": "Issues block: its query form open",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter?tab=53",
+    "title": "Project dashboard - Harbour survey 2026 - Redmine",
+    "h2": "Project dashboard",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Project dashboard"
+    ],
+    "currentTab": [
+      "Walk tab",
+      "Edit"
+    ],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "formOpen": false
+  },
+  {
+    "step": "S10",
+    "caption": "Issue ids: the autocompleter offers issues by subject",
+    "user": "manager",
+    "status": 200,
+    "url": "/projects/harbour/reporter/mail/new?template_id=183",
+    "title": "Send report by e-mail - Issue list - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » Issue list » Send report by e-mail",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "Sent reports"
+    ],
+    "errors": [],
+    "suggestions": 4
+  },
+  {
+    "step": "S11a",
+    "caption": "New template: For all projects ticked",
+    "user": "admin",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/new",
+    "title": "New report template - Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates » New report template",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": []
+  },
+  {
+    "step": "S11",
+    "caption": "Listed with the Global badge",
+    "user": "admin",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates",
+    "title": "Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [
+      "New report template"
+    ],
+    "errors": [],
+    "boxes": 7,
+    "nameAlign": "start",
+    "badges": [
+      "GLOBAL",
+      "GLOBAL"
+    ],
+    "deleteReachable": true,
+    "visibility": [
+      "Issue list Every issue in the project with its status and assignee One document for the whole set to any users Mira Manager",
+      "Issue list (2) One document for the whole set to me only Mira Manager",
+      "Issue list (copy) Every issue in the project with its status and assignee One document for the whole set to me only Mira Manager",
+      "Issue sheet One page per issue One document per issue to these roles only Mira Manager",
+      "Open work by status GLOBAL Global: issue count per status for any project One document for the whole set to any users Ada Admin",
+      "Walk bundle report One document for the whole set to me only Mira Manager",
+      "Walk global GLOBAL One document for the whole set to me only Ada Admin"
+    ]
+  },
+  {
+    "step": "S12a",
+    "caption": "Administration, right-click: Project, For all projects",
+    "user": "admin",
+    "status": 200,
+    "url": "/admin/reporter_dashboards?tab=templates",
+    "title": "Reports - Redmine",
+    "h2": "Reports",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Reports"
+    ],
+    "currentTab": [
+      "Report templates"
+    ],
+    "flash": [],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [
+      "New report template"
+    ],
+    "errors": []
+  },
+  {
+    "step": "S12",
+    "caption": "Both global",
+    "user": "admin",
+    "status": 200,
+    "url": "/admin/reporter_dashboards?tab=templates",
+    "title": "Reports - Redmine",
+    "h2": "Reports",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Reports"
+    ],
+    "currentTab": [
+      "Report templates"
+    ],
+    "flash": [
+      "Successful update."
+    ],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [
+      "New report template"
+    ],
+    "errors": []
+  },
+  {
+    "step": "S13a",
+    "caption": "Global template editor: History link, the name in the browser title",
+    "user": "admin",
+    "status": 200,
+    "url": "/admin/reporter_dashboards/templates/186/edit",
+    "title": "Open work by status - Reports - Redmine",
+    "h2": "Reports » Open work by status (Global)",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Reports"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [
+      "History"
+    ],
+    "errors": []
+  },
+  {
+    "step": "S13",
+    "caption": "Its history",
+    "user": "admin",
+    "status": 200,
+    "url": "/admin/reporter_dashboards/templates/186/history",
+    "title": "History - Open work by status (Global) - Reports - Redmine",
+    "h2": "Reports » Open work by status (Global) » History",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Reports"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": []
+  },
+  {
+    "step": "S14",
+    "caption": "Preflight: Administration menu marked, no project menu",
+    "user": "admin",
+    "status": 200,
+    "url": "/admin/reporter_dashboards/preflight",
+    "title": "Render preflight - Redmine",
+    "h2": "Render preflight",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Render preflight"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "start",
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "projectMenu": 0
+  },
+  {
+    "step": "S15",
+    "caption": "My page Add list",
+    "user": "admin",
+    "status": 200,
+    "url": "/my/page",
+    "title": "My page - Redmine",
+    "h2": "My page",
+    "breadcrumb": false,
+    "currentMenu": [],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "blocksOffered": [
+      "",
+      "Issues assigned to me",
+      "Reported issues",
+      "Updated issues",
+      "Watched issues",
+      "Issues",
+      "Latest news",
+      "Calendar",
+      "Documents",
+      "Spent time",
+      "Activity",
+      "Issue report",
+      "Spent time report"
+    ]
+  },
+  {
+    "step": "S16a",
+    "caption": "Reader: no boxes, no menu",
+    "user": "reader",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates",
+    "title": "Report templates - Harbour survey 2026 - Redmine",
+    "h2": "Report templates",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Settings"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "start",
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "boxes": 0,
+    "nameAlign": "start",
+    "badges": [
+      "GLOBAL",
+      "GLOBAL",
+      "GLOBAL"
+    ],
+    "deleteReachable": null,
+    "visibility": [
+      "Created and closed per month GLOBAL Line chart of the last six months One document for the whole set to these roles only Mira Manager",
+      "Fleet open work GLOBAL Status table for the fleet project One document for the whole set to any users Mira Manager",
+      "Issue list Every issue in the project with its status and assignee One document for the whole set to any users Mira Manager",
+      "Issue sheet One page per issue One document per issue to these roles only Mira Manager",
+      "Open work by status GLOBAL Global: issue count per status for any project One document for the whole set to any users Ada Admin"
+    ]
+  },
+  {
+    "step": "S16",
+    "caption": "Reader on the empty tab: No data, no unconfigured Issues box",
+    "user": "reader",
+    "status": 200,
+    "url": "/projects/harbour/reporter?tab=53",
+    "title": "Project dashboard - Harbour survey 2026 - Redmine",
+    "h2": "Project dashboard",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Project dashboard"
+    ],
+    "currentTab": [
+      "Walk tab"
+    ],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": []
+  },
+  {
+    "step": "S17",
+    "caption": "Template list refused (403)",
+    "user": "viewer",
+    "status": 403,
+    "url": "/projects/harbour/reporter/templates",
+    "title": "403 - Redmine",
+    "h2": "403",
+    "breadcrumb": false,
+    "currentMenu": [],
+    "currentTab": [],
+    "flash": [
+      "You are not authorized to access this page."
+    ],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": []
+  },
+  {
+    "step": "S18",
+    "caption": "Dashboard refused (403)",
+    "user": "outsider",
+    "status": 403,
+    "url": "/projects/harbour/reporter",
+    "title": "403 - Redmine",
+    "h2": "403",
+    "breadcrumb": false,
+    "currentMenu": [],
+    "currentTab": [],
+    "flash": [
+      "You are not authorized to access this page."
+    ],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": []
+  },
+  {
+    "step": "N01",
+    "caption": "The default tab, stored by an English user, is named in Dutch",
+    "user": "beheerder",
+    "status": 200,
+    "url": "/projects/harbour/reporter",
+    "title": "Projectdashboard - Harbour survey 2026 - Redmine",
+    "h2": "Projectdashboard",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Projectdashboard"
+    ],
+    "currentTab": [
+      "Overzicht",
+      "Bewerken"
+    ],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": [],
+    "tabs": [
+      "Overzicht",
+      "Walk tab",
+      "Tabblad toevoegen"
+    ]
+  },
+  {
+    "step": "N02",
+    "caption": "The right-click menu in Dutch",
+    "user": "beheerder",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates",
+    "title": "Rapportsjablonen - Harbour survey 2026 - Redmine",
+    "h2": "Rapportsjablonen",
+    "breadcrumb": false,
+    "currentMenu": [
+      "Instellingen"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "center",
+    "sidewaysScroll": false,
+    "contextual": [
+      "Nieuw rapportsjabloon"
+    ],
+    "errors": [],
+    "menu": [
+      "Bewerken",
+      "Zichtbaarheid",
+      "Ingeschakeld",
+      "Project",
+      "Verwijderen"
+    ]
+  },
+  {
+    "step": "N03",
+    "caption": "The plan in Dutch",
+    "user": "beheerder",
+    "status": 200,
+    "url": "/projects/harbour/reporter/templates/import",
+    "title": "Rapportsjablonen importeren - Rapportsjablonen - Harbour survey 2026 - Redmine",
+    "h2": "Rapportsjablonen » Rapportsjablonen importeren",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Instellingen"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": "start",
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": []
+  },
+  {
+    "step": "N04",
+    "caption": "Time zone and query help in Dutch",
+    "user": "beheerder",
+    "status": 200,
+    "url": "/projects/harbour/reporter/schedules/new",
+    "title": "Nieuwe planning - Rapportplanningen - Harbour survey 2026 - Redmine",
+    "h2": "Rapportplanningen » Nieuwe planning",
+    "breadcrumb": true,
+    "currentMenu": [
+      "Instellingen"
+    ],
+    "currentTab": [],
+    "flash": [],
+    "firstListCellAlign": null,
+    "sidewaysScroll": false,
+    "contextual": [],
+    "errors": []
+  }
+]

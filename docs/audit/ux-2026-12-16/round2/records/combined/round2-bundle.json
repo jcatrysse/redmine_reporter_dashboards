@@ -1,0 +1,15 @@
+{
+  "format_version": 1,
+  "templates": [
+    {
+      "name": "Issue list",
+      "content": "<h1>Issue list from a bundle</h1>",
+      "output": "combined"
+    },
+    {
+      "name": "Walk bundle report",
+      "content": "<h1>{{ project.name }}</h1>",
+      "output": "combined"
+    }
+  ]
+}

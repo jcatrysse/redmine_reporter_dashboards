@@ -848,3 +848,99 @@ In Dutch the new labels and the issue-page section read as the rest of the page
 - `script/gates/zero_reporter.sh` fails on `0d82bed` already, on a comment in
   `reporter_project_pages_controller.rb`; `.codex/check_ruby_floor.sh` fails on files this
   round does not touch.
+
+## Round 2, 2026-12-17
+
+Branch `fix/ux-round2`, from `redmine70-migration` `786f952`. The five larger findings
+(UX-04, UX-06, UX-09, UX-10, UX-35), the minor findings, UX-17 (Copy), and what round 1 left
+open. The findings above are left as they were found; this section says what became of them.
+The choices this round had to make are in `docs/DECISIONS-2026-12-17.md`.
+
+### How it was checked again
+
+- **Two installations**, same Redmine `7.0-stable-GEOxyz` `d69b485`, PostgreSQL 16,
+  development mode (round 1's reload failure is fixed, see below), the data of
+  `test/walkthrough/seed.rb`:
+  - *standalone*: Redmine with this plugin only, at `5c12d28`;
+  - *combined*: the framework's `harness/redmine7/kit`, 44 plugins on their
+    `redmine70-migration` heads with this plugin at `5c12d28` in place of the kit's head
+    (`round2/combined-plugins.tsv` lists every plugin and commit). Round 1's walk and the
+    audit's walk ran there on `61a5707`, which differs from `5c12d28` only in the template
+    list's `autoscroll` box and documentation.
+- **The round-2 walk**, `test/walkthrough/round2.mjs`: 22 scenarios (S01 to S18, N01 to N04),
+  36 steps, through the visible controls only, as administrator, manager, reader, a member
+  without the permission, a non-member and a Dutch user; Chromium and Firefox at 1366, 1024
+  and 400 px, on both installations. No JavaScript error and no page that scrolls sideways in
+  any run (`round2/records/standalone/summary.json`, `round2/records/combined/summary.json`). One step fails at 400 px in both browsers, S02,
+  in core's own context menu (see "Found on the way").
+- **Round 1's walk** (`round1.mjs`) on both installations, all six browser and width pairs:
+  20 of 20 steps, no JavaScript error, no sideways scroll.
+- **The audit's own walk** (`walk.mjs`) on both installations: as after round 1, only A02
+  fails, by design (UX-20), and Firefox logs the cancelled font download of A06.
+- **The rake walk** (`rake_walk.sh`) on the standalone installation.
+
+### The findings of this round
+
+| Finding | Result | Commit | After |
+|---|---|---|---|
+| UX-04 global or project fixed at creation; no move | fixed: an administrator ticks "For all projects" on the form; a project template has a Project select (projects where the user may create templates); a move is refused while a schedule, share link or dashboard block in another project uses the template | `UX-04: a template can be made global and moved, from one form` | `S04-standalone-chromium-1366.png`, `S04a-…`, `S04a-combined-chromium-1366.png`, `S11-standalone-chromium-1366.png`, `S11a-…` |
+| UX-06 no bulk change | fixed: core's check boxes and right-click menu on Report templates and Administration → Reports (Enabled, Visible, Project, Copy, Delete), and core's bulk edit form for "to these roles" | `UX-06: templates are changed in bulk, with core's check boxes and right-click menu` | `S02a-standalone-chromium-1366.png`, `S02a-combined-firefox-1366.png`, `S03-combined-chromium-1024.png`, `S03a-standalone-firefox-400.png`, `S12-standalone-chromium-1366.png`, `S12a-combined-firefox-1366.png` |
+| UX-35 every migrated copy private | fixed: `RRD_VISIBILITY=public` on `migrate:run`; private stays the default, and the run says so with bulk advice | `UX-35, UX-40: the migration run may create public copies, and names their owner` | rake walk |
+| UX-40 the owner picked silently | fixed: the run opens with "Owner" and names that user in the visibility lines | same | rake walk |
+| UX-10 GUI import of one template only | fixed: upload, then the plan (target, conflict policy, what each template will become, lint), then Import; global target for administrators | `UX-10: the GUI imports bundles, with the rake task's plan step` | `S07-standalone-chromium-1366.png`, `S07a-…`, `S07b-…`, `S07a-combined-firefox-1366.png`, `N03-combined-firefox-1366.png` |
+| UX-09 no history, no rollback | fixed: History (versions with author and date), a word diff between any two, Restore as a new version | `UX-09: a template has a history, a diff and a restore` | `S05-standalone-chromium-1366.png`, `S05a-…`, `S05b-…`, `S05b-combined-firefox-1366.png`, `S13a-standalone-chromium-1366.png` |
+| UX-17 no Copy | done: Copy on the edit page, the list and the bulk menu; opens New with the body and "(copy)" | `UX-17: a template can be copied` | `S06a-standalone-chromium-1366.png` |
+| UX-03 names centred | fixed: core's `name`/`description` cells | `UX-03, UX-13, UX-16, UX-32: …` | `S01-standalone-chromium-1366.png` |
+| UX-11 duplicate names | partly: the GUI import skips or renames to "Name (2)" by default; no uniqueness rule (open, see below) | `UX-10: …` | `S07a-standalone-chromium-1366.png` |
+| UX-12 heading after a failed save | fixed in round 1, now held by a test | `UX-14, UX-12: …` | test only |
+| UX-13 unstyled markers | fixed: core badges | `UX-03, UX-13, …` | `S01-standalone-chromium-1366.png` |
+| UX-14 reference lists absent objects | fixed in the editor's sidebar; the generated reference keeps every section | `UX-14, UX-12: …` | tests (`lint_panel`, sidebar sections) |
+| UX-16 refusals read as a log | fixed | `UX-03, UX-13, UX-16, UX-32: …` | tests |
+| UX-32 Delete cut off at phone width | fixed: icon-only row actions, and the table scrolls inside core's `autoscroll` box | `UX-03, …` and `UX-32: the template list scrolls in its box…` | `S01-standalone-chromium-400.png`, `S01-combined-firefox-400.png` |
+| UX-23 Issues block hides its query | fixed: open form for a manager, nothing for a reader | `UX-23, UX-24, UX-25, UX-26: …` | `S09-standalone-chromium-1366.png`, `S09a-…`, `S09-combined-chromium-1366.png` |
+| UX-24 empty dashboard | fixed: heading, and a hint to use the Add list | same | `S09-standalone-chromium-1366.png`, `S16a-…` |
+| UX-25 one block, two names | fixed: My page uses the dashboard's names | same | `S15-standalone-chromium-1366.png` |
+| UX-26 first tab in someone's language | fixed: the default tab name is shown in the reader's language | same | `N01-standalone-chromium-1366.png`, `N01-combined-firefox-1366.png` |
+| UX-33 preflight not an Administration page | fixed: no project menu, its Administration item marked, a page title | `UX-33, UX-34, UX-36: …` | `S14-standalone-chromium-1366.png` |
+| UX-34 "New report template" beside the table | fixed: contextual link at the top right | same | `S12-standalone-chromium-1366.png` |
+| UX-36 "Base reporting plugin" column | fixed: shown only while a role holds that permission | same | `S14-standalone-chromium-1366.png` |
+| UX-41 plan in internal language | fixed: no risk ids, no grep question | `UX-41, UX-42, UX-43: …` | rake walk |
+| UX-42 run does not repeat rework | fixed: "Needs rework" with the new ids | same | rake walk |
+| UX-43 lint without location | fixed: `#id name (project)` or `(global)` | same | rake walk |
+| UX-44 words in other languages | fixed: "render identity" gone from the query help in all locales | `UX-44, UX-51, …` | `N04-standalone-chromium-1366.png` |
+| UX-51 time zone free text | fixed: core's zone select | `UX-44, UX-51, UX-52, UX-53, UX-60: …` | `S08-standalone-chromium-1366.png`, `N04-…` |
+| UX-52 created off, silently | fixed: a warning after save, "none: switched off" as next run | same | `S08a-standalone-chromium-1366.png` |
+| UX-53 no schedule name | fixed with a derived heading (template, rhythm, first day) | same | `S08a-standalone-chromium-1366.png` |
+| UX-60 issue ids typed | fixed: core's issue autocomplete | same | `S10-standalone-chromium-1366.png` |
+
+Round 1's leftovers:
+
+| Leftover | Result | Commit |
+|---|---|---|
+| development-mode reload (`superclass mismatch`) | fixed: the boot listener lives in the plugin's `lib/` and reloads with it; two reloads, no error, the issue sidebar hook still present | `Development mode: the boot listener reloads with the plugin's lib` |
+| `zero_reporter` red on a comment | fixed: the comment reworded, gate unchanged | `zero_reporter gate: …` |
+| checklists test red on MySQL | fixed: it matches statements that use the table | `The checklists test looks for the table, not the word` |
+| schedule edit form silent about dropped recipients | fixed: the form lists who a save drops | `Schedules: the edit form says which stored recipients a save drops; …` |
+| run-row note in English | fixed: translated when shown | same |
+
+### Still open after round 2
+
+The questions for Jan are in `docs/DECISIONS-2026-12-17.md`, "Open, for Jan": unique names
+(UX-11), My-page blocks and a move, three older unescaped flashes, the author of an import
+overwrite in History, and the unbounded Project menu in the administrator's bulk menu. Not in
+this round by the brief: the rest of UX-30, UX-31, UX-27, and the proposals.
+
+### Found on the way, not part of this round
+
+- **Core's context menu at 400 px.** A submenu opens to the left of the screen edge when the
+  menu sits on the right half (`reverse-x`), so at 400 px "Visible → to any users" cannot be
+  clicked (S02, both browsers). Core's own issue list does the same, measured with the same
+  probe (`round2/core-issue-menu-firefox-400.png`). The bulk Edit form works at 400 px (S03).
+- **The Overview tab of a dashboard that was never saved disappears** when its first real tab
+  is added, because the default tab is only drawn while nothing is stored. The walk adds a
+  block to the default tab first (S09).
+- The walk's own check that S09's form is open used the wrong selector; the screenshot shows
+  it open.
+- On the combined installation in development mode, the first request after a file of any
+  plugin changes can answer 500 from `redmine_agile`'s reload (`uninitialized constant
+  RedmineAgile::Charts::AgileChart`); the next request is served. The walks ran after a restart.

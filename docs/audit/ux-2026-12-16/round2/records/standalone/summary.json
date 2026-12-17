@@ -1,0 +1,54 @@
+[
+  {
+    "browserName": "chromium",
+    "width": 1366,
+    "steps": 36,
+    "failed": [],
+    "jsErrors": [],
+    "sideways": []
+  },
+  {
+    "browserName": "chromium",
+    "width": 1024,
+    "steps": 36,
+    "failed": [],
+    "jsErrors": [],
+    "sideways": []
+  },
+  {
+    "browserName": "chromium",
+    "width": 400,
+    "steps": 36,
+    "failed": [
+      "S02: locator.click: Timeout 30000ms exceeded."
+    ],
+    "jsErrors": [],
+    "sideways": []
+  },
+  {
+    "browserName": "firefox",
+    "width": 1366,
+    "steps": 36,
+    "failed": [],
+    "jsErrors": [],
+    "sideways": []
+  },
+  {
+    "browserName": "firefox",
+    "width": 1024,
+    "steps": 36,
+    "failed": [],
+    "jsErrors": [],
+    "sideways": []
+  },
+  {
+    "browserName": "firefox",
+    "width": 400,
+    "steps": 36,
+    "failed": [
+      "S02: locator.click: Timeout 30000ms exceeded."
+    ],
+    "jsErrors": [],
+    "sideways": []
+  }
+]
