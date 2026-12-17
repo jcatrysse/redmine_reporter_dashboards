@@ -228,7 +228,6 @@ fr:
   text_reporter_failure_too_slow_block: "Ce rapport prend plus de temps qu'un bloc du tableau de bord le permet. Affinez la requête, ou ouvrez le rapport sur sa propre page."
   text_reporter_failure_too_slow: "La création de ce rapport a pris trop de temps. Affinez la requête."
   text_reporter_failure_pdf_too_slow: "La création du PDF a pris trop de temps. Réessayez plus tard, ou affinez la requête."
-  text_reporter_failure_pdf_too_large: "Les images et fichiers de ce rapport dépassent la limite. Utilisez-en moins ou de plus petits."
   label_reporter_open_report: "Ouvrir le rapport"
   label_reporter_report_frame: "Sortie du rapport"
   text_reporter_link_refused: "Ce lien n'a pas été ouvert, car il ne mène pas à une page de ce Redmine :"

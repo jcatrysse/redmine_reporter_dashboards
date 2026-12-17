@@ -228,7 +228,6 @@ ru:
   text_reporter_failure_too_slow_block: "Этот отчёт выполняется дольше, чем допускает блок панели. Сузьте запрос или откройте отчёт на отдельной странице."
   text_reporter_failure_too_slow: "Этот отчёт строился слишком долго. Сузьте запрос."
   text_reporter_failure_pdf_too_slow: "PDF создавался слишком долго. Повторите попытку позже или сузьте запрос."
-  text_reporter_failure_pdf_too_large: "Изображения и файлы в этом отчёте больше, чем разрешено ограничением. Используйте меньше файлов или файлы меньшего размера."
   label_reporter_open_report: "Открыть отчёт"
   label_reporter_report_frame: "Вывод отчёта"
   text_reporter_link_refused: "Эта ссылка не открыта, потому что она не ведёт на страницу этого Redmine:"

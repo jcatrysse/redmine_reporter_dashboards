@@ -228,7 +228,6 @@ es:
   text_reporter_failure_too_slow_block: "Este informe tarda más de lo que permite un bloque del panel. Acote la consulta, o abra el informe en su propia página."
   text_reporter_failure_too_slow: "Crear este informe tardó demasiado. Acote la consulta."
   text_reporter_failure_pdf_too_slow: "Crear el PDF tardó demasiado. Inténtelo más tarde, o acote la consulta."
-  text_reporter_failure_pdf_too_large: "Las imágenes y archivos de este informe superan el límite. Use menos o más pequeños."
   label_reporter_open_report: "Abrir el informe"
   label_reporter_report_frame: "Salida del informe"
   text_reporter_link_refused: "Este enlace no se abrió porque no lleva a una página de este Redmine:"

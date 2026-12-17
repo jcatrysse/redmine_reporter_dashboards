@@ -33,13 +33,13 @@ RSpec.describe RedmineReporterDashboards::FailureText do
   it 'gives an engine limit its page sentence on a block too, since no block makes a PDF' do
     expect(described_class.key(diagnostic(:engine, :timeout), :block)).to eq(:text_reporter_failure_pdf_too_slow)
     expect(described_class.key(diagnostic(:engine, :readiness_timeout))).to eq(:text_reporter_failure_pdf_too_slow)
-    expect(described_class.key(diagnostic(:engine, :resource_limit))).to eq(:text_reporter_failure_pdf_too_large)
   end
 
   it 'has nothing to add for a failure the reader cannot act on' do
     expect(described_class.key(diagnostic(:template, :syntax_error), :block)).to be_nil
     expect(described_class.key(diagnostic(:engine, :engine_crashed))).to be_nil
     expect(described_class.key(diagnostic(:batch, :resource_limit))).to be_nil
+    expect(described_class.key(diagnostic(:assets, :resource_limit))).to be_nil
     expect(described_class.key(nil)).to be_nil
   end
 

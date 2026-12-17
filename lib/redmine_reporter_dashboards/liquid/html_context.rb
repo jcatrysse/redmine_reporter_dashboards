@@ -20,14 +20,13 @@ module RedmineReporterDashboards
 
       attr_reader :length
 
-      def initialize(string)
+      def initialize(string, starts = nil)
         @string = string
         # Searched as bytes: `byteindex` refuses an offset inside what it takes for a character,
         # and in a String with broken UTF-8 it takes a stray continuation byte for part of the
         # character before it, where `each_char` and `[]` read it as a character of its own.
         @bytes = string.b
-        @starts = [0]
-        string.each_char { |char| @starts << (@starts.last + char.bytesize) }
+        @starts = starts || string.each_char.with_object([0]) { |char, all| all << (all.last + char.bytesize) }
         @length = @starts.length - 1
       end
 
@@ -59,8 +58,10 @@ module RedmineReporterDashboards
         @string.end_with?(*suffixes)
       end
 
-      def downcase
-        IndexedText.wrap(@string.downcase)
+      # ASCII only, as a browser compares tag names, so every character keeps its bytes and the
+      # table is shared.
+      def downcase_ascii
+        IndexedText.new(@string.downcase(:ascii), @starts)
       end
 
       private
@@ -133,6 +134,7 @@ module RedmineReporterDashboards
         @script_comment = false
         @foreign = []
         @carry = +''         # the end of the last piece, when it may begin a construct (see `feed`)
+        @lowered = nil       # the piece being read, lowercased once for `text_run`
       end
 
       # Inside a `<script>`/`<style>`/… element's content, untainted.
@@ -237,6 +239,7 @@ module RedmineReporterDashboards
       def feed(text)
         text = IndexedText.wrap(@carry + text.to_s)
         @carry = +''
+        @lowered = nil
         i = 0
         n = text.length
         i = step(text, i) while i < n && @carry.empty?
@@ -362,7 +365,7 @@ module RedmineReporterDashboards
 
       def text_run(text, i)
         closing = "</#{@element}"
-        lowered = text.downcase
+        lowered = (@lowered ||= text.is_a?(IndexedText) ? text.downcase_ascii : text.downcase(:ascii))
         at = lowered.index(closing, i)
         at = lowered.index(closing, at + 1) while at && text[at + closing.length] &&
                                                    !text[at + closing.length].match?(%r{[\s/>]})

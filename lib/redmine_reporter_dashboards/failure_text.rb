@@ -6,8 +6,10 @@ module RedmineReporterDashboards
   #
   # The headline (`Diagnostic::ORIGIN_LABEL_KEYS`) says only WHERE it failed: "This template
   # could not be rendered" over a report that was simply larger than a dashboard block may
-  # hold left the reader nothing to act on. For these codes the sentence replaces it on a
-  # block and joins it everywhere else; every other code keeps the headline alone.
+  # hold left the reader nothing to act on. For these codes the sentence replaces the
+  # headline on a block and the message everywhere else, which says the same in English
+  # only; every other code keeps both. A limit on embedded images and files is not here: its
+  # message already names both sizes and what to do (`ReportRun#run_budget_refusal`).
   #
   # A module, like `DegradationText`, because a My page block cannot reach this plugin's
   # helpers (`include_all_helpers = false`).
@@ -21,8 +23,7 @@ module RedmineReporterDashboards
       [:template, :deadline_exceeded] => { block: :text_reporter_failure_too_slow_block,
                                             page: :text_reporter_failure_too_slow },
       [:engine, :timeout] => { page: :text_reporter_failure_pdf_too_slow },
-      [:engine, :readiness_timeout] => { page: :text_reporter_failure_pdf_too_slow },
-      [:engine, :resource_limit] => { page: :text_reporter_failure_pdf_too_large }
+      [:engine, :readiness_timeout] => { page: :text_reporter_failure_pdf_too_slow }
     }.freeze
 
     # The locale key for this diagnostic on this surface (`:block` or `:page`), or nil.

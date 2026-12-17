@@ -228,7 +228,6 @@ it:
   text_reporter_failure_too_slow_block: "Questo report richiede più tempo di quanto consente un blocco della dashboard. Restringi la query, oppure apri il report nella sua pagina."
   text_reporter_failure_too_slow: "La creazione di questo report ha richiesto troppo tempo. Restringi la query."
   text_reporter_failure_pdf_too_slow: "La creazione del PDF ha richiesto troppo tempo. Riprova più tardi, oppure restringi la query."
-  text_reporter_failure_pdf_too_large: "Le immagini e i file in questo report superano il limite consentito. Usane meno o di dimensioni inferiori."
   label_reporter_open_report: "Apri il report"
   label_reporter_report_frame: "Output del report"
   text_reporter_link_refused: "Questo link non è stato aperto perché non porta a una pagina di questo Redmine:"

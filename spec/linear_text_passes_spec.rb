@@ -15,12 +15,13 @@ require_relative '../lib/redmine_reporter_dashboards/liquid/html_context'
 # document that way, so one `é` made a 300-row My page block take 33 s instead of 0.6 s.
 #
 # No clock here. Each example counts the work of those calls: every call of a
-# character-indexed String method on a String that is not ASCII-only adds that String's size.
+# character-indexed String method, or of `downcase` and `each_char`, which walk the whole
+# String, on a String that is not ASCII-only adds that String's size.
 # A pass that indexes the whole document per step does about N steps of size N, so doubling
 # the document quadruples the count; a linear pass doubles it. The examples double the
 # document and allow a factor of 2.5.
 RSpec.describe 'Linear passes over a non-ASCII document' do
-  let(:char_indexed) { [:[], :[]=, :slice, :slice!, :index, :rindex] }
+  let(:char_indexed) { [:[], :[]=, :slice, :slice!, :index, :rindex, :downcase, :each_char] }
 
   def character_indexing_work(&block)
     work = 0
@@ -66,6 +67,23 @@ RSpec.describe 'Linear passes over a non-ASCII document' do
       link, script = references.values_at(1, 3)
       expect(html[*link.element_span]).to eq("<link rel=stylesheet href='/s.css'>")
       expect(html[*script.element_span]).to eq('<script src="/j.js"></script>')
+    end
+
+    # Review of round 4: the binary scan compares names as a browser does, and reads broken
+    # UTF-8 instead of raising on it.
+    it 'folds tag and rel names in ASCII only, as a browser does' do
+      html = "<script>x</\u017Fcript><img src=\"/a.png\"></script><link rel=\"mas\u212A-icon\" href=\"/m.svg\">" \
+             '<IMG SRC="/b.png">'
+      expect(described_class.scan(html, origin: origin).map(&:raw)).to eq(['/b.png'])
+    end
+
+    it 'scans a document with broken UTF-8' do
+      html = (+"<p>caf\xE9 \u00e9</p><img src=\"/a.png\">").force_encoding(Encoding::UTF_8)
+      expect(html).not_to be_valid_encoding
+      references = described_class.scan(html, origin: origin)
+
+      expect(references.map(&:raw)).to eq(['/a.png'])
+      expect(html[*references.first.span]).to eq('/a.png')
     end
   end
 
@@ -114,6 +132,20 @@ RSpec.describe 'Linear passes over a non-ASCII document' do
       expect_linear(->(scale) { "<script>// \u00a9\n#{line * (150 * scale)}</script>" }) do |piece|
         described_class.new.feed(piece)
       end
+    end
+
+    # Review of round 4: each `<script>`, `<style>` or `<textarea>` lowercased the whole piece
+    # again to find its end tag.
+    it 'reads many raw-text elements with work linear in the piece' do
+      element = "<script>var a = 1;</script><style>.b{color:red}</style><textarea>c</textarea>\n"
+      expect_linear(->(scale) { "<p>caf\u00e9</p>#{element * (100 * scale)}" }) do |piece|
+        described_class.new.feed(piece)
+      end
+    end
+
+    it 'finds an end tag with ASCII case folding only, as a browser does' do
+      expect(described_class.new.feed("<p>\u0130</p><script>x</SCRIPT>").state).to eq(:data)
+      expect(described_class.new.feed("<script>x</\u017Fcript>").raw_text?).to be(true)
     end
 
     it 'ends a non-ASCII piece in the same state as an ASCII one' do

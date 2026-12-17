@@ -484,10 +484,10 @@ RSpec.describe 'chart options' do
     it 'prints magnitudes in the title of the bar, the description and the aria label' do
       svg = svg_of(flow)
 
-      expect(svg).to include('<title>Closed - W01: 8</title>')
-      expect(svg).to include('Closed: 8, 12, 0, -')
+      expect(svg).to include('<title>Closed / W01: 8</title>')
+      expect(svg).to include('Closed: 8, 12, 0, no data')
       expect(svg).not_to include('-8')
-      expect(Charts::ChartjsEmitter.emit(flow)).to include('Closed: 8, 12, 0, -')
+      expect(Charts::ChartjsEmitter.emit(flow)).to include('Closed: 8, 12, 0, no data')
     end
 
     it 'tells chart_boot.js which datasets to print as magnitudes' do

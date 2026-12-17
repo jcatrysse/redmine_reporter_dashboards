@@ -15,7 +15,10 @@ template that can cover spent time.
 - **A report with accents, euro signs or dashes renders as fast as one without.** One
   non-ASCII character made the asset pass and the escaping pass slow down with the square of
   the report's size: a 300-row list in a My page block took more than 30 s. Both passes are
-  now linear.
+  now linear. Two small changes come with it. Tag and attribute names are compared with ASCII
+  case folding only, as a browser compares them, where Unicode folding read `</ſcript>` as an
+  end tag. A report with broken UTF-8 is now scanned for its images and files instead of
+  failing with an error.
 - **A report that could not be made says why, for the limits a reader can act on.** A
   dashboard or My page block over its output or time limit says the report is larger, or
   slower, than a block allows, to narrow the query or open the report on its own page, and

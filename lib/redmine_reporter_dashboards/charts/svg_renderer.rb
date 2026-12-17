@@ -124,7 +124,7 @@ module RedmineReporterDashboards
         parts = ["#{spec.family} chart"]
         parts << "#{spec.categories.length} categories: #{spec.categories.join(', ')}"
         spec.series.each do |series|
-          numbers = series.values.map { |value| value.nil? ? '-' : layout.format_tick(series.shown(value)) }
+          numbers = series.values.map { |value| value.nil? ? 'no data' : layout.format_tick(series.shown(value)) }
           parts << "#{series.label}: #{numbers.join(', ')}"
         end
         parts.join('. ')
@@ -586,7 +586,7 @@ module RedmineReporterDashboards
         number = value.nil? ? 'no data' : layout.format_tick(series.shown(value))
         return "#{category}: #{number}" if spec.series.length <= 1
 
-        "#{series.label} - #{category}: #{number}"
+        "#{series.label} / #{category}: #{number}"
       end
 
       def dom_id(suffix)

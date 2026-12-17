@@ -816,6 +816,24 @@ class PluginSettingsPreflightTest < ActionController::TestCase
     assert_select '#reporter-preflight-status', text: /#{Regexp.escape(I18n.t(:text_reporter_preflight_no_engine))}/
   end
 
+  # Review of round 4: a file that is JSON but not an object answered 500 on the settings page.
+  def test_a_result_file_of_the_wrong_shape_reads_as_never_checked
+    ['null', '"x"', '[]', '{"ran_at":"2026-12-17T09:14:00Z","reports":[null]}',
+     '{"ran_at":"2026-12-17T09:14:00Z","reports":[{"checks":[1]}]}'].each do |body|
+      File.write(Status.path, body)
+
+      open_settings
+
+      assert_select '#reporter-preflight-status', { text: /#{Regexp.escape(I18n.t(:text_reporter_preflight_never))}/ }, body
+    end
+  end
+
+  def test_recording_leaves_no_temporary_file_behind
+    Status.record([report(check(:engine, :pass, 'ok'))])
+
+    assert_equal ['preflight.json'], Dir.children(@status_dir)
+  end
+
   # THE ARTEFACT HAS TO BE REACHABLE FROM THE PAGE. The rake user gets it from
   # RRD_FORMAT=json; without this block the administrator without a shell is the one person
   # who cannot paste the report into an issue.

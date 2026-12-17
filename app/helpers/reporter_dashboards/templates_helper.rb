@@ -223,8 +223,9 @@ module ReporterDashboards
     end
 
     # UX-16 — THE BATCH CAP'S REFUSAL AS ONE SENTENCE in the reader's language, built from the
-    # two numbers `BatchGuard` records in `detail`, with what to do next. Every other message
-    # is shown as the component that found the fault wrote it.
+    # two numbers `BatchGuard` records in `detail`, with what to do next. A failure
+    # `FailureText` knows gets its sentence instead of the message, which says the same in
+    # English only. Every other message is shown as the component that found the fault wrote it.
     def reporter_diagnostic_message(diagnostic)
       if diagnostic.origin == :batch && diagnostic.code.to_s == 'resource_limit' &&
          (numbers = diagnostic.detail.to_s.match(/\Arequested=(\d+) max_documents=(\d+)\z/))

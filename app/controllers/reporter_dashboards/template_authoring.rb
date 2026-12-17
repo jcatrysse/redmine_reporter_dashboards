@@ -200,9 +200,9 @@ module ReporterDashboards
     # THE PROJECT SELECT IS READ ONLY WHERE THE FORM DRAWS IT, so a field added to a request
     # by hand moves nothing the form could not:
     #
-    #   a new template in a project   no select: here, or "For all projects"
-    #   a template with no project    the select counts only with the box unticked ('0'),
-    #                                 exactly as the form sends it
+    #   a new template in a project   here, or "For all projects" (the select's 'all' value)
+    #   a template with no project    a project counts only beside `template_for_all=0`,
+    #                                 the hidden field the form sends with the select
     #   a project template, on edit   the select, for whoever may author in that project
     #
     # A request that names nothing leaves the template where it is.

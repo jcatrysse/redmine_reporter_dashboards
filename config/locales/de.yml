@@ -228,7 +228,6 @@ de:
   text_reporter_failure_too_slow_block: "Dieser Bericht braucht länger, als ein Dashboard-Block erlaubt. Schränken Sie die Abfrage ein, oder öffnen Sie den Bericht auf seiner eigenen Seite."
   text_reporter_failure_too_slow: "Das Erstellen dieses Berichts hat zu lange gedauert. Schränken Sie die Abfrage ein."
   text_reporter_failure_pdf_too_slow: "Das Erstellen des PDF hat zu lange gedauert. Versuchen Sie es später erneut, oder schränken Sie die Abfrage ein."
-  text_reporter_failure_pdf_too_large: "Die Bilder und Dateien in diesem Bericht sind größer, als die Grenze erlaubt. Verwenden Sie weniger oder kleinere."
   label_reporter_open_report: "Bericht öffnen"
   label_reporter_report_frame: "Berichtsausgabe"
   text_reporter_link_refused: "Dieser Link wurde nicht geöffnet, weil er nicht auf eine Seite dieses Redmine führt:"

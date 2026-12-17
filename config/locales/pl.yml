@@ -228,7 +228,6 @@ pl:
   text_reporter_failure_too_slow_block: "Ten raport trwa dłużej, niż pozwala blok pulpitu. Zawęź kwerendę albo otwórz raport na osobnej stronie."
   text_reporter_failure_too_slow: "Tworzenie tego raportu trwało zbyt długo. Zawęź kwerendę."
   text_reporter_failure_pdf_too_slow: "Tworzenie pliku PDF trwało zbyt długo. Spróbuj ponownie później lub zawęź kwerendę."
-  text_reporter_failure_pdf_too_large: "Obrazy i pliki w tym raporcie przekraczają limit rozmiaru. Użyj mniejszej liczby lub mniejszych plików."
   label_reporter_open_report: "Otwórz raport"
   label_reporter_report_frame: "Wynik raportu"
   text_reporter_link_refused: "Ten link nie został otwarty, ponieważ nie prowadzi do strony tego Redmine'a:"

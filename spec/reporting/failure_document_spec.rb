@@ -48,9 +48,7 @@ module FailureDocumentSpecSupport
       'This value could not be shown in this document.',
     text_reporter_failure_too_large: 'This report is larger than the limit allows. Narrow the query.',
     text_reporter_failure_too_slow: 'This report took too long to build. Narrow the query.',
-    text_reporter_failure_pdf_too_slow: 'The PDF took too long to make. Try again later, or narrow the query.',
-    text_reporter_failure_pdf_too_large: 'The images and files in this report are larger than the limit allows. ' \
-                                         'Use fewer or smaller ones.'
+    text_reporter_failure_pdf_too_slow: 'The PDF took too long to make. Try again later, or narrow the query.'
   }.freeze
 
   # A locale where SOME keys are drawable and some are not — Polish, measured: 7 of the 12

@@ -228,7 +228,6 @@ nl:
   text_reporter_failure_too_slow_block: "Dit rapport duurt langer dan een dashboardblok toelaat. Verfijn de query, of open het rapport op een eigen pagina."
   text_reporter_failure_too_slow: "Het maken van dit rapport duurde te lang. Verfijn de query."
   text_reporter_failure_pdf_too_slow: "Het maken van de PDF duurde te lang. Probeer het later opnieuw, of verfijn de query."
-  text_reporter_failure_pdf_too_large: "De afbeeldingen en bestanden in dit rapport zijn groter dan de limiet toelaat. Gebruik er minder of kleinere."
   label_reporter_open_report: "Rapport openen"
   label_reporter_report_frame: "Rapportuitvoer"
   text_reporter_link_refused: "Deze link is niet geopend, omdat hij niet naar een pagina van deze Redmine leidt:"
