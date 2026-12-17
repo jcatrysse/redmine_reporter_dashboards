@@ -25,5 +25,6 @@ warning app/views/reporter_dashboards/widgets/_my_report.html.erb 3 My-page repo
 warning app/views/reporter_dashboards/templates/show.html.erb 1 S-14 on the template page: the reader's role shows only some of the hours counted (build 2)
 warning app/views/reporter_dashboards/templates/_lint.html.erb 1 Linter panel bounded at 100 rows: a list that stops short must not be read as every finding, the same wrong reading as the 100-row audit (build 3)
 warning app/views/reporter_dashboards/templates/preview.html.erb 2 Preview: never silently truncated (shown of total, INV-4 / section 9b.2), and the S-14 visibility disclosure (build 2)
+warning app/views/reporter_dashboards/templates/import.html.erb 1 Import plan and result: the file names a column this installation's schema lacks, so the imported template arrives without it and the importer must know before pressing Import (INV-4, UX-10)
 
 # --- transitional: owned by the other two builds, converted there --------------------------------
