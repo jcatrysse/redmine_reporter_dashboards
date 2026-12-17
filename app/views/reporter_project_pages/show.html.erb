@@ -57,9 +57,16 @@
 <% unless show_new_tab %>
   <div id="reporter-project-page">
     <% if @rows.blank? %>
-      <%# UX-24 — for whoever may add blocks, the empty tab says how to fill it. %>
+      <%# UX-24 — for whoever may add blocks, the empty tab says how to fill it. Jan, 2026-12-17:
+          a member who may manage the tabs but not the blocks is told who adds them. %>
       <p class="nodata">
-        <%= manage_reporter_project_page?(@project) ? l(:text_reporter_dashboard_empty_hint) : l(:label_no_data) %>
+        <% if manage_reporter_project_page?(@project) %>
+          <%= l(:text_reporter_dashboard_empty_hint) %>
+        <% elsif User.current.allowed_to?(:manage_reporter_project_tabs, @project) %>
+          <%= l(:text_reporter_dashboard_empty_no_blocks) %>
+        <% else %>
+          <%= l(:label_no_data) %>
+        <% end %>
       </p>
     <% else %>
       <% @rows.each do |row| %>

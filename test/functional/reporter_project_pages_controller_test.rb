@@ -59,11 +59,22 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
   end
 
   def test_an_empty_tab_says_no_data_to_a_reader
+    # A reader holds neither manage permission (the tabs one now has its own sentence, below).
     Role.find(1).remove_permission! :manage_reporter_project_page
+    Role.find(1).remove_permission! :manage_reporter_project_tabs
 
     get :show, params: { project_id: @project.identifier, tab: @tab.id }
 
     assert_select '#reporter-project-page p.nodata', text: I18n.t(:label_no_data)
+  end
+
+  # Jan, 2026-12-17: a member who may manage the tabs but not the blocks is told who adds them.
+  def test_an_empty_tab_tells_a_tab_manager_who_adds_blocks
+    Role.find(1).remove_permission! :manage_reporter_project_page
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_select '#reporter-project-page p.nodata', text: I18n.t(:text_reporter_dashboard_empty_no_blocks)
   end
 
   # UX-23 — the Issues block without a query: the form open for a manager, nothing for a reader.
