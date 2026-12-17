@@ -407,6 +407,27 @@ class ReporterDashboardsSchedulesControllerTest < Redmine::ControllerTest
     assert_match(/could not be sent/, flash[:error])
   end
 
+  # Round 3b: core renders a flash as HTML. A render failure names the template's URLs, and
+  # an URL can carry markup; the flash shows it as text.
+  def test_a_failed_test_send_shows_the_failure_as_text
+    @template.update_columns(content: '<script src="https://x.example/&lt;img src=x onerror=alert(1)&gt;"></script>')
+
+    post :test_send, params: { project_id: @project.id, id: @schedule.id }
+
+    assert_match(/could not be sent/, flash[:error])
+    assert_includes flash[:error], '&lt;img src=x onerror=alert(1)&gt;'
+    assert_not_includes flash[:error], '<img'
+  end
+
+  def test_a_delivery_that_raises_shows_its_message_as_text
+    RedmineReporterDashboards::Reporting::ScheduledDelivery.any_instance
+      .stubs(:call).raises(RuntimeError, '<img src=x onerror=alert(1)>')
+
+    post :test_send, params: { project_id: @project.id, id: @schedule.id }
+
+    assert_includes flash[:error], 'RuntimeError: &lt;img src=x onerror=alert(1)&gt;'
+  end
+
   def test_a_delivery_that_raises_is_a_flash_and_not_a_500
     # `ScheduledDelivery` states its own contract — "it may also raise" — and `Runner`
     # honours it. This did not: an MTA outage gave the operator a Redmine 500 page instead

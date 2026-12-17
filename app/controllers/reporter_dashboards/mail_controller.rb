@@ -108,7 +108,7 @@ module ReporterDashboards
         # 422. Found by an independent review. `:partial_delivery` was the worst of them —
         # some recipients already hold the report, the obvious next action is to press send
         # again, and nothing said so.
-        flash.now[:error] = adhoc_failure_text(@result)
+        flash.now[:error] = ERB::Util.html_escape(adhoc_failure_text(@result))
         @remaining = remaining_sends
         render :new, status: :unprocessable_entity
       end

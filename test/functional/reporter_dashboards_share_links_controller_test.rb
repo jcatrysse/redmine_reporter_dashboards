@@ -717,6 +717,22 @@ class ReporterDashboardsShareLinksControllerTest < Redmine::ControllerTest
     assert_equal '&lt;img src=x&gt;', flash[:error]
   end
 
+  # Round 3b: a snapshot failure whose code has no sentence falls back to its message, which
+  # can quote a URL from the template; the flash shows it as text.
+  def test_a_snapshot_failure_without_a_sentence_is_shown_as_text
+    grant(:share_reporter_dashboards_reports)
+    @request.session[:user_id] = @owner.id
+    RedmineReporterDashboards::Reporting::Snapshot.stubs(:capture)
+                                                  .returns(stub(ok?: false, code: :round3b_unknown,
+                                                                message: '<img src=x onerror=alert(1)>'))
+
+    create_link
+
+    assert_response :unprocessable_entity
+    assert_equal '&lt;img src=x onerror=alert(1)&gt;', flash[:error]
+    assert_not_includes response.body, '<img src=x onerror'
+  end
+
   # AT THE LIMIT AND ONE PAST IT, for the field that now has one.
   def test_a_purpose_exactly_at_the_limit_is_accepted
     grant(:share_reporter_dashboards_reports)

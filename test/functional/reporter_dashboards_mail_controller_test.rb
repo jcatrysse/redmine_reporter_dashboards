@@ -358,6 +358,19 @@ class ReporterDashboardsMailControllerTest < Redmine::ControllerTest
 
   # ------------------------------------------------------------------ the refusal is SAID
 
+  # Round 3b: a failure whose code has no sentence of its own falls back to the message,
+  # which can quote a URL from the template; the flash shows it as text.
+  def test_a_failure_without_a_sentence_of_its_own_is_shown_as_text
+    result = stub(ok?: false, code: :round3b_unknown, message: '<img src=x onerror=alert(1)>',
+                  diagnostic: nil)
+    RedmineReporterDashboards::Reporting::AdhocDelivery.any_instance.stubs(:call).returns(result)
+
+    with_engine { post :create, params: send_params }
+
+    assert_equal '&lt;img src=x onerror=alert(1)&gt;', flash.now[:error]
+    assert_not_includes response.body, '<img src=x onerror'
+  end
+
   # MAJOR M1. Only `:render_failed` carried a diagnostic, so every other refusal redrew a
   # blank form with a 422 and no message at all — the reason was computed, written to the
   # audit row, and withheld from the one person standing in front of it. Found by an

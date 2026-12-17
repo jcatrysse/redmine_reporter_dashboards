@@ -222,8 +222,8 @@ class ReporterProjectPagesController < ApplicationController
   def report_save_failure
     Rails.logger.warn("[reporter_dashboards] tab #{@tab.id} did not save: " \
                       "#{@tab.errors.full_messages.join(', ').presence || 'no error message'}")
-    flash[:error] = ([l(:error_reporter_dashboard_save_failed)] + @tab.errors.full_messages)
-                    .join(' ')
+    flash[:error] = ERB::Util.html_escape(([l(:error_reporter_dashboard_save_failed)] +
+                                           @tab.errors.full_messages).join(' '))
   end
 
   def require_dashboard_module

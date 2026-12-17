@@ -119,8 +119,8 @@ module ReporterDashboards
       )
 
       unless snapshot.ok?
-        flash.now[:error] = l(:"error_reporter_snapshot_#{snapshot.code}",
-                              default: snapshot.message.to_s)
+        flash.now[:error] = ERB::Util.html_escape(l(:"error_reporter_snapshot_#{snapshot.code}",
+                                                    default: snapshot.message.to_s))
         return render(:new, status: :unprocessable_entity)
       end
 

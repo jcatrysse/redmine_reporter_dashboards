@@ -180,14 +180,14 @@ module ReporterDashboards
       if result.ok?
         flash[:notice] = l(:notice_reporter_schedule_test_sent, mail: User.current.mail)
       else
-        flash[:error] = l(:error_reporter_schedule_test_failed, message: result.error)
+        flash[:error] = ERB::Util.html_escape(l(:error_reporter_schedule_test_failed, message: result.error))
       end
       redirect_to project_reporter_schedule_path(@project, @schedule)
     rescue Schedule::IdentityUnavailable => e
       # The one failure a test send has that a real run reports through the run row. There
       # is no row here, so it goes to the screen — and it is the message the operator needs,
       # because a schedule whose identity is locked will fail at 06:00 for the same reason.
-      flash[:error] = l(:error_reporter_schedule_test_failed, message: e.message)
+      flash[:error] = ERB::Util.html_escape(l(:error_reporter_schedule_test_failed, message: e.message))
       redirect_to project_reporter_schedule_path(@project, @schedule)
     rescue StandardError => e
       # `ScheduledDelivery` states its own contract — "it may also raise; `Runner` handles
@@ -196,8 +196,8 @@ module ReporterDashboards
       # because the message can carry a whole backtrace.
       Rails.logger.error("[scheduler] test send for schedule #{@schedule.id} raised: " \
                          "#{e.class}: #{e.message}")
-      flash[:error] = l(:error_reporter_schedule_test_failed,
-                        message: "#{e.class}: #{e.message}".slice(0, 500))
+      flash[:error] = ERB::Util.html_escape(l(:error_reporter_schedule_test_failed,
+                                              message: "#{e.class}: #{e.message}".slice(0, 500)))
       redirect_to project_reporter_schedule_path(@project, @schedule)
     end
 

@@ -337,6 +337,19 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     assert_match I18n.t(:error_reporter_dashboard_save_failed), flash[:error]
   end
 
+  # Round 3b: the record's own messages follow the plugin's sentence, as text.
+  def test_a_failed_save_shows_the_records_messages_as_text
+    @tab.update!(layout: [['news']])
+    errors = ActiveModel::Errors.new(@tab)
+    errors.add(:base, '<img src=x onerror=alert(1)>')
+    ReporterProjectTab.any_instance.stubs(:save).returns(false)
+    ReporterProjectTab.any_instance.stubs(:errors).returns(errors)
+
+    post :add_block, params: { project_id: @project.identifier, tab: @tab.id, block: 'activity' }
+
+    assert_includes flash[:error], '&lt;img src=x onerror=alert(1)&gt;'
+  end
+
   def test_remove_block_reports_a_failed_save
     @tab.update!(layout: [['news']])
     ReporterProjectTab.any_instance.stubs(:save).returns(false)

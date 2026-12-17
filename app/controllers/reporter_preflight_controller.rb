@@ -88,8 +88,8 @@ class ReporterPreflightController < ApplicationController
     ).reports
     render :show
   rescue Render::Registry::UnknownEngine
-    flash.now[:error] = l(:text_reporter_preflight_unknown_engine,
-                          engines: Render::Registry.ids.map(&:to_s).join(', '))
+    flash.now[:error] = ERB::Util.html_escape(l(:text_reporter_preflight_unknown_engine,
+                                                engines: Render::Registry.ids.map(&:to_s).join(', ')))
     @reports = nil
     render :show
   end
