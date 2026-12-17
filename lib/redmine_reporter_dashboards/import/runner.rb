@@ -65,7 +65,10 @@ module RedmineReporterDashboards
       # second return value, because `import:plan` predicts it and `import:run` performs it
       # through the same call, and two shapes for one answer is how a plan comes to disagree
       # with the run it predicts.
-      Result = Struct.new(:outcomes, :notes, :dry_run, :widget_changes, keyword_init: true) do
+      # `visibility` and `owner` — UX-35, UX-40: what the copies were created with and who
+      # owns them, so the report can say both instead of "private to you".
+      Result = Struct.new(:outcomes, :notes, :dry_run, :widget_changes, :visibility, :owner,
+                          keyword_init: true) do
         def widget_changes
           self[:widget_changes] || []
         end
@@ -138,15 +141,25 @@ module RedmineReporterDashboards
         # rolled back from the editor — `reporter_dashboards_template_versions` is
         # append-only and exists for exactly this. The flag therefore changes which content
         # is CURRENT, never which content still exists.
-        def call(actor:, connection: nil, dry_run: false, project_ids: nil, rewrite: false)
+        #
+        # `visibility` (UX-35) is what a NEW copy gets: private by default, as before, or
+        # public when the administrator says so with `RRD_VISIBILITY=public`. An existing
+        # copy keeps the visibility somebody gave it.
+        def call(actor:, connection: nil, dry_run: false, project_ids: nil, rewrite: false,
+                 visibility: Template::VISIBILITY_PRIVATE)
+          unless [Template::VISIBILITY_PRIVATE, Template::VISIBILITY_PUBLIC].include?(visibility)
+            raise ArgumentError, "visibility must be private or public, got #{visibility.inspect}"
+          end
+
           connection ||= ::ActiveRecord::Base.connection
           notes = []
           rows = read_source(connection, notes, project_ids)
 
-          outcomes = rows.map { |row| import_one(row, actor, dry_run, notes, rewrite) }
+          outcomes = rows.map { |row| import_one(row, actor, dry_run, notes, rewrite, visibility) }
 
           Result.new(outcomes: outcomes, notes: notes, dry_run: dry_run,
-                     widget_changes: rewrite_widget_settings(outcomes, dry_run, rows))
+                     widget_changes: rewrite_widget_settings(outcomes, dry_run, rows),
+                     visibility: visibility, owner: actor)
         end
 
         # §Findings S-29 — THE DASHBOARDS ARE PART OF THE MIGRATION, and until now nothing
@@ -195,6 +208,13 @@ module RedmineReporterDashboards
           end
 
           WidgetSettings.apply(mapping, dry_run: dry_run, kinds: kinds)
+        end
+
+        # UX-35 — `RRD_VISIBILITY`: unset or `private` is private, `public` is public, and
+        # anything else is nil, which the task refuses rather than guessing.
+        def visibility_from(value)
+          { '' => Template::VISIBILITY_PRIVATE, 'private' => Template::VISIBILITY_PRIVATE,
+            'public' => Template::VISIBILITY_PUBLIC }[value.to_s.strip.downcase]
         end
 
         # The divergence report, on its own, writing nothing. `import:status` is this.
@@ -345,7 +365,8 @@ module RedmineReporterDashboards
           rows.map { |row| columns.zip(row).to_h }
         end
 
-        def import_one(row, actor, dry_run, notes, rewrite = false)
+        def import_one(row, actor, dry_run, notes, rewrite = false,
+                       visibility = Template::VISIBILITY_PRIVATE)
           source_id = row['id']
           name = row['name'].presence || "Imported template #{source_id}"
           mapped = Reporting::Exchange::TYPE_MAP[row['type'].to_s]
@@ -394,13 +415,16 @@ module RedmineReporterDashboards
           end
 
           existing = Template.find_by(source_template_id: source_id)
-          return create_copy(row, name, mapped, content, actor, dry_run, notes) if existing.nil?
+          if existing.nil?
+            return create_copy(row, name, mapped, content, actor, dry_run, notes, visibility)
+          end
 
           refresh_copy(existing, name, mapped, content, dry_run, notes, actor, rewrite,
                        row)
         end
 
-        def create_copy(row, name, mapped, content, actor, dry_run, notes = [])
+        def create_copy(row, name, mapped, content, actor, dry_run, notes = [],
+                        visibility = Template::VISIBILITY_PRIVATE)
           source_id = row['id']
           if name.to_s.length > Template::MAX_STRING
             notes << "source ##{source_id}'s name is longer than " \
@@ -414,11 +438,12 @@ module RedmineReporterDashboards
             author_id: actor.id,
             source: mapped['source'],
             output: mapped['output'],
-            # PRIVATE TO THE IMPORTER, exactly as a bundle import is (T-23). The source
-            # plugin has its own visibility vocabulary and this one does not know how to
-            # translate it, so the safe answer is the narrow one — widening is a decision
-            # `manage_public_…` exists to govern and an administrator makes it afterwards.
-            visibility: Template::VISIBILITY_PRIVATE,
+            # PRIVATE TO THE IMPORTER BY DEFAULT, exactly as a bundle import is (T-23). The
+            # source plugin has its own visibility vocabulary and this one does not know how
+            # to translate it, so the safe answer is the narrow one. The administrator running
+            # the task may widen it for the whole run (`RRD_VISIBILITY=public`, UX-35): the
+            # task is theirs, and an administrator holds `manage_public_…` everywhere.
+            visibility: visibility,
             source_template_id: source_id,
             source_digest: digest(content)
           )

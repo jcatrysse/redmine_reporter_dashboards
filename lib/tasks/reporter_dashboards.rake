@@ -28,7 +28,8 @@ namespace :reporter_dashboards do
     # this says what a run would do to THIS side, divergence included.
     desc 'Copy redmine_reporter templates into this plugin (RRD_DRY_RUN=1 to decide ' \
          'without writing, RRD_PROJECTS=1,2 to limit, RRD_REWRITE=1 to take the ' \
-         "source's version over local edits; exit 1 if any template was skipped)"
+         "source's version over local edits, RRD_VISIBILITY=public to create the copies " \
+         'visible to any users instead of private; exit 1 if any template was skipped)'
     task run: :environment do
       require File.expand_path('../redmine_reporter_dashboards/import/runner', __dir__)
       require File.expand_path('../redmine_reporter_dashboards/import/import_report', __dir__)
@@ -43,7 +44,16 @@ namespace :reporter_dashboards do
         exit 2
       end
 
+      # UX-35 — private by default, as before; `public` on the administrator's say-so. Any
+      # other value is refused rather than read as one of the two.
+      visibility = RedmineReporterDashboards::Import::Runner.visibility_from(ENV['RRD_VISIBILITY'])
+      if visibility.nil?
+        warn "RRD_VISIBILITY must be private or public, not #{ENV['RRD_VISIBILITY'].inspect}."
+        exit 2
+      end
+
       result = RedmineReporterDashboards::Import::Runner.call(
+        visibility: visibility,
         actor: actor,
         dry_run: ENV['RRD_DRY_RUN'].to_s == '1',
         project_ids: ENV['RRD_PROJECTS']&.split(','),

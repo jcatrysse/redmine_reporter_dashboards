@@ -36,6 +36,11 @@ module RedmineReporterDashboards
           lines << heading
           lines << ('=' * heading.length)
           lines << ''
+          # UX-40 — who owns what the run creates, said before anything else.
+          if result.owner && heading.start_with?('Import run')
+            lines << "Owner: #{owner_name(result.owner)}"
+            lines << ''
+          end
           # `dry_run` is what `import:run --dry` sets. `import:status` also writes nothing
           # but is not a dry run of anything, and printing "DRY RUN" over it invited the
           # reader to think a real one would have changed something.
@@ -132,18 +137,40 @@ module RedmineReporterDashboards
         def visibility_lines(result)
           created = result.outcomes.count { |outcome| outcome.status == :created }
           return [] if created.zero?
+          if result.visibility == ::RedmineReporterDashboards::Template::VISIBILITY_PUBLIC
+            return public_visibility_lines(created)
+          end
 
+          owner = owner_name(result.owner)
           ['Visibility',
-           format('  %-28s %d', 'private to you', created),
+           format('  %-28s %d', "private to #{owner}", created),
            '',
-           '  Every copy is visible to you alone. Nobody else sees them in Reports →',
-           '  Templates, and a report widget on a shared project dashboard shows its',
-           '  settings form rather than the report to every other user.',
+           "  Every copy is visible to #{owner} alone.",
+           '  Nobody else sees them in the template lists, and a report widget on a shared',
+           '  project dashboard shows its settings form rather than the report to every',
+           '  other user.',
            '',
-           '  Open each template, set Visible to "to these roles only" or "to any users",',
-           '  and save. That needs manage_public_reporter_dashboards_templates, which is',
-           '  the permission this decision belongs to.',
+           '  To share them: Administration → Reports, tick the copies, right-click, Visible',
+           '  → "to any users", or Edit for "to these roles only". A project member doing it',
+           '  from the project needs manage_public_reporter_dashboards_templates there.',
+           '  Next time, RRD_VISIBILITY=public creates the copies visible to any users.',
            '']
+        end
+
+        def public_visibility_lines(created)
+          ['Visibility',
+           format('  %-28s %d', 'visible to any users', created),
+           '',
+           '  RRD_VISIBILITY=public: every copy is visible to anyone who may view reports in',
+           '  its project, a global copy in every project.',
+           '']
+        end
+
+        # UX-40 — the owner by login and name, never "you": a rake task has no "you".
+        def owner_name(user)
+          return 'the importing administrator' if user.nil?
+
+          "#{user.login} (#{user.name})"
         end
 
         def summary_lines(result)

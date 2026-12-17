@@ -600,17 +600,21 @@ runs migrations that drop or reshape those two tables. If it does, import first.
 
 ### Then widen the visibility, or the dashboards stay broken for everybody else
 
-**Every copy is private to the administrator who ran the import.** That is deliberate — the
-other plugin has its own visibility vocabulary and this one will not guess at a translation —
-and it is the step most easily missed, because nothing looks wrong to the person who ran it.
+**By default every copy is private to the administrator who ran the import.** That is
+deliberate — the other plugin has its own visibility vocabulary and this one will not guess at
+a translation — and it is the step most easily missed, because nothing looks wrong to the
+person who ran it. Run with `RRD_VISIBILITY=public` to create the copies visible to any users
+instead; a copy that already exists keeps its visibility.
 
 To every other user, a report widget on a shared project dashboard shows its **settings form**
 instead of the report: the widget resolves the template through that viewer's visible scope and
 finds nothing. The templates are also absent from their **Reports → Templates** list.
 
-So, per imported template: open it, set **Visible** to *to these roles only* or *to any users*,
-and save. That needs `manage_public_reporter_dashboards_templates`, which is the permission this
-decision belongs to. The run's own output says the same thing and counts them.
+So widen them in one go: **Administration → Reports**, tick the copies, right-click,
+**Visible** → *to any users*, or **Edit** for *to these roles only* and the roles. From a
+project's template list the same menu needs `manage_public_reporter_dashboards_templates`,
+which is the permission this decision belongs to. The run's own output says the same thing and
+counts them.
 
 ### What is carried, and what is not
 

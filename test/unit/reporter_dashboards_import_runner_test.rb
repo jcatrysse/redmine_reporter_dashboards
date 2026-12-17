@@ -776,9 +776,63 @@ class ReporterDashboardsImportRunnerTest < ActiveSupport::TestCase
     printed = RedmineReporterDashboards::Import::ImportReport.render(run_import)
 
     assert_includes printed, 'Visibility'
-    assert_includes printed, 'private to you'
+    # UX-40: the owner by login and name, never "you" (a rake task has no "you").
+    assert_includes printed, "private to #{@admin.login} (#{@admin.name})"
+    assert_includes printed, "Owner: #{@admin.login} (#{@admin.name})"
     assert_includes printed, 'manage_public_reporter_dashboards_templates'
     assert_includes printed, 'settings form'
+    # UX-35: the advice is the bulk change, not "open each template".
+    assert_includes printed, 'right-click, Visible'
+    assert_includes printed, 'RRD_VISIBILITY=public'
+  end
+
+  # UX-35 — RRD_VISIBILITY=public creates the copies visible to any users, and says so.
+  def test_a_public_run_creates_public_copies_and_says_so
+    seed_source
+
+    result = run_import(visibility: Template::VISIBILITY_PUBLIC)
+    printed = RedmineReporterDashboards::Import::ImportReport.render(result)
+
+    assert_equal [Template::VISIBILITY_PUBLIC],
+                 Template.where(source_template_id: result.outcomes.map(&:source_id)).pluck(:visibility).uniq
+    assert_includes printed, 'visible to any users'
+    refute_includes printed, 'private to'
+  end
+
+  def test_the_default_run_still_creates_private_copies
+    seed_source
+
+    result = run_import
+
+    assert_equal [Template::VISIBILITY_PRIVATE],
+                 Template.where(source_template_id: result.outcomes.map(&:source_id)).pluck(:visibility).uniq
+  end
+
+  # Only the two values the rake task maps; roles need role ids, which a run does not have.
+  def test_a_visibility_other_than_private_or_public_is_refused
+    seed_source
+
+    assert_raises(ArgumentError) { run_import(visibility: Template::VISIBILITY_ROLES) }
+    assert_equal 0, Template.where.not(source_template_id: nil).count
+  end
+
+  def test_rrd_visibility_reads_private_and_public_only
+    assert_equal Template::VISIBILITY_PRIVATE, Runner.visibility_from(nil)
+    assert_equal Template::VISIBILITY_PRIVATE, Runner.visibility_from(' Private ')
+    assert_equal Template::VISIBILITY_PUBLIC, Runner.visibility_from('public')
+    assert_nil Runner.visibility_from('roles')
+    assert_nil Runner.visibility_from('2')
+  end
+
+  # A re-run keeps whatever visibility somebody gave an existing copy.
+  def test_a_public_rerun_leaves_an_existing_private_copy_private
+    seed_source
+    run_import
+
+    run_import(visibility: Template::VISIBILITY_PUBLIC)
+
+    assert_equal [Template::VISIBILITY_PRIVATE],
+                 Template.where.not(source_template_id: nil).pluck(:visibility).uniq
   end
 
   # AND NOT WHEN THERE IS NOTHING TO SAY IT ABOUT. On a re-run that created nothing it would
@@ -789,7 +843,7 @@ class ReporterDashboardsImportRunnerTest < ActiveSupport::TestCase
 
     printed = RedmineReporterDashboards::Import::ImportReport.render(run_import)
 
-    refute_includes printed, 'private to you'
+    refute_includes printed, 'private to'
   end
 
   # Only the two report widgets' settings are this module's business. A `news` widget that
