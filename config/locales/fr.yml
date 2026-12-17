@@ -8,6 +8,7 @@ fr:
   label_reporter_items_limit: Nombre d'éléments à afficher
   label_reporter_default_dashboard_tab: Aperçu
   text_reporter_dashboard_empty_hint: "Cet onglet n'a encore aucun bloc. Ajoutez-en un avec la liste Ajouter en haut à droite."
+  text_reporter_dashboard_empty_no_blocks: "Cet onglet n'a encore aucun bloc. Les blocs sont ajoutés par les membres dont le rôle peut gérer les widgets du tableau de bord du projet."
   label_reporter_report_template: Modèle de rapport
   label_reporter_export_report_pdf: Exporter le rapport en PDF
   error_reporter_pdf_generation_failed: Le PDF du rapport n'a pas pu être généré. Veuillez réessayer ou contacter un administrateur.
@@ -88,10 +89,11 @@ fr:
   label_reporter_asset_policy_external: "Externes — récupérer uniquement depuis les hôtes autorisés"
   text_reporter_asset_policy_info: "D'où viennent les images, feuilles de style et polices utilisées par un rapport. « Embarquées » les lit sur le disque, si bien que le moteur de rendu ne touche jamais le réseau. Un modèle ne peut pas le modifier."
   label_reporter_asset_allowlist: "Hôtes de ressources autorisés"
-  text_reporter_asset_allowlist_info: "Un nom d'hôte par ligne, sans schéma, port, chemin ni joker. Ou une URL https complète suivie de son empreinte (sha256-…, sha384-… ou sha512-…) : seul ce fichier est alors autorisé, et il est refusé si son contenu change. Si la liste est vide, toutes les politiques se comportent comme « Embarquées ». Sur un hôte ayant une URL épinglée, seules les URL épinglées sont récupérées, même si l'hôte est aussi listé."
+  text_reporter_asset_allowlist_info: "Un nom d'hôte par ligne, sans schéma, port, chemin ni joker. Ou une URL https complète suivie de son empreinte (sha256-…, sha384-… ou sha512-…) : seul ce fichier est alors autorisé, et il est refusé si son contenu change. Si la liste est vide, toutes les politiques se comportent comme « Embarquées ». Une ligne d'hôte autorise tout fichier de cet hôte ; une URL épinglée ne protège que cette URL exacte."
   label_reporter_asset_allowlist_entry: "Entrée"
   label_reporter_asset_allowlist_pinned: "Épinglé à une empreinte"
   text_reporter_asset_pin_inactive: "Uniquement avec Externes"
+  text_reporter_asset_pin_host_listed: "%{url} : la ligne d'hôte %{host} autorise tout fichier de cet hôte, l'épinglage ne protège donc que cette URL exacte."
   label_reporter_asset_inline_max_bytes: "Intégrer les ressources jusqu'à (octets)"
   text_reporter_asset_inline_max_bytes_info: "Les ressources plus volumineuses accompagnent le document au lieu d'y être intégrées. Un réglage de coût, pas une limite."
   label_reporter_asset_max_bytes: "Refuser les ressources au-delà de (octets)"

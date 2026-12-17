@@ -8,6 +8,7 @@ es:
   label_reporter_items_limit: Elementos a mostrar
   label_reporter_default_dashboard_tab: Resumen
   text_reporter_dashboard_empty_hint: "Esta pestaña aún no tiene bloques. Añada uno con la lista Añadir de arriba a la derecha."
+  text_reporter_dashboard_empty_no_blocks: "Esta pestaña aún no tiene bloques. Los bloques los añaden los miembros cuyo rol puede gestionar widgets del panel del proyecto."
   label_reporter_report_template: Plantilla de informe
   label_reporter_export_report_pdf: Exportar informe como PDF
   error_reporter_pdf_generation_failed: No se pudo generar el PDF del informe. Inténtelo de nuevo o póngase en contacto con un administrador.
@@ -88,10 +89,11 @@ es:
   label_reporter_asset_policy_external: "Externo \u2014 descargar solo desde equipos de la lista de permitidos"
   text_reporter_asset_policy_info: "De dónde se obtienen las imágenes, hojas de estilo y tipografías que usa un informe. «Incluidos» las lee del disco, de modo que el motor de renderizado nunca toca la red. Una plantilla no puede cambiarlo."
   label_reporter_asset_allowlist: "Lista de equipos permitidos para recursos"
-  text_reporter_asset_allowlist_info: "Un nombre de equipo por línea, sin esquema, puerto, ruta ni comodines. O una URL https completa seguida de su hash (sha256-…, sha384-… o sha512-…): entonces se permite solo ese archivo, y se rechaza si su contenido cambia. Si la lista está vacía, todas las políticas se comportan como «Incluidos». De un equipo con una URL fijada solo se descargan las URL fijadas, aunque el equipo también esté en la lista."
+  text_reporter_asset_allowlist_info: "Un nombre de equipo por línea, sin esquema, puerto, ruta ni comodines. O una URL https completa seguida de su hash (sha256-…, sha384-… o sha512-…): entonces se permite solo ese archivo, y se rechaza si su contenido cambia. Si la lista está vacía, todas las políticas se comportan como «Incluidos». Una línea de equipo permite cualquier archivo de ese equipo; una URL fijada solo protege esa URL exacta."
   label_reporter_asset_allowlist_entry: "Entrada"
   label_reporter_asset_allowlist_pinned: "Fijado a un hash"
   text_reporter_asset_pin_inactive: "Solo con Externo"
+  text_reporter_asset_pin_host_listed: "%{url}: la línea de equipo %{host} permite cualquier archivo de ese equipo, así que la fijación solo protege esta URL exacta."
   label_reporter_asset_inline_max_bytes: "Incrustar recursos de hasta (bytes)"
   text_reporter_asset_inline_max_bytes_info: "Los recursos más grandes viajan junto al documento en lugar de incrustados. Es un ajuste de coste, no un límite."
   label_reporter_asset_max_bytes: "Rechazar recursos por encima de (bytes)"

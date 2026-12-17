@@ -101,7 +101,6 @@ module RedmineReporterDashboards
 
         @allowlist = normalize_allowlist(allowlist)
         @pins = normalize_pins(pins)
-        @pinned_hosts = @pins.keys.map { |key| URI.parse(key).host }.uniq.freeze
         @inline_max_bytes = Integer(inline_max_bytes)
         @asset_max_bytes = Integer(asset_max_bytes)
         # A threshold above the hard cap can never fire, which reads as "inline
@@ -370,16 +369,12 @@ module RedmineReporterDashboards
       # refusal, and so is a listed host in a class the mode does not permit — the
       # allowlist is not a bypass of the mode. A pinned URL counts as listed, for itself only.
       #
-      # A HOST WITH A PIN ADMITS ONLY ITS PINNED URLS (round 3b, the narrowest choice), even
-      # when the host is listed as well. Otherwise `lib.min.js?v=1`, `/./lib.min.js` or a
-      # percent-encoded spelling of the pinned file would arrive through the host line with no
-      # hash check at all, and the pin would protect nothing.
+      # A HOST LINE STILL ADMITS EVERY FILE ON ITS HOST, a pin on that host included (Jan,
+      # 2026-12-17): the host line already trusts the host. The pin keeps checking its exact
+      # URL against the hash; the settings page warns that it protects only that URL
+      # (`pins_on_listed_hosts`).
       def fetch_allowed?(classification, host, url = nil)
-        return false unless may_fetch?(classification)
-        return true if pins_active? && !pin_for(url).nil?
-        return false if pin_blocks?(host, url)
-
-        allows_host?(host)
+        may_fetch?(classification) && (allows_host?(host) || (pins_active? && !pin_for(url).nil?))
       end
 
       # Pins are third-party URLs, which only External fetches; under any other mode they
@@ -388,15 +383,10 @@ module RedmineReporterDashboards
         effective_mode == :external && !pins.empty?
       end
 
-      # True for a URL on a host that has a pin, when the URL itself is not pinned.
-      def pin_blocks?(host, url)
-        pins_active? && pinned_host?(host) && pin_for(url).nil?
-      end
-
-      def pinned_host?(host)
-        return false if host.nil?
-
-        @pinned_hosts.include?(host.to_s.downcase.delete_suffix('.'))
+      # The pinned URLs whose host is also listed as a host line, which therefore admits any
+      # other file on that host without a hash.
+      def pins_on_listed_hosts
+        pins.keys.select { |url| allows_host?(URI.parse(url).host) }
       end
 
       # The hash `url` is pinned to, or nil. A protocol-relative URL is read as https, which

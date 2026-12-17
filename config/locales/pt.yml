@@ -8,6 +8,7 @@ pt:
   label_reporter_items_limit: Itens a apresentar
   label_reporter_default_dashboard_tab: Visão geral
   text_reporter_dashboard_empty_hint: "Este separador ainda não tem blocos. Adicione um com a lista Adicionar no canto superior direito."
+  text_reporter_dashboard_empty_no_blocks: "Este separador ainda não tem blocos. Os blocos são adicionados por membros cuja função pode gerir widgets do painel do projeto."
   label_reporter_report_template: Modelo de relatório
   label_reporter_export_report_pdf: Exportar relatório como PDF
   error_reporter_pdf_generation_failed: Não foi possível gerar o PDF do relatório. Tente novamente ou contacte um administrador.
@@ -88,10 +89,11 @@ pt:
   label_reporter_asset_policy_external: "Externos — obter apenas de anfitriões na lista de permissões"
   text_reporter_asset_policy_info: "De onde vêm as imagens, folhas de estilo e tipos de letra que um relatório usa. «Incorporados» lê-os do disco, pelo que o motor de rendição nunca toca na rede. Um modelo não o pode alterar."
   label_reporter_asset_allowlist: "Lista de anfitriões de recursos permitidos"
-  text_reporter_asset_allowlist_info: "Um nome de anfitrião por linha, sem esquema, porta, caminho nem caracteres universais. Ou um URL https completo seguido do respetivo hash (sha256-…, sha384-… ou sha512-…): só esse ficheiro é permitido, e é recusado se o conteúdo mudar. Se a lista estiver vazia, todas as políticas comportam-se como «Incorporados». De um anfitrião com um URL fixado, só os URL fixados são obtidos, mesmo que o anfitrião também esteja na lista."
+  text_reporter_asset_allowlist_info: "Um nome de anfitrião por linha, sem esquema, porta, caminho nem caracteres universais. Ou um URL https completo seguido do respetivo hash (sha256-…, sha384-… ou sha512-…): só esse ficheiro é permitido, e é recusado se o conteúdo mudar. Se a lista estiver vazia, todas as políticas comportam-se como «Incorporados». Uma linha de anfitrião permite qualquer ficheiro desse anfitrião; um URL fixado protege apenas esse URL exato."
   label_reporter_asset_allowlist_entry: "Entrada"
   label_reporter_asset_allowlist_pinned: "Fixado a um hash"
   text_reporter_asset_pin_inactive: "Apenas com Externos"
+  text_reporter_asset_pin_host_listed: "%{url}: a linha de anfitrião %{host} permite qualquer ficheiro desse anfitrião, pelo que a fixação protege apenas este URL exato."
   label_reporter_asset_inline_max_bytes: "Embutir recursos até (bytes)"
   text_reporter_asset_inline_max_bytes_info: "Os recursos maiores seguem ao lado do documento em vez de embutidos. É uma definição de custo, não um limite."
   label_reporter_asset_max_bytes: "Recusar recursos acima de (bytes)"

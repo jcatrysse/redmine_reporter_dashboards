@@ -8,6 +8,7 @@ de:
   label_reporter_items_limit: Anzahl der anzuzeigenden Einträge
   label_reporter_default_dashboard_tab: Übersicht
   text_reporter_dashboard_empty_hint: "Dieser Reiter hat noch keine Blöcke. Fügen Sie oben rechts über die Liste „Hinzufügen“ einen hinzu."
+  text_reporter_dashboard_empty_no_blocks: "Dieser Reiter hat noch keine Blöcke. Blöcke fügen Mitglieder hinzu, deren Rolle Projekt-Dashboard-Widgets verwalten darf."
   label_reporter_report_template: Berichtvorlage
   label_reporter_export_report_pdf: Bericht als PDF exportieren
   error_reporter_pdf_generation_failed: Der Bericht konnte nicht als PDF erstellt werden. Bitte versuchen Sie es erneut oder wenden Sie sich an einen Administrator.
@@ -88,10 +89,11 @@ de:
   label_reporter_asset_policy_external: "Extern \u2014 nur von Hosts auf der Positivliste laden"
   text_reporter_asset_policy_info: "Woher die Bilder, Stylesheets und Schriften eines Berichts kommen. „Gebündelt“ liest sie von der Festplatte, sodass die Render-Engine nie das Netzwerk berührt. Eine Vorlage kann das nicht ändern."
   label_reporter_asset_allowlist: "Positivliste f\u00FCr Asset-Hosts"
-  text_reporter_asset_allowlist_info: "Ein Hostname pro Zeile, ohne Schema, Port, Pfad oder Platzhalter. Oder eine vollständige https-URL, gefolgt von ihrem Hash (sha256-…, sha384-… oder sha512-…): Dann ist genau diese Datei erlaubt, und sie wird abgelehnt, sobald sich ihr Inhalt ändert. Leer bedeutet: Jede Richtlinie verhält sich wie „Gebündelt“. Von einem Host mit einer gebundenen URL werden nur die gebundenen URLs abgerufen, auch wenn der Host ebenfalls aufgeführt ist."
+  text_reporter_asset_allowlist_info: "Ein Hostname pro Zeile, ohne Schema, Port, Pfad oder Platzhalter. Oder eine vollständige https-URL, gefolgt von ihrem Hash (sha256-…, sha384-… oder sha512-…): Dann ist genau diese Datei erlaubt, und sie wird abgelehnt, sobald sich ihr Inhalt ändert. Leer bedeutet: Jede Richtlinie verhält sich wie „Gebündelt“. Eine Hostzeile erlaubt jede Datei auf diesem Host; eine gebundene URL schützt nur genau diese URL."
   label_reporter_asset_allowlist_entry: "Eintrag"
   label_reporter_asset_allowlist_pinned: "An Hash gebunden"
   text_reporter_asset_pin_inactive: "Nur unter Extern"
+  text_reporter_asset_pin_host_listed: "%{url}: Die Hostzeile %{host} erlaubt jede Datei auf diesem Host, die Bindung schützt also nur genau diese URL."
   label_reporter_asset_inline_max_bytes: "Assets einbetten bis (Bytes)"
   text_reporter_asset_inline_max_bytes_info: "Größere Ressourcen werden neben dem Dokument statt darin übertragen. Eine Kosteneinstellung, kein Limit."
   label_reporter_asset_max_bytes: "Assets ablehnen \u00FCber (Bytes)"

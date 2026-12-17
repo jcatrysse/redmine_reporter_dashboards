@@ -8,6 +8,7 @@ it:
   label_reporter_items_limit: Elementi da visualizzare
   label_reporter_default_dashboard_tab: Panoramica
   text_reporter_dashboard_empty_hint: "Questa scheda non ha ancora blocchi. Aggiungine uno con l'elenco Aggiungi in alto a destra."
+  text_reporter_dashboard_empty_no_blocks: "Questa scheda non ha ancora blocchi. I blocchi vengono aggiunti dai membri il cui ruolo può gestire i widget del dashboard del progetto."
   label_reporter_report_template: Modello di report
   label_reporter_export_report_pdf: Esporta report in PDF
   error_reporter_pdf_generation_failed: Impossibile generare il PDF del report. Riprova o contatta un amministratore.
@@ -88,10 +89,11 @@ it:
   label_reporter_asset_policy_external: "Esterno \u2014 scarica solo dagli host in elenco consentito"
   text_reporter_asset_policy_info: "Da dove provengono le immagini, i fogli di stile e i caratteri usati da un report. «Incorporate» li legge dal disco, così il motore di rendering non accede mai alla rete. Un modello non può modificarlo."
   label_reporter_asset_allowlist: "Elenco host consentiti per le risorse"
-  text_reporter_asset_allowlist_info: "Un nome host per riga, senza schema, porta, percorso né caratteri jolly. Oppure un URL https completo seguito dal suo hash (sha256-…, sha384-… o sha512-…): è consentito solo quel file, che viene rifiutato se il suo contenuto cambia. Se vuoto, ogni politica si comporta come «Incorporate». Da un host con un URL vincolato si scaricano solo gli URL vincolati, anche se l'host è presente anche nell'elenco."
+  text_reporter_asset_allowlist_info: "Un nome host per riga, senza schema, porta, percorso né caratteri jolly. Oppure un URL https completo seguito dal suo hash (sha256-…, sha384-… o sha512-…): è consentito solo quel file, che viene rifiutato se il suo contenuto cambia. Se vuoto, ogni politica si comporta come «Incorporate». Una riga host consente qualsiasi file di quell'host; un URL vincolato protegge solo quell'URL esatto."
   label_reporter_asset_allowlist_entry: "Voce"
   label_reporter_asset_allowlist_pinned: "Vincolato a un hash"
   text_reporter_asset_pin_inactive: "Solo con Esterno"
+  text_reporter_asset_pin_host_listed: "%{url}: la riga host %{host} consente qualsiasi file di quell'host, quindi il vincolo protegge solo questo URL esatto."
   label_reporter_asset_inline_max_bytes: "Incorpora risorse fino a (byte)"
   text_reporter_asset_inline_max_bytes_info: "Le risorse più grandi accompagnano il documento invece di essere incorporate. È un'impostazione di costo, non un limite."
   label_reporter_asset_max_bytes: "Rifiuta risorse oltre (byte)"

@@ -287,12 +287,12 @@ module RedmineReporterDashboards
         # start blaming the asset policy — the direction that matters, because that is the
         # answer which sends an administrator to enable egress.
         def refuse(reference, reason, policy_caused: false, cap_exceeded: false,
-                   integrity_failed: false, pin_blocked: false)
+                   integrity_failed: false)
           @refusals << Resolution::Refusal.new(
             url: reference.display, usage: reference.usage,
             classification: reference.classification, reason: reason,
             policy_caused: policy_caused, cap_exceeded: cap_exceeded,
-            integrity_failed: integrity_failed, pin_blocked: pin_blocked
+            integrity_failed: integrity_failed
           )
           @counts[:refused] += 1
         end
@@ -473,8 +473,7 @@ module RedmineReporterDashboards
           # attachment that needs a session at all. So the causal sentence is reserved for
           # the case where the ONLY thing standing in the way is the policy.
           state.refuse(reference, refusal_reason(reference, local_reason),
-                       policy_caused: local_reason.nil?,
-                       pin_blocked: policy.pin_blocks?(reference.host, reference.url))
+                       policy_caused: local_reason.nil?)
           return nil
         end
 
@@ -557,10 +556,6 @@ module RedmineReporterDashboards
           return "asset_allowlist #{listed}, so asset_policy " \
                  "#{policy.mode} behaves as bundled and nothing is fetched " \
                  '(§5.1: misconfiguration fails closed)'
-        end
-        if policy.may_fetch?(reference.fetch_classification) && policy.pin_blocks?(reference.host, reference.url)
-          return 'the host has pinned URLs in asset_allowlist and this is not one of them: on such ' \
-                 "a host only the pinned URLs are fetched (#{reference.host})"
         end
         if policy.may_fetch?(reference.fetch_classification)
           return "the host is not in asset_allowlist (#{reference.host})"

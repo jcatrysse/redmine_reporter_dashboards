@@ -8,6 +8,7 @@ zh:
   label_reporter_items_limit: 显示项目数
   label_reporter_default_dashboard_tab: 概览
   text_reporter_dashboard_empty_hint: "此标签页还没有区块。请使用右上角的“添加”列表添加一个。"
+  text_reporter_dashboard_empty_no_blocks: "此标签页还没有区块。区块由角色可管理项目仪表板小部件的成员添加。"
   label_reporter_report_template: 报告模板
   label_reporter_export_report_pdf: 导出报告为 PDF
   error_reporter_pdf_generation_failed: 无法生成报表 PDF。请重试或联系管理员。
@@ -88,10 +89,11 @@ zh:
   label_reporter_asset_policy_external: "\u5916\u90E8 \u2014 \u4EC5\u4ECE\u5141\u8BB8\u5217\u8868\u4E2D\u7684\u4E3B\u673A\u83B7\u53D6"
   text_reporter_asset_policy_info: "报表所用的图片、样式表和字体从哪里获取。“内置”从磁盘读取，渲染引擎因此从不访问网络。模板无法更改此设置。"
   label_reporter_asset_allowlist: "\u8D44\u6E90\u4E3B\u673A\u5141\u8BB8\u5217\u8868"
-  text_reporter_asset_allowlist_info: "每行一个主机名，不含协议、端口、路径和通配符；或一个完整的 https URL，后跟其哈希值（sha256-…、sha384-… 或 sha512-…）：此时只允许该文件，其内容一旦改变即被拒绝。留空时，所有策略的行为都与“内置”相同。某主机若有已固定的 URL，则只获取这些已固定的 URL，即使该主机也在列表中。"
+  text_reporter_asset_allowlist_info: "每行一个主机名，不含协议、端口、路径和通配符；或一个完整的 https URL，后跟其哈希值（sha256-…、sha384-… 或 sha512-…）：此时只允许该文件，其内容一旦改变即被拒绝。留空时，所有策略的行为都与“内置”相同。主机行允许该主机上的任何文件；已固定的 URL 只保护这一确切的 URL。"
   label_reporter_asset_allowlist_entry: "条目"
   label_reporter_asset_allowlist_pinned: "已固定哈希"
   text_reporter_asset_pin_inactive: "仅在“外部”下"
+  text_reporter_asset_pin_host_listed: "%{url}：主机行 %{host} 允许该主机上的任何文件，因此固定只保护这一确切的 URL。"
   label_reporter_asset_inline_max_bytes: "\u5D4C\u5165\u4E0D\u8D85\u8FC7\uFF08\u5B57\u8282\uFF09\u7684\u8D44\u6E90"
   text_reporter_asset_inline_max_bytes_info: "较大的资源将随文档一并传递，而不是嵌入文档。这是成本设置，而非限制。"
   label_reporter_asset_max_bytes: "\u62D2\u7EDD\u8D85\u8FC7\uFF08\u5B57\u8282\uFF09\u7684\u8D44\u6E90"

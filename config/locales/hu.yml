@@ -8,6 +8,7 @@ hu:
   label_reporter_items_limit: Megjelenítendő elemek száma
   label_reporter_default_dashboard_tab: Áttekintés
   text_reporter_dashboard_empty_hint: "Ezen a lapon még nincs blokk. Adjon hozzá egyet a jobb felső Hozzáadás listával."
+  text_reporter_dashboard_empty_no_blocks: "Ezen a lapon még nincs blokk. Blokkot azok a tagok adhatnak hozzá, akiknek a szerepköre kezelheti a projekt irányítópult widgetjeit."
   label_reporter_report_template: Jelentéssablon
   label_reporter_export_report_pdf: Jelentés exportálása PDF-be
   error_reporter_pdf_generation_failed: A jelentés PDF-je nem készíthető el. Kérjük, próbálja újra, vagy forduljon egy rendszergazdához.
@@ -88,10 +89,11 @@ hu:
   label_reporter_asset_policy_external: "K\u00FCls\u0151 \u2014 let\u00F6lt\u00E9s csak az enged\u00E9lyez\u00E9si list\u00E1n szerepl\u0151 g\u00E9pekr\u0151l"
   text_reporter_asset_policy_info: "Honnan származnak a jelentés képei, stíluslapjai és betűtípusai. A „Beépített” a lemezről olvassa őket, így a renderelő motor soha nem használja a hálózatot. Ezt egy sablon nem módosíthatja."
   label_reporter_asset_allowlist: "Enged\u00E9lyezett er\u0151forr\u00E1s-g\u00E9pek list\u00E1ja"
-  text_reporter_asset_allowlist_info: "Soronként egy gépnév, séma, port, útvonal és helyettesítő karakter nélkül. Vagy egy teljes https URL, utána a hash-ével (sha256-…, sha384-… vagy sha512-…): ekkor csak ez a fájl engedélyezett, és elutasításra kerül, ha a tartalma megváltozik. Üresen minden szabályzat úgy viselkedik, mint a „Beépített”. Ha egy géphez hash-hez kötött URL tartozik, onnan csak a kötött URL-ek tölthetők le, akkor is, ha a gép is szerepel a listán."
+  text_reporter_asset_allowlist_info: "Soronként egy gépnév, séma, port, útvonal és helyettesítő karakter nélkül. Vagy egy teljes https URL, utána a hash-ével (sha256-…, sha384-… vagy sha512-…): ekkor csak ez a fájl engedélyezett, és elutasításra kerül, ha a tartalma megváltozik. Üresen minden szabályzat úgy viselkedik, mint a „Beépített”. Egy gépsor a gép minden fájlját engedélyezi; a hash-hez kötött URL csak azt a pontos URL-t védi."
   label_reporter_asset_allowlist_entry: "Bejegyzés"
   label_reporter_asset_allowlist_pinned: "Hash-hez kötve"
   text_reporter_asset_pin_inactive: "Csak Külső módban"
+  text_reporter_asset_pin_host_listed: "%{url}: a(z) %{host} gépsor a gép minden fájlját engedélyezi, így a kötés csak ezt a pontos URL-t védi."
   label_reporter_asset_inline_max_bytes: "Er\u0151forr\u00E1sok be\u00E1gyaz\u00E1sa eddig (b\u00E1jt)"
   text_reporter_asset_inline_max_bytes_info: "A nagyobb erőforrások a dokumentum mellett kerülnek átadásra, nem abba beágyazva. Ez költségbeállítás, nem korlát."
   label_reporter_asset_max_bytes: "Er\u0151forr\u00E1sok elutas\u00EDt\u00E1sa e felett (b\u00E1jt)"

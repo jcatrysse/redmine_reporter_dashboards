@@ -122,18 +122,16 @@ module RedmineReporterDashboards
                                        'https://cdn.example/npm/lib@1.0.1/lib.min.js')).to be(false)
         end
 
-        # Round 3b: otherwise another spelling of the pinned file arrives through the host line
-        # with no hash check, and the pin protects nothing.
-        it 'admits on a pinned host only the pinned URLs, even when the host is listed too' do
-          policy = policy_from("cdn.example\n#{PIN_URL} #{sri(PIN_LIBRARY)}")
+        # Jan, 2026-12-17: a host line trusts its whole host, a pin on that host included. The
+        # pin protects only its exact URL, and the settings page says so.
+        it 'lets a host line admit other files on a pinned host, and names that pin as exposed' do
+          policy = policy_from("cdn.example\nother.example\n#{PIN_URL} #{sri(PIN_LIBRARY)}")
 
-          expect(policy.fetch_allowed?(:third_party, 'cdn.example', PIN_URL)).to be(true)
-          ["#{PIN_URL}?v=1", PIN_URL.sub('/lib.min.js', '/./lib.min.js'),
-           PIN_URL.sub('lib.min.js', 'lib%2Emin.js'), 'https://cdn.example/other.js'].each do |variant|
-            expect(policy.fetch_allowed?(:third_party, 'cdn.example', variant)).to be(false), variant
+          ["#{PIN_URL}?v=1", PIN_URL.sub('/lib.min.js', '/./lib.min.js'), 'https://cdn.example/other.js'].each do |variant|
+            expect(policy.fetch_allowed?(:third_party, 'cdn.example', variant)).to be(true), variant
           end
-          expect(policy_from("cdn.example\nother.example\n#{PIN_URL} #{sri(PIN_LIBRARY)}")
-                   .fetch_allowed?(:third_party, 'other.example', 'https://other.example/x.js')).to be(true)
+          expect(policy.pins_on_listed_hosts).to eq([PIN_URL])
+          expect(policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}").pins_on_listed_hosts).to eq([])
         end
 
         it 'does not let a pin widen a mode that fetches no third-party files' do
@@ -186,18 +184,13 @@ module RedmineReporterDashboards
                   .call(html)
         end
 
-        it 'refuses another spelling of the pinned file on a listed host, saying why' do
-          variant = "#{PIN_URL}?v=1"
-          resolution = resolve(%(<script src="#{variant}"></script>),
-                               policy: policy_from("cdn.example\n#{PIN_URL} #{sri(PIN_LIBRARY)}"),
-                               bytes: PIN_OTHER)
+        it 'admits a variant of the pinned URL through the host line, and still checks the exact URL' do
+          policy = policy_from("cdn.example\n#{PIN_URL} #{sri(PIN_LIBRARY)}")
+          variant = resolve(%(<script src="#{PIN_URL}?v=1"></script>), policy: policy, bytes: PIN_OTHER)
+          exact = resolve(%(<script src="#{PIN_URL}"></script>), policy: policy, bytes: PIN_OTHER)
 
-          expect(resolution.refusals.map(&:reason))
-            .to eq(['the host has pinned URLs in asset_allowlist and this is not one of them: on ' \
-                    'such a host only the pinned URLs are fetched (cdn.example)'])
-          expect(resolution.body).not_to include(PIN_OTHER)
-          expect(Render::AssetBinding.apply(resolution: resolution, correlation_id: 'c-2').message)
-            .to include('on a host whose pinned URLs', variant)
+          expect(variant.refusals).to eq([])
+          expect(exact.refusals.map(&:integrity_failed?)).to eq([true])
         end
 
         it 'says that pins count only under External when they are all Redmine mode has' do

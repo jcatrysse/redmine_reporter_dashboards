@@ -8,6 +8,7 @@ pt-BR:
   label_reporter_items_limit: Itens a exibir
   label_reporter_default_dashboard_tab: Visão geral
   text_reporter_dashboard_empty_hint: "Esta aba ainda não tem blocos. Adicione um com a lista Adicionar no canto superior direito."
+  text_reporter_dashboard_empty_no_blocks: "Esta aba ainda não tem blocos. Os blocos são adicionados por membros cujo papel pode gerenciar widgets do painel do projeto."
   label_reporter_report_template: Modelo de relatório
   label_reporter_export_report_pdf: Exportar relatório como PDF
   error_reporter_pdf_generation_failed: Não foi possível gerar o PDF do relatório. Tente novamente ou entre em contato com um administrador.
@@ -88,10 +89,11 @@ pt-BR:
   label_reporter_asset_policy_external: "Externo \u2014 baixar somente de hosts na lista de permiss\u00F5es"
   text_reporter_asset_policy_info: "De onde vêm as imagens, folhas de estilo e fontes que um relatório usa. «Empacotados» lê os arquivos do disco, então o mecanismo de renderização nunca acessa a rede. Um modelo não pode alterar isso."
   label_reporter_asset_allowlist: "Lista de hosts permitidos para recursos"
-  text_reporter_asset_allowlist_info: "Um nome de host por linha, sem esquema, porta, caminho nem curingas. Ou uma URL https completa seguida do seu hash (sha256-…, sha384-… ou sha512-…): só esse arquivo é permitido, e ele é recusado se o conteúdo mudar. Em branco, toda política se comporta como «Empacotados». De um host com uma URL fixada, só as URLs fixadas são baixadas, mesmo que o host também esteja na lista."
+  text_reporter_asset_allowlist_info: "Um nome de host por linha, sem esquema, porta, caminho nem curingas. Ou uma URL https completa seguida do seu hash (sha256-…, sha384-… ou sha512-…): só esse arquivo é permitido, e ele é recusado se o conteúdo mudar. Em branco, toda política se comporta como «Empacotados». Uma linha de host permite qualquer arquivo desse host; uma URL fixada protege só essa URL exata."
   label_reporter_asset_allowlist_entry: "Entrada"
   label_reporter_asset_allowlist_pinned: "Fixado a um hash"
   text_reporter_asset_pin_inactive: "Somente com Externo"
+  text_reporter_asset_pin_host_listed: "%{url}: a linha de host %{host} permite qualquer arquivo desse host, então a fixação protege só esta URL exata."
   label_reporter_asset_inline_max_bytes: "Incorporar recursos de at\u00E9 (bytes)"
   text_reporter_asset_inline_max_bytes_info: "Recursos maiores seguem ao lado do documento em vez de embutidos nele. É uma configuração de custo, não um limite."
   label_reporter_asset_max_bytes: "Recusar recursos acima de (bytes)"

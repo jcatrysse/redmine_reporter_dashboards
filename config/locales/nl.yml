@@ -8,6 +8,7 @@ nl:
   label_reporter_items_limit: Aantal weer te geven items
   label_reporter_default_dashboard_tab: Overzicht
   text_reporter_dashboard_empty_hint: "Dit tabblad heeft nog geen blokken. Voeg er een toe met de lijst Toevoegen rechtsboven."
+  text_reporter_dashboard_empty_no_blocks: "Dit tabblad heeft nog geen blokken. Blokken worden toegevoegd door leden met een rol die widgets van het projectdashboard mag beheren."
   label_reporter_report_template: Rapportsjabloon
   label_reporter_export_report_pdf: Rapport exporteren als PDF
   error_reporter_pdf_generation_failed: De PDF van het rapport kon niet worden gegenereerd. Probeer het opnieuw of neem contact op met een beheerder.
@@ -88,10 +89,11 @@ nl:
   label_reporter_asset_policy_external: "Extern — alleen ophalen vanaf hosts op de toegestane lijst"
   text_reporter_asset_policy_info: "Waar de afbeeldingen, stylesheets en lettertypen van een rapport vandaan komen. Gebundeld leest ze van schijf, zodat de render-engine het netwerk nooit aanraakt. Een sjabloon kan dit niet wijzigen."
   label_reporter_asset_allowlist: "Toegestane assethosts"
-  text_reporter_asset_allowlist_info: "Eén hostnaam per regel, zonder schema, poort, pad of jokertekens. Of een volledige https-URL gevolgd door zijn hash (sha256-…, sha384-… of sha512-…): dan is alleen dat ene bestand toegestaan, en het wordt geweigerd zodra de inhoud verandert. Leeg betekent dat elk beleid zich gedraagt als Gebundeld. Van een host met een vastgezette URL worden alleen de vastgezette URL's opgehaald, ook als de host zelf ook in de lijst staat."
+  text_reporter_asset_allowlist_info: "Eén hostnaam per regel, zonder schema, poort, pad of jokertekens. Of een volledige https-URL gevolgd door zijn hash (sha256-…, sha384-… of sha512-…): dan is alleen dat ene bestand toegestaan, en het wordt geweigerd zodra de inhoud verandert. Leeg betekent dat elk beleid zich gedraagt als Gebundeld. Een hostregel laat elk bestand op die host toe; een vastgezette URL beschermt alleen die exacte URL."
   label_reporter_asset_allowlist_entry: "Vermelding"
   label_reporter_asset_allowlist_pinned: "Vastgezet op een hash"
   text_reporter_asset_pin_inactive: "Alleen onder Extern"
+  text_reporter_asset_pin_host_listed: "%{url}: de hostregel %{host} laat elk bestand op deze host toe, dus de vastzetting beschermt alleen deze exacte URL."
   label_reporter_asset_inline_max_bytes: "Assets inbedden tot (bytes)"
   text_reporter_asset_inline_max_bytes_info: "Grotere bestanden reizen naast het document mee in plaats van erin ingesloten te worden. Een kosteninstelling, geen limiet."
   label_reporter_asset_max_bytes: "Assets weigeren boven (bytes)"

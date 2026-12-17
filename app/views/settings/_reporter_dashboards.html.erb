@@ -101,6 +101,18 @@
         </tbody>
       </table>
     </div>
+    <%# A HOST LINE ADMITS EVERY FILE ON ITS HOST (Jan, 2026-12-17), so a pin there protects
+        only its own URL. Said per pin, so the pin is not mistaken for a lock on the host. %>
+    <% exposed = policy.pins_active? ? policy.pins_on_listed_hosts : [] %>
+    <% if exposed.any? %>
+      <div class="warning" id="reporter-asset-pins-exposed">
+        <ul>
+          <% exposed.each do |url| %>
+            <li><%= l(:text_reporter_asset_pin_host_listed, url: url, host: URI.parse(url).host) %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
   <% end %>
 
   <p>

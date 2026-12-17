@@ -194,6 +194,28 @@ class AssetPolicySettingsTest < ActionController::TestCase
     assert_select '#reporter-asset-allowlist-entries td', text: l(:general_text_No)
   end
 
+  # Jan, 2026-12-17: a host line admits every file on its host, so a pin there protects only
+  # its own URL, and the page says so per pin.
+  def test_the_page_warns_when_a_pinned_url_shares_its_host_with_a_host_line
+    Setting.send(:"plugin_#{PLUGIN_ID}=",
+                 @original.merge('asset_policy' => 'external', 'asset_allowlist' => "cdn.example\n#{PIN_LINE}"))
+
+    get :plugin, params: { id: PLUGIN_ID }
+
+    assert_select '#reporter-asset-pins-exposed li',
+                  text: l(:text_reporter_asset_pin_host_listed, url: 'https://cdn.example/lib.js',
+                                                                host: 'cdn.example')
+  end
+
+  def test_the_page_does_not_warn_for_a_pin_whose_host_is_not_listed
+    Setting.send(:"plugin_#{PLUGIN_ID}=",
+                 @original.merge('asset_policy' => 'external', 'asset_allowlist' => "other.example\n#{PIN_LINE}"))
+
+    get :plugin, params: { id: PLUGIN_ID }
+
+    assert_select '#reporter-asset-pins-exposed', 0
+  end
+
   # Round 3b: outside External a pin allows nothing, and the page does not say "Yes".
   def test_pins_alone_under_redmine_say_they_do_nothing_and_why_the_mode_collapsed
     Setting.send(:"plugin_#{PLUGIN_ID}=",
