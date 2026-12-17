@@ -97,11 +97,21 @@
 <% else %>
   <%# INV-5: the error is never the document. The headline and the correlation id, which is
       the one value FR-58 asks a reader to quote. %>
+  <%# Round 4, point 2: for a limit the reader can act on, one sentence saying so replaces
+      the headline, with a link to the report's own page when the reader may open it. %>
+  <% rrd_diagnostic = widget.outcome.diagnostic %>
+  <% rrd_page_project = widget.template.project || widget.project %>
+  <% rrd_page = (project_reporter_template_path(rrd_page_project, widget.template) if rrd_page_project &&
+                   user.allowed_to?(:view_reporter_dashboards_reports, rrd_page_project)) %>
+  <% rrd_why = RedmineReporterDashboards::FailureText.key(rrd_diagnostic, rrd_page ? :block : :page) %>
   <p class="warning reporter-report-diagnostic">
-    <%= l(RedmineReporterDashboards::Reporting::Diagnostic::ORIGIN_LABEL_KEYS
-            .fetch(widget.outcome.diagnostic.origin)) %>
+    <%= rrd_why ? l(rrd_why) : l(RedmineReporterDashboards::Reporting::Diagnostic::ORIGIN_LABEL_KEYS
+                                   .fetch(rrd_diagnostic.origin)) %>
+    <% if rrd_why && rrd_page %>
+      <%= link_to l(:label_reporter_open_report), rrd_page %>
+    <% end %>
     <%= l(:label_reporter_report_diagnostic_correlation_id) %>:
-    <code><%= widget.outcome.diagnostic.correlation_id %></code>
+    <code><%= rrd_diagnostic.correlation_id %></code>
   </p>
 <% end %>
 

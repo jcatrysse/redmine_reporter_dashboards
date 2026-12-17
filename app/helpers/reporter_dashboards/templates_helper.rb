@@ -189,7 +189,8 @@ module ReporterDashboards
                                                             limit: numbers[2].to_i)
       end
 
-      diagnostic.message
+      why = ::RedmineReporterDashboards::FailureText.key(diagnostic)
+      why ? l(why) : diagnostic.message
     end
 
     # THE SENTENCES NOW LIVE IN `RedmineReporterDashboards::DegradationText`, and these

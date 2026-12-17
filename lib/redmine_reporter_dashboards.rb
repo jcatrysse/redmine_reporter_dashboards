@@ -21,6 +21,7 @@ require File.dirname(__FILE__) + '/redmine_reporter_dashboards/report_frame'
 # (`include_all_helpers = false`), so neither can live in one of this plugin's helpers.
 # `TemplatesHelper` delegates to both instead.
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/degradation_text'
+require File.dirname(__FILE__) + '/redmine_reporter_dashboards/failure_text'
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/row_layout'
 
 # The render layer. Loaded here rather than autoloaded because a plugin's lib/ is not on

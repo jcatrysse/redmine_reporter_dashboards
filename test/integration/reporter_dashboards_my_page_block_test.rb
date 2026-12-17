@@ -403,6 +403,44 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
     assert_includes log, 'rrd probe failure'
   end
 
+  # Round 4, point 2: a block over the widget's 2 MB output limit says so in one sentence,
+  # with what to do and a link to the report's own page, and keeps the correlation id. It
+  # said only "This template could not be rendered". RED on d272706.
+  OVER_THE_BLOCK_LIMIT = "{% capture pad %}{% for n in (1..100) %}0123456789{% endfor %}{% endcapture %}\n" \
+                         '{% for n in (1..2500) %}{{ pad }}{% endfor %}'
+
+  def test_a_block_over_the_output_limit_says_why_and_links_to_the_report_page
+    template = my_page_template(name: 'Too big', content: OVER_THE_BLOCK_LIMIT)
+    configure_block(template)
+
+    get '/my/page'
+
+    assert_response :success
+    assert_select "#block-#{BLOCK} p.warning.reporter-report-diagnostic" do
+      assert_select 'p', text: /#{Regexp.escape(I18n.t(:text_reporter_failure_too_large_block))}/
+      assert_select 'a[href=?]', "/projects/#{@project.identifier}/reporter/templates/#{template.id}",
+                    text: I18n.t(:label_reporter_open_report)
+      assert_select 'code', text: /\A\h{8}-/
+    end
+    assert_select "#block-#{BLOCK}", text: /#{Regexp.escape(I18n.t(:label_reporter_report_failed_template))}/,
+                                     count: 0
+  end
+
+  # Without the report permission in the template's project there is no page to send the
+  # reader to, so the sentence is the one that does not mention it, and there is no link.
+  def test_a_block_over_the_limit_without_a_report_page_only_says_to_narrow_the_query
+    template = my_page_template(name: 'Too big', content: OVER_THE_BLOCK_LIMIT)
+    configure_block(template)
+    User.any_instance.stubs(:allowed_to?).returns(true)
+    User.any_instance.stubs(:allowed_to?).with(:view_reporter_dashboards_reports, @project).returns(false)
+
+    get '/my/page'
+
+    assert_response :success
+    assert_select "#block-#{BLOCK} p.warning", text: /#{Regexp.escape(I18n.t(:text_reporter_failure_too_large))}/
+    assert_select "#block-#{BLOCK} p.warning a", count: 0
+  end
+
   # `ScriptError` IS NOT A `StandardError`, and a bare `rescue` would miss it. A class body
   # that fails to parse raises `SyntaxError` and a bad `require` raises `LoadError`; both
   # reach a view exactly as fatally as a `NameError`.

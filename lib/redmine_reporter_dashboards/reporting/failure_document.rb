@@ -2,6 +2,7 @@
 
 require_relative 'diagnostic'
 require_relative '../render/minimal_pdf'
+require_relative '../failure_text'
 
 module RedmineReporterDashboards
   module Reporting
@@ -76,7 +77,8 @@ module RedmineReporterDashboards
       # are all in it because the locale decision must not depend on which failure this is.
       ALL_KEYS = (ORIGIN_KEYS.values + [TITLE_KEY, NOTICE_KEY, TEMPLATE_KEY, GENERATED_KEY,
                                         CODE_KEY, LINE_KEY, CORRELATION_KEY, ENGINE_KEY,
-                                        DURATION_KEY, UNDRAWABLE_KEY]).freeze
+                                        DURATION_KEY, UNDRAWABLE_KEY] +
+                  ::RedmineReporterDashboards::FailureText::KEYS.values.map { |keys| keys[:page] }).uniq.freeze
 
       attr_reader :diagnostic, :generated_at, :locale
 
@@ -131,6 +133,9 @@ module RedmineReporterDashboards
         # The headline first, full width: the reader's first question is "what happened",
         # and a label column answers "which template" before it answers that.
         list << [nil, text(ORIGIN_KEYS.fetch(diagnostic.origin))]
+        # Round 4, point 2: what to do about it, for a limit the reader can act on.
+        why = ::RedmineReporterDashboards::FailureText.key(diagnostic)
+        list << [nil, text(why)] if why
         # READ OFF THE DIAGNOSTIC, not passed in beside it. The panel and this document
         # must name the same template, and two arguments for one fact is how they stop.
         list << [text(TEMPLATE_KEY), value(diagnostic.template_name)]

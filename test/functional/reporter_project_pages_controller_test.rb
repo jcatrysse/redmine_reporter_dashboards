@@ -1188,6 +1188,41 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     assert_select '#reporter-block-report_by_issues p.nodata', 0
   end
 
+  # Round 4, point 2: a widget over the output limit says why, with a link to the report's
+  # own page (where the limits are larger), and keeps the correlation id. RED on d272706.
+  def test_a_widget_over_the_output_limit_says_why_and_links_to_the_report_page
+    template = rrd_template
+    configure_report_widget(template)
+    widget = rrd_widget(template, diagnostic: rrd_diagnostic(origin: :template, code: :resource_limit))
+    RedmineReporterDashboards::WidgetReport.stubs(:render).returns(widget)
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    assert_select '#reporter-block-report_by_issues p.warning.reporter-report-diagnostic' do |paragraph|
+      assert_includes paragraph.text, I18n.t(:text_reporter_failure_too_large_block)
+      assert_not_includes paragraph.text, I18n.t(:label_reporter_report_failed_template)
+      assert_select 'a[href=?]', "/projects/#{@project.identifier}/reporter/templates/#{template.id}",
+                    text: I18n.t(:label_reporter_open_report)
+      assert_select 'code', text: 'rrd-test-correlation-id'
+    end
+  end
+
+  # A failure the reader cannot act on keeps the headline and gets no link.
+  def test_a_widget_that_failed_for_another_reason_keeps_the_headline
+    template = rrd_template
+    configure_report_widget(template)
+    widget = rrd_widget(template, diagnostic: rrd_diagnostic(origin: :template, code: :syntax_error))
+    RedmineReporterDashboards::WidgetReport.stubs(:render).returns(widget)
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    assert_select '#reporter-block-report_by_issues p.warning.reporter-report-diagnostic',
+                  text: /#{Regexp.escape(I18n.t(:label_reporter_report_failed_template))}/
+    assert_select '#reporter-block-report_by_issues p.reporter-report-diagnostic a', 0
+  end
+
   # Decisions 2b and 2c on the rendered page: the frame has no border of its own, the
   # sandbox is unchanged, and the policy's `font-src` names THIS request's font directory.
   def test_the_widget_frame_is_borderless_and_names_this_hosts_font_directory

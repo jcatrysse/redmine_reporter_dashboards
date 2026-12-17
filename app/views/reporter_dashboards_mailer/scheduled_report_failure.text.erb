@@ -15,6 +15,6 @@
 <%= reporter_diagnostic_headline(@diagnostic) %>
 
 <%= l(:label_reporter_report_diagnostic_code) %>: <%= @diagnostic.code %>
-<%= @diagnostic.message %>
+<%= reporter_diagnostic_message(@diagnostic) %>
 
 <%= l(:label_reporter_report_diagnostic_correlation_id) %>: <%= @diagnostic.correlation_id %>

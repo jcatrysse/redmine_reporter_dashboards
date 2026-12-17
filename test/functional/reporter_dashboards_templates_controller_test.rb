@@ -1550,6 +1550,28 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_select 'table.list td.name code'
   end
 
+  # Round 4, point 2: a report over the output limit says, in the reader's language, what to
+  # do instead of the renderer's English message. RED on d272706.
+  def test_a_report_over_the_output_limit_says_what_to_do
+    template = create_template
+    grant(:view_reporter_dashboards_reports)
+    diagnostic = RedmineReporterDashboards::Reporting::Diagnostic.new(
+      origin: :template, code: :resource_limit, correlation_id: 'rrd-limit',
+      message: 'this template produced more output than the limit allows'
+    )
+    outcome = RedmineReporterDashboards::Reporting::ReportRun::Outcome.new(
+      sections: [], documents: [], diagnostic: diagnostic, total_count: 1, shown_count: 1,
+      truncated: false, duration_ms: 1, degradations: [], pdf_attempted: false
+    )
+    RedmineReporterDashboards::Reporting::ReportRun.any_instance.stubs(:call).returns(outcome)
+    @jsmith.update!(language: 'nl')
+
+    get :show, params: { project_id: @project.identifier, id: template.id }
+
+    assert_select '#reporter-report-diagnostic p', text: 'Dit rapport is groter dan de limiet toelaat. Verfijn de query.'
+    assert_select '#reporter-report-diagnostic p', text: /more output than the limit/, count: 0
+  end
+
   # And it refused BEFORE rendering. A refusal that first renders fifty PDFs is not a
   # refusal (`technical-spec.md` §7), and the only way to see the difference from outside
   # is that the template layer was never entered.

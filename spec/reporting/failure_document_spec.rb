@@ -45,7 +45,12 @@ module FailureDocumentSpecSupport
     label_reporter_preflight_engine_version: 'Engine',
     label_reporter_preflight_duration: 'Duration',
     text_reporter_failure_document_value_unavailable:
-      'This value could not be shown in this document.'
+      'This value could not be shown in this document.',
+    text_reporter_failure_too_large: 'This report is larger than the limit allows. Narrow the query.',
+    text_reporter_failure_too_slow: 'This report took too long to build. Narrow the query.',
+    text_reporter_failure_pdf_too_slow: 'The PDF took too long to make. Try again later, or narrow the query.',
+    text_reporter_failure_pdf_too_large: 'The images and files in this report are larger than the limit allows. ' \
+                                         'Use fewer or smaller ones.'
   }.freeze
 
   # A locale where SOME keys are drawable and some are not — Polish, measured: 7 of the 12
@@ -227,6 +232,29 @@ RSpec.describe RedmineReporterDashboards::Reporting::FailureDocument do
 
     it 'headlines with the same sentence the interactive panel uses for this origin' do
       expect(text).to include('The render engine could not produce this document')
+    end
+
+    it 'adds no advice for a failure the reader cannot act on' do
+      expect(text).not_to include('Narrow the query')
+    end
+  end
+
+  # Round 4, point 2: a limit the reader can act on is said in one plain sentence.
+  describe 'a report over the output limit' do
+    let(:diagnostic) do
+      FailureDocumentSpecSupport::DIAGNOSTIC.new(origin: :template, code: :resource_limit,
+                                                 message: 'this template produced more output than the limit allows',
+                                                 template_name: 'Weekly status',
+                                                 correlation_id: '3a8cd94c-1f2e-4a7b-9c11-88b0d2e4f002')
+    end
+
+    it 'says what happened and what to do, under the headline' do
+      skip 'poppler-utils is not installed' unless FailureDocumentSpecSupport::INSPECTOR.available?
+
+      text = FailureDocumentSpecSupport::INSPECTOR.text(document.bytes)
+      expect(text).to include('This template could not be rendered')
+      expect(text).to include('Narrow the query')
+      expect(text.index('Narrow the query')).to be > text.index('This template could not be rendered')
     end
   end
 

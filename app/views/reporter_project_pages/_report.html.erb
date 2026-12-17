@@ -133,8 +133,15 @@
 <% else %>
   <%# A report that could not be produced is something the reader must know: a real
       warning under decision 3, not the `nodata` box that is reserved for "No data". %>
+  <%# Round 4, point 2: see `my_report`. The report's own page is in this project. %>
+  <% rrd_page = (project_reporter_template_path(@project, widget.template) if
+                   user.allowed_to?(:view_reporter_dashboards_reports, @project)) %>
+  <% rrd_why = RedmineReporterDashboards::FailureText.key(widget.outcome.diagnostic, rrd_page ? :block : :page) %>
   <p class="warning reporter-report-diagnostic">
-    <%= reporter_diagnostic_headline(widget.outcome.diagnostic) %>
+    <%= rrd_why ? l(rrd_why) : reporter_diagnostic_headline(widget.outcome.diagnostic) %>
+    <% if rrd_why && rrd_page %>
+      <%= link_to l(:label_reporter_open_report), rrd_page %>
+    <% end %>
     <%= l(:label_reporter_report_diagnostic_correlation_id) %>:
     <code><%= widget.outcome.diagnostic.correlation_id %></code>
   </p>

@@ -16,6 +16,11 @@ template that can cover spent time.
   non-ASCII character made the asset pass and the escaping pass slow down with the square of
   the report's size: a 300-row list in a My page block took more than 30 s. Both passes are
   now linear.
+- **A report that could not be made says why, for the limits a reader can act on.** A
+  dashboard or My page block over its output or time limit says the report is larger, or
+  slower, than a block allows, to narrow the query or open the report on its own page, and
+  links to that page. The template page, the failure mail and the failure PDF say the same
+  for the report, PDF and file limits. The correlation id stays.
 - **A report in a My page block uses the full width of the block.** The block did not load
   the plugin's stylesheet, so the report frame was 300 px wide and a wide list was cut off.
 
