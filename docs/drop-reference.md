@@ -145,7 +145,7 @@ Reached from: assigned when the report is built on a saved query the actor may s
 
 ## QueriesDrop
 
-Reached from: assigned only when the template declares extra lists; `queries.<name>` is the list named <name>.
+Reached from: assigned only when the template declares extra lists; `queries.<name>` is the list named `<name>`.
 
 Each `queries.<name>` is an issues collection, used like `issues`: `{% for issue in queries.lessons %}`. A list with no query chosen is empty, never nil. Filled only on a dashboard block and in the editor preview.
 

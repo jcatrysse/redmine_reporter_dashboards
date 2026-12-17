@@ -110,11 +110,12 @@ RSpec.describe RedmineReporterDashboards::Liquid::DropReference do
 
       # `description` is batched since 2026-11-25: redmine_view_issue_description's
       # "may open" is one batch answer for the report. The rest of the second line are
-      # the base plugin's accessors restored that day.
+      # the base plugin's accessors restored that day. `parent_id`, `root_id` and `depth`
+      # since 2026-12-12: a parent or root the actor may not see reads as nil.
       expect(batched).to eq(%w[attachments checklists color custom_field_value custom_field_values
-                               day_in_state description helpdesk_ticket journals notes relations_from
-                               relations_to spent_hours story_points subtasks tags time_entries
-                               todolists_with_positions])
+                               day_in_state depth description helpdesk_ticket journals notes parent_id
+                               relations_from relations_to root_id spent_hours story_points subtasks
+                               tags time_entries todolists_with_positions])
     end
 
     it 'does not claim an ordinary attribute reader is batched' do

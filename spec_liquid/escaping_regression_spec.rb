@@ -127,7 +127,7 @@ module RedmineReporterDashboards
                                           "process.stdout.write(JSON.stringify(#{wrapped.strip.chomp(';')}))")
         raise "node refused: #{err}" unless status.success?
 
-        JSON.parse(out)
+        JSON.parse(out.force_encoding(Encoding::UTF_8))
       end
 
       it 'has node available, or says so rather than passing quietly' do

@@ -322,6 +322,13 @@ module DropFakes
       @custom_field_values[issue_id] || {}
     end
 
+    # The real one maps each value to its display form; the fixture values are text,
+    # which the real one passes through unchanged.
+    def custom_field_display_values(issue_id, _project)
+      @asked << :custom_field_display_values
+      @custom_field_values[issue_id] || {}
+    end
+
     def visible_custom_fields
       @custom_fields
     end

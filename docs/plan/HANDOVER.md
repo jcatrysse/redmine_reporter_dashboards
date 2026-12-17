@@ -48,6 +48,23 @@ they fool you.
 - **Adding a templates action means four literal lists** in `spec/permissions/
   permission_map_spec.rb` (the action set, the registrations, the per-guard sets, `find`), on
   purpose: they are an inventory, and changing them is the review moment.
+- **`spec_liquid` was red from 2026-12-12 to 2026-12-17 and nobody saw it**: 17 failures on
+  both Liquid majors (20 without a UTF-8 locale), all in the specs, none in the code. Build F
+  (`13747b2`, `21d9599`) added `Batch#custom_field_display_values` and the batched
+  `parent_id`/`root_id`/`depth` without updating `DropFakes::Batch` or the pinned batch list,
+  and Build H2 (`3303e3c`) wrote a raw `<name>` into the QueriesDrop text. The `| json`
+  round-trip helper parsed node's output in the process locale. Run it as CI does, from the
+  plugin root, outside bundler:
+  `printf "gem 'liquid', '4.0.4'\nrequire 'liquid'\n" > /tmp/pin.rb; rspec -r /tmp/pin.rb spec_liquid`,
+  then again with `'~> 5.0'`. **Why it went unseen**: CI is manual, and the step
+  "The real-Liquid specs under both Liquid majors" (`ci.yml`) has
+  `if: matrix.redmine == '6.1-stable'`. That cell is still in the `rspec` matrix, so the step
+  runs when someone starts CI and that cell gets that far, but on a 7.0-only plugin the 6.1
+  cell is the one most likely to be cut, and the step would silently go with it. **Proposed
+  one-line fix, not made**: `if: matrix.redmine == '7.0-stable'`. Not made because it moves the
+  step from Ruby 3.4 to Ruby 4.0, and whether Liquid 4.0.4 installs and runs on Ruby 4.0 was
+  not checked (this image has Ruby up to 3.3). Make it together with a CI run that shows the
+  step green in the 7.0 cell, or together with removing the 5.1/6.0/6.1 cells.
 
 **A STALE `public/assets/.manifest.json` MAKES THE SYSTEM SUITE RUN YESTERDAY'S JAVASCRIPT.**
 2026-12-14, builds H1 and H3. `.codex/start_server.sh` precompiles assets for its production

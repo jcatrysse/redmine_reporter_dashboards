@@ -283,7 +283,7 @@ module RedmineReporterDashboards
         'QueriesDrop' => {
           variable: 'queries',
           reached_from: 'assigned only when the template declares extra lists; ' \
-                        '`queries.<name>` is the list named <name>',
+                        '`queries.<name>` is the list named `<name>`',
           note: 'Each `queries.<name>` is an issues collection, used like `issues`: ' \
                 '`{% for issue in queries.lessons %}`. A list with no query chosen is empty, ' \
                 'never nil. Filled only on a dashboard block and in the editor preview.',

@@ -527,6 +527,7 @@ module RedmineReporterDashboards
           it 'resolves the values once however many accessors read them' do
             render('{{ issue.custom_field_value[20] }}{{ issue.custom_field_value[21] }}')
             expect(batch.asked.count(:custom_field_values)).to eq(1)
+            expect(batch.asked.count(:custom_field_display_values)).to eq(1)
           end
         end
 
