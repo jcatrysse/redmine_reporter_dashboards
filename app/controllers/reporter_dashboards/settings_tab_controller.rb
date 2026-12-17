@@ -12,7 +12,7 @@ module ReporterDashboards
   #
   # --- AUTHORIZATION ---
   #
-  # The action is mapped by the same four permissions that open the four sections of the
+  # The action is mapped by the same three permissions that open the three sections of the
   # tab (`Permissions::SETTINGS_TAB_CONTROLLER`), and Redmine's `authorize` passes on ANY
   # mapped permission, which is exactly "the actor may see at least one section". What each
   # section then shows is decided per section by `SettingsTab.allowed?`, the same check that
@@ -49,7 +49,7 @@ module ReporterDashboards
 
     # THE SECOND HALF OF `authorize`. Redmine treats an action as a READ action when ANY permission
     # mapping it is `read: true`, so in a CLOSED project `authorize` passes for a holder of only
-    # a non-read permission (`manage_reporter_project_tabs`, `mail_…`), who then has no section.
+    # a non-read permission (`mail_…`), who then has no section.
     # The tab is not offered to them; this makes the URL agree with the tab instead of answering
     # an empty 200.
     def require_a_section

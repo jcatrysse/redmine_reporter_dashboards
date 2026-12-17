@@ -944,9 +944,7 @@ module RedmineReporterDashboards
                                        :move_block, :report_settings] },
              {}],
             [:manage_reporter_project_tabs,
-             { reporter_project_tabs: [:create, :update, :destroy, :order],
-               :'reporter_dashboards/settings_tab' => [:show],
-               projects: [:settings] },
+             { reporter_project_tabs: [:create, :update, :destroy, :order] },
              {}]
           ],
           reporter_dashboards_reports: [

@@ -107,14 +107,23 @@ class ReporterDashboardsSettingsTabControllerTest < Redmine::ControllerTest
     assert_select 'p em.info', text: /#{Regexp.escape(l(:text_reporter_settings_dashboard_tabs, count: 0))}/, count: 0
   end
 
-  def test_the_holder_of_manage_tabs_alone_gets_only_the_dashboard_tabs_line
+  # UX-30, Jan 2026-12-17: the dashboard tabs are managed on the dashboard, so this permission
+  # alone opens neither Project settings nor this tab.
+  def test_the_holder_of_manage_tabs_alone_is_refused
     grant(:manage_reporter_project_tabs)
 
     fetch
 
+    assert_response :forbidden
+  end
+
+  def test_a_holder_of_manage_tabs_and_a_section_still_reads_the_dashboard_tabs_line
+    grant(:manage_reporter_project_tabs, :view_reporter_dashboards_schedules)
+
+    fetch
+
     assert_response :success
-    assert_select 'h3', count: 0
-    assert_select 'table.list', count: 0
+    assert_select 'h3', text: l(:label_reporter_schedule_plural)
     assert_select 'p em.info', count: 1
   end
 

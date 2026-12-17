@@ -163,7 +163,7 @@ module RedmineReporterDashboards
     # says what it is FOR rather than what it does.
     SETTINGS_TAB_ACTIONS = { projects: [:settings].freeze }.freeze
 
-    # The remote content of the project settings tab. It is mapped by exactly the four
+    # The remote content of the project settings tab. It is mapped by exactly the three
     # permissions that carry `settings_tab: true`: Redmine's `authorize` passes when the actor
     # holds ANY permission mapping the action, which is "may open at least one section of the
     # tab", and `SettingsTab.allowed?` then decides each section.
@@ -239,16 +239,14 @@ module RedmineReporterDashboards
       Entry.new(
         name: :manage_reporter_project_tabs,
         project_module: DASHBOARDS_MODULE,
-        actions: {
-          reporter_project_tabs: [:create, :update, :destroy, :order],
-          SETTINGS_TAB_CONTROLLER => [:show]
-        },
+        # NOT A SETTINGS-TAB PERMISSION (UX-30, Jan 2026-12-17). Alone it opened Project
+        # settings onto one line; the tabs are managed on the dashboard, where they are.
+        actions: { reporter_project_tabs: [:create, :update, :destroy, :order] },
         read: false,
         requires: nil,
         group: :dashboards,
         authoring: false,
-        covers: 'Create, rename, reorder and delete the tabs of a project dashboard',
-        settings_tab: true
+        covers: 'Create, rename, reorder and delete the tabs of a project dashboard'
       ),
       # --- consuming a report ----------------------------------------------------------
       #

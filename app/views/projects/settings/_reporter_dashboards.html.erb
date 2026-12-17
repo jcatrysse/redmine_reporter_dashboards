@@ -19,8 +19,9 @@
   --- THE ACCESS RULES ARE UNCHANGED ---
 
   Each section needs the permission it has always needed (`SettingsTab::SECTIONS`). The
-  dashboard-tabs line is what a holder of `manage_reporter_project_tabs` alone has always
-  seen, minus the link to the dashboard, so nobody gains or loses access.
+  dashboard-tabs line (`SettingsTab::INNER_SECTIONS`) is printed for a holder of
+  `manage_reporter_project_tabs` who opens the tab through another section; that permission
+  alone no longer opens it (UX-30, Jan 2026-12-17).
 %>
 <%
   project = @project

@@ -34,7 +34,7 @@ module RedmineReporterDashboards
     end
 
     describe '.tab_action' do
-      it 'is nil for an actor holding none of the four, so no tab is offered' do
+      it 'is nil for an actor holding none of the three, so no tab is offered' do
         expect(described_class.tab_action(project_double, actor_holding)).to be_nil
       end
 
@@ -64,6 +64,21 @@ module RedmineReporterDashboards
         expect(described_class.tabs(project_double(reports_module: false), actor)).to eq([])
       end
 
+      # UX-30, Jan 2026-12-17: the dashboard tabs are managed on the dashboard.
+      it 'is nil for an actor holding only manage_reporter_project_tabs' do
+        actor = actor_holding(:manage_reporter_project_tabs)
+
+        expect(described_class.tab_action(project_double, actor)).to be_nil
+        expect(described_class.tabs(project_double, actor)).to eq([])
+      end
+
+      it 'is not the dashboard-tabs permission when the actor also holds a section' do
+        actor = actor_holding(:manage_reporter_project_tabs, :mail_reporter_dashboards_reports)
+
+        expect(described_class.tab_action(project_double, actor))
+          .to eq(:mail_reporter_dashboards_reports)
+      end
+
       it 'is nil without a project rather than raising inside a view' do
         expect(described_class.tab_action(nil, actor_holding(:view_reporter_dashboards_reports)))
           .to be_nil
@@ -83,14 +98,14 @@ module RedmineReporterDashboards
       end
 
       it 'is one REMOTE tab in the shape render_tabs reads' do
-        actor = actor_holding(:manage_reporter_project_tabs)
+        actor = actor_holding(:view_reporter_dashboards_schedules)
 
         # `remote: true` and no `partial:`: Project settings renders an empty container and the
         # content is fetched when the tab is opened (decision 2026-12-12). The two keys that
         # need route helpers (`onclick`, `url`) are added by `ProjectsHelperPatch`.
         expect(described_class.tabs(project_double, actor)).to eq(
           [{ name: 'reporter_dashboards',
-             action: :manage_reporter_project_tabs,
+             action: :view_reporter_dashboards_schedules,
              remote: true,
              label: :label_reporter_settings_tab }]
         )
@@ -121,8 +136,8 @@ module RedmineReporterDashboards
         expect(content.heartbeat).to be_nil
       end
 
-      it 'counts only the dashboard tabs for an actor who may see only those' do
-        actor = actor_holding(:manage_reporter_project_tabs)
+      it 'still counts the dashboard tabs for a tab-opening actor who also holds that permission' do
+        actor = actor_holding(:manage_reporter_project_tabs, :mail_reporter_dashboards_reports)
 
         content = described_class.content(project_double(tab_count: 7), actor)
 
@@ -171,6 +186,13 @@ module RedmineReporterDashboards
         flagged = Permissions::ALL.select(&:settings_tab).map(&:name).sort
 
         expect(flagged).to eq(described_class::SECTIONS.map(&:last).sort)
+      end
+
+      it 'does not let manage_reporter_project_tabs open Project settings (UX-30)' do
+        entry = Permissions.find(:manage_reporter_project_tabs)
+
+        expect(entry.settings_tab).to be_falsey
+        expect(entry.registered_actions.keys).not_to include(:projects, Permissions::SETTINGS_TAB_CONTROLLER)
       end
 
       it 'maps exactly one core action, deeply frozen' do
