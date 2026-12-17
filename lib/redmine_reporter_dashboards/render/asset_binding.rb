@@ -184,6 +184,12 @@ module RedmineReporterDashboards
                    'the plugin settings (asset host allowlist) is wrong. Nothing was drawn.'
           end
 
+          if resolution.refusals.all?(&:pin_blocked?)
+            return "This report references #{subject} on a host whose pinned URLs in the plugin " \
+                   "settings (asset host allowlist) do not include it: #{list}. On a host with a " \
+                   'pinned URL only the pinned URLs are fetched.'
+          end
+
           if resolution.refusals.all? { |refusal| policy_refusal?(refusal) }
             return "This report references #{subject} that cannot be resolved without fetching " \
                    "them over the network, which the current asset policy does not permit: #{list}."

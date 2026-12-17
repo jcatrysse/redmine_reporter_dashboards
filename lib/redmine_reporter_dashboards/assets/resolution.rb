@@ -46,8 +46,11 @@ module RedmineReporterDashboards
       #
       # `integrity_failed`: fetched bytes that did not match their pinned hash or the element's
       # own `integrity` attribute (round 3). Never droppable, and named as such in the failure.
+      #
+      # `pin_blocked`: a URL on a host that has a pinned URL, and not itself pinned (round 3b).
       Refusal = Struct.new(:url, :usage, :classification, :reason, :policy_caused,
-                           :cap_exceeded, :droppable, :integrity_failed, keyword_init: true) do
+                           :cap_exceeded, :droppable, :integrity_failed, :pin_blocked,
+                           keyword_init: true) do
         # DEFAULTS TO FALSE, and that direction matters: a refusal nobody classified must
         # not claim the policy is at fault, because that is the answer that sends somebody
         # to open the network.
@@ -61,6 +64,10 @@ module RedmineReporterDashboards
 
         def integrity_failed?
           integrity_failed ? true : false
+        end
+
+        def pin_blocked?
+          pin_blocked ? true : false
         end
 
         def droppable?

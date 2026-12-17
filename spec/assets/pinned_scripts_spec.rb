@@ -196,6 +196,8 @@ module RedmineReporterDashboards
             .to eq(['the host has pinned URLs in asset_allowlist and this is not one of them: on ' \
                     'such a host only the pinned URLs are fetched (cdn.example)'])
           expect(resolution.body).not_to include(PIN_OTHER)
+          expect(Render::AssetBinding.apply(resolution: resolution, correlation_id: 'c-2').message)
+            .to include('on a host whose pinned URLs', variant)
         end
 
         it 'says that pins count only under External when they are all Redmine mode has' do

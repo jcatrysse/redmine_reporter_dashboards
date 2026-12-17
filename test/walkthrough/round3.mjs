@@ -21,6 +21,8 @@
 //   P05 admin     the pin changed to a hash the file does not have
 //   P06 manager   the pinned template again: the report fails, saying the content does not
 //                 match its hash
+//   P07 admin, manager  the host listed as well as the pin: chart.js 4.4.0 on that host is
+//                 still refused, because a host with a pin admits only its pinned URLs (round 3b)
 //   Q01 manager   New template from "One document per issue": the QR code under issue 1
 //   N01 admin     language Nederlands: the asset settings list in Dutch, then back to English
 //
@@ -248,6 +250,21 @@ async function walk(t) {
     await t.settle();
     await t.page.waitForTimeout(1500);
     await t.shot('P06', 'The report fails: its content does not match the hash', await reportFacts(t));
+  });
+
+  await t.login('admin');
+  await t.step('P07a', 'The host listed as well as the pin', async () => {
+    await openPluginSettings(t);
+    await saveAssets(t, `cdn.jsdelivr.net\n${PINNED} ${PINNED_HASH}`);
+    await t.shot('P07a', 'Saved: the host and the pinned URL', await assetFacts(t));
+  });
+  await t.login('manager');
+  await t.step('P07', 'Another file on the pinned host', async () => {
+    await openSettingsTab(t);
+    await t.page.locator('#tab-content-reporter_dashboards table.list td.name a', { hasText: `Round 3 unpinned chart ${t.width}` }).click();
+    await t.settle();
+    await t.page.waitForTimeout(1500);
+    await t.shot('P07', 'Refused: on a host with a pin only the pinned URLs are fetched', await reportFacts(t));
   });
   await t.step('Q01', 'One document per issue, with its QR code', async () => {
     await openSettingsTab(t);

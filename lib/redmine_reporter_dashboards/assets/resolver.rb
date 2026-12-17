@@ -287,12 +287,12 @@ module RedmineReporterDashboards
         # start blaming the asset policy — the direction that matters, because that is the
         # answer which sends an administrator to enable egress.
         def refuse(reference, reason, policy_caused: false, cap_exceeded: false,
-                   integrity_failed: false)
+                   integrity_failed: false, pin_blocked: false)
           @refusals << Resolution::Refusal.new(
             url: reference.display, usage: reference.usage,
             classification: reference.classification, reason: reason,
             policy_caused: policy_caused, cap_exceeded: cap_exceeded,
-            integrity_failed: integrity_failed
+            integrity_failed: integrity_failed, pin_blocked: pin_blocked
           )
           @counts[:refused] += 1
         end
@@ -473,7 +473,8 @@ module RedmineReporterDashboards
           # attachment that needs a session at all. So the causal sentence is reserved for
           # the case where the ONLY thing standing in the way is the policy.
           state.refuse(reference, refusal_reason(reference, local_reason),
-                       policy_caused: local_reason.nil?)
+                       policy_caused: local_reason.nil?,
+                       pin_blocked: policy.pin_blocks?(reference.host, reference.url))
           return nil
         end
 
