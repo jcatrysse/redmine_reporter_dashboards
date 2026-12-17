@@ -148,6 +148,19 @@ RSpec.describe 'Linear passes over a non-ASCII document' do
       expect(described_class.new.feed("<script>x</\u017Fcript>").raw_text?).to be(true)
     end
 
+    # A broken byte never swallows the `<` after it, in Ruby as in a browser's decoder. Inside
+    # a script, or a tag, broken UTF-8 still raises, so the report fails rather than guesses.
+    it 'reads broken UTF-8 inside a style or a textarea as text, and still finds its end tag' do
+      piece = (+"<style>.a{content:\"\xE3\x81\"}</style><textarea>\xF0\x9F</textarea><p>")
+              .force_encoding(Encoding::UTF_8)
+      expect(piece).not_to be_valid_encoding
+
+      context = described_class.new.feed(piece)
+      expect([context.state, context.element, context.tainted?]).to eq([:data, nil, false])
+      expect { described_class.new.feed(piece.sub('<style>', '<script>').sub('</style>', '</script>')) }
+        .to raise_error(ArgumentError)
+    end
+
     it 'ends a non-ASCII piece in the same state as an ASCII one' do
       ascii = described_class.new.feed('<p title="cafe">x</p><script>var s = "e"; if (a /')
       other = described_class.new.feed("<p title=\"caf\u00e9\">x</p><script>var s = \"\u00e9\"; if (a /")

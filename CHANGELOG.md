@@ -18,7 +18,8 @@ template that can cover spent time.
   now linear. Two small changes come with it. Tag and attribute names are compared with ASCII
   case folding only, as a browser compares them, where Unicode folding read `</ſcript>` as an
   end tag. A report with broken UTF-8 is now scanned for its images and files instead of
-  failing with an error.
+  failing with an error, and broken UTF-8 inside a style or a text area is read as text, as a
+  browser reads it.
 - **A report that could not be made says why, for the limits a reader can act on.** A
   dashboard or My page block over its output or time limit says the report is larger, or
   slower, than a block allows, to narrow the query or open the report on its own page, and
