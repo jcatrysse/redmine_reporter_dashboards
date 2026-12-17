@@ -120,6 +120,80 @@ module RedmineReporterDashboards
           expect(described_class.widget).to be_frozen
         end
       end
+
+      describe 'an administrator output limit' do
+        it 'replaces the output limit and scales both scores with it' do
+          policy = described_class.new(:widget, render_length_limit: 6_000_000)
+
+          expect([policy.render_length_limit, policy.render_score_limit, policy.assign_score_limit])
+            .to eq([6_000_000, 600_000, 1_500_000])
+          expect(policy.deadline_ms).to eq(5_000)
+        end
+
+        it 'keeps the calibrated limits when none is given' do
+          expect(described_class.new(:report).to_h).to eq(described_class.report.to_h)
+        end
+
+        it 'refuses a limit that is not positive' do
+          expect { described_class.new(:widget, render_length_limit: 0) }.to raise_error(ArgumentError, /positive/)
+        end
+      end
+    end
+
+    RSpec.describe OutputLimits do
+      def limits(settings)
+        described_class.from_settings(settings)
+      end
+
+      it 'defaults to the calibrated limits: 2 MB for a block, 16 MB for a report' do
+        expect([limits({}).megabytes(:widget), limits({}).megabytes(:report)]).to eq([2, 16])
+        expect(limits({}).dropped).to be_empty
+      end
+
+      it 'takes a value at either bound, with string or symbol keys' do
+        expect(limits('widget_output_limit_mb' => '32').megabytes(:widget)).to eq(32)
+        expect(limits(widget_output_limit_mb: '1').megabytes(:widget)).to eq(1)
+        expect(limits('report_output_limit_mb' => ' 128 ').megabytes(:report)).to eq(128)
+      end
+
+      it 'falls back to the default one past either bound, and records why' do
+        over = limits('widget_output_limit_mb' => '33', 'report_output_limit_mb' => '0')
+
+        expect([over.megabytes(:widget), over.megabytes(:report)]).to eq([2, 16])
+        expect(over.dropped.map { |entry| entry[:key] }).to eq(%w[widget_output_limit_mb report_output_limit_mb])
+        expect(over.dropped.first[:reason]).to eq('outside 1 to 32; using 2')
+      end
+
+      it 'falls back to the default for a value that is not a whole number' do
+        %w[2.5 abc -4 1e3].each do |raw|
+          expect(limits('widget_output_limit_mb' => raw).megabytes(:widget)).to eq(2), raw
+        end
+        expect(limits('widget_output_limit_mb' => '').dropped).to be_empty
+      end
+
+      it 'logs what it dropped' do
+        logger = Class.new do
+          def lines
+            @lines ||= []
+          end
+
+          def warn(line)
+            lines << line
+          end
+        end.new
+        described_class.from_settings({ 'report_output_limit_mb' => '999' }, logger: logger)
+
+        expect(logger.lines).to eq(['[reporter_dashboards] output limit report_output_limit_mb="999" ' \
+                                    'dropped: outside 1 to 128; using 16'])
+      end
+
+      it 'gives a preview the block limit, and builds the policy with it' do
+        raised = limits('widget_output_limit_mb' => '8')
+
+        expect(raised.bytes(:preview)).to eq(8_000_000)
+        expect(raised.policy(:preview).render_length_limit).to eq(8_000_000)
+        expect(raised.policy(:report).render_length_limit).to eq(16_000_000)
+      end
     end
 
     RSpec.describe Budget do

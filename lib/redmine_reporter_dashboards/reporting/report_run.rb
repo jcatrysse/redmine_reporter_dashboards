@@ -422,7 +422,7 @@ module RedmineReporterDashboards
       # identical policies to no purpose.
       def template_renderer
         @template_renderer ||= ::RedmineReporterDashboards::Liquid::TemplateRenderer.new(
-          policy: ::RedmineReporterDashboards::Liquid::ExecutionPolicy.new(output_class),
+          policy: ::RedmineReporterDashboards::Liquid::OutputLimits.current(logger: logger).policy(output_class),
           logger: logger
         )
       end

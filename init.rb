@@ -92,7 +92,10 @@ Redmine::Plugin.register :redmine_reporter_dashboards do
              # it select anything (FR-15). An engine that needs a service IS selectable here
              # — T-34's rule is that auto-detection never picks one FOR an install, and
              # choosing one deliberately is the decision that rule was waiting for.
-             'render_engine' => RedmineReporterDashboards::Render::EnginePreference::NO_PREFERENCE
+             'render_engine' => RedmineReporterDashboards::Render::EnginePreference::NO_PREFERENCE,
+             # The output limits in MB, bounded on the way out by `Liquid::OutputLimits`.
+             'widget_output_limit_mb' => RedmineReporterDashboards::Liquid::OutputLimits.default_megabytes(:widget).to_s,
+             'report_output_limit_mb' => RedmineReporterDashboards::Liquid::OutputLimits.default_megabytes(:report).to_s
            },
            partial: 'settings/reporter_dashboards'
 

@@ -132,6 +132,7 @@ module RedmineReporterDashboards
           expect(result).to be_failure
           expect(result.code).to eq(:resource_limit)
           expect(result.message).to match(/more output than the limit/)
+          expect(result.detail).to start_with("output_limit=#{ExecutionPolicy.widget.render_length_limit} ")
         end
 
         it 'renders the same template happily under the report class' do

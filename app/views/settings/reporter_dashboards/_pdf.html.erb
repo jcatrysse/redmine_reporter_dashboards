@@ -1,4 +1,4 @@
-<% engine_pref = tab[:engine_pref]; preflight = tab[:preflight] %>
+<% engine_pref = tab[:engine_pref]; preflight = tab[:preflight]; output_limits = tab[:output_limits] %>
 <%# --- §5.2 clause 4 / §9b.3 — WHICH ENGINE THIS INSTALLATION USES ---------------------
 
     Until this fieldset existed, the only way to reach `:gotenberg` was a template's
@@ -45,6 +45,31 @@
                    id: 'settings_render_engine') %>
     <em class="info"><%= l(:text_reporter_render_engine_info) %></em>
   </p>
+
+<%# The output limits (`Liquid::OutputLimits`): what is shown is what applies, so a refused
+    value shows its default here and is listed in the warning below. %>
+<% { widget: :widget_output_limit, report: :report_output_limit }.each do |kind, name| %>
+  <% rule = RedmineReporterDashboards::Liquid::OutputLimits::SETTINGS.fetch(kind) %>
+  <p>
+    <label for="settings_<%= rule[:key] %>"><%= l(:"label_reporter_#{name}") %></label>
+    <%= number_field_tag("settings[#{rule[:key]}]", output_limits.megabytes(kind),
+                         min: rule[:minimum], max: rule[:maximum], step: 1, size: 6,
+                         id: "settings_#{rule[:key]}") %>
+    <em class="info"><%= l(:"text_reporter_#{name}_info",
+                           default_value: RedmineReporterDashboards::Liquid::OutputLimits.default_megabytes(kind),
+                           maximum: rule[:maximum]) %></em>
+  </p>
+<% end %>
+<% if output_limits.dropped.any? %>
+  <div class="warning">
+    <p><%= l(:text_reporter_asset_settings_dropped) %></p>
+    <ul>
+      <% output_limits.dropped.each do |entry| %>
+        <li><%= "#{entry[:key]}: #{entry[:value].inspect} (#{entry[:reason]})" %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
 
 <% unless engine_pref.catalogue_readable? %>
   <%# THE DEGRADED STATE, SAID OUT LOUD. `EnginePreference` survives an unreadable

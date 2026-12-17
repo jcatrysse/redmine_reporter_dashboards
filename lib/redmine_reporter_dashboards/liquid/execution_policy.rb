@@ -89,7 +89,11 @@ module RedmineReporterDashboards
       attr_reader :output_class, :render_length_limit, :render_score_limit,
                   :assign_score_limit, :deadline_ms
 
-      def initialize(output_class, deadline_ms: nil)
+      # `render_length_limit:` is the administrator's output limit (`OutputLimits`). The two
+      # scores scale with it: they bound the work that produces the output, so a list twice
+      # as long needs about twice the score, and keeping the calibrated ratio means one
+      # number to raise instead of three that name Liquid's internals.
+      def initialize(output_class, deadline_ms: nil, render_length_limit: nil)
         @output_class = output_class.to_sym
         limits = LIMITS[@output_class]
         unless limits
@@ -99,12 +103,17 @@ module RedmineReporterDashboards
                 'one would mean rendering under limits nobody chose.'
         end
 
-        @render_length_limit = limits[:render_length_limit]
-        @render_score_limit = limits[:render_score_limit]
-        @assign_score_limit = limits[:assign_score_limit]
-        # Overridable so an install can tighten it. Deliberately the only overridable
-        # number here: the resource limits are a calibration this project owns, while
-        # how long a request may take is a property of the deployment.
+        @render_length_limit = Integer(render_length_limit || limits[:render_length_limit])
+        unless @render_length_limit.positive?
+          raise ArgumentError, "render_length_limit must be positive, got #{@render_length_limit}"
+        end
+
+        scale = Rational(@render_length_limit, limits[:render_length_limit])
+        @render_score_limit = (limits[:render_score_limit] * scale).ceil
+        @assign_score_limit = (limits[:assign_score_limit] * scale).ceil
+        # Overridable so an install can tighten it: how long a request may take is a property
+        # of the deployment. The output limit is the administrator's too (`OutputLimits`); the
+        # scores follow it, so their calibration stays this project's.
         @deadline_ms = Integer(deadline_ms || limits[:deadline_ms])
         freeze
       end
@@ -163,6 +172,84 @@ module RedmineReporterDashboards
           'render_score_limit' => render_score_limit,
           'assign_score_limit' => assign_score_limit,
           'deadline_ms' => deadline_ms }.freeze
+      end
+    end
+
+    # THE OUTPUT LIMITS AN ADMINISTRATOR MAY RAISE, in megabytes: one for a dashboard or My
+    # page block, one for a report page and its PDF. A preview keeps the block's limit, for the
+    # reason `LIMITS` gives. An interactive list that filters only the rows it printed cannot
+    # show a query larger than the block allows, and only the administrator knows whether the
+    # host can take more.
+    #
+    # Read from the plugin settings and bounded on the way out, as `MailPolicy` is: Redmine
+    # stores whatever is posted, so a blank, non-numeric or out-of-range value falls back to
+    # the default and is recorded in `dropped` with a log line (FR-15).
+    class OutputLimits
+      MEGABYTE = 1_000_000
+      SETTINGS = {
+        widget: { key: 'widget_output_limit_mb', minimum: 1, maximum: 32 },
+        report: { key: 'report_output_limit_mb', minimum: 1, maximum: 128 }
+      }.freeze
+
+      attr_reader :dropped
+
+      def self.default_megabytes(kind)
+        ExecutionPolicy::LIMITS.fetch(kind)[:render_length_limit] / MEGABYTE
+      end
+
+      def self.from_settings(settings, logger: nil)
+        source = settings || {}
+        dropped = []
+        megabytes = SETTINGS.to_h do |kind, rule|
+          raw = source.key?(rule[:key]) ? source[rule[:key]] : source[rule[:key].to_sym]
+          [kind, coerce(raw, kind, rule, dropped)]
+        end
+        dropped.each do |entry|
+          next unless logger.respond_to?(:warn)
+
+          logger.warn("[reporter_dashboards] output limit #{entry[:key]}=#{entry[:value].inspect} " \
+                      "dropped: #{entry[:reason]}")
+        end
+        new(megabytes: megabytes, dropped: dropped)
+      end
+
+      def self.current(logger: nil)
+        settings = RedmineReporterDashboards.respond_to?(:plugin_settings) ? RedmineReporterDashboards.plugin_settings : {}
+        from_settings(settings, logger: logger)
+      end
+
+      def self.coerce(raw, kind, rule, dropped)
+        default = default_megabytes(kind)
+        return default if raw.nil? || raw.to_s.strip.empty?
+
+        value = Integer(raw.to_s.strip, 10)
+        return value if value.between?(rule[:minimum], rule[:maximum])
+
+        dropped << { key: rule[:key], value: raw,
+                     reason: "outside #{rule[:minimum]} to #{rule[:maximum]}; using #{default}" }
+        default
+      rescue ArgumentError, TypeError
+        dropped << { key: rule[:key], value: raw, reason: "not a whole number; using #{default}" }
+        default
+      end
+      private_class_method :coerce
+
+      def initialize(megabytes: {}, dropped: [])
+        @megabytes = SETTINGS.keys.to_h { |kind| [kind, megabytes.fetch(kind) { self.class.default_megabytes(kind) }] }.freeze
+        @dropped = Array(dropped).freeze
+        freeze
+      end
+
+      def megabytes(output_class)
+        @megabytes.fetch(output_class.to_sym == :preview ? :widget : output_class.to_sym)
+      end
+
+      def bytes(output_class)
+        megabytes(output_class) * MEGABYTE
+      end
+
+      def policy(output_class, **)
+        ExecutionPolicy.new(output_class, render_length_limit: bytes(output_class), **)
       end
     end
 

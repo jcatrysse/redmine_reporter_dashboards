@@ -234,7 +234,7 @@ module ReporterDashboards
       end
 
       why = ::RedmineReporterDashboards::FailureText.key(diagnostic)
-      why ? l(why) : diagnostic.message
+      why ? l(why, **::RedmineReporterDashboards::FailureText.options(diagnostic)) : diagnostic.message
     end
 
     # THE SENTENCES NOW LIVE IN `RedmineReporterDashboards::DegradationText`, and these

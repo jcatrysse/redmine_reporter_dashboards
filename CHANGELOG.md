@@ -20,6 +20,10 @@ template that can cover spent time.
   end tag. A report with broken UTF-8 is now scanned for its images and files instead of
   failing with an error, and broken UTF-8 inside a style or a text area is read as text, as a
   browser reads it.
+- **The output limits are a setting.** The PDF tab of the plugin settings has an output
+  limit for a block (default 2 MB, at most 32) and one for a report page and its PDF (default
+  16 MB, at most 128). The limits on rendering work rise with them. The sentence a reader
+  gets over the limit names it and says an administrator can raise it.
 - **A report that could not be made says why, for the limits a reader can act on.** A
   dashboard or My page block over its output or time limit says the report is larger, or
   slower, than a block allows, to narrow the query or open the report on its own page, and

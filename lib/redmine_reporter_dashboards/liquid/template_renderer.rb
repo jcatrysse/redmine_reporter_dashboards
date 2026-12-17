@@ -271,7 +271,7 @@ module RedmineReporterDashboards
         # the person who fixes it does something different: this one is a template
         # producing too much, not a template waiting on something slow.
         failure(:resource_limit, 'this template produced more output than the limit allows',
-                e, started, correlation_id)
+                e, started, correlation_id, limit: policy.render_length_limit)
       rescue Budget::DeadlineExceeded => e
         failure(:deadline_exceeded, 'this template took too long to render', e, started,
                 correlation_id)
@@ -384,11 +384,15 @@ module RedmineReporterDashboards
 
       # `message` is SAFE by contract — it is shown to a user. The exception text goes
       # in `detail`, which is for the diagnostics channel and the log (FR-58).
-      def failure(code, message, error, started, correlation_id, line: nil)
+      # `limit:` leads the detail as `output_limit=<bytes>`, so the sentence a reader gets can
+      # name the limit that applied (`FailureText`), as `BatchGuard`'s detail names its cap.
+      def failure(code, message, error, started, correlation_id, line: nil, limit: nil)
         duration = (monotonic_ms - started).round
         warn_line("[liquid] #{code} after #{duration}ms: #{error.class}: #{error.message} " \
                   "(correlation_id=#{correlation_id})")
-        Failure.new(code: code, message: message, detail: "#{error.class}: #{error.message}",
+        detail = "#{error.class}: #{error.message}"
+        detail = "output_limit=#{limit} #{detail}" if limit
+        Failure.new(code: code, message: message, detail: detail,
                     correlation_id: correlation_id, duration_ms: duration, line: line)
       end
 

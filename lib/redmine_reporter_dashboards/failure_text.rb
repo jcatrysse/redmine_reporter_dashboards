@@ -33,5 +33,15 @@ module RedmineReporterDashboards
       entry = KEYS[[diagnostic.origin, diagnostic.code.to_s.to_sym]]
       entry && (entry[surface] || entry[:page])
     end
+
+    # What the sentence interpolates: `limit`, the output limit in megabytes that applied.
+    # Read from the failure (`TemplateRenderer` records it); a diagnostic without it, from
+    # before the setting existed, gets the limit configured now for that surface.
+    def self.options(diagnostic, surface = :page)
+      bytes = diagnostic.detail.to_s[/\Aoutput_limit=(\d+)/, 1]&.to_i
+      bytes ||= Liquid::OutputLimits.current.bytes(surface == :block ? :widget : :report)
+      megabytes = bytes.fdiv(Liquid::OutputLimits::MEGABYTE)
+      { limit: (megabytes % 1).zero? ? megabytes.to_i.to_s : format('%.1f', megabytes) }
+    end
   end
 end

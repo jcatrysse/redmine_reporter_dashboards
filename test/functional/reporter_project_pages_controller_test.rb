@@ -1200,7 +1200,7 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
 
     assert_response :success
     assert_select '#reporter-block-report_by_issues p.warning.reporter-report-diagnostic' do |paragraph|
-      assert_includes paragraph.text, I18n.t(:text_reporter_failure_too_large_block)
+      assert_includes paragraph.text, I18n.t(:text_reporter_failure_too_large_block, limit: '2')
       assert_not_includes paragraph.text, I18n.t(:label_reporter_report_failed_template)
       assert_select 'a[href=?]', "/projects/#{@project.identifier}/reporter/templates/#{template.id}",
                     text: I18n.t(:label_reporter_open_report)

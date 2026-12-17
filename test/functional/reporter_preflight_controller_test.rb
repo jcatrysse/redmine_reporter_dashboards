@@ -775,6 +775,30 @@ class PluginSettingsPreflightTest < ActionController::TestCase
     assert_select '#tab-content-pdf fieldset.collapsible.collapsed#reporter-engine-comparison table.list'
   end
 
+  # The output limits sit on the PDF tab, with their defaults when nothing is saved.
+  def test_the_output_limits_show_their_defaults_and_bounds
+    open_settings
+
+    assert_select '#tab-content-pdf input#settings_widget_output_limit_mb[type=number][value="2"][min="1"][max="32"]'
+    assert_select '#tab-content-pdf input#settings_report_output_limit_mb[type=number][value="16"][min="1"][max="128"]'
+    assert_select '#tab-content-pdf em.info',
+                  text: I18n.t(:text_reporter_widget_output_limit_info, default_value: 2, maximum: 32)
+  end
+
+  def test_a_refused_output_limit_shows_the_default_and_says_why
+    with_settings(plugin_redmine_reporter_dashboards: { 'widget_output_limit_mb' => '500' }) { open_settings }
+
+    assert_select '#settings_widget_output_limit_mb[value="2"]'
+    assert_select '#tab-content-pdf div.warning li', text: 'widget_output_limit_mb: "500" (outside 1 to 32; using 2)'
+  end
+
+  def test_a_saved_output_limit_comes_back
+    with_settings(plugin_redmine_reporter_dashboards: { 'report_output_limit_mb' => '64' }) { open_settings }
+
+    assert_select '#settings_report_output_limit_mb[value="64"]'
+    assert_select '#tab-content-pdf div.warning', 0
+  end
+
   def test_never_checked_says_so_and_offers_check_again_as_a_post
     open_settings
 

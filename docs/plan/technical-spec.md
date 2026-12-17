@@ -523,7 +523,10 @@ mid-render is a diagnostic problem while a lint failure is an authoring problem.
 class — widget 2 000 000 / 200 000 / 500 000; report 16 000 000 / 2 000 000 / 4 000 000; preview
 = widget, **deliberately**, so an author feels the limit while authoring rather than in a 06:00
 scheduled run. `[OQ-J]` **The mechanism is the decision; the constants are a starting
-calibration** — set them at ~10× the reference corpus's measured p95.
+calibration** — set them at ~10× the reference corpus's measured p95. *Jan, 2026-12-17:* the
+output limit of a block (and preview) and of a report is an administrator setting in MB
+(`Liquid::OutputLimits`, bounded 1 to 32 and 1 to 128, the constants above as defaults); both scores
+scale with it. The calibration of the defaults is still OQ-J.
 
 **Wall-clock timeout, because resource limits bound *work units* not *time*** — a
 `{% sql_aggregate %}` running a 90-second query costs one render-score point. A **cooperative

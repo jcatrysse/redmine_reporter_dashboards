@@ -281,6 +281,14 @@ What the one-line hints on that page leave out:
 - **Engines the catalogue cannot describe** (an adapter another plugin registered) are offered
   by id and shown as undescribed. If `config/capabilities.yml` cannot be read, the page says so
   and the selection keeps working.
+- **Output limits.** How much a report may print, in MB: **Output limit of a block** for a
+  dashboard or My page block and for a preview (default 2, at most 32), and **Output limit of
+  a report** for a report page and its PDF (default 16, at most 128). A report over the limit
+  is not shown; the reader gets one sentence that names the limit and says an administrator
+  can raise it. Raise it when a block must list a large query, for example an interactive
+  issue list that filters only the rows it printed. The limits on rendering work rise in the
+  same proportion. A value that is not a whole number, or is outside those bounds, is not used:
+  the default applies and the page lists the value under a warning.
 
 ```mermaid
 flowchart LR

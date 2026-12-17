@@ -1593,7 +1593,8 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     grant(:view_reporter_dashboards_reports)
     diagnostic = RedmineReporterDashboards::Reporting::Diagnostic.new(
       origin: :template, code: :resource_limit, correlation_id: 'rrd-limit',
-      message: 'this template produced more output than the limit allows'
+      message: 'this template produced more output than the limit allows',
+      detail: 'output_limit=16000000 Liquid::MemoryError: Memory limits exceeded'
     )
     outcome = RedmineReporterDashboards::Reporting::ReportRun::Outcome.new(
       sections: [], documents: [], diagnostic: diagnostic, total_count: 1, shown_count: 1,
@@ -1604,7 +1605,8 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
 
     get :show, params: { project_id: @project.identifier, id: template.id }
 
-    assert_select '#reporter-report-diagnostic p', text: 'Dit rapport is groter dan de limiet toelaat. Verfijn de query.'
+    assert_select '#reporter-report-diagnostic p',
+                  text: 'Dit rapport is groter dan de limiet van 16 MB. Verfijn de query. Een beheerder kan de limiet verhogen.'
     assert_select '#reporter-report-diagnostic p', text: /more output than the limit/, count: 0
   end
 

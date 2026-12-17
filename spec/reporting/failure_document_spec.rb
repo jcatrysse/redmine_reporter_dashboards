@@ -46,7 +46,7 @@ module FailureDocumentSpecSupport
     label_reporter_preflight_duration: 'Duration',
     text_reporter_failure_document_value_unavailable:
       'This value could not be shown in this document.',
-    text_reporter_failure_too_large: 'This report is larger than the limit allows. Narrow the query.',
+    text_reporter_failure_too_large: 'This report is larger than the %{limit} MB limit. Narrow the query.',
     text_reporter_failure_too_slow: 'This report took too long to build. Narrow the query.',
     text_reporter_failure_pdf_too_slow: 'The PDF took too long to make. Try again later, or narrow the query.'
   }.freeze
@@ -243,6 +243,7 @@ RSpec.describe RedmineReporterDashboards::Reporting::FailureDocument do
       FailureDocumentSpecSupport::DIAGNOSTIC.new(origin: :template, code: :resource_limit,
                                                  message: 'this template produced more output than the limit allows',
                                                  template_name: 'Weekly status',
+                                                 detail: 'output_limit=8000000 Liquid::MemoryError: Memory limits exceeded',
                                                  correlation_id: '3a8cd94c-1f2e-4a7b-9c11-88b0d2e4f002')
     end
 
@@ -252,6 +253,7 @@ RSpec.describe RedmineReporterDashboards::Reporting::FailureDocument do
       text = FailureDocumentSpecSupport::INSPECTOR.text(document.bytes)
       expect(text).to include('This template could not be rendered')
       expect(text).to include('Narrow the query')
+      expect(text).to include('larger than the 8 MB limit')
       expect(text.index('Narrow the query')).to be > text.index('This template could not be rendered')
     end
   end

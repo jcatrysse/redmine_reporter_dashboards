@@ -134,8 +134,10 @@ module RedmineReporterDashboards
         # and a label column answers "which template" before it answers that.
         list << [nil, text(ORIGIN_KEYS.fetch(diagnostic.origin))]
         # Round 4, point 2: what to do about it, for a limit the reader can act on.
+        # `translate` takes no interpolations, so the limit is put in here.
         why = ::RedmineReporterDashboards::FailureText.key(diagnostic)
-        list << [nil, text(why)] if why
+        limit = ::RedmineReporterDashboards::FailureText.options(diagnostic)[:limit] if why
+        list << [nil, text(why).gsub('%{limit}', limit)] if why
         # READ OFF THE DIAGNOSTIC, not passed in beside it. The panel and this document
         # must name the same template, and two arguments for one fact is how they stop.
         list << [text(TEMPLATE_KEY), value(diagnostic.template_name)]

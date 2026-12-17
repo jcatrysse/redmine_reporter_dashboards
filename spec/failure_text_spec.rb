@@ -3,6 +3,7 @@
 require_relative 'spec_helper'
 require_relative '../lib/redmine_reporter_dashboards/failure_text'
 require_relative '../lib/redmine_reporter_dashboards/reporting/diagnostic'
+require_relative '../lib/redmine_reporter_dashboards/liquid/execution_policy'
 
 # Round 4, point 2: which failures get a plain sentence, and which one on which surface.
 RSpec.describe RedmineReporterDashboards::FailureText do
@@ -33,6 +34,32 @@ RSpec.describe RedmineReporterDashboards::FailureText do
   it 'gives an engine limit its page sentence on a block too, since no block makes a PDF' do
     expect(described_class.key(diagnostic(:engine, :timeout), :block)).to eq(:text_reporter_failure_pdf_too_slow)
     expect(described_class.key(diagnostic(:engine, :readiness_timeout))).to eq(:text_reporter_failure_pdf_too_slow)
+  end
+
+  describe 'the limit the sentence names' do
+    def limited(detail)
+      RedmineReporterDashboards::Reporting::Diagnostic.new(origin: :template, code: :resource_limit, message: 'm',
+                                                           correlation_id: 'c', detail: detail)
+    end
+
+    it 'is read from the failure, in megabytes' do
+      expect(described_class.options(limited('output_limit=8000000 Liquid::MemoryError: x'))).to eq(limit: '8')
+      expect(described_class.options(limited('output_limit=2500000 Liquid::MemoryError: x'))).to eq(limit: '2.5')
+    end
+
+    it 'falls back to the limit configured now for the surface' do
+      expect(described_class.options(limited('Liquid::MemoryError: x'), :block)).to eq(limit: '2')
+      expect(described_class.options(limited(nil), :page)).to eq(limit: '16')
+    end
+
+    it 'is in every locale, so no translation prints a bare placeholder' do
+      Dir[File.expand_path('../config/locales/*.yml', __dir__)].each do |file|
+        text = File.read(file, encoding: 'UTF-8')
+        %w[text_reporter_failure_too_large_block text_reporter_failure_too_large].each do |key|
+          expect(text[/^  #{key}: .*$/]).to include('%{limit}'), "#{key} in #{File.basename(file)}"
+        end
+      end
+    end
   end
 
   it 'has nothing to add for a failure the reader cannot act on' do

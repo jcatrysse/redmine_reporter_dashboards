@@ -417,7 +417,7 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
 
     assert_response :success
     assert_select "#block-#{BLOCK} p.warning.reporter-report-diagnostic" do
-      assert_select 'p', text: /#{Regexp.escape(I18n.t(:text_reporter_failure_too_large_block))}/
+      assert_select 'p', text: /#{Regexp.escape(I18n.t(:text_reporter_failure_too_large_block, limit: '2'))}/
       assert_select 'a[href=?]', "/projects/#{@project.identifier}/reporter/templates/#{template.id}",
                     text: I18n.t(:label_reporter_open_report)
       assert_select 'code', text: /\A\h{8}-/
@@ -437,8 +437,32 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
     get '/my/page'
 
     assert_response :success
-    assert_select "#block-#{BLOCK} p.warning", text: /#{Regexp.escape(I18n.t(:text_reporter_failure_too_large))}/
+    assert_select "#block-#{BLOCK} p.warning", text: /#{Regexp.escape(I18n.t(:text_reporter_failure_too_large, limit: '2'))}/
     assert_select "#block-#{BLOCK} p.warning a", count: 0
+  end
+
+  # The block's output limit is the administrator's (plugin settings, PDF tab). Lowered, the
+  # sentence names the new limit; raised, the same 2.5 MB report renders.
+  def test_a_lowered_block_limit_is_the_one_the_sentence_names
+    template = my_page_template(name: 'Too big', content: OVER_THE_BLOCK_LIMIT.sub('2500', '1100'))
+    configure_block(template)
+
+    with_settings(plugin_redmine_reporter_dashboards: { 'widget_output_limit_mb' => '1' }) { get '/my/page' }
+
+    assert_response :success
+    assert_select "#block-#{BLOCK} p.warning",
+                  text: /#{Regexp.escape(I18n.t(:text_reporter_failure_too_large_block, limit: '1'))}/
+  end
+
+  def test_a_raised_block_limit_renders_the_report
+    template = my_page_template(name: 'Big enough', content: OVER_THE_BLOCK_LIMIT)
+    configure_block(template)
+
+    with_settings(plugin_redmine_reporter_dashboards: { 'widget_output_limit_mb' => '4' }) { get '/my/page' }
+
+    assert_response :success
+    assert_select "#block-#{BLOCK} iframe.reporter-report-frame"
+    assert_select "#block-#{BLOCK} p.reporter-report-diagnostic", count: 0
   end
 
   # `ScriptError` IS NOT A `StandardError`, and a bare `rescue` would miss it. A class body

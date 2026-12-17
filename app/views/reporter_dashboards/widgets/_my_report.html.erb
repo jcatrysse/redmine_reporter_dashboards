@@ -103,9 +103,10 @@
   <% rrd_page_project = widget.template.project || widget.project %>
   <% rrd_page = (project_reporter_template_path(rrd_page_project, widget.template) if rrd_page_project &&
                    user.allowed_to?(:view_reporter_dashboards_reports, rrd_page_project)) %>
-  <% rrd_why = RedmineReporterDashboards::FailureText.key(rrd_diagnostic, rrd_page ? :block : :page) %>
+  <% rrd_surface = rrd_page ? :block : :page %>
+  <% rrd_why = RedmineReporterDashboards::FailureText.key(rrd_diagnostic, rrd_surface) %>
   <p class="warning reporter-report-diagnostic">
-    <%= rrd_why ? l(rrd_why) : l(RedmineReporterDashboards::Reporting::Diagnostic::ORIGIN_LABEL_KEYS
+    <%= rrd_why ? l(rrd_why, **RedmineReporterDashboards::FailureText.options(rrd_diagnostic, rrd_surface)) : l(RedmineReporterDashboards::Reporting::Diagnostic::ORIGIN_LABEL_KEYS
                                    .fetch(rrd_diagnostic.origin)) %>
     <% if rrd_why && rrd_page %>
       <%= link_to l(:label_reporter_open_report), rrd_page %>
