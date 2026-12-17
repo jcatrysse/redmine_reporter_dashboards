@@ -10,6 +10,13 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Usability fixes, round 4
+
+- **A report with accents, euro signs or dashes renders as fast as one without.** One
+  non-ASCII character made the asset pass and the escaping pass slow down with the square of
+  the report's size: a 300-row list in a My page block took more than 30 s. Both passes are
+  now linear.
+
 ### Usability fixes, round 3
 
 - **A script or stylesheet can be pinned to its hash.** A line of the asset host allowlist

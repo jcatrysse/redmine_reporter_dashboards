@@ -103,8 +103,12 @@ module RedmineReporterDashboards
 
       attr_reader :html, :origin
 
+      # `@html` is the document; `@bytes` is the same bytes tagged binary, and every index
+      # below is a BYTE offset into it. See `Offsets` for why, and for the conversion back to
+      # the character spans this class has always answered.
       def initialize(html, origin: Origin.new)
         @html = html.to_s
+        @bytes = Offsets.identity?(@html) ? @html : @html.b
         @origin = origin
       end
 
@@ -123,13 +127,13 @@ module RedmineReporterDashboards
       def scan
         references = []
         index = 0
-        length = @html.length
+        length = @bytes.bytesize
         # Depth inside `<svg>`/`<math>`, where XML rules apply and `/>` really closes an
         # element. Zero everywhere else. See RAW_TEXT's comment for why this is tracked
         # rather than assumed either way.
         @foreign_depth = 0
 
-        while (open = @html.index('<', index))
+        while (open = @bytes.index('<', index))
           index = handle(open, references)
           break if index.nil? || index > length
         end
@@ -139,7 +143,7 @@ module RedmineReporterDashboards
         # attributes are still being read, and a `<style>` body is scanned once per pattern
         # rather than once per position. Document order is what a reader of the reference
         # list expects and what the resolver's disjointness assertion is stated in.
-        references.sort_by { |reference| reference.span.first }
+        in_characters(references).sort_by { |reference| reference.span.first }
       end
 
       # The whole subject treated as CSS. Public rather than reached with `send` from the
@@ -148,30 +152,126 @@ module RedmineReporterDashboards
       # entry point exists at all.
       def scan_css_only
         references = []
-        scan_css(0, @html.length, references)
-        references.sort_by { |reference| reference.span.first }
+        scan_css(0, @bytes.bytesize, references)
+        in_characters(references).sort_by { |reference| reference.span.first }
+      end
+
+      # CHARACTER OFFSETS AND BYTE OFFSETS OF ONE STRING, converted in ONE forward pass.
+      #
+      # On a String that is not ASCII-only, `text[i]`, `text.index(x, i)` and `text[i, n] = y`
+      # cost O(i): Ruby counts characters from the start to find where character `i` is. This
+      # scanner indexed by character and was therefore quadratic: one `é` in a 450 KB report
+      # made a My page block take 6.6 s instead of 0.45 s (round 4, point 1). So the scan runs
+      # on bytes and `Resolver#splice` writes bytes, and the spans they exchange stay in
+      # characters, as they always were. These two methods are the only conversion.
+      #
+      # Both take offsets in ascending order and answer a Hash from each to the other kind.
+      # Each step counts only the text between two consecutive offsets, so a call is linear in
+      # the text, whatever the characters.
+      module Offsets
+        module_function
+
+        # True when a character offset and a byte offset are the same number everywhere.
+        def identity?(text)
+          text.bytesize == text.length
+        end
+
+        # `{ byte_offset => character_offset }`. Every byte offset must start a character,
+        # which holds for the scanner: it stops only at ASCII bytes, and in UTF-8 an ASCII
+        # byte is never part of a longer character.
+        def chars_for_bytes(text, byte_offsets)
+          return byte_offsets.to_h { |offset| [offset, offset] } if identity?(text)
+
+          out = {}
+          byte_at = 0
+          char_at = 0
+          byte_offsets.each do |offset|
+            if offset > byte_at
+              char_at += text.byteslice(byte_at, offset - byte_at).length
+              byte_at = offset
+            end
+            out[offset] = char_at
+          end
+          out
+        end
+
+        # `{ character_offset => byte_offset }`. A character is at most four bytes, so `n`
+        # characters from a known byte offset lie within the next `4 * n` bytes: that slice
+        # is cut once and counted, rather than counting from the start of the text.
+        def bytes_for_chars(text, char_offsets)
+          return char_offsets.to_h { |offset| [offset, offset] } if identity?(text)
+
+          out = {}
+          byte_at = 0
+          char_at = 0
+          char_offsets.each do |offset|
+            if offset > char_at
+              window = text.byteslice(byte_at, (offset - char_at) * 4).to_s
+              byte_at += window[0, offset - char_at].to_s.bytesize
+              char_at = offset
+            end
+            out[offset] = byte_at
+          end
+          out
+        end
       end
 
       private
+
+      # The references with their byte spans turned into character spans.
+      def in_characters(references)
+        return references if @bytes.equal?(@html)
+
+        offsets = references.flat_map do |reference|
+          [reference.span, reference.element_span].compact.flat_map do |start, length|
+            length.nil? ? [start] : [start, start + length]
+          end
+        end
+        chars = Offsets.chars_for_bytes(@html, offsets.sort.uniq)
+        references.map { |reference| rebuild(reference, chars) }
+      end
+
+      def rebuild(reference, chars)
+        Reference.new(raw: reference.raw, usage: reference.usage,
+                      span: character_span(reference.span, chars), origin: reference.origin,
+                      element_span: character_span(reference.element_span, chars),
+                      candidates: reference.candidates,
+                      element_attributes: reference.element_attributes,
+                      from_css: reference.from_css?)
+      end
+
+      def character_span(span, chars)
+        return nil if span.nil?
+
+        start, length = span
+        [chars.fetch(start), length.nil? ? nil : chars.fetch(start + length) - chars.fetch(start)]
+      end
+
+      # A value read from the binary copy, tagged as the document is.
+      def text(value)
+        return value if value.nil? || @bytes.equal?(@html)
+
+        value.dup.force_encoding(@html.encoding)
+      end
 
       # Returns the index to continue from. One method so every branch is forced to
       # answer "and where does the next token start?" — the bug this shape prevents is an
       # infinite loop on a malformed tag, which `spec/assets/document_scanner_spec.rb`
       # tests for with an unterminated comment and an unterminated tag.
       def handle(open, references)
-        return skip_to(open, '-->', 3) if @html[open, 4] == '<!--'
-        return skip_to(open, '>', 1) if %w[! ?].include?(@html[open + 1])
-        return close_tag(open) if @html[open + 1] == '/'
+        return skip_to(open, '-->', 3) if @bytes[open, 4] == '<!--'
+        return skip_to(open, '>', 1) if %w[! ?].include?(@bytes[open + 1])
+        return close_tag(open) if @bytes[open + 1] == '/'
 
-        match = TAG_NAME.match(@html[open + 1, 64].to_s)
+        match = TAG_NAME.match(@bytes[open + 1, 64].to_s)
         return open + 1 if match.nil?
 
         name = match[1].downcase
         tag_end = tag_end_index(open)
-        return @html.length if tag_end.nil?
+        return @bytes.bytesize if tag_end.nil?
 
         attributes = parse_attributes(open + 1 + match[1].length, tag_end)
-        self_closing = @html[tag_end - 1] == '/'
+        self_closing = @bytes[tag_end - 1] == '/'
 
         collect(name, attributes, open, tag_end, references)
 
@@ -189,7 +289,7 @@ module RedmineReporterDashboards
           body_end, element_end = raw_text_bounds(name, tag_end + 1)
 
           if name == 'style'
-            scan_css(tag_end + 1, body_end || @html.length, references)
+            scan_css(tag_end + 1, body_end || @bytes.bytesize, references)
           elsif !body_end.nil?
             # ONLY when the element was actually closed. An unterminated `<script src=…>`
             # would otherwise get an element span running to the end of the document, and
@@ -197,7 +297,7 @@ module RedmineReporterDashboards
             patch_element_span(references, name, open, element_end)
           end
 
-          return body_end.nil? ? @html.length : element_end
+          return body_end.nil? ? @bytes.bytesize : element_end
         end
 
         tag_end + 1
@@ -205,15 +305,15 @@ module RedmineReporterDashboards
 
       # A closing tag is skipped, except that leaving `</svg>` leaves foreign content.
       def close_tag(open)
-        match = TAG_NAME.match(@html[open + 2, 64].to_s)
+        match = TAG_NAME.match(@bytes[open + 2, 64].to_s)
         @foreign_depth -= 1 if match && FOREIGN_ROOTS.include?(match[1].downcase) &&
                                @foreign_depth.positive?
         skip_to(open, '>', 1)
       end
 
       def skip_to(open, terminator, terminator_length)
-        found = @html.index(terminator, open + 2)
-        found.nil? ? @html.length : found + terminator_length
+        found = @bytes.index(terminator, open + 2)
+        found.nil? ? @bytes.bytesize : found + terminator_length
       end
 
       # The index of the tag's closing `>`, skipping any `>` inside a quoted attribute
@@ -221,8 +321,8 @@ module RedmineReporterDashboards
       def tag_end_index(open)
         position = open + 1
         quote = nil
-        while position < @html.length
-          char = @html[position]
+        while position < @bytes.bytesize
+          char = @bytes[position]
           if quote
             quote = nil if char == quote
           elsif char == '"' || char == "'"
@@ -239,7 +339,7 @@ module RedmineReporterDashboards
       # without re-finding anything. A valueless attribute gets a nil span and is skipped
       # by every consumer.
       def parse_attributes(from, tag_end)
-        segment = @html[from...tag_end].to_s
+        segment = @bytes[from...tag_end].to_s
         attributes = []
         position = 0
 
@@ -287,7 +387,7 @@ module RedmineReporterDashboards
       # checks is the one the engine would have checked.
       def element_attributes(attributes)
         attributes.each_with_object({}) do |attribute, out|
-          out[attribute[:name]] = attribute[:value] unless out.key?(attribute[:name])
+          out[attribute[:name]] = text(attribute[:value]) unless out.key?(attribute[:name])
         end
       end
 
@@ -334,11 +434,11 @@ module RedmineReporterDashboards
                                         .reject(&:empty?)
           return [] if candidates.empty?
 
-          return [Reference.new(raw: candidates.first, usage: usage, span: attribute[:span],
+          return [Reference.new(raw: text(candidates.first), usage: usage, span: attribute[:span],
                                 origin: origin, candidates: candidates.length)]
         end
 
-        [Reference.new(raw: attribute[:value], usage: usage, span: attribute[:span],
+        [Reference.new(raw: text(attribute[:value]), usage: usage, span: attribute[:span],
                        origin: origin, element_span: element_span,
                        element_attributes: element_attributes)]
       end
@@ -366,15 +466,15 @@ module RedmineReporterDashboards
       # downcased copy is a whole extra document allocated per raw-text element, which on
       # a 2 000-row report with a script block per chart is measurable for no reason.
       def raw_text_bounds(name, from)
-        closing = @html.index(/<\/#{Regexp.escape(name)}/i, from)
-        return [nil, @html.length] if closing.nil?
+        closing = @bytes.index(/<\/#{Regexp.escape(name)}/i, from)
+        return [nil, @bytes.bytesize] if closing.nil?
 
-        gt = @html.index('>', closing)
-        [closing, gt.nil? ? @html.length : gt + 1]
+        gt = @bytes.index('>', closing)
+        [closing, gt.nil? ? @bytes.bytesize : gt + 1]
       end
 
       def scan_css(from, to, references)
-        segment = @html[from...to].to_s
+        segment = @bytes[from...to].to_s
 
         [[CSS_URL, [1, 2, 3]], [CSS_IMPORT, [1, 2]]].each do |pattern, groups|
           position = 0
@@ -383,7 +483,7 @@ module RedmineReporterDashboards
             if group && !match[group].strip.empty?
               usage = pattern == CSS_IMPORT ? :stylesheet : css_usage(match[group])
               references << Reference.new(
-                raw: match[group], usage: usage,
+                raw: text(match[group]), usage: usage,
                 span: [from + match.begin(group), match[group].length], origin: origin,
                 from_css: true
               )

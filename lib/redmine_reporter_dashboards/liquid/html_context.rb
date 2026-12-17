@@ -4,6 +4,85 @@ require 'cgi'
 
 module RedmineReporterDashboards
   module Liquid
+    # A String read by CHARACTER offset in O(1), for `HtmlContext` and `JsLexer`.
+    #
+    # Both readers step through a piece one character at a time with `text[i]` and
+    # `text.index(x, i)`. On a String that is not ASCII-only each of those costs O(i), because
+    # Ruby counts characters from the start to find where character `i` is, so one `é` in a
+    # 200 KB piece made reading it take 4 s (markup) and 17 s (a script) instead of 0.1 s
+    # (round 4, point 1). This view counts once, keeps where each character starts, and answers
+    # the few String methods the two readers use with the same values a String gives.
+    # An ASCII-only piece is read as the String itself.
+    class IndexedText
+      def self.wrap(string)
+        string.bytesize == string.length ? string : new(string)
+      end
+
+      attr_reader :length
+
+      def initialize(string)
+        @string = string
+        # Searched as bytes: `byteindex` refuses an offset inside what it takes for a character,
+        # and in a String with broken UTF-8 it takes a stray continuation byte for part of the
+        # character before it, where `each_char` and `[]` read it as a character of its own.
+        @bytes = string.b
+        @starts = [0]
+        string.each_char { |char| @starts << (@starts.last + char.bytesize) }
+        @length = @starts.length - 1
+      end
+
+      def to_s
+        @string
+      end
+
+      def [](start, count = nil)
+        return range(start) if start.is_a?(Range)
+        return @string[start, count] if start.negative? || (count && count.negative?)
+
+        if count.nil?
+          start < @length ? slice(start, 1) : nil
+        else
+          start <= @length ? slice(start, count) : nil
+        end
+      end
+
+      def index(needle, offset = 0)
+        return @string.index(needle, offset) if offset.negative? || !needle.is_a?(String) ||
+                                                 !needle.ascii_only?
+        return nil if offset > @length
+
+        found = @bytes.index(needle.b, @starts[offset])
+        found && @starts.bsearch_index { |start| start >= found }
+      end
+
+      def end_with?(*suffixes)
+        @string.end_with?(*suffixes)
+      end
+
+      def downcase
+        IndexedText.wrap(@string.downcase)
+      end
+
+      private
+
+      def range(range)
+        first = range.begin || 0
+        last = if range.end.nil? then @length
+               elsif range.exclude_end? then range.end
+               else range.end + 1
+               end
+        return @string[range] if first.negative? || last.negative?
+        return nil if first > @length
+
+        slice(first, [last - first, 0].max)
+      end
+
+      def slice(start, count)
+        stop = [start + count, @length].min
+        @string.byteslice(@starts[start], @starts[stop] - @starts[start])
+      end
+    end
+
     # Where in an HTML document the text read so far leaves us: in text, in a tag (its name, an
     # attribute name, or a value and how it is quoted), in a comment, inside a raw-text element
     # (`<script>`, `<style>`, `<xmp>`, `<iframe>`, `<noscript>`, …), an RCDATA one (`<textarea>`,
@@ -156,7 +235,7 @@ module RedmineReporterDashboards
       # is refused (`pending?`): carry the state across, or fail closed (OpenAI cross-review on
       # dacbc6f, finding 2).
       def feed(text)
-        text = @carry + text.to_s
+        text = IndexedText.wrap(@carry + text.to_s)
         @carry = +''
         i = 0
         n = text.length
@@ -528,7 +607,7 @@ module RedmineReporterDashboards
       end
 
       def feed(source)
-        text = @held + source.to_s
+        text = IndexedText.wrap(@held + source.to_s)
         @held = +''
         i = 0
         while i < text.length && @state != :unknown
@@ -545,10 +624,11 @@ module RedmineReporterDashboards
       # code, a `\` that escapes the next character in a string or regex, a `*` that may close a
       # block comment. Advancing past it as if the next character were here lost the escape:
       # `"\{{ e }}"` closed the string early (OpenAI cross-review on dacbc6f, finding 3).
+      # Only the last three characters of a piece can be held, so only they are measured.
       def needs_next?(text, i)
         last = i == text.length - 1
         case @state
-        when :code then holdable?(text[i..])
+        when :code then text.length - i < 4 && holdable?(text[i..])
         when :string, :regex, :regex_class then last && text[i] == '\\'
         when :block then last && text[i] == '*'
         else false

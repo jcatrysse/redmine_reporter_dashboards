@@ -784,19 +784,30 @@ module RedmineReporterDashboards
         state.encoded[bytes] ||= "data:#{content_type};base64,#{[bytes].pack('m0')}"
       end
 
-      # ONE SPLICE, right to left, so every recorded span still refers to the ORIGINAL
-      # offsets when it is applied. Left to right would invalidate every span after the
-      # first replacement, and the symptom would be a document that is subtly shredded
-      # rather than one that obviously fails.
+      # ONE SPLICE, built forward into a new String from the ORIGINAL, so every recorded span
+      # still refers to the offsets it was recorded at. Editing in place left to right would
+      # invalidate every span after the first replacement, and the symptom would be a
+      # document that is subtly shredded rather than one that obviously fails.
+      #
+      # The spans are characters and the copy is done in bytes: `out[start, length] = text` on
+      # a String that is not ASCII-only costs O(start), so a document with many references
+      # and one `é` was quadratic (see `DocumentScanner::Offsets`).
       def splice(html, replacements)
         return html.dup if replacements.empty?
 
         ordered = replacements.sort_by { |start, length, _| [-start, -length] }
         assert_disjoint!(ordered)
 
-        out = html.dup
-        ordered.each { |start, length, text| out[start, length] = text }
-        out
+        bytes = DocumentScanner::Offsets.bytes_for_chars(
+          html, ordered.flat_map { |start, length, _| [start, start + length] }.sort.uniq
+        )
+        out = String.new(encoding: html.encoding, capacity: html.bytesize)
+        cursor = 0
+        ordered.reverse_each do |start, length, text|
+          out << html.byteslice(cursor, bytes[start] - cursor) << text
+          cursor = bytes[start + length]
+        end
+        out << html.byteslice(cursor, html.bytesize - cursor)
       end
 
       # Two replacements over the same bytes would make the output depend on their order, which
