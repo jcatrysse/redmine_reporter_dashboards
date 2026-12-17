@@ -249,8 +249,10 @@ else
         expect(result.reporter_installed?).to be(false)
       end
 
-      it 'still reports the query it could not answer' do
-        expect(result.notes.join).to include('query 4')
+      # UX-41: what it could not find, in the administrator's terms; no request-log question.
+      it 'still reports what it could not find' do
+        expect(result.notes.join).to include('report_schedules is not present')
+        expect(result.notes.join).not_to include('query 4')
       end
 
       it 'returns empty counts rather than nil' do

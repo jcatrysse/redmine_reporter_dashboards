@@ -35,7 +35,7 @@ class ReporterDashboardsNavigationSystemTest < ReporterDashboardsSystemTestCase
       edit_project_reporter_template_path(@project, @template) => /Edit - Weekly sheet/,
       new_project_reporter_template_path(@project) => /New report template/,
       project_reporter_schedules_path(@project) => /\AReport schedules/,
-      project_reporter_schedule_path(@project, @schedule) => /Weekly sheet - Report schedules/,
+      project_reporter_schedule_path(@project, @schedule) => /Weekly sheet \(Weekly, from [^)]+\) - Report schedules/,
       new_project_reporter_schedule_path(@project) => /New schedule/,
       edit_project_reporter_schedule_path(@project, @schedule) => /Edit - Weekly sheet/,
       project_reporter_mail_sends_path(@project) => /\ASent reports/,

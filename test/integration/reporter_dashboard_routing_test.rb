@@ -72,11 +72,22 @@ class ReporterDashboardRoutingTest < Redmine::RoutingTest
     should_route 'DELETE /admin/reporter_dashboards/schedules/7' => "#{controller}#destroy_schedule", id: '7'
     should_route 'POST /admin/reporter_dashboards/share_links/7/revoke' =>
                  "#{controller}#revoke_share_link", id: '7'
+    # UX-06 and UX-09.
+    should_route 'GET /admin/reporter_dashboards/templates/context_menu' => "#{controller}#templates_context_menu"
+    should_route 'GET /admin/reporter_dashboards/templates/bulk_edit' => "#{controller}#templates_bulk_edit"
+    should_route 'POST /admin/reporter_dashboards/templates/bulk_update' => "#{controller}#templates_bulk_update"
+    should_route 'DELETE /admin/reporter_dashboards/templates' => "#{controller}#templates_bulk_destroy"
+    should_route 'GET /admin/reporter_dashboards/templates/7/history' => "#{controller}#template_history", id: '7'
+    should_route 'GET /admin/reporter_dashboards/templates/7/diff' => "#{controller}#template_diff", id: '7'
+    should_route 'POST /admin/reporter_dashboards/templates/7/restore' => "#{controller}#template_restore", id: '7'
   end
 
   def test_admin_overview_state_changes_are_never_a_get
     assert_equal ['GET'], verbs_for('/admin/reporter_dashboards')
-    assert_equal ['POST'], verbs_for('/admin/reporter_dashboards/templates')
+    # UX-06's bulk delete shares the collection path, as a DELETE.
+    assert_equal %w[DELETE POST], verbs_for('/admin/reporter_dashboards/templates').sort
+    assert_equal ['POST'], verbs_for('/admin/reporter_dashboards/templates/bulk_update')
+    assert_equal ['POST'], verbs_for('/admin/reporter_dashboards/templates/:id/restore')
     assert_equal ['POST'], verbs_for('/admin/reporter_dashboards/templates/preview')
     assert_equal ['POST|PATCH'], verbs_for('/admin/reporter_dashboards/templates/:id/preview')
     assert_equal ['PATCH'], verbs_for('/admin/reporter_dashboards/templates/:id')

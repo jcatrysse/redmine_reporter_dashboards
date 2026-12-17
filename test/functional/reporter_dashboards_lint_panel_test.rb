@@ -452,10 +452,13 @@ class ReporterDashboardsLintPanelTest < ActionController::TestCase
   # EVERY ACCESSOR THE GENERATOR REPORTS IS IN THE PAGE, compared as a set rather than by
   # spot-checking three of them: a view that dropped the loop's last section, or printed the
   # name without the snippet, would pass a "does it mention issue.subject" test.
+  # UX-14: of THIS installation — the sections of an absent plugin's objects are left out of
+  # the sidebar (`sections_for_installation`); `docs/drop-reference.md` keeps them all and the
+  # parity gate holds that file to `sections`.
   def test_the_sidebar_carries_the_whole_generated_surface
     get :new, params: { project_id: @project.identifier }
 
-    RedmineReporterDashboards::Liquid::DropReference.sections.each do |section|
+    RedmineReporterDashboards::Liquid::DropReference.sections_for_installation.each do |section|
       section.accessors.each do |accessor|
         assert_include ERB::Util.html_escape(accessor.snippet(section.variable)), response.body,
                        "#{section.klass}##{accessor.name} is missing from the sidebar"
