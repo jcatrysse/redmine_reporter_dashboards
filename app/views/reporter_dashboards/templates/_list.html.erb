@@ -2,7 +2,8 @@
   The list of a project's report templates: ONE partial for `templates#index` and for the
   project settings tab (curator decision 2026-12-12), so the two cannot come to differ.
 
-  Locals: `templates` (the actor's visible templates, see `Template.listed`) and `project`.
+  Locals: `templates` (the actor's visible templates, see `Template.listed`), `project` and,
+  optionally, `back_url`: where a bulk change returns to.
   Redmine's own chrome only: `table.list`, `p.nodata` (for "no data" and nothing else).
 %>
 <% reset_cycle('rrd_templates_list') %>
@@ -11,16 +12,20 @@
       may edit, and `hascontextmenu`, which is all core's `context_menu.js` needs. No box and
       no menu for a reader, who could change nothing with them. %>
   <% rrd_editable = templates.select { |template| template.editable_by?(User.current) }.map(&:id) %>
-  <%# `bulk: false` where the list is a fragment loaded into the project settings tab: core's
-      context menu script is bound on page load and is not on that page, so boxes there would
-      do nothing (independent review). The template list page has them. %>
-  <% rrd_boxes = local_assigns.fetch(:bulk, true) && rrd_editable.any? %>
+  <% rrd_boxes = rrd_editable.any? %>
+  <%# Round 4, point 3: on the project settings tab too. That tab is fetched into the page by
+      core's `getRemoteTab`, so `content_for :header_tags` has no head to reach there; jQuery
+      runs the scripts of the fetched fragment, so the fragment carries the two files itself.
+      Its rows go back to the settings tab after a change, not to the fragment's own URL. %>
+  <% rrd_fragment = request.xhr? %>
+  <% rrd_back = local_assigns[:back_url] || url_for(params: request.query_parameters) %>
+  <%= reporter_template_list_assets(fragment: rrd_fragment, context_menu: rrd_boxes) %>
   <%= form_tag({}, data: { cm_url: project_reporter_templates_context_menu_path(project) }) do %>
-  <%= hidden_field_tag 'back_url', url_for(params: request.query_parameters), id: nil %>
+  <%= hidden_field_tag 'back_url', rrd_back, id: nil %>
   <%# UX-32 — core's `autoscroll`, as on Administration -> Users: at phone width the list
       scrolls sideways in its box instead of being cut off with its row actions. %>
   <div class="autoscroll">
-  <table class="list">
+  <table class="list reporter-templates">
     <thead>
       <tr>
         <% if rrd_boxes %>
@@ -33,7 +38,12 @@
         <th><%= l(:field_description) %></th>
         <th><%= l(:field_redmine_reporter_dashboards_template_output) %></th>
         <th><%= l(:field_visible) %></th>
-        <th><%= l(:field_author) %></th>
+        <%# Round 4, point 3 (Jan's choice A): global or not is a column, as Project settings »
+            Versions shows its "Sharing", with core's own words, which mean the same here: a
+            project template is in its project only, a global one in every project. No Author
+            column: core's configuration lists (versions, custom fields) have none, and the
+            template's page names its author. %>
+        <th><%= l(:field_sharing) %></th>
         <th></th>
       </tr>
     </thead>
@@ -56,19 +66,14 @@
             <% unless template.enabled %>
               <span class="badge badge-status-locked"><%= l(:label_reporter_template_disabled) %></span>
             <% end %>
-            <%# T-45 — A GLOBAL TEMPLATE IS LISTED IN EVERY PROJECT, so it says so. Without
-                the marker the same name appears in several projects' lists and a reader
-                has no way to tell one shared report from several identically named ones —
-                and editing it is admin-only, which is a surprise worth signalling before
-                somebody presses Edit rather than after. %>
-            <% if template.project_id.nil? %>
-              <span class="badge badge-status-open"><%= l(:label_reporter_template_global) %></span>
-            <% end %>
           </td>
-          <td class="description"><%= template.description %></td>
-          <td><%= l(:"label_reporter_template_output_#{template.output}") %></td>
-          <td><%= reporter_template_visibility_label(template) %></td>
-          <td><%= link_to_user(template.author) %></td>
+          <%# One line, cut off; the whole text on hover. %>
+          <td class="description" title="<%= template.description %>"><span><%= template.description %></span></td>
+          <td class="output"><%= reporter_template_output_short(template) %></td>
+          <td class="visibility"><%= reporter_template_visibility_label(template) %></td>
+          <td class="sharing">
+            <%= l(template.project_id.nil? ? :label_version_sharing_system : :label_version_sharing_none) %>
+          </td>
           <td class="buttons">
             <% if rrd_row_editable %>
               <%#
@@ -98,7 +103,6 @@
   </table>
   </div>
   <% end %>
-  <%= context_menu if rrd_boxes %>
 <% else %>
   <p class="nodata"><%= l(:label_no_data) %></p>
 <% end %>

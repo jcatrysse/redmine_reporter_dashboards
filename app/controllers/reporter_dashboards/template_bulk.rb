@@ -63,7 +63,7 @@ module ReporterDashboards
 
     # :unchanged, nil ("For all projects"), a Project, or :refused.
     def bulk_target
-      if params[:template_for_all].to_s == '1'
+      if params[:template_for_all].to_s == '1' || bulk_attributes[:project_id].to_s == TemplateAuthoring::FOR_ALL_PROJECTS
         return User.current.admin? ? nil : :refused
       end
 

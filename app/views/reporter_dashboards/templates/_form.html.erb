@@ -125,38 +125,25 @@
     </p>
   <% end %>
 
-  <%# UX-04 — WHERE THE TEMPLATE LIVES, as core's saved-query form says it: "For all projects"
-      for an administrator, and on edit (or a new template in Administration, which has no
-      project of its own) the project, among those where this user may create templates.
-      Neither is a template attribute: `TemplateAuthoring#apply_scope` reads and checks them.
-      The select is disabled by script while the box is ticked; with JavaScript off both are
-      sent and the ticked box wins, so nothing is lost. %>
-  <% rrd_for_all = @template.project_id.nil? %>
-  <% if User.current.admin? %>
-    <p>
-      <label for="template_for_all"><%= l(:field_is_for_all) %></label>
-      <%= hidden_field_tag 'template_for_all', '0', id: nil %>
-      <%= check_box_tag 'template_for_all', '1', rrd_for_all %>
-    </p>
-  <% end %>
-  <% if (!@template.new_record? || @project.nil?) && (User.current.admin? || scope_projects.size > 1) %>
+  <%# UX-04 — WHERE THE TEMPLATE LIVES, in ONE select (round 4, point 4). It was a "For all
+      projects" box with a project select under it, greyed while the box was ticked, which
+      read as "a project must be chosen" on every global template (Jan, 2026-12-16). Now the
+      select is the whole answer, as Project settings » Versions has one "Sharing" select:
+      "For all projects" first, for an administrator only (Redmine has no role grant outside
+      a project), then the projects where this user may create templates. A new template in
+      a project offers only that project and, to an administrator, "For all projects"; there
+      is no select when there is nothing to choose. Not a template attribute:
+      `TemplateAuthoring#apply_scope` reads and checks it. %>
+  <% rrd_projects = @template.new_record? && @project ? [@project] : scope_projects %>
+  <% if rrd_projects.size + (User.current.admin? ? 1 : 0) > 1 %>
     <p>
       <%= label_tag 'template_project_id', l(:field_project) %>
+      <%= hidden_field_tag 'template_for_all', '0', id: nil %>
       <%= select_tag 'template[project_id]',
-                     project_tree_options_for_select(scope_projects,
-                                                     selected: @template.project || @project),
+                     reporter_template_scope_options(rrd_projects, reporter_template_scope_selected,
+                                                     for_all: User.current.admin?),
                      id: 'template_project_id' %>
     </p>
-    <%= javascript_tag do %>
-      (function () {
-        var box = document.getElementById('template_for_all');
-        var select = document.getElementById('template_project_id');
-        if (!box || !select) { return; }
-        function sync() { select.disabled = box.checked; }
-        box.addEventListener('change', sync);
-        sync();
-      })();
-    <% end %>
   <% end %>
 </div>
 

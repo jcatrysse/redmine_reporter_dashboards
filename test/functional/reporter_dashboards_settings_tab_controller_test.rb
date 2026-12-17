@@ -50,14 +50,30 @@ class ReporterDashboardsSettingsTabControllerTest < Redmine::ControllerTest
 
   # --- the content ---------------------------------------------------------------------
 
-  # Independent review — the fragment has no context-menu script, so it draws no boxes and no
-  # menu rows; the template list page has them.
-  def test_the_fragment_draws_no_bulk_boxes
+  # Round 4, point 3: the tab offers the boxes and the right-click menu, as the templates page
+  # does. The fragment carries core's context menu script and stylesheet itself (there is no
+  # head to put them in), and a bulk change returns to the settings tab, not to the fragment.
+  # It drew no boxes before, because the script was not there (independent review, round 2).
+  def test_the_fragment_draws_bulk_boxes_and_carries_the_context_menu
     fetch
 
     assert_response :success
-    assert_select 'input[name=?]', 'ids[]', count: 0
-    assert_select 'tr.hascontextmenu', count: 0
+    assert_select 'input[name=?]', 'ids[]', minimum: 1
+    assert_select 'tr.hascontextmenu', minimum: 1
+    assert_select 'form[data-cm-url=?]', "/projects/#{@project.identifier}/reporter/templates/context_menu"
+    assert_select 'script[src*=context_menu]', 1
+    assert_select 'link[rel=stylesheet][href*=context_menu]', 1
+    assert_select 'input[name=back_url][value=?]', "/projects/#{@project.identifier}/settings/reporter_dashboards"
+  end
+
+  # The settings page without JavaScript renders the same partial in a full page: the files go
+  # in its head there, once, as core's `context_menu` puts them.
+  def test_the_page_without_javascript_puts_the_context_menu_in_the_head
+    fetch(xhr: false)
+
+    assert_response :success
+    assert_select 'head script[src*=context_menu]', 1
+    assert_select '#content script[src*=context_menu]', 0
   end
 
   def test_a_member_with_every_permission_gets_both_lists_and_the_small_links_as_a_bare_fragment
@@ -330,13 +346,22 @@ class ReporterDashboardsSettingsTabOnSettingsPageTest < Redmine::ControllerTest
     get :settings, params: { id: @project.id }
 
     assert_response :success
-    assert_select 'a#tab-reporter_dashboards', text: I18n.t(:label_reporter_settings_tab)
+    # Round 4, point 4: named after what is on; this project has the reports module only.
+    assert_select 'a#tab-reporter_dashboards', text: I18n.t(:project_module_reporter_dashboards_reports)
     assert_select 'a#tab-reporter_dashboards[onclick^=?]', 'getRemoteTab('
     assert_select 'a#tab-reporter_dashboards[href=?]', "/projects/#{@project.identifier}/reporter/settings_tab"
     # The container exists and is EMPTY: nothing of the lists was rendered, so no query ran.
     assert_select '#tab-content-reporter_dashboards', 1
     assert_select '#tab-content-reporter_dashboards *', count: 0
     assert_select 'table.list td a', text: 'Weekly overview', count: 0
+  end
+
+  def test_the_tab_says_reports_and_dashboards_when_both_modules_are_on
+    @project.enable_module!(:reporter_project_dashboards)
+
+    get :settings, params: { id: @project.id }
+
+    assert_select 'a#tab-reporter_dashboards', text: I18n.t(:label_reporter_settings_tab)
   end
 
   def test_the_onclick_carries_the_three_strings_as_json_literals

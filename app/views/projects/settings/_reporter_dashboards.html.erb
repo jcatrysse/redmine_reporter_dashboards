@@ -39,7 +39,8 @@
   <h3><%= l(:label_reporter_template_plural) %></h3>
 
   <%= render partial: 'reporter_dashboards/templates/list',
-             locals: { templates: content.templates, project: project, bulk: false } %>
+             locals: { templates: content.templates, project: project,
+                       back_url: settings_project_path(project, tab: tab::NAME) } %>
 
   <%# SMALL LINKS under the list. The import form stays on the templates page; it is only
       offered to somebody holding BOTH authoring permissions, the conjunction the

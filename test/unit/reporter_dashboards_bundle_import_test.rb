@@ -328,6 +328,22 @@ class ReporterDashboardsBundleImportTest < ActiveSupport::TestCase
     assert_match(/skip, rename, overwrite/, error.message)
   end
 
+  # Round 4, point 4: the importer's own choice of "to any users", with the form's rule.
+  def test_an_actor_who_may_publish_imports_for_any_users
+    grant(:add_reporter_dashboards_templates, :manage_public_reporter_dashboards_templates)
+
+    BundleImport.new(project: @project, actor: @jsmith, public: true).apply(bundle(entry))
+
+    assert_equal Template::VISIBILITY_PUBLIC, Template.order(:id).last.visibility
+  end
+
+  def test_an_actor_who_may_not_publish_cannot_import_for_any_users
+    grant(:add_reporter_dashboards_templates)
+
+    assert_raises(ArgumentError) { BundleImport.new(project: @project, actor: @jsmith, public: true) }
+    assert_raises(ArgumentError) { BundleImport.new(project: nil, actor: @jsmith, public: true) }
+  end
+
   def test_an_import_without_an_actor_is_refused
     assert_raises(ArgumentError) do
       BundleImport.new(project: @project, actor: nil, on_conflict: 'skip')

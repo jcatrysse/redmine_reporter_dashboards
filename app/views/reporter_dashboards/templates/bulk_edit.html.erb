@@ -48,17 +48,13 @@
                      id: 'template_enabled' %>
     </p>
     <% if bulk_may_move? %>
-      <% if User.current.admin? %>
-        <p>
-          <label for="template_for_all"><%= l(:field_is_for_all) %></label>
-          <%= check_box_tag 'template_for_all', '1', false %>
-        </p>
-      <% end %>
+      <%# One select, as on the template form (round 4, point 4). %>
       <p>
         <%= label_tag 'template_project_id', l(:field_project) %>
         <%= select_tag 'template[project_id]',
                        content_tag('option', l(:label_no_change_option), value: '') +
-                         project_tree_options_for_select(bulk_scope_projects),
+                         reporter_template_scope_options(bulk_scope_projects, :none,
+                                                         for_all: User.current.admin?),
                        id: 'template_project_id' %>
       </p>
     <% end %>

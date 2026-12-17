@@ -44,6 +44,9 @@ module ReporterDashboards
       end
     end
 
+    # The value of "For all projects" in the project select (round 4, point 4).
+    FOR_ALL_PROJECTS = 'all'
+
     # The editor's project select reads `scope_projects`.
     def self.included(base)
       base.helper_method :scope_projects
@@ -205,12 +208,12 @@ module ReporterDashboards
     # A request that names nothing leaves the template where it is.
     def requested_scope(template, default_project)
       current = template.new_record? ? default_project : template.project
-      for_all = params[:template_for_all].to_s
+      for_all = scope_for_all
       return (current.nil? || User.current.admin?) ? nil : :refused if for_all == '1'
       return current if template.new_record? && default_project
       return current if current.nil? && for_all != '0'
 
-      raw = params[:template].respond_to?(:key?) ? params[:template][:project_id].to_s : ''
+      raw = requested_project_id
       return current || :refused if raw.empty?
 
       project = Project.find_by(id: raw)
@@ -218,6 +221,20 @@ module ReporterDashboards
       return project if project == current
 
       User.current.allowed_to?(:add_reporter_dashboards_templates, project) ? project : :refused
+    end
+
+    # The form's one select: its "For all projects" is `template_for_all=1`. A project there
+    # counts with the `template_for_all=0` the form sends beside it, as it always did.
+    def scope_for_all
+      scope_param == FOR_ALL_PROJECTS ? '1' : params[:template_for_all].to_s
+    end
+
+    def requested_project_id
+      scope_param == FOR_ALL_PROJECTS ? '' : scope_param
+    end
+
+    def scope_param
+      params[:template].respond_to?(:key?) ? params[:template][:project_id].to_s : ''
     end
 
     # `apply_scope` said no: a refusal it rendered already, or a move it would not make,

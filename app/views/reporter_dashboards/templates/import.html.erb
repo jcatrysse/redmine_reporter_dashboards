@@ -42,6 +42,19 @@
                                             [l(:"label_reporter_template_import_conflict_#{policy}"), policy]
                                           }, @import_policy) %>
       </p>
+      <%# Round 4, point 4: who may see the imported templates is the importer's choice, never
+          the file's; "to any users" only where the template form would offer it. %>
+      <% if @import_may_publish %>
+        <p>
+          <label><%= l(:field_visible) %></label>
+          <label class="block">
+            <%= radio_button_tag 'import_visibility', 'private', !@import_public %> <%= l(:label_visibility_private) %>
+          </label>
+          <label class="block">
+            <%= radio_button_tag 'import_visibility', 'public', @import_public %> <%= l(:label_visibility_public) %>
+          </label>
+        </p>
+      <% end %>
       <p>
         <label><%= l(:field_author) %></label>
         <%= User.current.name %>

@@ -186,3 +186,26 @@
 /* Build H1 — "Reset my saved layout" under a report block: core's `em.info` line (the size and
    colour of the degradations line), placed at the block's bottom right. */
 .reporter-user-state-reset { text-align: right; }
+
+/* Round 4, point 3 - the template list reads as core's lists: one line per row. The
+   description takes the width that is left and is cut off at its end (the whole text is in
+   its title); a name keeps room for a few words; the short columns do not wrap. */
+table.list.reporter-templates td.name {
+  min-width: 12em;
+}
+table.list.reporter-templates td.description {
+  width: 100%;
+  max-width: 0;
+  min-width: 8em;
+}
+table.list.reporter-templates td.description span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+table.list.reporter-templates td.output,
+table.list.reporter-templates td.visibility,
+table.list.reporter-templates td.sharing {
+  white-space: nowrap;
+}

@@ -868,8 +868,15 @@ module ReporterDashboards
         return refuse_import(l(:error_reporter_template_import_policy))
       end
 
-      Reporting::BundleImport.new(project: @import_global ? nil : @project, actor: User.current,
-                                  on_conflict: @import_policy, logger: Rails.logger)
+      # Round 4, point 4: the importer may make the new templates visible to any users, where
+      # the template form would let them.
+      target = @import_global ? nil : @project
+      @import_may_publish = Reporting::BundleImport.may_publish?(project: target, actor: User.current)
+      @import_public = params[:import_visibility] == 'public'
+      return deny_access if @import_public && !@import_may_publish
+
+      Reporting::BundleImport.new(project: target, actor: User.current, on_conflict: @import_policy,
+                                  logger: Rails.logger, public: @import_public)
     end
     helper_method :import_dropped_fields
 

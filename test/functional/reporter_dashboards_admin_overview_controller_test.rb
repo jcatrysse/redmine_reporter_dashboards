@@ -479,13 +479,14 @@ class ReporterDashboardsAdminOverviewControllerTest < ActionController::TestCase
     assert_equal @onlinestore.id, Template.order(:id).last.project_id
   end
 
-  def test_the_administration_form_offers_the_box_and_the_project
+  # Round 4, point 4: one select, "For all projects" first and chosen for a new template here.
+  def test_the_administration_form_offers_for_all_projects_and_the_project
     as_admin
     @onlinestore.enable_module!(:reporter_dashboards_reports)
 
     get :new_template
 
-    assert_select 'input#template_for_all[checked]'
+    assert_select 'select#template_project_id option[selected][value=all]'
     assert_select 'select#template_project_id option[value=?]', @onlinestore.id.to_s
   end
 

@@ -34,6 +34,49 @@ module ReporterDashboards
       end
     end
 
+    # Round 4, point 4: the options of the one select that says where a template lives.
+    # `selected` is a Project, nil for "For all projects", or :none for no selection.
+    def reporter_template_scope_options(projects, selected, for_all:)
+      options = project_tree_options_for_select(projects, selected: selected.is_a?(Project) ? selected : nil)
+      return options unless for_all
+
+      safe_join([content_tag('option', l(:field_is_for_all),
+                             value: ReporterDashboards::TemplateAuthoring::FOR_ALL_PROJECTS,
+                             selected: selected.nil?),
+                 options])
+    end
+
+    # Where the form's select points: what was just submitted, else where the template is, else
+    # (a new template) the project it is being created in.
+    def reporter_template_scope_selected
+      submitted = params[:template].respond_to?(:key?) ? params[:template][:project_id].to_s : ''
+      return nil if submitted == ReporterDashboards::TemplateAuthoring::FOR_ALL_PROJECTS
+
+      @template.project || (@template.new_record? && params[:template_for_all].to_s != '1' ? @project : nil)
+    end
+
+    # Round 4, point 3: the output in a few words, for the template list. The source decides
+    # what "one per" means.
+    def reporter_template_output_short(template)
+      return l(:label_reporter_template_output_short_combined) unless template.output == 'per_record'
+      return l(:label_reporter_template_output_short_per_time_entry) if template.source.to_s == 'time_entries'
+
+      l(:label_reporter_template_output_short_per_issue)
+    end
+
+    # What the template list needs besides core's page: the plugin stylesheet (one-line
+    # descriptions) and, with check boxes, core's context menu. On a page they go in the head,
+    # as core's `context_menu` puts them; in a fragment fetched into a tab they are printed in
+    # place, because there is no head left to reach.
+    def reporter_template_list_assets(fragment:, context_menu:)
+      tags = [stylesheet_link_tag('redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards')]
+      tags += [javascript_include_tag('context_menu'), stylesheet_link_tag('context_menu')] if context_menu
+      return safe_join(tags) if fragment
+
+      content_for(:header_tags, safe_join(tags))
+      nil
+    end
+
     # `Role.givable` is what the saved-query form offers, so the two forms cannot come to
     # disagree about which roles are selectable.
     def reporter_template_role_options

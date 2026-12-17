@@ -111,6 +111,15 @@ module RedmineReporterDashboards
         )
       end
 
+      # Round 4, point 4: named after what is on. RED on d272706.
+      it 'is called Reports when the project has the reports module and not the dashboards one' do
+        project = instance_double('Project', reporter_project_tabs: double('tabs', count: 0))
+        allow(project).to receive(:module_enabled?) { |name| name.to_sym == :reporter_dashboards_reports }
+
+        expect(described_class.tabs(project, actor_holding(:view_reporter_dashboards_reports)).first[:label])
+          .to eq(:project_module_reporter_dashboards_reports)
+      end
+
       it 'names a partial this repository actually contains' do
         # The remote controller renders this partial. A path core cannot find is an
         # ActionView::MissingTemplate when somebody opens the tab, so it is checked here

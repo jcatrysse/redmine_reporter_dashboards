@@ -36,6 +36,9 @@ module RedmineReporterDashboards
     # file has always been.
     PARTIAL = 'projects/settings/reporter_dashboards'
     LABEL = :label_reporter_settings_tab
+    # Round 4, point 4: the tab is named after what the project has on. The reports module is
+    # always on where the tab is shown (`tab_action`); the dashboards module may not be.
+    REPORTS_ONLY_LABEL = :project_module_reporter_dashboards_reports
 
     # The sections this tab can show, in the order the partial prints them, each with the
     # permission that opens it.
@@ -90,6 +93,10 @@ module RedmineReporterDashboards
       nil
     end
 
+    def self.label(project)
+      project&.module_enabled?(:reporter_project_dashboards) ? LABEL : REPORTS_ONLY_LABEL
+    end
+
     # Zero or one tab, in the shape core's `render_tabs` reads. A REMOTE tab has no `partial:`;
     # `ProjectsHelperPatch` adds the two URL-dependent keys (`onclick`, `url`), which need
     # the view's route helpers and so cannot be built in this pure function.
@@ -97,7 +104,7 @@ module RedmineReporterDashboards
       action = tab_action(project, actor)
       return [] if action.nil?
 
-      [{ name: NAME, action: action, remote: true, label: LABEL }]
+      [{ name: NAME, action: action, remote: true, label: label(project) }]
     end
 
     # What the partial prints. Every field is nil when its section is not visible, so a

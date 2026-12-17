@@ -21,6 +21,21 @@ template that can cover spent time.
   slower, than a block allows, to narrow the query or open the report on its own page, and
   links to that page. The template page, the failure mail and the failure PDF say the same
   for the report, PDF and file limits. The correlation id stays.
+- **The template list reads like core's lists.** Global or not is a "Sharing" column with
+  core's words ("With all projects", "Not shared"), as on Project settings, Versions. The
+  description is one line, cut off, with the full text on hover. The output is a short label
+  ("One document", "One per issue"). The Author column is gone, as on core's configuration
+  lists; the template's page names its author.
+- **Check boxes and the right-click menu on the project settings tab too**, as on the
+  template list page: visibility, roles, enabled, project or global, delete. A change
+  returns to the settings tab.
+- **Where a template lives is one select**, "Project", with "For all projects" first for an
+  administrator. It replaces the "For all projects" box with a greyed project select under
+  it, which read as if a project had to be chosen. The bulk edit form uses the same select.
+- **The project settings tab is named after what is on**: "Reports" when the project has only
+  the reports module, "Reports and dashboards" with both.
+- **An import can make the new templates visible to any users**, for whoever may publish a
+  template there; private stays the default and the file still cannot choose.
 - **A report in a My page block uses the full width of the block.** The block did not load
   the plugin's stylesheet, so the report frame was 300 px wide and a wide list was cut off.
 

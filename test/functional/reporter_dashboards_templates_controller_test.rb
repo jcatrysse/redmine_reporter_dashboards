@@ -675,9 +675,16 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_select 'td', text: /Everywhere/
     assert_select 'td', text: /This project/
     # The marker, because the same name otherwise appears in every project's list with no
-    # way to tell one shared report from several identically named ones.
-    # UX-13: core's badge, in the name cell that core's lists start at the left (UX-03).
-    assert_select 'td.name span.badge', text: I18n.t(:label_reporter_template_global)
+    # way to tell one shared report from several identically named ones. Round 4, point 3
+    # (Jan's choice A): a Sharing column in core's words, as Project settings » Versions.
+    assert_select 'th', text: I18n.t(:field_sharing)
+    assert_select 'tr', text: /Everywhere/ do
+      assert_select 'td.sharing', text: I18n.t(:label_version_sharing_system)
+    end
+    assert_select 'tr', text: /This project/ do
+      assert_select 'td.sharing', text: I18n.t(:label_version_sharing_none)
+    end
+    assert_select 'td.name span.badge', count: 0
   end
 
   # UX-17 — Copy prefills a new, private template from one the user may edit; Create saves it.
@@ -1229,6 +1236,35 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
 
     assert_equal 'Sneaky', Template.order(:id).last.name
     assert_equal Template::VISIBILITY_PRIVATE, Template.order(:id).last.visibility
+  end
+
+  # Round 4, point 4: the IMPORTER may choose "to any users", where the template form would
+  # let them; the file still cannot. RED on d272706 (the choice did not exist).
+  def test_import_lets_a_member_who_may_publish_choose_to_any_users
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :edit_reporter_dashboards_templates, :manage_public_reporter_dashboards_templates)
+
+    post :import, params: { project_id: @project.identifier, file: uploaded_bundle }
+    assert_select 'input[type=radio][name=import_visibility][value=public]'
+
+    post :import_apply, params: { project_id: @project.identifier, import_token: import_token,
+                                  import_visibility: 'public' }
+
+    assert_equal Template::VISIBILITY_PUBLIC, Template.order(:id).last.visibility
+  end
+
+  def test_import_offers_and_accepts_to_any_users_only_where_the_form_would
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :edit_reporter_dashboards_templates)
+
+    post :import, params: { project_id: @project.identifier, file: uploaded_bundle }
+    assert_select 'input[name=import_visibility]', count: 0
+
+    assert_no_difference -> { Template.count } do
+      post :import_apply, params: { project_id: @project.identifier, import_token: import_token,
+                                    import_visibility: 'public' }
+    end
+    assert_response :forbidden
   end
 
   def test_import_refuses_a_file_naming_a_ruby_class_and_says_why

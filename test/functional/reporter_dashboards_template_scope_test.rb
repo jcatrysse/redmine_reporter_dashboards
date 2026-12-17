@@ -81,15 +81,63 @@ class ReporterDashboardsTemplateScopeTest < ActionController::TestCase
     assert_equal @project.id, record.reload.project_id
   end
 
-  def test_the_box_is_offered_to_an_administrator_only
+  # Round 4, point 4: one select says where a template lives. It replaced a "For all
+  # projects" box with a greyed project select under it; the rule is the same: only an
+  # administrator is offered "For all projects".
+  def test_for_all_projects_is_offered_to_an_administrator_only
     get :new, params: { project_id: @project.identifier }
+    # A member creating in a project has nothing to choose: it is made here.
+    assert_select 'select#template_project_id', count: 0
     assert_select 'input#template_for_all', count: 0
 
     as_admin
     get :new, params: { project_id: @project.identifier }
-    assert_select 'input#template_for_all[type=checkbox]'
-    # A new template in a project has no project select: it is made here, or for all.
-    assert_select 'select#template_project_id', count: 0
+    # A new template in a project: here (selected) or for all projects, nothing else.
+    assert_select 'select#template_project_id option', count: 2
+    assert_select 'select#template_project_id option[value=all]', text: I18n.t(:field_is_for_all)
+    assert_select 'select#template_project_id option[selected][value=?]', @project.id.to_s
+    assert_select 'input#template_for_all', count: 0
+  end
+
+  def test_an_administrator_creates_a_global_template_with_the_select
+    as_admin
+    post :create, params: { project_id: @project.identifier, template: form(project_id: 'all') }
+
+    assert_nil Template.find_by!(name: 'Made here').project_id
+  end
+
+  def test_the_select_on_a_global_template_says_for_all_projects_and_nothing_is_greyed
+    as_admin
+    record = template(project: nil)
+
+    get :edit, params: { project_id: @project.identifier, id: record.id }
+
+    assert_select 'select#template_project_id option[selected][value=all]'
+    assert_select 'select#template_project_id[disabled]', count: 0
+    assert_select 'input#template_for_all', count: 0
+  end
+
+  def test_an_administrator_moves_a_global_template_into_a_project_and_back
+    as_admin
+    record = template(project: nil)
+
+    # As the form sends it: the select and `template_for_all=0` beside it.
+    patch :update, params: { project_id: @project.identifier, id: record.id, template_for_all: '0',
+                             template: { name: 'Scoped', project_id: @target.id } }
+    assert_equal @target.id, record.reload.project_id
+
+    patch :update, params: { project_id: @target.identifier, id: record.id, template_for_all: '0',
+                             template: { name: 'Scoped', project_id: 'all' } }
+    assert_nil record.reload.project_id
+  end
+
+  def test_a_member_may_not_choose_for_all_projects_with_the_select
+    record = template
+    patch :update, params: { project_id: @project.identifier, id: record.id,
+                             template: { name: 'Scoped', project_id: 'all' } }
+
+    assert_response :forbidden
+    assert_equal @project.id, record.reload.project_id
   end
 
   # ------------------------------------------------------------------ moving

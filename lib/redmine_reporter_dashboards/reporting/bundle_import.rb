@@ -87,9 +87,13 @@ module RedmineReporterDashboards
         end
       end
 
-      attr_reader :project, :actor, :on_conflict
+      attr_reader :project, :actor, :on_conflict, :visibility
 
-      def initialize(project:, actor:, on_conflict: DEFAULT_CONFLICT_POLICY, logger: nil)
+      # `visibility:` is the IMPORTER's choice, never the file's (see `#create`): private by
+      # default, "to any users" only for whoever may publish a template in the target, as on
+      # the template form (round 4, point 4).
+      def initialize(project:, actor:, on_conflict: DEFAULT_CONFLICT_POLICY, logger: nil,
+                     public: false)
         # AN ACTOR IS REQUIRED (INV-1). `author_id` is what `edit_own_…` reads, so an
         # import with no actor would create templates nobody owns — and the overwrite arm
         # below has a permission check that would have nothing to ask about.
@@ -106,6 +110,20 @@ module RedmineReporterDashboards
         @actor = actor
         @on_conflict = policy
         @logger = logger
+        if public && !self.class.may_publish?(project: project, actor: actor)
+          raise ArgumentError, 'this actor may not import templates for any users'
+        end
+
+        @visibility = public ? template_class::VISIBILITY_PUBLIC : template_class::VISIBILITY_PRIVATE
+      end
+
+      # Whether this actor may make an imported template visible to any users in `project`
+      # (nil: global), which is `Template#visibility_editable_by?`'s rule.
+      def self.may_publish?(project:, actor:)
+        return true if actor.admin?
+        return false if project.nil?
+
+        actor.allowed_to?(:manage_public_reporter_dashboards_templates, project)
       end
 
       # WRITES NOTHING. See the class comment for the assertion that holds this.
@@ -336,7 +354,7 @@ module RedmineReporterDashboards
         # the receiving organisation can read — or edit — what they sent.
         template.project_id = project&.id
         template.author_id = actor.id
-        template.visibility = template_class::VISIBILITY_PRIVATE
+        template.visibility = visibility
 
         template.save!
 
