@@ -605,6 +605,36 @@ module RedmineReporterDashboards
           end
         end
 
+        # UX-14 — THE SIDEBAR'S SECTIONS: those this installation can reach. The helpdesk
+        # drops are reached only through `issue.helpdesk_ticket`, the to-do list drops only
+        # through `issue.todolists_with_positions`; without the plugin behind them they are
+        # reference for objects nobody here can have. `sections` itself stays complete,
+        # because `docs/drop-reference.md` is generated from it and must not depend on the
+        # machine that generates it.
+        PLUGIN_SECTIONS = {
+          'HelpdeskTicketDrop' => :helpdesk, 'JournalMessageDrop' => :helpdesk,
+          'ContactDrop' => :helpdesk, 'TodoListsDrop' => :todo_lists, 'TodoListDrop' => :todo_lists
+        }.freeze
+
+        def sections_for_installation
+          sections.reject do |section|
+            case PLUGIN_SECTIONS[section.klass.to_s.split('::').last]
+            when :helpdesk then !Batch.related_available?(:helpdesk_ticket)
+            when :todo_lists then !Batch.todo_lists_available?
+            else false
+            end
+          end
+        end
+
+        # The name a section is listed under: its variable, and where two sections share one
+        # (`list`, `issues`) the drop's own name beside it, so the two are told apart.
+        def section_title(section, all)
+          shared = all.count { |other| other.variable == section.variable } > 1
+          return section.variable unless shared
+
+          "#{section.variable} (#{section.klass.to_s.split('::').last.delete_suffix('Drop')})"
+        end
+
         # ---------------------------------------------------------------- parity
         #
         # BOTH DIRECTIONS, because they are different defects. An undocumented accessor is

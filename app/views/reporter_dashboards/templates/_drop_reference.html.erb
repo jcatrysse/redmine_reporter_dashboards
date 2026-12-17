@@ -29,9 +29,10 @@
 
 <p><em class="info"><%= l(:text_reporter_drop_reference_info) %></em></p>
 
-<% RedmineReporterDashboards::Liquid::DropReference.sections.each do |section| %>
+<% rrd_sections = RedmineReporterDashboards::Liquid::DropReference.sections_for_installation %>
+<% rrd_sections.each do |section| %>
   <details class="reporter-drop-reference">
-    <summary><%= section.variable %></summary>
+    <summary><%= RedmineReporterDashboards::Liquid::DropReference.section_title(section, rrd_sections) %></summary>
     <%# `reached_from` and `note` are English by construction — they name Liquid constructs
         (`{% for %}`, `issue.custom_field_values[42]`) and drop class names, which are not
         translated anywhere in this plugin. The LABELS around them are keys. Same split as

@@ -674,6 +674,32 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_select 'td.name span.badge', text: I18n.t(:label_reporter_template_global)
   end
 
+  # UX-14 — the sidebar lists what this installation can reach, and tells apart two groups
+  # that share a variable name.
+  def test_the_template_reference_lists_reachable_objects_with_distinct_names
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates)
+
+    get :new, params: { project_id: @project.identifier }
+
+    summaries = css_select('details.reporter-drop-reference summary').map { |node| node.text.strip }
+    helpdesk = RedmineReporterDashboards::Liquid::Batch.related_available?(:helpdesk_ticket)
+    assert_equal helpdesk, summaries.include?('ticket')
+    assert_equal summaries.uniq, summaries, 'two groups share one name'
+    assert_includes summaries, 'issue'
+  end
+
+  # UX-12 — a refused save keeps the stored name in the heading (round 1's heading helper).
+  def test_the_edit_heading_keeps_the_stored_name_after_a_refused_save
+    template = create_template(name: 'Quarterly')
+    grant(:view_reporter_dashboards_reports, :edit_reporter_dashboards_templates)
+
+    patch :update, params: { project_id: @project.identifier, id: template.id,
+                             template: template_params(name: '') }
+
+    assert_response :unprocessable_entity
+    assert_select '#content h2', text: /Quarterly/
+  end
+
   # UX-03, UX-32: core's cell classes, and row actions that are icons with a title.
   def test_the_list_uses_cores_cell_classes_and_icon_only_actions
     template = create_template(description: 'Weekly numbers')
