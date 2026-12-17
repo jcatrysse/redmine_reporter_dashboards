@@ -130,7 +130,7 @@ module RedmineReporterDashboards
 
             node['src'] = "/attachments/download/#{found.id}/#{ERB::Util.url_encode(found.filename)}"
             description = found.description.to_s.delete('"')
-            return if description.empty? || node['alt'].to_s != ''
+            return if description.strip.empty? || node['alt'].to_s != ''
 
             node['alt'] = description
             node['title'] = description

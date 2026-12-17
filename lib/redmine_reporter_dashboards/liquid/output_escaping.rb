@@ -369,7 +369,7 @@ module RedmineReporterDashboards
         end
         expanded = CGI.unescapeHTML(expanded) if mode == :text
         expanded = strip_private(expanded)
-        raise ::Liquid::MemoryError, 'Memory limits exceeded' if expanded.length > TEXT_BUDGET
+        raise ::Liquid::MemoryError, 'Memory limits exceeded' if expanded.length > text_budget(context)
 
         expanded
       end
@@ -388,6 +388,14 @@ module RedmineReporterDashboards
       # nothing. Each entry is bounded by TEXT_BUDGET, so a capture that doubles itself per row
       # raises `Liquid::MemoryError`, a typed failure.
       TEXT_BUDGET = 16_000_000
+
+      # TEXT_BUDGET, or the render's own output limit where an administrator raised it above
+      # that (`OutputLimits`), so a capture the report may print is not refused on its way.
+      def text_budget(context)
+        limits = context.resource_limits if context.respond_to?(:resource_limits)
+        limit = limits.render_length_limit if limits.respond_to?(:render_length_limit)
+        [limit.to_i, TEXT_BUDGET].max
+      end
 
       class OutputTexts
         def initialize(context, mode)
@@ -415,7 +423,7 @@ module RedmineReporterDashboards
             else OutputEscaping.stringify(value)
             end
           text = OutputEscaping.strip_private(text)
-          raise ::Liquid::MemoryError, 'Memory limits exceeded' if text.length > TEXT_BUDGET
+          raise ::Liquid::MemoryError, 'Memory limits exceeded' if text.length > OutputEscaping.text_budget(@context)
 
           text
         end

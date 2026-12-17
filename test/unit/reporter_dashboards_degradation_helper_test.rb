@@ -126,6 +126,13 @@ class ReporterDashboardsDegradationHelperTest < ActionView::TestCase
                  RedmineReporterDashboards::DegradationText.entries([image('a.png')])
   end
 
+  def test_the_same_image_left_out_twice_is_one_sentence_about_one_image
+    set_language_if_valid('en')
+
+    assert_equal [reporter_degradation_text(image('a.png'))],
+                 RedmineReporterDashboards::DegradationText.entries([image('a.png'), image('a.png')])
+  end
+
   def test_past_ten_names_the_rest_are_counted
     set_language_if_valid('en')
     names = (1..12).map { |n| "shot#{n}.png" }

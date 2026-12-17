@@ -50,6 +50,7 @@ RSpec.describe RedmineReporterDashboards::FailureText do
     it 'falls back to the limit configured now for the surface' do
       expect(described_class.options(limited('Liquid::MemoryError: x'), :block)).to eq(limit: '2')
       expect(described_class.options(limited(nil), :page)).to eq(limit: '16')
+      expect(described_class.options(limited([{ 'output_limit' => 1 }]), :page)).to eq(limit: '16')
     end
 
     it 'is in every locale, so no translation prints a bare placeholder' do

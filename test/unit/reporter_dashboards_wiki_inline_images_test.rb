@@ -12,7 +12,10 @@ class ReporterDashboardsWikiInlineImagesTest < ActiveSupport::TestCase
 
   Liquid = RedmineReporterDashboards::Liquid
 
+  # Writes attachments, so into Redmine's temporary store: a rolled-back row would otherwise
+  # leave its bytes in the checkout (see the asset wiring test).
   def setup
+    set_tmp_attachments_directory
     @actor = User.find(2)
     @issue = Issue.find(1)
   end
@@ -79,6 +82,42 @@ class ReporterDashboardsWikiInlineImagesTest < ActiveSupport::TestCase
 
     with_settings(text_formatting: 'textile') do
       assert_equal ['shot.png'], srcs(render('{{ issue.description | wiki: issue }}'))
+    end
+  end
+
+  # Review of round 4. The attachments come from the drop, which has none for an issue whose
+  # description the actor may not open (redmine_view_issue_description): no attachment path,
+  # even with the description passed in from elsewhere.
+  def test_an_issue_the_actor_may_not_open_lends_no_attachment
+    attach(@issue, 'shot.png')
+    Liquid::Batch.any_instance.stubs(:openable?).returns(false)
+
+    with_settings(text_formatting: 'textile') do
+      html = render('{% assign text = "!shot.png!" %}{{ text | wiki: issue }}')
+      assert_equal ['shot.png'], srcs(html)
+      assert_not_includes html, '/attachments/'
+    end
+  end
+
+  # Anything but an issue or a journal formats the text and resolves nothing, without raising.
+  def test_any_other_argument_resolves_nothing
+    attach(@issue, 'shot.png')
+    @issue.update_column(:description, '!shot.png!')
+
+    with_settings(text_formatting: 'textile') do
+      ['"shot.png"', '3', 'nil', 'nothing_here', 'issue.project', 'issue.attachments'].each do |argument|
+        assert_equal ['shot.png'], srcs(render("{{ issue.description | wiki: #{argument} }}")), argument
+      end
+    end
+  end
+
+  def test_a_blank_description_adds_no_alt_text
+    attach(@issue, 'shot.png', description: '   ')
+    @issue.update_column(:description, '!shot.png!')
+
+    with_settings(text_formatting: 'textile') do
+      img = Nokogiri::HTML::DocumentFragment.parse(render('{{ issue.description | wiki: issue }}')).at_css('img')
+      assert_nil img['title']
     end
   end
 

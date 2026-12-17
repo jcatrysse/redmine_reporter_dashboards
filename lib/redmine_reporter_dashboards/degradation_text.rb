@@ -65,15 +65,17 @@ module RedmineReporterDashboards
         entries(degradations).join(' ')
       end
 
-      # One sentence per degradation, except left-out images: two or more become one sentence
-      # with their count and names, where the first one was. A description migrated from Jira
-      # can leave out a dozen images, and a dozen identical sentences read as one paragraph.
+      # One sentence per degradation, except left-out images: they become one sentence where the
+      # first one was, with their count and names when there are two or more. A description
+      # migrated from Jira can leave out a dozen images, and a dozen identical sentences read as
+      # one paragraph. The same image left out twice is still one image.
       def entries(degradations)
         list = Array(degradations)
         images = list.select { |degradation| image_dropped?(degradation) }
-        return list.map { |degradation| self.for(degradation) } if images.size < 2
+        return list.map { |degradation| self.for(degradation) } if images.empty?
 
-        grouped = images_sentence(images)
+        names = images.map { |image| data_of(image)[:url].to_s }.uniq
+        grouped = names.size == 1 ? self.for(images.first) : images_sentence(names)
         list.each_with_object([]) do |degradation, sentences|
           next sentences << self.for(degradation) unless image_dropped?(degradation)
 
@@ -116,8 +118,7 @@ module RedmineReporterDashboards
         code_of(degradation).to_s == 'asset_image_dropped'
       end
 
-      def images_sentence(images)
-        names = images.map { |image| data_of(image)[:url].to_s }.uniq
+      def images_sentence(names)
         shown = names.first(IMAGE_NAMES_SHOWN).join(', ')
         rest = names.size - IMAGE_NAMES_SHOWN
         shown = "#{shown} #{l(:text_reporter_degradation_and_more, count: rest)}" if rest.positive?

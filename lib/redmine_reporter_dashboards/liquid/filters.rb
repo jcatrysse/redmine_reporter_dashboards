@@ -71,7 +71,8 @@ module RedmineReporterDashboards
                  "cross-major parity and reproduces Liquid 5's semantics exactly",
         'currency' => 'a number with thousands separators and a caller-supplied symbol',
         'duration' => "hours in Redmine's own `timespan_format`",
-        'wiki' => "Redmine's own wiki/textile/markdown formatter; degrades visibly",
+        'wiki' => "Redmine's own wiki/textile/markdown formatter; degrades visibly. With an issue or " \
+                  "a journal (`| wiki: issue`), an inline image naming one of its attachments shows it",
         'textile' => "Textile through Redmine's own sanitising Textile formatter, whatever " \
                      'the configured text formatting (restored 2026-11-25)',
         'textilize' => "the base plugin's name for `textile` (restored 2026-11-25)",

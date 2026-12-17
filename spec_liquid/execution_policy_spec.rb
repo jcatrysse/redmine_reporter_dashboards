@@ -154,6 +154,7 @@ module RedmineReporterDashboards
         expect(limits('widget_output_limit_mb' => '32').megabytes(:widget)).to eq(32)
         expect(limits(widget_output_limit_mb: '1').megabytes(:widget)).to eq(1)
         expect(limits('report_output_limit_mb' => ' 128 ').megabytes(:report)).to eq(128)
+        expect(limits('report_output_limit_mb' => '129').megabytes(:report)).to eq(16)
       end
 
       it 'falls back to the default one past either bound, and records why' do

@@ -143,6 +143,21 @@ module RedmineReporterDashboards
 
           expect(result).to be_success
         end
+
+        # Review of round 4: a filter on a capture was held to a fixed 16 MB however far an
+        # administrator raised the output limit.
+        it 'lets a filter read a capture as large as a raised output limit allows' do
+          source = "{% capture body %}{% for i in (1..20000) %}{{ pad }}{% endfor %}{% endcapture %}{{ body | size }}"
+          render_with = lambda do |policy|
+            described_class.new(policy: policy).render(source, render_context: render_context,
+                                                               assigns: { 'pad' => 'x' * 1000 })
+          end
+
+          expect(render_with.call(ExecutionPolicy.report).code).to eq(:resource_limit)
+          raised = render_with.call(ExecutionPolicy.new(:report, render_length_limit: 64_000_000))
+          expect(raised).to be_success
+          expect(raised.body.strip).to eq('20000000')
+        end
       end
 
       describe 'the cooperative deadline' do
