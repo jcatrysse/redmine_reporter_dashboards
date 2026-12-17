@@ -989,3 +989,15 @@ scrolls in its own box, as core's lists do. Records per browser and width:
   should say who can add blocks is open.
 - **The walk itself** needed core's scroll arrows at 1024 px (Settings sits under the arrow)
   and the avatar menu for My account; both are in `round3.mjs` now.
+
+### Round 3b, after a security review (2026-12-17)
+
+The round-3 walk again, plugin at `f47783dc`, Redmine `d69b485` with the same 44 plugins for the
+combined installation: Chromium and Firefox at 1366 and 400 px, both installations, 16 steps per
+pair, all done, no JavaScript error, no sideways scroll. New step **P07**: with the host listed
+as well as the pin, chart.js 4.4.0 on that host is refused with "on a host with a pinned URL
+only the pinned URLs are fetched" (`P07-*-r3b.png`). **P04** changed with it: its host holds a
+pin, so the refusal now gives that reason instead of "the asset policy does not permit". The
+later commits (`85c347d1`, `ec6c5c0c`) change an escaped notice, two notice sentences, docs, a
+space in `zh.yml` and tests, none of which these steps show. Records:
+`round3/walk-records-{standalone,combined}-r3b.json`.

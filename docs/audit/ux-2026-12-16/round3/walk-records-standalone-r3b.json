@@ -1,0 +1,1834 @@
+{
+ "chromium-1366": [
+  {
+   "step": "U01",
+   "caption": "Harbour overview for the Tab manager: no Settings in the menu",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour",
+   "title": "Overview - Harbour survey 2026 - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Overview"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark"
+   ],
+   "errors": [],
+   "menu": {
+    "projectMenu": [
+     "Overview",
+     "Project dashboard",
+     "Activity",
+     "Roadmap",
+     "Issues"
+    ],
+    "flyout": []
+   }
+  },
+  {
+   "step": "U02",
+   "caption": "The dashboard, \"Add tab\" in the tab bar",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": "Project dashboard",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "addTab": 1,
+   "menu": {
+    "projectMenu": [
+     "Overview",
+     "Project dashboard",
+     "Activity",
+     "Roadmap",
+     "Issues"
+    ],
+    "flyout": []
+   }
+  },
+  {
+   "step": "U03",
+   "caption": "The new tab is saved and selected",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=18",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": "Project dashboard",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Round 3 chromium 1366",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "tabs": [
+    "Round 3 chromium 1366",
+    "Add tab"
+   ],
+   "selected": [
+    "Round 3 chromium 1366"
+   ]
+  },
+  {
+   "step": "U04",
+   "caption": "The tab as before: templates, schedules, the dashboard-tabs line",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "headings": [
+    "Report templates",
+    "Report schedules"
+   ],
+   "dashboardLine": [
+    "Dashboard tabs in this project: 1."
+   ]
+  },
+  {
+   "step": "U05",
+   "caption": "The reader keeps the tab (view reports)",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [
+    "Reports and dashboards"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "headings": [
+    "Report templates"
+   ]
+  },
+  {
+   "step": "P01",
+   "caption": "The asset settings, Bundled and empty",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "bundled",
+   "entries": [],
+   "warnings": []
+  },
+  {
+   "step": "P02",
+   "caption": "Saved: the pinned entry is listed, the other is in the warning",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": [
+    "Some saved values could not be used, and the defaults are in force instead: asset_allowlist: \"https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js\" — a URL needs its hash after it (sha256-…, sha384-… or sha512-…)"
+   ]
+  },
+  {
+   "step": "P02b",
+   "caption": "Reloaded: kept",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": [
+    "Some saved values could not be used, and the defaults are in force instead: asset_allowlist: \"https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js\" — a URL needs its hash after it (sha256-…, sha384-… or sha512-…)"
+   ]
+  },
+  {
+   "step": "P03",
+   "caption": "The report ran the pinned library; no CDN warning",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/45",
+   "title": "Round 3 pinned chart 1366 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 pinned chart 1366",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "frameText": "Chart.js 4.4.1",
+   "qrCodes": 0,
+   "failure": [
+    "Successful creation."
+   ],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "P04",
+   "caption": "Refused, naming the URL; the CDN warning points to the setting",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/46",
+   "title": "Round 3 unpinned chart 1366 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 unpinned chart 1366",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful creation.",
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "Successful creation.",
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "lint": "",
+   "lintAnywhere": true
+  },
+  {
+   "step": "P05",
+   "caption": "Saved with a hash the file does not have",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": []
+  },
+  {
+   "step": "P06",
+   "caption": "The report fails: its content does not match the hash",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/45",
+   "title": "Round 3 pinned chart 1366 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 pinned chart 1366",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [],
+   "flash": [
+    "This report was not produced: a file it refers to could not be included This report loads an asset whose content does not match the hash it must have: https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js. The file at that address has changed, or the pinned hash in the plugin settings (asset host allowlist) is wrong. Nothing was drawn."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "This report was not produced: a file it refers to could not be included This report loads an asset whose content does not match the hash it must have: https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js. The file at that address has changed, or the pinned hash in the plugin settings (asset host allowlist) is wrong. Nothing was drawn."
+   ],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "P07a",
+   "caption": "Saved: the host and the pinned URL",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "cdn.jsdelivr.net No",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": []
+  },
+  {
+   "step": "P07",
+   "caption": "Refused: on a host with a pin only the pinned URLs are fetched",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/46",
+   "title": "Round 3 unpinned chart 1366 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 unpinned chart 1366",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [],
+   "flash": [
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "lint": "",
+   "lintAnywhere": true
+  },
+  {
+   "step": "Q01",
+   "caption": "Issue 1 with its QR code under it",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/47?query_id=&issue_ids=1",
+   "title": "Round 3 issue document 1366 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 issue document 1366",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "frameText": "Bug #1 Harbour survey 2026 · Closed · Low Author Mira Manager Assignee — Target version Phase 1 mobilisation Start / due 2026-07-21 → 2026-08-16 Estimated 2.0 h Spent 0.5 h Done 100 % Multibeam pass harbour 1 Synthetic issue 1 for the walkthrough. http://127.0.0.1:3000/issues/1",
+   "qrCodes": 1,
+   "failure": [],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "N01",
+   "caption": "Asset settings in Dutch: the entries list and its columns",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Succesvol gewijzigd."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Vermelding Vastgezet op een hash",
+    "cdn.example.org Nee",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Ja (sha384)"
+   ],
+   "warnings": []
+  }
+ ],
+ "chromium-400": [
+  {
+   "step": "U01",
+   "caption": "Harbour overview for the Tab manager: no Settings in the menu",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour",
+   "title": "Overview - Harbour survey 2026 - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark"
+   ],
+   "errors": [],
+   "menu": {
+    "projectMenu": [],
+    "flyout": [
+     "Overview",
+     "Project dashboard",
+     "Activity",
+     "Roadmap",
+     "Issues"
+    ]
+   }
+  },
+  {
+   "step": "U02",
+   "caption": "The dashboard, \"Add tab\" in the tab bar",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": "Project dashboard",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "addTab": 1,
+   "menu": {
+    "projectMenu": [],
+    "flyout": [
+     "Overview",
+     "Project dashboard",
+     "Activity",
+     "Roadmap",
+     "Issues"
+    ]
+   }
+  },
+  {
+   "step": "U03",
+   "caption": "The new tab is saved and selected",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=19",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": "Project dashboard",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Round 3 chromium 400",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "tabs": [
+    "Round 3 chromium 400",
+    "Add tab"
+   ],
+   "selected": [
+    "Round 3 chromium 400"
+   ]
+  },
+  {
+   "step": "U04",
+   "caption": "The tab as before: templates, schedules, the dashboard-tabs line",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "headings": [
+    "Report templates",
+    "Report schedules"
+   ],
+   "dashboardLine": [
+    "Dashboard tabs in this project: 1."
+   ]
+  },
+  {
+   "step": "U05",
+   "caption": "The reader keeps the tab (view reports)",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Reports and dashboards"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "headings": [
+    "Report templates"
+   ]
+  },
+  {
+   "step": "P01",
+   "caption": "The asset settings, Bundled and empty",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "bundled",
+   "entries": [],
+   "warnings": []
+  },
+  {
+   "step": "P02",
+   "caption": "Saved: the pinned entry is listed, the other is in the warning",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": [
+    "Some saved values could not be used, and the defaults are in force instead: asset_allowlist: \"https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js\" — a URL needs its hash after it (sha256-…, sha384-… or sha512-…)"
+   ]
+  },
+  {
+   "step": "P02b",
+   "caption": "Reloaded: kept",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": [
+    "Some saved values could not be used, and the defaults are in force instead: asset_allowlist: \"https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js\" — a URL needs its hash after it (sha256-…, sha384-… or sha512-…)"
+   ]
+  },
+  {
+   "step": "P03",
+   "caption": "The report ran the pinned library; no CDN warning",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/48",
+   "title": "Round 3 pinned chart 400 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 pinned chart 400",
+   "breadcrumb": true,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "frameText": "Chart.js 4.4.1",
+   "qrCodes": 0,
+   "failure": [
+    "Successful creation."
+   ],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "P04",
+   "caption": "Refused, naming the URL; the CDN warning points to the setting",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/49",
+   "title": "Round 3 unpinned chart 400 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 unpinned chart 400",
+   "breadcrumb": true,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation.",
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "Successful creation.",
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "lint": "",
+   "lintAnywhere": true
+  },
+  {
+   "step": "P05",
+   "caption": "Saved with a hash the file does not have",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": []
+  },
+  {
+   "step": "P06",
+   "caption": "The report fails: its content does not match the hash",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/48",
+   "title": "Round 3 pinned chart 400 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 pinned chart 400",
+   "breadcrumb": true,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This report was not produced: a file it refers to could not be included This report loads an asset whose content does not match the hash it must have: https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js. The file at that address has changed, or the pinned hash in the plugin settings (asset host allowlist) is wrong. Nothing was drawn."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "This report was not produced: a file it refers to could not be included This report loads an asset whose content does not match the hash it must have: https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js. The file at that address has changed, or the pinned hash in the plugin settings (asset host allowlist) is wrong. Nothing was drawn."
+   ],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "P07a",
+   "caption": "Saved: the host and the pinned URL",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "cdn.jsdelivr.net No",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": []
+  },
+  {
+   "step": "P07",
+   "caption": "Refused: on a host with a pin only the pinned URLs are fetched",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/49",
+   "title": "Round 3 unpinned chart 400 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 unpinned chart 400",
+   "breadcrumb": true,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "lint": "",
+   "lintAnywhere": true
+  },
+  {
+   "step": "Q01",
+   "caption": "Issue 1 with its QR code under it",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/50?query_id=&issue_ids=1",
+   "title": "Round 3 issue document 400 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 issue document 400",
+   "breadcrumb": true,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "frameText": "Bug #1 Harbour survey 2026 · Closed · Low Author Mira Manager Assignee — Target version Phase 1 mobilisation Start / due 2026-07-21 → 2026-08-16 Estimated 2.0 h Spent 0.5 h Done 100 % Multibeam pass harbour 1 Synthetic issue 1 for the walkthrough. http://127.0.0.1:3000/issues/1",
+   "qrCodes": 1,
+   "failure": [],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "N01",
+   "caption": "Asset settings in Dutch: the entries list and its columns",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Succesvol gewijzigd."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Vermelding Vastgezet op een hash",
+    "cdn.example.org Nee",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Ja (sha384)"
+   ],
+   "warnings": []
+  }
+ ],
+ "firefox-1366": [
+  {
+   "step": "U01",
+   "caption": "Harbour overview for the Tab manager: no Settings in the menu",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour",
+   "title": "Overview - Harbour survey 2026 - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Overview"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark"
+   ],
+   "errors": [],
+   "menu": {
+    "projectMenu": [
+     "Overview",
+     "Project dashboard",
+     "Activity",
+     "Roadmap",
+     "Issues"
+    ],
+    "flyout": []
+   }
+  },
+  {
+   "step": "U02",
+   "caption": "The dashboard, \"Add tab\" in the tab bar",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": "Project dashboard",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "addTab": 1,
+   "menu": {
+    "projectMenu": [
+     "Overview",
+     "Project dashboard",
+     "Activity",
+     "Roadmap",
+     "Issues"
+    ],
+    "flyout": []
+   }
+  },
+  {
+   "step": "U03",
+   "caption": "The new tab is saved and selected",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=20",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": "Project dashboard",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Project dashboard"
+   ],
+   "currentTab": [
+    "Round 3 firefox 1366",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "tabs": [
+    "Round 3 firefox 1366",
+    "Add tab"
+   ],
+   "selected": [
+    "Round 3 firefox 1366"
+   ]
+  },
+  {
+   "step": "U04",
+   "caption": "The tab as before: templates, schedules, the dashboard-tabs line",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "headings": [
+    "Report templates",
+    "Report schedules"
+   ],
+   "dashboardLine": [
+    "Dashboard tabs in this project: 1."
+   ]
+  },
+  {
+   "step": "U05",
+   "caption": "The reader keeps the tab (view reports)",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [
+    "Reports and dashboards"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "headings": [
+    "Report templates"
+   ]
+  },
+  {
+   "step": "P01",
+   "caption": "The asset settings, Bundled and empty",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "bundled",
+   "entries": [],
+   "warnings": []
+  },
+  {
+   "step": "P02",
+   "caption": "Saved: the pinned entry is listed, the other is in the warning",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": [
+    "Some saved values could not be used, and the defaults are in force instead: asset_allowlist: \"https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js\" — a URL needs its hash after it (sha256-…, sha384-… or sha512-…)"
+   ]
+  },
+  {
+   "step": "P02b",
+   "caption": "Reloaded: kept",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": [
+    "Some saved values could not be used, and the defaults are in force instead: asset_allowlist: \"https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js\" — a URL needs its hash after it (sha256-…, sha384-… or sha512-…)"
+   ]
+  },
+  {
+   "step": "P03",
+   "caption": "The report ran the pinned library; no CDN warning",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/51",
+   "title": "Round 3 pinned chart 1366 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 pinned chart 1366",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "frameText": "Chart.js 4.4.1",
+   "qrCodes": 0,
+   "failure": [
+    "Successful creation."
+   ],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "P04",
+   "caption": "Refused, naming the URL; the CDN warning points to the setting",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/52",
+   "title": "Round 3 unpinned chart 1366 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 unpinned chart 1366",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful creation.",
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "Successful creation.",
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "lint": "",
+   "lintAnywhere": true
+  },
+  {
+   "step": "P05",
+   "caption": "Saved with a hash the file does not have",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": []
+  },
+  {
+   "step": "P06",
+   "caption": "The report fails: its content does not match the hash",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/51",
+   "title": "Round 3 pinned chart 1366 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 pinned chart 1366",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [],
+   "flash": [
+    "This report was not produced: a file it refers to could not be included This report loads an asset whose content does not match the hash it must have: https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js. The file at that address has changed, or the pinned hash in the plugin settings (asset host allowlist) is wrong. Nothing was drawn."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "This report was not produced: a file it refers to could not be included This report loads an asset whose content does not match the hash it must have: https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js. The file at that address has changed, or the pinned hash in the plugin settings (asset host allowlist) is wrong. Nothing was drawn."
+   ],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "P07a",
+   "caption": "Saved: the host and the pinned URL",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "cdn.jsdelivr.net No",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": []
+  },
+  {
+   "step": "P07",
+   "caption": "Refused: on a host with a pin only the pinned URLs are fetched",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/52",
+   "title": "Round 3 unpinned chart 1366 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 unpinned chart 1366",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [],
+   "flash": [
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "lint": "",
+   "lintAnywhere": true
+  },
+  {
+   "step": "Q01",
+   "caption": "Issue 1 with its QR code under it",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/53?query_id=&issue_ids=1",
+   "title": "Round 3 issue document 1366 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 issue document 1366",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Settings"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "frameText": "Bug #1 Harbour survey 2026 · Closed · Low Author Mira Manager Assignee — Target version Phase 1 mobilisation Start / due 2026-07-21 → 2026-08-16 Estimated 2.0 h Spent 0.5 h Done 100 % Multibeam pass harbour 1 Synthetic issue 1 for the walkthrough. http://127.0.0.1:3000/issues/1",
+   "qrCodes": 1,
+   "failure": [],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "N01",
+   "caption": "Asset settings in Dutch: the entries list and its columns",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Succesvol gewijzigd."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Vermelding Vastgezet op een hash",
+    "cdn.example.org Nee",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Ja (sha384)"
+   ],
+   "warnings": []
+  }
+ ],
+ "firefox-400": [
+  {
+   "step": "U01",
+   "caption": "Harbour overview for the Tab manager: no Settings in the menu",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour",
+   "title": "Overview - Harbour survey 2026 - Redmine",
+   "h2": "Overview",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Add bookmark"
+   ],
+   "errors": [],
+   "menu": {
+    "projectMenu": [],
+    "flyout": [
+     "Overview",
+     "Project dashboard",
+     "Activity",
+     "Roadmap",
+     "Issues"
+    ]
+   }
+  },
+  {
+   "step": "U02",
+   "caption": "The dashboard, \"Add tab\" in the tab bar",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour/reporter",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": "Project dashboard",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Overview"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "addTab": 1,
+   "menu": {
+    "projectMenu": [],
+    "flyout": [
+     "Overview",
+     "Project dashboard",
+     "Activity",
+     "Roadmap",
+     "Issues"
+    ]
+   }
+  },
+  {
+   "step": "U03",
+   "caption": "The new tab is saved and selected",
+   "user": "tabber",
+   "status": 200,
+   "url": "/projects/harbour/reporter?tab=21",
+   "title": "Project dashboard - Harbour survey 2026 - Redmine",
+   "h2": "Project dashboard",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Round 3 firefox 400",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "tabs": [
+    "Round 3 firefox 400",
+    "Add tab"
+   ],
+   "selected": [
+    "Round 3 firefox 400"
+   ]
+  },
+  {
+   "step": "U04",
+   "caption": "The tab as before: templates, schedules, the dashboard-tabs line",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Reports and dashboards",
+    "Edit"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "headings": [
+    "Report templates",
+    "Report schedules"
+   ],
+   "dashboardLine": [
+    "Dashboard tabs in this project: 1."
+   ]
+  },
+  {
+   "step": "U05",
+   "caption": "The reader keeps the tab (view reports)",
+   "user": "reader",
+   "status": 200,
+   "url": "/projects/harbour/settings/reporter_dashboards",
+   "title": "Settings - Harbour survey 2026 - Redmine",
+   "h2": "Settings",
+   "breadcrumb": false,
+   "currentMenu": [],
+   "currentTab": [
+    "Reports and dashboards"
+   ],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "headings": [
+    "Report templates"
+   ]
+  },
+  {
+   "step": "P01",
+   "caption": "The asset settings, Bundled and empty",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "center",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "bundled",
+   "entries": [],
+   "warnings": []
+  },
+  {
+   "step": "P02",
+   "caption": "Saved: the pinned entry is listed, the other is in the warning",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": [
+    "Some saved values could not be used, and the defaults are in force instead: asset_allowlist: \"https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js\" — a URL needs its hash after it (sha256-…, sha384-… or sha512-…)"
+   ]
+  },
+  {
+   "step": "P02b",
+   "caption": "Reloaded: kept",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": [
+    "Some saved values could not be used, and the defaults are in force instead: asset_allowlist: \"https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js\" — a URL needs its hash after it (sha256-…, sha384-… or sha512-…)"
+   ]
+  },
+  {
+   "step": "P03",
+   "caption": "The report ran the pinned library; no CDN warning",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/54",
+   "title": "Round 3 pinned chart 400 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 pinned chart 400",
+   "breadcrumb": true,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation."
+   ],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "frameText": "Chart.js 4.4.1",
+   "qrCodes": 0,
+   "failure": [
+    "Successful creation."
+   ],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "P04",
+   "caption": "Refused, naming the URL; the CDN warning points to the setting",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/55",
+   "title": "Round 3 unpinned chart 400 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 unpinned chart 400",
+   "breadcrumb": true,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "Successful creation.",
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "Successful creation.",
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "lint": "",
+   "lintAnywhere": true
+  },
+  {
+   "step": "P05",
+   "caption": "Saved with a hash the file does not have",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": []
+  },
+  {
+   "step": "P06",
+   "caption": "The report fails: its content does not match the hash",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/54",
+   "title": "Round 3 pinned chart 400 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 pinned chart 400",
+   "breadcrumb": true,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This report was not produced: a file it refers to could not be included This report loads an asset whose content does not match the hash it must have: https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js. The file at that address has changed, or the pinned hash in the plugin settings (asset host allowlist) is wrong. Nothing was drawn."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "This report was not produced: a file it refers to could not be included This report loads an asset whose content does not match the hash it must have: https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js. The file at that address has changed, or the pinned hash in the plugin settings (asset host allowlist) is wrong. Nothing was drawn."
+   ],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "P07a",
+   "caption": "Saved: the host and the pinned URL",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Successful update."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Entry Pinned to a hash",
+    "cdn.jsdelivr.net No",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Yes (sha384)"
+   ],
+   "warnings": []
+  },
+  {
+   "step": "P07",
+   "caption": "Refused: on a host with a pin only the pinned URLs are fetched",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/55",
+   "title": "Round 3 unpinned chart 400 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 unpinned chart 400",
+   "breadcrumb": true,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links"
+   ],
+   "errors": [],
+   "frameText": null,
+   "qrCodes": 0,
+   "failure": [
+    "This report was not produced: a file it refers to could not be included This report references an asset on a host whose pinned URLs in the plugin settings (asset host allowlist) do not include it: https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js. On a host with a pinned URL only the pinned URLs are fetched."
+   ],
+   "lint": "",
+   "lintAnywhere": true
+  },
+  {
+   "step": "Q01",
+   "caption": "Issue 1 with its QR code under it",
+   "user": "manager",
+   "status": 200,
+   "url": "/projects/harbour/reporter/templates/56?query_id=&issue_ids=1",
+   "title": "Round 3 issue document 400 - Report templates - Harbour survey 2026 - Redmine",
+   "h2": "Report templates » Round 3 issue document 400",
+   "breadcrumb": true,
+   "currentMenu": [],
+   "currentTab": [],
+   "flash": [],
+   "firstListCellAlign": null,
+   "sidewaysScroll": false,
+   "contextual": [
+    "Edit",
+    "Send report by e-mail",
+    "Share links",
+    "Download as PDF"
+   ],
+   "errors": [],
+   "frameText": "Bug #1 Harbour survey 2026 · Closed · Low Author Mira Manager Assignee — Target version Phase 1 mobilisation Start / due 2026-07-21 → 2026-08-16 Estimated 2.0 h Spent 0.5 h Done 100 % Multibeam pass harbour 1 Synthetic issue 1 for the walkthrough. http://127.0.0.1:3000/issues/1",
+   "qrCodes": 1,
+   "failure": [],
+   "lint": "",
+   "lintAnywhere": false
+  },
+  {
+   "step": "N01",
+   "caption": "Asset settings in Dutch: the entries list and its columns",
+   "user": "admin",
+   "status": 200,
+   "url": "/settings/plugin/redmine_reporter_dashboards",
+   "title": "Redmine Reporter Dashboards plugin - Plugins - Redmine",
+   "h2": "Plugins » Redmine Reporter Dashboards plugin",
+   "breadcrumb": true,
+   "currentMenu": [
+    "Plugins"
+   ],
+   "currentTab": [],
+   "flash": [
+    "Succesvol gewijzigd."
+   ],
+   "firstListCellAlign": "start",
+   "sidewaysScroll": false,
+   "contextual": [],
+   "errors": [],
+   "policy": "external",
+   "entries": [
+    "Vermelding Vastgezet op een hash",
+    "cdn.example.org Nee",
+    "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js Ja (sha384)"
+   ],
+   "warnings": []
+  }
+ ]
+}
