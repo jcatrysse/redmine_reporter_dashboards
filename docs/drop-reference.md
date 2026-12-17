@@ -69,7 +69,7 @@ Reached from: assigned to a per-issue template; one issue of `issues`.
 | `is_private?` | boolean |  | `{{ issue.is_private? }}` | the same as `private` |
 | `visible` | boolean |  | `{{ issue.visible }}` | to the actor this report is rendered as |
 | `visible?` | boolean |  | `{{ issue.visible? }}` | the same as `visible` |
-| `url` | url |  | `{{ issue.url }}` | absolute, so it survives a PDF and an e-mail |
+| `url` | url |  | `{{ issue.url }}` | absolute, so it survives a PDF and an e-mail; the `qr_code` filter draws it as a QR code |
 | `link` | html |  | `{{ issue.link }}` | an `<a>` element; already escaped |
 
 ## IssuesDrop

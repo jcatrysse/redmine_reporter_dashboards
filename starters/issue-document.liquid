@@ -56,6 +56,9 @@
   {{ issue.description }}
 </div>
 
+{% comment %} `| qr_code` draws the issue's address as a QR code, here 96 pixels square, so a
+   printed copy leads back to the issue. It is drawn on the server: nothing is fetched. {% endcomment %}
 <p class="rrd-muted">
+  {{ issue.url | qr_code: 96 }}<br>
   <a href="{{ issue.url }}">{{ issue.url }}</a>
 </p>

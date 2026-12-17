@@ -88,6 +88,7 @@ What is printed as it is:
 | `\| escape`, `\| h`, `\| escape_once` | Already escaped, so not escaped twice |
 | `\| json`, `\| js` inside `<script>` or `<style>` | Escaped for a script by their own rules. Anywhere else they are HTML-escaped as well, which in an attribute decodes back to the same JSON |
 | `\| wiki`, `\| textile`, `\| textilize` | HTML from Redmine's own formatter, which sanitises it as the issue page does |
+| `\| qr_code` | An `<svg>` drawn by the plugin; the text only becomes the code and, escaped, its label |
 | `\| newline_to_br` | Escapes the text first, then adds the `<br />` |
 | `issue.link` | An `<a>` built by the plugin, with the subject escaped |
 | Tags: `{% chart %}`, `{% mermaid %}`, … | Their own markup |
@@ -1435,6 +1436,19 @@ What the renderer does with it:
   drawing gives up, so one broken chart does not hold the others.
 - Not every engine can run script. wkhtmltopdf cannot run modern JavaScript; see
   `docs/engine-support-matrix.md`.
+
+## `| qr_code` — QR codes
+
+`{{ issue.url | qr_code }}` prints the text or URL as a QR code, an inline SVG 128 pixels
+square; `{{ issue.url | qr_code: 96 }}` sets the size (32 to 1024). The code is drawn on the
+Redmine server with `rqrcode`, which Redmine 7 already uses for two-factor authentication, so
+nothing is fetched and it works in the browser and in the PDF alike. The "Issue document"
+starter puts one under each issue.
+
+The value is data: it becomes the pattern of the code and, escaped, the label a screen reader
+reads, never markup. Where `rqrcode` cannot be loaded (an older Redmine), or the text is too
+long for a QR code (about 2 000 characters), the text itself is printed and the report's
+notice says why; the render does not fail.
 
 ## Page header and footer (PDF)
 

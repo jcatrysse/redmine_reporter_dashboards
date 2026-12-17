@@ -407,6 +407,78 @@ module RedmineReporterDashboards
         end
       end
 
+      # Round 3 (Jan, 2026-12-17): an inline SVG drawn by rqrcode, no network. The input is data.
+      describe 'qr_code' do
+        def render_with_diagnostics(source, assigns)
+          context = RenderContext.new(actor: DropFakes::User.new(id: 1, login: 'a', name: 'A'))
+          liquid_context = ::Liquid::Context.new([stringify(assigns)], {},
+                                                 { RenderContext::REGISTER_KEY => context }, true)
+          liquid_context.add_filters(Filters.modules)
+          [::Liquid::Template.parse(source).render(liquid_context), context.diagnostics]
+        end
+
+        it 'draws an inline svg, 128 pixels square, labelled with the text' do
+          skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
+
+          svg = render('{{ u | qr_code }}', u: 'https://redmine.example/issues/1')
+
+          expect(svg).to start_with('<svg width="128" height="128" role="img" ' \
+                                    'aria-label="https://redmine.example/issues/1" ')
+          expect(svg).to include('<path ', 'viewBox=')
+          expect(svg).not_to include('<?xml', 'href', '<script')
+        end
+
+        it 'draws the same code for the same text and another for another text' do
+          skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
+
+          one = render('{{ u | qr_code }}', u: 'https://redmine.example/issues/1')
+
+          expect(render('{{ u | qr_code }}', u: 'https://redmine.example/issues/1')).to eq(one)
+          expect(render('{{ u | qr_code }}', u: 'https://redmine.example/issues/2')).not_to eq(one)
+        end
+
+        it 'takes a size, bounded at 32 and 1024, and the default for a non-number' do
+          skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
+
+          { '96' => 96, '32' => 32, '31' => 32, '1024' => 1024, '1025' => 1024, '"big"' => 128 }
+            .each do |argument, pixels|
+              expect(render("{{ u | qr_code: #{argument} }}", u: 'x'))
+                .to start_with(%(<svg width="#{pixels}" height="#{pixels}")), argument
+            end
+        end
+
+        it 'keeps markup in the text out of the svg' do
+          skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
+
+          svg = render('{{ u | qr_code }}', u: '"><script>alert(1)</script>')
+
+          expect(svg).not_to include('<script')
+          expect(svg).to include('aria-label="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"')
+        end
+
+        it 'prints the text, escaped, and degrades visibly when the text is too long for a code' do
+          skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
+
+          out, diagnostics = render_with_diagnostics('{{ u | qr_code }}', u: "<b>#{'x' * 3000}")
+
+          expect(out).to eq(%(<span class="rrd-qr-code-unavailable">&lt;b&gt;#{'x' * 3000}</span>))
+          expect(diagnostics).to be_include(:qr_code_unavailable)
+        end
+
+        it 'prints the text, escaped, and degrades visibly where rqrcode cannot be loaded' do
+          allow(Filters::QrCode).to receive(:available?).and_return(false)
+
+          out, diagnostics = render_with_diagnostics('{{ u | qr_code }}', u: 'a <b>')
+
+          expect(out).to eq('<span class="rrd-qr-code-unavailable">a &lt;b&gt;</span>')
+          expect(diagnostics).to be_include(:qr_code_unavailable)
+        end
+
+        it 'renders nothing for nil' do
+          expect(render('[{{ nothing | qr_code }}]')).to eq('[]')
+        end
+      end
+
       # Regression, 2026-11-25: `Support.each` called `each_with_object`, which a drop that
       # answers only `each` (`IssuesDrop`) does not have, so every aggregate and grouping
       # filter over the issue collection raised NoMethodError.

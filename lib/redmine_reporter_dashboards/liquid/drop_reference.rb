@@ -195,7 +195,8 @@ module RedmineReporterDashboards
             'is_private?' => { type: :boolean, note: 'the same as `private`' },
             'visible' => { type: :boolean, note: 'to the actor this report is rendered as' },
             'visible?' => { type: :boolean, note: 'the same as `visible`' },
-            'url' => { type: :url, note: 'absolute, so it survives a PDF and an e-mail' },
+            'url' => { type: :url, note: 'absolute, so it survives a PDF and an e-mail; ' \
+                                         'the `qr_code` filter draws it as a QR code' },
             'link' => { type: :html, note: 'an `<a>` element; already escaped' }
           }
         },

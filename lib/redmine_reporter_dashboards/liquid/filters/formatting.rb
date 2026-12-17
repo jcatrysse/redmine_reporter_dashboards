@@ -3,6 +3,7 @@
 require 'cgi'
 
 require_relative 'support'
+require_relative 'qr_code'
 require_relative '../output_escaping'
 
 module RedmineReporterDashboards
@@ -108,6 +109,26 @@ module RedmineReporterDashboards
           end
 
           SafeHtml.wrap(::Redmine::WikiFormatting.to_html('textile', text).to_s)
+        end
+
+        # `{{ issue.url | qr_code }}`, `{{ issue.url | qr_code: 160 }}`: an inline SVG QR code
+        # of the text, `size` CSS pixels square (32 to 1024, default 128). See `QrCode`.
+        #
+        # DEGRADES VISIBLY, like `wiki`: where `rqrcode` cannot be loaded, or the text is too
+        # long for a QR code, the text itself is printed, escaped, and a
+        # `Degradation(:qr_code_unavailable)` says why. Never an exception in the render.
+        def qr_code(input, size = nil)
+          text = input.to_s
+          return '' if text.empty?
+
+          svg = QrCode.svg(text, QrCode.pixels(size)) if QrCode.available?
+          return SafeHtml.wrap(svg) if svg
+
+          Support.degrade(@context, :qr_code_unavailable,
+                          QrCode.available? ? 'the text is too long for a QR code, so it was printed instead' \
+                                            : 'rqrcode cannot be loaded in this process, so the text was ' \
+                                              'printed instead of a QR code')
+          SafeHtml.wrap(%(<span class="rrd-qr-code-unavailable">#{CGI.escapeHTML(text)}</span>))
         end
 
         # The base plugin's name for the same filter.

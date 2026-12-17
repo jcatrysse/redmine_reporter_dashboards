@@ -75,6 +75,8 @@ module RedmineReporterDashboards
         'textile' => "Textile through Redmine's own sanitising Textile formatter, whatever " \
                      'the configured text formatting (restored 2026-11-25)',
         'textilize' => "the base plugin's name for `textile` (restored 2026-11-25)",
+        'qr_code' => 'a text or URL as an inline SVG QR code, drawn with rqrcode; no network ' \
+                     '(round 3, 2026-12-17). Degrades to the escaped text where rqrcode is absent',
         'utc' => 'a time in UTC, so one chart axis cannot mix zones',
         'hex_color' => 'normalise `abc` / `#AABBCC` to `#aabbcc`; nil for anything else',
         'contrasting_text_color' => 'black or white by WCAG relative luminance',
