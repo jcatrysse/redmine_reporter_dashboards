@@ -29,6 +29,14 @@
 //   I01 manager  "Import report templates" under the list: upload the two-template bundle, the
 //                                        plan offers "to any users", Import, both listed
 //   I02 admin    the same upload         the plan offers "For all projects" as the target
+//   O01 admin    Plugins » Configure, PDF tab: block output limit 2 by default; set it to 1, Apply
+//   O02 manager  My page                 the big list says it is larger than the 1 MB a block allows,
+//                                        and that an administrator can raise the limit
+//   O03 admin    set the block limit to 32, Apply; manager's My page renders the big list
+//   O04 admin    enter 99: the browser refuses it (the field's maximum is 32); set 2 again
+//   W01 manager  Harbour » Settings » Reports and dashboards » "Round 4 images": the attached
+//                                        photo shows in the report; the three images that are not
+//                                        attached are one notice naming them
 //   S01 admin    Administration » Plugins » Configure: tabs PDF, External scripts, Mail; the
 //                                        engine check says "Not checked yet" (point 5)
 //   S02 admin    Check again             the status line shows the result, engine and time;
@@ -356,6 +364,66 @@ const steps = {
     await t.go('/admin/reporter_dashboards/preflight');
     await shot(t, 'S05', 'An old preflight bookmark', { url: t.page.url().replace(BASE, '') });
   },
+  async O01(t) {
+    await t.login('admin');
+    await openPluginSettings(t);
+    const field = '#settings_widget_output_limit_mb';
+    const before = await t.page.locator(field).inputValue();
+    const hint = await t.page.locator(field).locator('xpath=following-sibling::em').innerText();
+    await t.page.locator(field).fill('1');
+    await t.page.locator('#content input[type=submit]').first().click();
+    await t.settle();
+    const after = await t.page.locator(field).inputValue();
+    const flash = await t.page.locator('#flash_notice').innerText().catch(() => null);
+    await shot(t, 'O01', 'PDF tab: block output limit set to 1 MB', { before, hint, after, flash });
+  },
+  async O02(t) {
+    await t.login('manager');
+    await menuLink(t, 'my-page');
+    const warning = await t.page.locator('#block-report_by_issues p.reporter-report-diagnostic').innerText().catch(() => null);
+    await shot(t, 'O02', 'My page: the sentence names the 1 MB limit', { warning });
+  },
+  async O03(t) {
+    await t.login('admin');
+    await openPluginSettings(t);
+    await t.page.locator('#settings_widget_output_limit_mb').fill('32');
+    await t.page.locator('#content input[type=submit]').first().click();
+    await t.settle();
+    await t.login('manager');
+    await menuLink(t, 'my-page');
+    await t.page.waitForTimeout(2000);
+    const frames = await t.page.locator('#block-report_by_issues iframe').count();
+    const warning = await t.page.locator('#block-report_by_issues p.reporter-report-diagnostic').count();
+    const heading = await t.page.frameLocator('#block-report_by_issues iframe').locator('h1').first().innerText().catch(() => null);
+    await shot(t, 'O03', 'My page: with 32 MB the big list renders', { frames, warning, heading });
+  },
+  async O04(t) {
+    await t.login('admin');
+    await openPluginSettings(t);
+    // The field's own bounds stop 99 in the browser; the server bounds it too (functional test).
+    await t.page.locator('#settings_widget_output_limit_mb').fill('99');
+    await t.page.locator('#content input[type=submit]').first().click();
+    await t.page.waitForTimeout(500);
+    const refusedBy = await t.page.locator('#settings_widget_output_limit_mb').evaluate(el => el.validationMessage);
+    const flash = await t.page.locator('#flash_notice').count();
+    await shot(t, 'O04', 'PDF tab: the browser refuses 99 before Apply', { refusedBy, flash });
+    await t.page.locator('#settings_widget_output_limit_mb').fill('2');
+    await t.page.locator('#content input[type=submit]').first().click();
+    await t.settle();
+  },
+  async W01(t) {
+    await t.login('manager');
+    await openSettingsTab(t);
+    await t.page.locator('#tab-content-reporter_dashboards a', { hasText: 'Round 4 images' }).click();
+    await t.settle();
+    await t.page.waitForTimeout(1500);
+    const images = await t.page.frameLocator('#content iframe').locator('img').evaluateAll(
+      list => list.map(img => ({ src: img.getAttribute('src').slice(0, 22), alt: img.getAttribute('alt'),
+                                 width: img.naturalWidth }))
+    ).catch(e => String(e.message).split('\n')[0]);
+    const notices = await t.page.locator('.reporter-degradations li').allInnerTexts();
+    await shot(t, 'W01', 'The photo attached to the issue shows; three missing images, one notice', { images, notices });
+  },
   async N01(t) {
     await t.login('beheerder');
     await openSettingsTab(t);
@@ -364,9 +432,9 @@ const steps = {
 };
 
 const ORDER = ['M01', 'M02', 'M03', 'L01', 'L02', 'L03', 'L04', 'L05', 'L06', 'F01', 'F02', 'F03',
-  'I01', 'I02', 'S01', 'S02', 'S03', 'S04', 'S05', 'N01'];
+  'I01', 'I02', 'S01', 'S02', 'S03', 'S04', 'S05', 'O01', 'O02', 'O03', 'O04', 'W01', 'N01'];
 // At phone width only what is used on a phone: My page and the lists.
-const PHONE = ['M01', 'M02', 'M03', 'L01', 'L04', 'L05'];
+const PHONE = ['M01', 'M02', 'M03', 'L01', 'L04', 'L05', 'O02'];
 
 const summary = {};
 for (const browser of BROWSERS) {

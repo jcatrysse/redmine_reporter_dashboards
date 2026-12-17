@@ -12,7 +12,11 @@
 # - My page: admin gets the wide list in the top area, manager the big list;
 # - long names and descriptions on two templates, for the list's truncation (point 3);
 # - "Office move" with the reports module only, so its settings tab is called "Reports" (point 4);
-# - tmp/round4/bundle.json: an export bundle of two synthetic templates, for the import (point 4).
+# - tmp/round4/bundle.json: an export bundle of two synthetic templates, for the import (point 4);
+# - "Survey photo" in Harbour, with a drawn PNG attached and named in its description next to
+#   three Jira-style images that are not attached, and "Round 4 images", which prints it with
+#   `| wiki: issue` (the image is embedded, the other three are one notice);
+# - the output limits back at their defaults (the walk changes them through the settings page).
 abort 'round4_seed.rb runs in the development environment only.' unless Rails.env.development?
 
 T = RedmineReporterDashboards::Template
@@ -90,4 +94,38 @@ File.write(dir.join('bundle.json'),
            RedmineReporterDashboards::Reporting::Bundle.dump(bundled, exported_at: '2026-12-17T00:00:00Z',
                                                                       plugin_version: 'walk'))
 
+settings = (Setting.plugin_redmine_reporter_dashboards || {}).to_h.stringify_keys
+Setting.plugin_redmine_reporter_dashboards = settings.except('widget_output_limit_mb', 'report_output_limit_mb')
+
+# A 24x16 PNG, drawn here: blue with a white stripe.
+def round4_png(width, height)
+  rows = (0...height).map do |y|
+    "\x00".b + (0...width).map { |_x| (6..9).cover?(y) ? "\xFF\xFF\xFF".b : "\x1F\x5F\xA8".b }.join
+  end
+  chunk = ->(type, data) { [data.bytesize].pack('N') + type + data + [Zlib.crc32(type + data)].pack('N') }
+  "\x89PNG\r\n\x1A\n".b + chunk.call('IHDR', [width, height, 8, 2, 0, 0, 0].pack('NNCCCCC')) +
+    chunk.call('IDAT', Zlib::Deflate.deflate(rows.join)) + chunk.call('IEND', '')
+end
+
+photo = Issue.find_by(project: harbour, subject: 'Survey photo') ||
+        Issue.create!(project: harbour, tracker: harbour.trackers.first, author: manager, subject: 'Survey photo',
+                      status: IssueStatus.first, priority: IssuePriority.default || IssuePriority.first,
+                      start_date: Date.new(2026, 3, 2))
+photo.attachments.destroy_all
+shot = Attachment.new(file: round4_png(24, 16), author: manager, container: photo, description: 'North quay')
+shot.filename = 'survey_shot.png'
+shot.content_type = 'image/png'
+shot.save!
+# In the syntax of the formatter this Redmine uses, as an author would write it there.
+image = Setting.text_formatting == 'textile' ? ->(name) { "!#{name}!" } : ->(name) { "![](#{name})" }
+photo.update_column(:description, "Survey photo below.\n\n#{image.call('survey_shot.png')}\n\n" +
+                                  %w[jira_10001.JPG jira_10002.JPG jira_10003.JPG].map(&image).join(' '))
+images = round4_template('Round 4 images', project: harbour, author: manager, source: 'issues', output: 'combined',
+                                           visibility: T::VISIBILITY_PUBLIC,
+                                           description: 'Issue descriptions with their images',
+                                           content: "{% for issue in issues %}{% if issue.attachments.size > 0 %}\n" \
+                                                    "<h2>{{ issue.subject }}</h2>{{ issue.description | wiki: issue }}\n" \
+                                                    '{% endif %}{% endfor %}')
+
+puts "round 4 seeded: #{images.name} (#{images.id}), issue ##{photo.id} with #{shot.filename}, limits at their defaults"
 puts "round 4 seeded: #{big.name} (#{big.id}), #{wide.name} (#{wide.id}), My page blocks for admin and manager"
