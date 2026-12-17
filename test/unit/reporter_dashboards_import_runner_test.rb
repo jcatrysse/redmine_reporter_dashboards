@@ -786,6 +786,22 @@ class ReporterDashboardsImportRunnerTest < ActiveSupport::TestCase
     assert_includes printed, 'RRD_VISIBILITY=public'
   end
 
+  # UX-42 — the run repeats, at its end and with the new ids, which copies the linter
+  # flags, instead of ending on "every template is imported" alone.
+  def test_the_run_names_the_copies_that_need_rework
+    seed_source(name: 'Clean')
+    seed_source(name: 'Legacy chart', content: "<script>  xAxes: []</script>")
+
+    result = run_import
+    printed = RedmineReporterDashboards::Import::ImportReport.render(result)
+
+    legacy = Template.find_by!(name: 'Legacy chart')
+    assert legacy.content.present?
+    assert_includes printed, 'Needs rework'
+    assert_match(/template ##{legacy.id} Legacy chart: [1-9]\d* lint error\(s\)/, printed)
+    assert_no_match(/Clean: \d+ lint error/, printed)
+  end
+
   # UX-35 — RRD_VISIBILITY=public creates the copies visible to any users, and says so.
   def test_a_public_run_creates_public_copies_and_says_so
     seed_source

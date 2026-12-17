@@ -85,6 +85,18 @@ class ReporterDashboardsLintRakeTest < ActiveSupport::TestCase
     assert_match(/every template is clean/, output)
   end
 
+  # UX-43 — each template says where it lives, because after imports several share a name.
+  def test_each_template_is_named_with_its_project_or_global
+    project_template = create_template(name: 'Broken', content: "<script>  xAxes: []</script>")
+    global = RedmineReporterDashboards::Template.create!(project: nil, author_id: 1, name: 'Broken',
+                                                         content: "<script>  xAxes: []</script>")
+
+    assert_raises(SystemExit) { capture_task }
+
+    assert_match(/##{project_template.id} Broken \(#{project_template.project.identifier}\)/, @output)
+    assert_match(/##{global.id} Broken \(global\)/, @output)
+  end
+
   # THE POSITION IS IN THE OUTPUT, and it is the same spelling the panel prints —
   # `Finding#position`. A report that printed the line while the panel printed line and
   # column would be two vocabularies for one position.

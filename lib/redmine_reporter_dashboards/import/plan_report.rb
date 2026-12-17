@@ -10,14 +10,14 @@ module RedmineReporterDashboards
     # The section order is the order an operator needs the answers in:
     #
     #   1. WHAT IS THERE      — if reporter's tables are absent, nothing else matters
-    #   2. TEMPLATES BY TYPE  — R-15 query 1, the blast radius by count
-    #   3. SCHEDULES          — R-15 query 2, the blast radius that mails people
-    #   4. USAGE              — R-15 query 3: which base-plugin accessors and filters
+    #   2. TEMPLATES BY TYPE  — the blast radius by count
+    #   3. SCHEDULES          — the blast radius that mails people
+    #   4. USAGE              — which base-plugin accessors and filters
     #                           the templates lean on. Since 2026-11-25 all of them
     #                           answer again; the plugin-backed ones (tags, agile,
     #                           checklists, helpdesk) only with that plugin installed
     #   5. REWORK             — which templates break, with line numbers
-    #   6. NOT ANSWERED HERE  — R-15 query 4 and every column the survey could not find
+    #   6. NOT ANSWERED HERE  — every table or column the survey could not find
     #
     # Section 6 is last and is never omitted. A report that listed only what it found
     # would read as completeness; the whole value of a survey is knowing where its
@@ -91,7 +91,7 @@ module RedmineReporterDashboards
         end
 
         def templates_section(result)
-          lines = heading('2. templates by type  (R-15 query 1)')
+          lines = heading('2. templates by type')
           if result.template_counts.empty?
             lines << '  no templates, or no type column to group by'
           else
@@ -103,7 +103,7 @@ module RedmineReporterDashboards
         end
 
         def schedules_section(result)
-          lines = heading('3. schedules and recipients  (R-15 query 2)')
+          lines = heading('3. schedules and recipients')
           schedules = result.schedules
 
           if schedules['present']
@@ -134,7 +134,7 @@ module RedmineReporterDashboards
         end
 
         def usage_section(result)
-          lines = heading('4. what the templates actually use  (R-15 query 3)')
+          lines = heading('4. what the templates actually use')
           usage = result.usage
 
           if usage.empty?
@@ -218,6 +218,9 @@ module RedmineReporterDashboards
 
         def notes_section(result)
           lines = heading('6. what this survey could NOT answer')
+          # NEVER OMITTED, so an empty section says so rather than vanishing (UX-41 removed
+          # the note that used to fill it on every run).
+          lines << '' << '  Nothing: every table and column this survey looks for was there.' if result.notes.empty?
           result.notes.each do |note|
             lines << ''
             note.to_s.each_line { |line| lines << "  #{line.chomp}" }

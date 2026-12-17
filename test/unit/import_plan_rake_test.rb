@@ -76,13 +76,20 @@ class ImportPlanRakeTest < ActiveSupport::TestCase
   end
 
   def test_the_task_always_reports_what_it_could_not_answer
-    # The section that must survive every early return: the fourth R-15 query lives in
-    # the request log, and a report that omitted it would imply completeness.
+    # The section that must survive every early return: a report that omitted it would
+    # imply completeness.
     output = capture_task
 
     assert_match(/could NOT answer/, output)
-    assert_match(/R-15 query 4/, output)
-    assert_match(/issue_mails/, output)
+  end
+
+  # UX-41 — the plan speaks to the administrator: no internal risk ids, and no request-log
+  # question that was this project's own.
+  def test_the_plan_has_no_internal_vocabulary
+    output = capture_task
+
+    assert_no_match(/R-15/, output)
+    assert_no_match(/production\.log|keep\/drop/, output)
   end
 
   def test_the_task_writes_nothing_to_the_database

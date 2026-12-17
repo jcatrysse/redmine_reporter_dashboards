@@ -57,7 +57,9 @@ module RedmineReporterDashboards
     module Runner
       # What one source template became. `reason` is only set for the outcomes that need a
       # sentence — a skipped or diverged row is useless without one.
-      Outcome = Struct.new(:source_id, :name, :status, :template_id, :reason,
+      # `lint_errors` (UX-42): the linter's error count for a copy created by this run, so the
+      # run can repeat what the plan flagged for rework; nil when not linted.
+      Outcome = Struct.new(:source_id, :name, :status, :template_id, :reason, :lint_errors,
                            keyword_init: true)
 
       # `widget_changes` — §Findings S-29. What the run did to the report widgets that were
@@ -208,6 +210,15 @@ module RedmineReporterDashboards
           end
 
           WidgetSettings.apply(mapping, dry_run: dry_run, kinds: kinds)
+        end
+
+        # The linter's error count, as the editor's panel would show it. A linter that raises
+        # on some body is advice lost, not an import failure: nil, and the copy stands.
+        def lint_errors_in(content)
+          RedmineReporterDashboards::TemplateLinter.analyse(content.to_s).errors.length
+        rescue StandardError => e
+          Rails.logger.warn("[import] the template linter raised: #{e.class}: #{e.message}") if defined?(Rails)
+          nil
         end
 
         # UX-35 — `RRD_VISIBILITY`: unset or `private` is private, `public` is public, and
@@ -448,11 +459,12 @@ module RedmineReporterDashboards
             source_digest: digest(content)
           )
 
-          return Outcome.new(source_id: source_id, name: name, status: :created) if dry_run
+          errors = lint_errors_in(content)
+          return Outcome.new(source_id: source_id, name: name, status: :created, lint_errors: errors) if dry_run
 
           if template.save
             Outcome.new(source_id: source_id, name: name, status: :created,
-                        template_id: template.id)
+                        template_id: template.id, lint_errors: errors)
           else
             Outcome.new(source_id: source_id, name: name, status: :skipped,
                         reason: template.errors.full_messages.join(', '))

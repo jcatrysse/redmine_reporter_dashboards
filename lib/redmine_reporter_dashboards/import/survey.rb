@@ -65,11 +65,6 @@ module RedmineReporterDashboards
       # rather than silently sampling.
       MAX_TEMPLATES = 5_000
 
-      # The R-15 question a database connection cannot answer. Reported with the
-      # command, so "we never ran it" cannot be mistaken for "there was nothing".
-      LOG_GREP_COMMAND =
-        "grep -cE '(/issue_mails|[?&]token=)' log/production.log*"
-
       Template = Struct.new(:id, :type, :name, :project_id, :bytes, :analysis, keyword_init: true) do
         def label
           parts = ["##{id}"]
@@ -113,7 +108,10 @@ module RedmineReporterDashboards
       class << self
         def run(connection: default_connection)
           tables = TABLES.map { |name| table_state(connection, name) }
-          notes  = [unanswerable_note]
+          # UX-41 — only what an administrator can act on. The request-log question that
+          # used to open these notes was this project's own planning question (whether two
+          # features of the old plugin were used), not one for the person migrating.
+          notes  = []
 
           templates, truncated = survey_templates(connection, notes)
 
@@ -265,21 +263,6 @@ module RedmineReporterDashboards
           end
 
           out
-        end
-
-        # Hard-wrapped rather than left to the terminal: an operator reads this in an
-        # 80-column window and a 170-character line wraps mid-word.
-        def unanswerable_note
-          [
-            'R-15 query 4 — how much the ad-hoc mail and public-token paths are actually',
-            'used — cannot be answered from a database connection. It lives in the request',
-            'log. Run this on the Redmine host:',
-            '',
-            "    #{LOG_GREP_COMMAND}",
-            '',
-            'Until it has been run, the keep/drop decision for those two features rests on',
-            'inference rather than measurement.'
-          ].join("\n")
         end
 
         # ------------------------------------------------------------------

@@ -205,11 +205,10 @@ else
       expect(result.chart_types).to eq([['horizontalBar', 1]])
     end
 
-    it 'always reports the fourth R-15 query as unanswerable, with the command' do
-      note = result.notes.find { |line| line.include?('query 4') }
-
-      expect(note).not_to be_nil
-      expect(note).to include(survey::LOG_GREP_COMMAND)
+    # UX-41 — the notes are what an administrator can act on; the request-log question that
+    # used to open them on every run was this project's own.
+    it 'does not ask the administrator to grep the request log' do
+      expect(result.notes.join("\n")).not_to match(/production\.log|query 4/)
     end
 
     # ----------------------------------------------------------------

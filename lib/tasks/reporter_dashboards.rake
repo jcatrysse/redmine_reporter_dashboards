@@ -309,7 +309,7 @@ namespace :reporter_dashboards do
       exit 2
     end
 
-    scope = RedmineReporterDashboards::Template.order(:project_id, :name, :id)
+    scope = RedmineReporterDashboards::Template.preload(:project).order(:project_id, :name, :id)
     scope = scope.where(project_id: project.id) if project
 
     # NO VISIBILITY SCOPE, AND THAT IS DELIBERATE RATHER THAN AN OVERSIGHT. A rake task
@@ -320,7 +320,7 @@ namespace :reporter_dashboards do
     # strictly more access than any permission grants, and it prints a template's NAME and
     # bounded EXCERPTS of its findings, never its body.
     entries = RedmineReporterDashboards::LintReport.analyse(
-      scope.map { |template| ["##{template.id} #{template.name}", template.content.to_s] }
+      scope.map { |template| [RedmineReporterDashboards::LintReport.template_label(template), template.content.to_s] }
     )
 
     puts RedmineReporterDashboards::LintReport.render(entries)

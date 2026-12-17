@@ -54,6 +54,7 @@ module RedmineReporterDashboards
           lines.concat(widget_lines(result))
           lines.concat(visibility_lines(result))
           lines.concat(note_lines(result))
+          lines.concat(rework_lines(result))
           lines.concat(verdict_lines(result))
 
           lines.join("\n")
@@ -208,6 +209,22 @@ module RedmineReporterDashboards
             lines << format('  [%s] source #%s %s', LABELS.fetch(outcome.status),
                             outcome.source_id, outcome.name)
             lines << "      #{outcome.reason}" if outcome.reason.present?
+          end
+          lines << ''
+          lines
+        end
+
+        # UX-42 — WHAT THE PLAN FLAGGED FOR REWORK, SAID AGAIN AT THE END OF THE RUN, with the
+        # new ids, so "every template is imported" is not the last word on a copy that will
+        # not render as it did.
+        def rework_lines(result)
+          flagged = result.outcomes.select { |outcome| outcome.status == :created && outcome.lint_errors.to_i.positive? }
+          return [] if flagged.empty?
+
+          lines = ['Needs rework (open each in the editor; its lint panel says what to change)']
+          flagged.each do |outcome|
+            where = outcome.template_id ? "template ##{outcome.template_id}" : "source ##{outcome.source_id}"
+            lines << format('  %s %s: %d lint error(s)', where, outcome.name, outcome.lint_errors)
           end
           lines << ''
           lines

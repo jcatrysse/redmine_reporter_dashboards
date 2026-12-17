@@ -64,6 +64,13 @@ module RedmineReporterDashboards
     MESSAGE_INDENT = '              '
 
     class << self
+      # UX-43 — a template's label says where it lives: `#12 Name (harbour)` or
+      # `#12 Name (global)`, because after imports several templates share a name.
+      def template_label(template)
+        where = template.project ? template.project.identifier : 'global'
+        "##{template.id} #{template.name} (#{where})"
+      end
+
       # `bodies` is anything that answers `each` with objects carrying `label` and the
       # body — see `Reader` below. Kept as a separate step from `render` so a caller (a
       # test, a future JSON formatter) can have the data without the paragraphs.
