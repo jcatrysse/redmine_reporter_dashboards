@@ -12,7 +12,7 @@ class ReporterProjectTabsController < ApplicationController
     if @tab.save
       redirect_to project_reporter_page_path(@project, tab: @tab.id)
     else
-      flash[:error] = @tab.errors.full_messages.join(', ')
+      flash[:error] = ERB::Util.html_escape(@tab.errors.full_messages.join(', '))
       redirect_to project_reporter_page_path(@project, tab: next_tab_id, anchor: 'reporter-dashboard-settings')
     end
   end
@@ -21,7 +21,7 @@ class ReporterProjectTabsController < ApplicationController
     if @tab.update(tab_params)
       redirect_to project_reporter_page_path(@project, tab: @tab.id)
     else
-      flash[:error] = @tab.errors.full_messages.join(', ')
+      flash[:error] = ERB::Util.html_escape(@tab.errors.full_messages.join(', '))
       redirect_to project_reporter_page_path(@project, tab: @tab.id, anchor: 'reporter-dashboard-settings')
     end
   end

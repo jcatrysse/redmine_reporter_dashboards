@@ -108,7 +108,7 @@ module ReporterDashboards
       # first or the bound protects nothing that costs anything.
       invalid = invalid_fields
       unless invalid.empty?
-        flash.now[:error] = invalid.join(', ')
+        flash.now[:error] = ERB::Util.html_escape(invalid.join(', '))
         return render(:new, status: :unprocessable_entity)
       end
 
@@ -191,7 +191,7 @@ module ReporterDashboards
     rescue ActiveRecord::RecordInvalid => e
       # The link's own validations — an expiry past the snapshot's, a `max_uses` of zero.
       # Caught narrowly: anything else is a defect and must reach the log as one.
-      flash.now[:error] = e.record.errors.full_messages.join(', ')
+      flash.now[:error] = ERB::Util.html_escape(e.record.errors.full_messages.join(', '))
       render :new, status: :unprocessable_entity
     end
 

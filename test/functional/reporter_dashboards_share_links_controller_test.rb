@@ -691,6 +691,32 @@ class ReporterDashboardsShareLinksControllerTest < Redmine::ControllerTest
                  ShareLink.order(:id).last.max_uses
   end
 
+  # Round 3: core renders a flash as HTML, so both refusal messages are escaped before they go
+  # there. Markup stands in for a message that quotes input.
+  def test_a_refused_field_reaches_the_flash_escaped
+    grant(:share_reporter_dashboards_reports)
+    @request.session[:user_id] = @owner.id
+    @controller.stubs(:invalid_fields).returns(['<b>purpose</b>'])
+
+    create_link
+
+    assert_response :unprocessable_entity
+    assert_equal '&lt;b&gt;purpose&lt;/b&gt;', flash[:error]
+  end
+
+  def test_a_link_validation_message_reaches_the_flash_escaped
+    grant(:share_reporter_dashboards_reports)
+    @request.session[:user_id] = @owner.id
+    link = ShareLink.new
+    link.errors.add(:base, '<img src=x>')
+    ShareLink.stubs(:create_with_token!).raises(ActiveRecord::RecordInvalid.new(link))
+
+    create_link
+
+    assert_response :unprocessable_entity
+    assert_equal '&lt;img src=x&gt;', flash[:error]
+  end
+
   # AT THE LIMIT AND ONE PAST IT, for the field that now has one.
   def test_a_purpose_exactly_at_the_limit_is_accepted
     grant(:share_reporter_dashboards_reports)

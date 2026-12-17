@@ -105,6 +105,25 @@ class ReporterProjectTabsControllerTest < ActionController::TestCase
     assert_match(/cannot be blank/i, flash[:error])
   end
 
+  # Round 3: core renders a flash as HTML, so a validation message is escaped before it goes
+  # there. A message carrying markup stands in for one that quotes the typed title.
+  def test_a_validation_message_reaches_the_flash_escaped_on_create
+    stub_markup_error
+
+    post :create, params: { project_id: @project.identifier, reporter_project_tab: { title: 'x' } }
+
+    assert_equal 'Title &lt;img src=x onerror=alert(1)&gt;', flash[:error]
+  end
+
+  def test_a_validation_message_reaches_the_flash_escaped_on_update
+    stub_markup_error
+
+    patch :update, params: { project_id: @project.identifier, id: @tab.id,
+                             reporter_project_tab: { title: 'x' } }
+
+    assert_equal 'Title &lt;img src=x onerror=alert(1)&gt;', flash[:error]
+  end
+
   def test_create_requires_dashboard_module
     @project.disable_module!(:reporter_project_dashboards)
 
@@ -128,5 +147,15 @@ class ReporterProjectTabsControllerTest < ActionController::TestCase
     post :order, params: { project_id: @project.identifier, id: @tab.id, direction: 'right' }
     assert_equal 2, @tab.reload.position
     assert_equal 1, second_tab.reload.position
+  end
+
+  private
+
+  def stub_markup_error
+    errors = ActiveModel::Errors.new(ReporterProjectTab.new)
+    errors.add(:title, '<img src=x onerror=alert(1)>')
+    ReporterProjectTab.any_instance.stubs(:save).returns(false)
+    ReporterProjectTab.any_instance.stubs(:update).returns(false)
+    ReporterProjectTab.any_instance.stubs(:errors).returns(errors)
   end
 end
