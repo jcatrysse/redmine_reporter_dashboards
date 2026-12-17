@@ -17,6 +17,9 @@
   <% rrd_boxes = local_assigns.fetch(:bulk, true) && rrd_editable.any? %>
   <%= form_tag({}, data: { cm_url: project_reporter_templates_context_menu_path(project) }) do %>
   <%= hidden_field_tag 'back_url', url_for(params: request.query_parameters), id: nil %>
+  <%# UX-32 — core's `autoscroll`, as on Administration -> Users: at phone width the list
+      scrolls sideways in its box instead of being cut off with its row actions. %>
+  <div class="autoscroll">
   <table class="list">
     <thead>
       <tr>
@@ -93,6 +96,7 @@
       <% end %>
     </tbody>
   </table>
+  </div>
   <% end %>
   <%= context_menu if rrd_boxes %>
 <% else %>

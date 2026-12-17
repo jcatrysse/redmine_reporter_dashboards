@@ -58,16 +58,32 @@ async function hoverFolder(t, label) {
   await t.page.waitForTimeout(300);
 }
 
+// Into an open submenu as a person moves: sideways first, then down to the item, so the
+// pointer does not cross the folder below and open that one instead (a straight line from
+// the folder to the item does, on a narrow screen).
+async function clickInSubmenu(t, folder, item) {
+  const from = await t.page.locator('#context-menu a.submenu', { hasText: folder }).boundingBox();
+  const target = t.page.locator('#context-menu li.folder ul a', { hasText: item }).first();
+  const to = await target.boundingBox();
+  await t.page.mouse.move(to.x + to.width / 2, from.y + from.height / 2, { steps: 5 });
+  await t.page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 5 });
+  await target.click();
+}
+
 async function listFacts(t) {
   return t.page.evaluate(() => {
     const name = document.querySelector('#content table.list td.name');
     const del = document.querySelector('#content table.list td.buttons a.icon-del');
+    // Reachable as a person reaches it on a phone: the list's own box scrolled to its end.
+    const box = del ? del.closest('.autoscroll') : null;
+    if (box) box.scrollLeft = box.scrollWidth;
     const rect = del ? del.getBoundingClientRect() : null;
+    if (box) box.scrollLeft = 0;
     return {
       boxes: document.querySelectorAll('#content table.list input[name="ids[]"]').length,
       nameAlign: name ? getComputedStyle(name).textAlign : null,
       badges: [...document.querySelectorAll('#content table.list span.badge')].map(b => b.innerText),
-      deleteInViewport: rect ? rect.right <= window.innerWidth && rect.left >= 0 : null,
+      deleteReachable: rect ? rect.right <= window.innerWidth && rect.left >= 0 : null,
       visibility: [...document.querySelectorAll('#content table.list tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ').trim())
     };
   });
@@ -86,7 +102,7 @@ async function walk(t) {
     await t.shot('S02a', 'Right-click on two templates, Visible open', {
       menu: await t.page.locator('#context-menu > ul > li > a').allInnerTexts()
     });
-    await t.page.locator('#context-menu a', { hasText: 'to any users' }).click();
+    await clickInSubmenu(t, 'Visible', 'to any users');
     await t.settle();
     await t.shot('S02', 'Both now "to any users"', await listFacts(t));
   });
@@ -184,6 +200,9 @@ async function walk(t) {
   });
   await t.step('S09', 'A new dashboard tab', async () => {
     await t.go(`${P}/reporter`);
+    // A block on the default tab stores it, under its English name: UX-26's case for N01.
+    await t.page.selectOption('#reporter-block-select', 'news');
+    await t.settle();
     await t.page.click('#reporter-tab-add');
     await t.settle();
     await t.page.fill('#reporter_project_tab_title', 'Walk tab');
@@ -192,6 +211,7 @@ async function walk(t) {
     await t.shot('S09a', 'Empty tab: a heading, and the hint to use Add');
     await t.page.selectOption('#reporter-block-select', 'issuequery');
     await t.settle();
+    await t.page.waitForSelector('#issuequery-settings select', { timeout: 5000 }).catch(() => {});
     await t.shot('S09', 'Issues block: its query form open', {
       formOpen: await t.page.locator('#issuequery-settings select').isVisible().catch(() => false)
     });
@@ -232,7 +252,7 @@ async function walk(t) {
     await t.shot('S12a', 'Administration, right-click: Project, For all projects', {
       contextual: await t.page.locator('#content > .contextual a').allInnerTexts()
     });
-    await t.page.locator('#context-menu a', { hasText: 'For all projects' }).click();
+    await clickInSubmenu(t, 'Project', 'For all projects');
     await t.settle();
     await t.shot('S12', 'Both global');
   });
@@ -285,7 +305,7 @@ async function dutch(t) {
   await t.login('beheerder');
   await t.step('N01', 'Dashboard in Dutch', async () => {
     await t.go(`${P}/reporter`);
-    await t.shot('N01', 'The first tab is named in Dutch', {
+    await t.shot('N01', 'The default tab, stored by an English user, is named in Dutch', {
       tabs: await t.page.locator('#reporter-dashboard-tabs a').allInnerTexts()
     });
   });

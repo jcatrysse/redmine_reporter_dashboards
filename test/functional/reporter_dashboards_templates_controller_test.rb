@@ -759,6 +759,7 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     get :index, params: { project_id: @project.identifier }
 
     assert_select 'td.description', text: 'Weekly numbers'
+    assert_select 'div.autoscroll > table.list'
     assert_select "td.buttons a.icon-only.icon-edit[title=?][href$='/#{template.id}/edit']", 'Edit'
     assert_select 'td.buttons a.icon-only.icon-del[title=?]', 'Delete'
   end
