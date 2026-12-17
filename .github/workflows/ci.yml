@@ -156,6 +156,8 @@ jobs:
           gem install rspec --no-document
           gem install liquid -v 4.0.4 --no-document
           gem install liquid -v '~> 5.0' --no-document
+          # `| qr_code`'s SVG specs (round 3) skip without it; Redmine 7 ships rqrcode 3.x.
+          gem install rqrcode -v '~> 3.0' --no-document
           for constraint in '4.0.4' '~> 5.0'; do
             printf "gem 'liquid', '%s'\nrequire 'liquid'\n" "$constraint" > /tmp/pin.rb
             echo "--- Liquid $constraint"

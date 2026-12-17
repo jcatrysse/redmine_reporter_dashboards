@@ -900,8 +900,10 @@ module RedmineReporterDashboards
       def cdn_script_pinned?(region, offset, knowledge)
         return false if knowledge.nil?
 
-        src = region.byteslice(offset, region.bytesize - offset)[/\A<script[^>]+src\s*=\s*["']([^"']*)/, 1]
-        !src.nil? && knowledge.pinned_script?(CGI.unescapeHTML(decode(src)))
+        # `\G` anchors at `offset` without copying the rest of the body, and `\s` before `src`
+        # keeps a `data-src` from being read as the address.
+        match = region.match(/\G<script\b[^>]*?\ssrc\s*=\s*["']([^"']*)/, offset)
+        !match.nil? && knowledge.pinned_script?(CGI.unescapeHTML(decode(match[1])))
       end
 
       # Every `{{ … }}` inside a <script> body whose filter chain does not end in a

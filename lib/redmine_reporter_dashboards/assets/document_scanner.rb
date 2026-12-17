@@ -283,8 +283,12 @@ module RedmineReporterDashboards
       # href=…>` with a bare `<style>` block silently promotes a print-only stylesheet to all
       # media, and replacing `<script type=module src=…>` with `<script>` turns a module into a
       # classic script. Passing the names lets it fall back rather than replicate HTML semantics.
+      # The FIRST of a repeated attribute wins, as in a browser, so the `integrity` this process
+      # checks is the one the engine would have checked.
       def element_attributes(attributes)
-        attributes.each_with_object({}) { |attribute, out| out[attribute[:name]] = attribute[:value] }
+        attributes.each_with_object({}) do |attribute, out|
+          out[attribute[:name]] = attribute[:value] unless out.key?(attribute[:name])
+        end
       end
 
       def usage_for(tag, attribute, attributes)

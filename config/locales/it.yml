@@ -402,6 +402,7 @@ it:
   text_reporter_degradation_asset_inline_oversize: "Un file oltre la soglia di incorporamento è stato incorporato comunque, perché questo motore di rendering non può trasportare file accanto al documento."
   text_reporter_degradation_asset_document_cap: "Questo report fa riferimento a più file di quanti possano essere incorporati in un documento; i restanti sono stati esclusi."
   text_reporter_degradation_asset_image_dropped: "Non è stato possibile includere un'immagine, che è stata omessa dal documento (%{url})."
+  text_reporter_degradation_qr_code_unavailable: "Non è stato possibile disegnare un codice QR, quindi al suo posto ne viene mostrato il testo."
   text_reporter_degradation_url_refused: "Un indirizzo di collegamento o di file proveniente dai dati del report è stato sostituito con #, perché non iniziava con http, https o mailto (%{attribute})."
   text_reporter_degradation_output_refused: "Un valore proveniente dai dati del report è stato omesso in un punto in cui avrebbe potuto essere eseguito come codice (%{place})."
   text_reporter_degradation_output_refused_script: "Un valore proveniente dai dati del report è stato omesso perché era scritto come codice JavaScript (%{place}). In quel punto passalo invece a | json e togli le parentesi quadre scritte intorno."

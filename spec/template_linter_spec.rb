@@ -230,6 +230,15 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
       expect(findings.first.message).to include('asset host allowlist')
     end
 
+    it 'reads the src attribute, not a data-src that names a pinned URL' do
+      pinned = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js'
+      knowledge = described_class::Knowledge.new(pinned_script: ->(url) { url == pinned })
+      body = %(<script src="https://unpkg.com/x.js" data-src="#{pinned}"></script>)
+
+      expect(described_class.analyse(body, knowledge: knowledge).findings.map(&:rule))
+        .to eq(['assets.cdn_script'])
+    end
+
     it 'does not report a script served from the Redmine host' do
       expect(described_class.lint('<script src="/plugin_assets/x/chart.js"></script>').map(&:rule))
         .to eq([])

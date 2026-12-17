@@ -402,6 +402,7 @@ pt:
   text_reporter_degradation_asset_inline_oversize: "Um ficheiro acima do limiar de incorporação foi ainda assim embutido, porque este motor de rendição não consegue transportar ficheiros ao lado do documento."
   text_reporter_degradation_asset_document_cap: "Este relatório refere-se a mais ficheiros do que é possível embutir num só documento; os restantes ficaram de fora."
   text_reporter_degradation_asset_image_dropped: "Não foi possível incluir uma imagem, que foi omitida do documento (%{url})."
+  text_reporter_degradation_qr_code_unavailable: "Não foi possível desenhar um código QR, pelo que é mostrado o respetivo texto em vez dele."
   text_reporter_degradation_url_refused: "Um endereço de ligação ou de ficheiro dos dados do relatório foi substituído por #, porque não começava por http, https ou mailto (%{attribute})."
   text_reporter_degradation_output_refused: "Um valor dos dados do relatório foi omitido num local onde poderia ter sido executado como código (%{place})."
   text_reporter_degradation_output_refused_script: "Um valor dos dados do relatório foi omitido porque estava escrito como código JavaScript (%{place}). Nesse local, passe-o antes por | json e retire os parênteses retos escritos à volta."

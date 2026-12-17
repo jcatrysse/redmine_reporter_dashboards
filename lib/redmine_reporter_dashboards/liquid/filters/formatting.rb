@@ -121,13 +121,19 @@ module RedmineReporterDashboards
           text = input.to_s
           return '' if text.empty?
 
-          svg = QrCode.svg(text, QrCode.pixels(size)) if QrCode.available?
+          reason =
+            if !QrCode.available?
+              'rqrcode cannot be loaded in this process, so the text was printed instead of a QR code'
+            elsif text.length > QrCode::MAX_TEXT_LENGTH
+              "the text is longer than #{QrCode::MAX_TEXT_LENGTH} characters, so it was printed instead"
+            elsif !QrCode.spend(@context)
+              "more than #{QrCode::MAX_CODES_PER_RENDER} QR codes in one report, so the text was printed"
+            end
+          svg = QrCode.svg(text, QrCode.pixels(size)) if reason.nil?
           return SafeHtml.wrap(svg) if svg
 
           Support.degrade(@context, :qr_code_unavailable,
-                          QrCode.available? ? 'the text is too long for a QR code, so it was printed instead' \
-                                            : 'rqrcode cannot be loaded in this process, so the text was ' \
-                                              'printed instead of a QR code')
+                          reason || 'the text does not fit in a QR code, so it was printed instead')
           SafeHtml.wrap(%(<span class="rrd-qr-code-unavailable">#{CGI.escapeHTML(text)}</span>))
         end
 

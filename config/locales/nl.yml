@@ -402,6 +402,7 @@ nl:
   text_reporter_degradation_asset_inline_oversize: "Een bestand boven de inbeddingsdrempel is alsnog ingebed, omdat deze render-engine geen bestanden naast het document kan meesturen."
   text_reporter_degradation_asset_document_cap: "Dit rapport verwijst naar meer bestanden dan er in één document kunnen worden ingebed; de rest is weggelaten."
   text_reporter_degradation_asset_image_dropped: "Een afbeelding kon niet worden opgenomen en is uit het document weggelaten (%{url})."
+  text_reporter_degradation_qr_code_unavailable: "Een QR-code kon niet worden getekend, dus in plaats daarvan wordt de tekst ervan getoond."
   text_reporter_degradation_url_refused: "Een link- of bestandsadres uit de gegevens van het rapport is vervangen door #, omdat het niet met http, https of mailto begon (%{attribute})."
   text_reporter_degradation_output_refused: "Een waarde uit de gegevens van het rapport is weggelaten op een plaats waar ze als code had kunnen worden uitgevoerd (%{place})."
   text_reporter_degradation_output_refused_script: "Een waarde uit de gegevens van het rapport is weggelaten omdat ze als JavaScript-code was geschreven (%{place}). Geef ze daar in plaats daarvan door aan | json en verwijder vierkante haakjes die eromheen staan."

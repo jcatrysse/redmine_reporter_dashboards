@@ -12,11 +12,11 @@ require_relative '../../lib/redmine_reporter_dashboards/render/asset_binding'
 # must match as well. A refusal fails the document; nothing is drawn with a changed library.
 module RedmineReporterDashboards
   module Assets
-    RSpec.describe 'pinned external scripts' do
-      LIBRARY = 'window.lib = 1;'
-      OTHER = 'window.lib = 2; /* changed upstream */'
-      URL = 'https://cdn.example/npm/lib@1.0.0/lib.min.js'
+    PIN_LIBRARY = 'window.lib = 1;'
+    PIN_OTHER = 'window.lib = 2; /* changed upstream */'
+    PIN_URL = 'https://cdn.example/npm/lib@1.0.0/lib.min.js'
 
+    RSpec.describe 'pinned external scripts' do
       def sri(bytes, algorithm = 'sha384')
         digest = { 'sha256' => Digest::SHA256, 'sha384' => Digest::SHA384,
                    'sha512' => Digest::SHA512 }.fetch(algorithm).digest(bytes)
@@ -29,92 +29,122 @@ module RedmineReporterDashboards
 
       describe Policy do
         it 'reads a URL followed by its hash as a pin, and a host as a host' do
-          policy = policy_from("other.example\n#{URL} #{sri(LIBRARY)}")
+          policy = policy_from("other.example\n#{PIN_URL} #{sri(PIN_LIBRARY)}")
 
           expect(policy.allowlist).to eq(['other.example'])
-          expect(policy.pins).to eq(URL => sri(LIBRARY))
+          expect(policy.pins).to eq(PIN_URL => sri(PIN_LIBRARY))
           expect(policy.dropped).to eq([])
         end
 
         it 'drops a URL with no hash after it, and does not allow it' do
-          policy = policy_from("#{URL}\nother.example")
+          policy = policy_from("#{PIN_URL}\nother.example")
 
           expect(policy.pins).to eq({})
           expect(policy.allowlist).to eq(['other.example'])
-          expect(policy.dropped.map { |entry| entry[:reason] })
+          expect(policy.dropped.map { |entry| entry.fetch(:reason) })
             .to eq(['a URL needs its hash after it (sha256-…, sha384-… or sha512-…)'])
-          expect(policy.fetch_allowed?(:third_party, 'cdn.example', URL)).to be(false)
+          expect(policy.fetch_allowed?(:third_party, 'cdn.example', PIN_URL)).to be(false)
+        end
+
+        it 'keeps none of the listings of a URL listed again with another hash, however often' do
+          policy = policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}\n#{PIN_URL} #{sri(PIN_OTHER)}\n" \
+                               "#{PIN_URL} #{sri(PIN_LIBRARY)}")
+
+          expect(policy.pins).to eq({})
+          expect(policy.dropped.length).to eq(3)
+        end
+
+        it 'reads base64url and an unpadded hash, as a browser does' do
+          url_safe = sri(PIN_LIBRARY, 'sha256').tr('+/', '-_').delete('=')
+          policy = policy_from("#{PIN_URL} #{url_safe}")
+
+          expect(policy.pins).to eq(PIN_URL => url_safe)
+          expect(Policy.integrity_match(url_safe, PIN_LIBRARY)).to be(true)
+        end
+
+        it 'takes several hashes after one URL, and a URL with commas in its path' do
+          combined = 'https://cdn.example/combine/npm/a@1,npm/b@2'
+          policy = policy_from("#{combined} #{sri(PIN_OTHER, 'sha256')} #{sri(PIN_LIBRARY)}")
+
+          expect(policy.dropped).to eq([])
+          expect(policy.pin_for(combined)).to eq("#{sri(PIN_OTHER, 'sha256')} #{sri(PIN_LIBRARY)}")
+        end
+
+        it 'still collapses Redmine to Bundled when the allowlist holds pins only' do
+          policy = policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}", mode: 'redmine')
+
+          expect(policy.collapsed?).to be(true)
         end
 
         it 'drops a hash with no URL before it' do
-          policy = policy_from("other.example #{sri(LIBRARY)}")
+          policy = policy_from("other.example #{sri(PIN_LIBRARY)}")
 
-          expect(policy.dropped.map { |entry| entry[:reason] }).to eq(['a hash with no https URL before it'])
+          expect(policy.dropped.map { |entry| entry.fetch(:reason) }).to eq(['a hash with no https URL before it'])
         end
 
         it 'drops a hash whose length does not fit its algorithm' do
-          truncated = sri(LIBRARY)[0..-5]
-          policy = policy_from("#{URL} #{truncated}")
+          truncated = sri(PIN_LIBRARY)[0..-5]
+          policy = policy_from("#{PIN_URL} #{truncated}")
 
           expect(policy.pins).to eq({})
           expect(policy.dropped.first[:reason]).to eq('the hash has the wrong length for its algorithm')
         end
 
         it 'drops a URL that is not https' do
-          policy = policy_from("http://cdn.example/lib.js #{sri(LIBRARY)}")
+          policy = policy_from("http://cdn.example/lib.js #{sri(PIN_LIBRARY)}")
 
           expect(policy.pins).to eq({})
           expect(policy.dropped.first[:reason]).to eq('not an https URL with a host and no user name')
         end
 
         it 'keeps neither hash for a URL listed twice with different hashes' do
-          policy = policy_from("#{URL} #{sri(LIBRARY)}\n#{URL} #{sri(OTHER)}")
+          policy = policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}\n#{PIN_URL} #{sri(PIN_OTHER)}")
 
           expect(policy.pins).to eq({})
           expect(policy.dropped.first[:reason]).to eq('listed twice with different hashes')
         end
 
         it 'allows a pinned URL on a host that is not otherwise listed, and only that URL' do
-          policy = policy_from("#{URL} #{sri(LIBRARY)}")
+          policy = policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}")
 
           expect(policy.allows_host?('cdn.example')).to be(false)
-          expect(policy.fetch_allowed?(:third_party, 'cdn.example', URL)).to be(true)
+          expect(policy.fetch_allowed?(:third_party, 'cdn.example', PIN_URL)).to be(true)
           expect(policy.fetch_allowed?(:third_party, 'cdn.example',
                                        'https://cdn.example/npm/lib@1.0.1/lib.min.js')).to be(false)
         end
 
         it 'does not let a pin widen a mode that fetches no third-party files' do
           %w[bundled redmine].each do |mode|
-            policy = policy_from("#{URL} #{sri(LIBRARY)}", mode: mode)
+            policy = policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}", mode: mode)
 
-            expect(policy.fetch_allowed?(:third_party, 'cdn.example', URL)).to be(false), mode
+            expect(policy.fetch_allowed?(:third_party, 'cdn.example', PIN_URL)).to be(false), mode
           end
         end
 
         it 'does not collapse External when the allowlist holds pins only' do
-          expect(policy_from("#{URL} #{sri(LIBRARY)}").collapsed?).to be(false)
+          expect(policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}").collapsed?).to be(false)
         end
 
         it 'compares URLs in one spelling: host case, default port, protocol-relative, fragment' do
-          policy = policy_from("#{URL} #{sri(LIBRARY)}")
+          policy = policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}")
 
-          expect(policy.pin_for('https://CDN.example:443/npm/lib@1.0.0/lib.min.js#x')).to eq(sri(LIBRARY))
-          expect(policy.pin_for('//cdn.example/npm/lib@1.0.0/lib.min.js')).to eq(sri(LIBRARY))
+          expect(policy.pin_for('https://CDN.example:443/npm/lib@1.0.0/lib.min.js#x')).to eq(sri(PIN_LIBRARY))
+          expect(policy.pin_for('//cdn.example/npm/lib@1.0.0/lib.min.js')).to eq(sri(PIN_LIBRARY))
           expect(policy.pin_for('https://cdn.example/npm/lib@1.0.0/lib.min.js?v=2')).to be_nil
         end
 
-        describe '.integrity_match?' do
+        describe '.integrity_match' do
           it 'reads only the strongest algorithm present, any token of it' do
-            weak_wrong = sri(OTHER, 'sha256')
-            value = "#{weak_wrong} #{sri(OTHER, 'sha512')} #{sri(LIBRARY, 'sha512')}?opt"
+            weak_wrong = sri(PIN_OTHER, 'sha256')
+            value = "#{weak_wrong} #{sri(PIN_OTHER, 'sha512')} #{sri(PIN_LIBRARY, 'sha512')}?opt"
 
-            expect(Policy.integrity_match?(value, LIBRARY)).to be(true)
-            expect(Policy.integrity_match?("#{sri(LIBRARY, 'sha256')} #{sri(OTHER, 'sha384')}", LIBRARY))
+            expect(Policy.integrity_match(value, PIN_LIBRARY)).to be(true)
+            expect(Policy.integrity_match("#{sri(PIN_LIBRARY, 'sha256')} #{sri(PIN_OTHER, 'sha384')}", PIN_LIBRARY))
               .to be(false)
           end
 
           it 'is nil for a value that names no hash' do
-            expect(Policy.integrity_match?('md5-abc', LIBRARY)).to be_nil
+            expect(Policy.integrity_match('md5-abc', PIN_LIBRARY)).to be_nil
           end
         end
       end
@@ -122,7 +152,7 @@ module RedmineReporterDashboards
       describe Resolver do
         let(:origin) { Origin.from_settings('https', 'redmine.example') }
 
-        def resolve(html, policy:, bytes: LIBRARY)
+        def resolve(html, policy:, bytes: PIN_LIBRARY)
           fetcher = Class.new do
             define_method(:fetch) do |_reference|
               Fetcher::Fetched.new(bytes: bytes, content_type: 'text/javascript', size: bytes.bytesize)
@@ -134,26 +164,26 @@ module RedmineReporterDashboards
         end
 
         it 'inlines a pinned script whose bytes have the pinned hash' do
-          resolution = resolve(%(<script src="#{URL}"></script>), policy: policy_from("#{URL} #{sri(LIBRARY)}"))
+          resolution = resolve(%(<script src="#{PIN_URL}"></script>), policy: policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}"))
 
           expect(resolution.refusals).to eq([])
-          expect(resolution.body).to include(LIBRARY)
+          expect(resolution.body).to include(PIN_LIBRARY)
         end
 
         it 'refuses a pinned script whose bytes changed, and the document fails with a clear message' do
-          resolution = resolve(%(<script src="#{URL}"></script>),
-                               policy: policy_from("#{URL} #{sri(LIBRARY)}"), bytes: OTHER)
+          resolution = resolve(%(<script src="#{PIN_URL}"></script>),
+                               policy: policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}"), bytes: PIN_OTHER)
 
           expect(resolution.refusals.map(&:integrity_failed?)).to eq([true])
           expect(resolution.refusals.first.reason).to start_with('does not have the hash it is pinned to')
           expect(resolution).to be_blocking
           failure = Render::AssetBinding.apply(resolution: resolution, correlation_id: 'c-1')
           expect(failure).to be_a(Render::Failure)
-          expect(failure.message).to include('does not match the hash it must have', URL)
+          expect(failure.message).to include('does not match the hash it must have', PIN_URL)
         end
 
         it "refuses a script whose bytes do not match the template's own integrity attribute" do
-          resolution = resolve(%(<script src="#{URL}" integrity="#{sri(OTHER)}"></script>),
+          resolution = resolve(%(<script src="#{PIN_URL}" integrity="#{sri(PIN_OTHER)}"></script>),
                                policy: policy_from('cdn.example'))
 
           expect(resolution.refusals.map(&:reason)).to eq(['does not match its own integrity attribute'])
@@ -161,25 +191,34 @@ module RedmineReporterDashboards
         end
 
         it 'refuses a pinned script whose integrity attribute disagrees, even when the pin matches' do
-          resolution = resolve(%(<script src="#{URL}" integrity="#{sri(OTHER)}"></script>),
-                               policy: policy_from("#{URL} #{sri(LIBRARY)}"))
+          resolution = resolve(%(<script src="#{PIN_URL}" integrity="#{sri(PIN_OTHER)}"></script>),
+                               policy: policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}"))
 
           expect(resolution.refusals.map(&:integrity_failed?)).to eq([true])
         end
 
         it 'refuses an integrity attribute that names no hash, rather than ignoring it' do
-          resolution = resolve(%(<script src="#{URL}" integrity="md5-abc"></script>),
+          resolution = resolve(%(<script src="#{PIN_URL}" integrity="md5-abc"></script>),
                                policy: policy_from('cdn.example'))
 
           expect(resolution.refusals.map(&:reason))
             .to eq(['has an integrity attribute that names no sha256, sha384 or sha512 hash'])
         end
 
-        it 'accepts a matching integrity attribute on an allowed host, as before' do
-          resolution = resolve(%(<script src="#{URL}" integrity="#{sri(LIBRARY)}"></script>),
-                               policy: policy_from('cdn.example'))
+        it 'accepts a matching integrity attribute on an allowed host, and inlines it as a block' do
+          html = %(<script src="#{PIN_URL}" integrity="#{sri(PIN_LIBRARY)}" crossorigin="anonymous"></script>)
+          resolution = resolve(html, policy: policy_from('cdn.example'))
 
           expect(resolution.refusals).to eq([])
+          expect(resolution.body).to eq("<script>\n#{PIN_LIBRARY}\n</script>")
+          expect(resolution.degradations).to eq([])
+        end
+
+        it 'checks the first of two integrity attributes, the one a browser reads' do
+          html = %(<script src="#{PIN_URL}" integrity="#{sri(PIN_OTHER)}" integrity="#{sri(PIN_LIBRARY)}"></script>)
+          resolution = resolve(html, policy: policy_from('cdn.example'))
+
+          expect(resolution.refusals.map(&:integrity_failed?)).to eq([true])
         end
 
         it 'never leaves out a pinned image whose bytes changed, as it may an unreachable one' do
@@ -194,7 +233,7 @@ module RedmineReporterDashboards
 
       describe Fetcher do
         let(:origin) { Origin.from_settings('https', 'redmine.example') }
-        let(:policy) { policy_from("#{URL} #{sri(LIBRARY)}") }
+        let(:policy) { policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}") }
 
         def fetcher(status: 200)
           calls = []
@@ -202,7 +241,7 @@ module RedmineReporterDashboards
           transport.define_singleton_method(:get) do |**options|
             calls << options
             Fetcher::Transport::Response.new(status: status, content_type: 'text/javascript',
-                                             body: LIBRARY, timed_out: false, too_large: false)
+                                             body: PIN_LIBRARY, timed_out: false, too_large: false)
           end
           [Fetcher.new(policy: policy, http: transport, resolver: ->(_host) { ['93.184.216.34'] }), calls]
         end
@@ -214,8 +253,8 @@ module RedmineReporterDashboards
         it 'fetches a pinned URL on a host that is not otherwise allowed' do
           subject, calls = fetcher
 
-          expect(subject.fetch(reference(URL))).to be_a(Fetcher::Fetched)
-          expect(calls.map { |call| call[:path] }).to eq(['/npm/lib@1.0.0/lib.min.js'])
+          expect(subject.fetch(reference(PIN_URL))).to be_a(Fetcher::Fetched)
+          expect(calls.map { |call| call.fetch(:path) }).to eq(['/npm/lib@1.0.0/lib.min.js'])
         end
 
         it 'refuses another file on the pinned host without asking the network' do
@@ -228,7 +267,7 @@ module RedmineReporterDashboards
         it 'refuses a redirect from a pinned URL and does not follow it' do
           subject, calls = fetcher(status: 302)
 
-          expect(subject.fetch(reference(URL)).code).to eq(:redirect)
+          expect(subject.fetch(reference(PIN_URL)).code).to eq(:redirect)
           expect(calls.length).to eq(1)
         end
       end

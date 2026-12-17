@@ -94,7 +94,7 @@
           <% policy.pins.each do |url, hash| %>
             <tr>
               <td class="name"><%= url %></td>
-              <td><%= l(:general_text_Yes) %> (<%= hash[/\A[a-z0-9]+/] %>)</td>
+              <td><%= l(:general_text_Yes) %> (<%= hash.split.map { |token| token[/\A[a-z0-9]+/] }.uniq.join(', ') %>)</td>
             </tr>
           <% end %>
         </tbody>

@@ -120,7 +120,7 @@ settings page, where it sees this tab and nothing else — core's own tabs each 
 own permission. It is the same arrangement Redmine uses for `manage_members` and
 `manage_versions`, and without it the tab would 403 on the page it lives on.
 
-Two of the four are `read` permissions, so on a **closed** project the tab still opens for
+Two of the three are `read` permissions, so on a **closed** project the tab still opens for
 them. The content is read-only, which is the point.
 
 ### Project dashboard

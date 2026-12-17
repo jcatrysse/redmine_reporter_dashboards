@@ -132,13 +132,23 @@ And for this round:
 
 1. **A pinned URL allows that one URL, not its host.** Another file on the same host stays
    refused unless the host is listed. A pin does not widen a mode: under Bundled and Redmine a
-   third-party pin fetches nothing, and a pin alone keeps External from collapsing to Bundled.
+   third-party pin fetches nothing. A pin alone keeps External from collapsing to Bundled, and
+   only External: under Redmine an allowlist of pins only still collapses, and the page says so.
 2. **The hash check covers every fetched file whose URL is pinned**, not only scripts, and the
    `integrity` attribute is checked on fetched scripts and stylesheets. A pinned image whose
    bytes changed is never "left out" the way an unreachable image is: it fails the report.
 3. **An `integrity` attribute that names no sha256/384/512 hash refuses the file.** A browser
    would ignore it; failing closed is this plugin's rule for a check it cannot make.
-4. **A URL listed twice with different hashes keeps neither**, and is named in the warning.
+4. **A URL listed again with other hashes keeps none of its listings**, however often it
+   recurs, and every listing is named in the warning. A URL may carry several hashes on its
+   line, as an `integrity` attribute may; base64url and missing padding are accepted, as a
+   browser accepts them. A line that holds a URL is split on spaces only, because commas are
+   legal in a URL path.
+4a. **An element whose `integrity` this process checked is inlined as a plain block**: its
+   `integrity` and `crossorigin` are dropped only after the bytes matched, so it carries no
+   "embedded in an alternative form" notice. Unchecked, it keeps them in a `data:` URI.
+4b. **`| qr_code` is bounded**: 500 characters of text and 100 codes per render (measured: about
+   8 ms for a URL's code, 315 ms for a 2 300-character one). Past either, the text is printed.
 5. **The QR fallback is the text itself, escaped**, in a `span.rrd-qr-code-unavailable`, so a
    printed report still carries the address; no English placeholder in the document.
 6. **UX-27 (drag and drop) is left out.** The dashboard is a grid of rows moved one step at a

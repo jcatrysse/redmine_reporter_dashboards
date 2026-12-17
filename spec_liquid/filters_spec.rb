@@ -440,7 +440,8 @@ module RedmineReporterDashboards
         it 'takes a size, bounded at 32 and 1024, and the default for a non-number' do
           skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
 
-          { '96' => 96, '32' => 32, '31' => 32, '1024' => 1024, '1025' => 1024, '"big"' => 128 }
+          { '96' => 96, '96.5' => 97, '32' => 32, '31' => 32, '1024' => 1024, '1025' => 1024,
+            '"big"' => 128 }
             .each do |argument, pixels|
               expect(render("{{ u | qr_code: #{argument} }}", u: 'x'))
                 .to start_with(%(<svg width="#{pixels}" height="#{pixels}")), argument
@@ -456,12 +457,26 @@ module RedmineReporterDashboards
           expect(svg).to include('aria-label="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"')
         end
 
-        it 'prints the text, escaped, and degrades visibly when the text is too long for a code' do
+        it 'draws a text of 500 characters and prints, escaped, one of 501 with a notice' do
           skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
 
-          out, diagnostics = render_with_diagnostics('{{ u | qr_code }}', u: "<b>#{'x' * 3000}")
+          at_limit, = render_with_diagnostics('{{ u | qr_code }}', u: 'x' * 500)
+          out, diagnostics = render_with_diagnostics('{{ u | qr_code }}', u: "<b>#{'x' * 498}")
 
-          expect(out).to eq(%(<span class="rrd-qr-code-unavailable">&lt;b&gt;#{'x' * 3000}</span>))
+          expect(at_limit).to start_with('<svg ')
+          expect(out).to eq(%(<span class="rrd-qr-code-unavailable">&lt;b&gt;#{'x' * 498}</span>))
+          expect(diagnostics).to be_include(:qr_code_unavailable)
+        end
+
+        it 'draws 100 codes in one render and prints the text from the 101st on' do
+          skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
+
+          out, diagnostics = render_with_diagnostics('{% for u in us %}{{ u | qr_code }}|{% endfor %}',
+                                                     us: (1..101).map { |n| "n#{n}" })
+          parts = out.split('|')
+
+          expect(parts.count { |part| part.start_with?('<svg ') }).to eq(100)
+          expect(parts.last).to eq('<span class="rrd-qr-code-unavailable">n101</span>')
           expect(diagnostics).to be_include(:qr_code_unavailable)
         end
 

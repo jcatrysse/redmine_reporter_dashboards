@@ -20,8 +20,9 @@ read the [Administrator guide](admin-guide.md).
 report templates you can see, the schedules with a warning if the scheduler is not running,
 and small links to **Sent reports** and **Import a template**. The lists load when you open
 the tab, so Project settings itself stays fast. It appears as soon as you hold any one of the
-four permissions it covers, so a role that may only watch schedules run still gets it. In a
-project without the reports module there is no such tab.
+three permissions it covers (viewing reports, viewing schedules, sending reports by mail), so
+a role that may only watch schedules run still gets it. In a project without the reports
+module there is no such tab. Dashboard tabs are managed on the dashboard itself.
 
 The dashboard itself stays where it is — **Project → Project dashboard** in the project
 menu — because it is something you read rather than something you configure.

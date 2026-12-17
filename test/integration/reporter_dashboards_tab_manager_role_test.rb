@@ -15,12 +15,12 @@ class ReporterDashboardsTabManagerRoleTest < Redmine::IntegrationTest
 
   def setup
     @project = Project.find(1)
-    %i[reporter_project_dashboards reporter_dashboards_reports].each do |name|
+    [:reporter_project_dashboards, :reporter_dashboards_reports].each do |name|
       @project.enable_module!(name) unless @project.module_enabled?(name)
     end
     @role = Role.create!(name: 'Tab manager',
-                         permissions: %i[view_issues view_reporter_project_page
-                                         manage_reporter_project_tabs])
+                         permissions: [:view_issues, :view_reporter_project_page,
+                                       :manage_reporter_project_tabs])
     member = Member.find_by!(project_id: @project.id, user_id: 2) # jsmith
     member.role_ids = [@role.id]
     member.save!

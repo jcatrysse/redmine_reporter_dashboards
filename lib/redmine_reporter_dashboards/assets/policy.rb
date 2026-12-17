@@ -75,11 +75,12 @@ module RedmineReporterDashboards
       # bytes must have, in the form a `<script integrity>` attribute uses. It allows that one
       # URL, whatever the host list says, and a fetch of it whose bytes hash differently is
       # refused. Its length is checked against the algorithm, so a truncated paste is
-      # dropped here rather than refusing every render later.
-      PIN_HASH_RE = %r{\A(sha256|sha384|sha512)-([A-Za-z0-9+/]+={0,2})\z}
+      # dropped here rather than refusing every render later. Base64 or base64url, padding
+      # optional, as the SRI grammar a browser accepts.
+      PIN_HASH_RE = %r{\A(sha256|sha384|sha512)-([A-Za-z0-9+/_-]+={0,2})\z}
       PIN_DIGESTS = { 'sha256' => [Digest::SHA256, 32], 'sha384' => [Digest::SHA384, 48],
                       'sha512' => [Digest::SHA512, 64] }.freeze
-      PIN_URL_RE = %r{\A[a-z][a-z0-9+.\-]*://}i
+      PIN_URL_RE = %r{\A[a-z][a-z0-9+.-]*://}i
 
       class InvalidPolicy < ArgumentError; end
 
@@ -179,19 +180,27 @@ module RedmineReporterDashboards
 
         # `[hosts, pins]`. A URL token takes the token after it as its hash; a URL without one,
         # and a hash without a URL before it, are dropped and recorded like any bad host.
+        # A line that holds a URL is split on whitespace only, because `,` and `;` are legal in
+        # a URL path (jsdelivr's `/combine/npm/a,npm/b`); every other line as before.
         def coerce_allowlist(raw, dropped)
-          tokens = (raw.is_a?(Array) ? raw.flat_map { |entry| entry.to_s.split(ALLOWLIST_SEPARATORS) }
-                                     : raw.to_s.split(ALLOWLIST_SEPARATORS)).reject(&:empty?)
+          lines = Array(raw.is_a?(Array) ? raw : raw.to_s.split(/\R/)).map(&:to_s)
+          tokens = lines.flat_map do |line|
+            line.split(line.include?('://') ? /\s+/ : ALLOWLIST_SEPARATORS)
+          end.reject(&:empty?)
           hosts = []
           pins = {}
+          conflicts = []
           index = 0
           while index < tokens.length
             token = tokens[index]
             index += 1
             if PIN_URL_RE.match?(token)
-              hash = tokens[index] if PIN_HASH_RE.match?(tokens[index].to_s)
-              index += 1 if hash
-              coerce_pin(token, hash, pins, dropped)
+              hashes = []
+              while index < tokens.length && PIN_HASH_RE.match?(tokens[index])
+                hashes << tokens[index]
+                index += 1
+              end
+              coerce_pin(token, hashes, pins, conflicts, dropped)
             elsif PIN_HASH_RE.match?(token)
               dropped << { key: 'asset_allowlist', value: token,
                            reason: 'a hash with no https URL before it' }
@@ -215,29 +224,51 @@ module RedmineReporterDashboards
           end
         end
 
-        def coerce_pin(url, hash, pins, dropped)
+        # A URL listed again with other hashes keeps NONE of its listings, however often it
+        # recurs: which one is meant is not this method's to guess (`conflicts`).
+        def coerce_pin(url, hashes, pins, conflicts, dropped)
           key = canonical_url(url)
+          value = hashes.join(' ')
           reason =
             if key.nil? then 'not an https URL with a host and no user name'
-            elsif hash.nil?
+            elsif hashes.empty?
               'a URL needs its hash after it (sha256-…, sha384-… or sha512-…)'
-            elsif !valid_hash?(hash) then 'the hash has the wrong length for its algorithm'
-            elsif pins.key?(key) && pins[key] != hash then 'listed twice with different hashes'
+            elsif hashes.any? { |hash| decode_hash(hash).nil? }
+              'the hash has the wrong length for its algorithm'
+            elsif conflicts.include?(key) || (pins.key?(key) && pins[key] != value)
+              'listed twice with different hashes'
             end
-          return pins[key] = hash if reason.nil?
+          if reason.nil?
+            pins[key] = value
+            return
+          end
 
-          dropped << { key: 'asset_allowlist', value: [url, hash].compact.join(' '), reason: reason }
-          # The first listing of a URL that is listed twice with different hashes is not kept:
-          # which of the two is meant is not this method's to guess.
-          pins.delete(key) if reason.start_with?('listed twice')
+          dropped << { key: 'asset_allowlist', value: [url, value].reject(&:empty?).join(' '),
+                       reason: reason }
+          return unless reason.start_with?('listed twice')
+
+          first = pins.delete(key)
+          dropped << { key: 'asset_allowlist', value: "#{url} #{first}", reason: reason } if first
+          conflicts << key
         end
 
-        def valid_hash?(hash)
-          algorithm, encoded = PIN_HASH_RE.match(hash).captures
-          encoded.unpack1('m0').bytesize == PIN_DIGESTS.fetch(algorithm).last
+        public
+
+        # `[algorithm, digest bytes]` for one `shaNNN-…` token, or nil when it is not one or its
+        # length does not fit the algorithm. Base64url and missing padding are read as base64.
+        def decode_hash(token)
+          match = PIN_HASH_RE.match(token.to_s)
+          return nil if match.nil?
+
+          algorithm, encoded = match.captures
+          standard = encoded.tr('-_', '+/').delete('=')
+          digest = (standard + ('=' * (-standard.length % 4))).unpack1('m0')
+          digest.bytesize == PIN_DIGESTS.fetch(algorithm).last ? [algorithm, digest] : nil
         rescue ArgumentError
-          false
+          nil
         end
+
+        private
 
         public
 
@@ -247,7 +278,7 @@ module RedmineReporterDashboards
           uri = URI.parse(text.to_s.strip)
           return nil unless uri.is_a?(URI::HTTPS) && uri.userinfo.nil?
 
-          host = uri.host.to_s.downcase.sub(/\.\z/, '')
+          host = uri.host.to_s.downcase.delete_suffix('.')
           return nil unless HOST_RE.match?(host)
 
           port = uri.port == 443 ? '' : ":#{uri.port}"
@@ -260,17 +291,16 @@ module RedmineReporterDashboards
         # Whether `bytes` hash to `integrity`, an attribute value of one or more
         # `shaNNN-base64` tokens. As a browser reads one: only the strongest algorithm present
         # counts, and any token of it may match. nil when the value names no hash at all.
-        def integrity_match?(integrity, bytes)
-          tokens = integrity.to_s.split.filter_map do |token|
-            match = PIN_HASH_RE.match(token.split('?', 2).first)
-            match&.captures
-          end
-          return nil if tokens.empty?
+        def integrity_match(integrity, bytes)
+          named = integrity.to_s.split.map { |token| token.split('?', 2).first }
+                           .select { |token| PIN_HASH_RE.match?(token) }
+          return nil if named.empty?
 
-          strongest = tokens.map(&:first).max_by { |algorithm| PIN_DIGESTS.fetch(algorithm).last }
+          strongest = named.map { |token| token[/\A[a-z0-9]+/] }
+                           .max_by { |algorithm| PIN_DIGESTS.fetch(algorithm).last }
           digest = PIN_DIGESTS.fetch(strongest).first.digest(bytes.to_s)
-          tokens.any? do |algorithm, encoded|
-            algorithm == strongest && secure_equal?(encoded, [digest].pack('m0'))
+          named.filter_map { |token| decode_hash(token) }.any? do |algorithm, expected|
+            algorithm == strongest && secure_equal?(expected, digest)
           end
         end
 
@@ -304,7 +334,8 @@ module RedmineReporterDashboards
       # What the policy ACTUALLY does, which is not always what it says. §5.1's
       # fail-closed rule lives here and nowhere else, so no caller can forget it.
       def effective_mode
-        return DEFAULT_MODE if mode != DEFAULT_MODE && allowlist.empty? && pins.empty?
+        # A pin is a third-party URL, which only External fetches, so only there does it count.
+        return DEFAULT_MODE if mode != DEFAULT_MODE && allowlist.empty? && (mode != :external || pins.empty?)
 
         mode
       end
@@ -362,7 +393,7 @@ module RedmineReporterDashboards
       def normalize_pins(pins)
         pins.to_h.each_with_object({}) do |(url, hash), out|
           key = self.class.canonical_url(url)
-          unless key && PIN_HASH_RE.match?(hash.to_s)
+          unless key && !hash.to_s.split.empty? && hash.to_s.split.all? { |token| self.class.decode_hash(token) }
             raise InvalidPolicy, "#{url.inspect} => #{hash.inspect} is not a pinned https URL " \
                                  'and hash. Use Policy.from_settings for operator input.'
           end

@@ -301,6 +301,15 @@ module RedmineReporterDashboards
           @counts[key] += 1
         end
 
+        # References whose own `integrity` attribute this process has checked against the bytes.
+        def verify(reference)
+          (@verified ||= []) << reference.span.first
+        end
+
+        def verified?(reference)
+          @verified ? @verified.include?(reference.span.first) : false
+        end
+
         def used(model)
           @models_used << model
         end
@@ -471,7 +480,7 @@ module RedmineReporterDashboards
           return nil
         end
 
-        mismatch = integrity_mismatch(reference, result.bytes)
+        mismatch = integrity_mismatch(reference, result.bytes, state)
         if mismatch
           @logger&.warn("[reporter_dashboards] asset refused: #{reference.display} #{mismatch}")
           state.refuse(reference, mismatch, integrity_failed: true)
@@ -486,19 +495,23 @@ module RedmineReporterDashboards
       # `asset_allowlist` must hash to that pin, and one whose element carries its own
       # `integrity` attribute must match that too. Either miss refuses the file, and with it
       # the document: a library that changed under a report is not drawn with.
-      def integrity_mismatch(reference, bytes)
+      def integrity_mismatch(reference, bytes, state)
         pin = policy.pin_for(reference.url)
-        if pin && !Policy.integrity_match?(pin, bytes)
-          return "does not have the hash it is pinned to in asset_allowlist (#{pin[/\A[a-z0-9]+/]}): " \
+        if pin && !Policy.integrity_match(pin, bytes)
+          algorithms = pin.split.map { |token| token[/\A[a-z0-9]+/] }.uniq.join(', ')
+          return "does not have the hash it is pinned to in asset_allowlist (#{algorithms}): " \
                  'the file at this URL has changed, or the pinned hash is wrong'
         end
 
         integrity = reference.element_attributes['integrity'].to_s.strip
-        return nil if integrity.empty? || !%i[script stylesheet].include?(reference.usage)
+        return nil if integrity.empty? || ![:script, :stylesheet].include?(reference.usage)
 
-        case Policy.integrity_match?(CGI.unescapeHTML(integrity), bytes)
+        case Policy.integrity_match(CGI.unescapeHTML(integrity), bytes)
         when nil then 'has an integrity attribute that names no sha256, sha384 or sha512 hash'
         when false then 'does not match its own integrity attribute'
+        else
+          state.verify(reference)
+          nil
         end
       end
 
@@ -612,11 +625,16 @@ module RedmineReporterDashboards
         script: %w[src charset].freeze
       }.freeze
 
+      # Safe to discard once THIS process checked the bytes against the element's own
+      # `integrity` (round 3): the check the browser would make has been made. Unchecked,
+      # they keep the element and fall back to a `data:` URI, as before.
+      VERIFIED_DISCARDABLE_ATTRIBUTES = %w[integrity crossorigin].freeze
+
       # nil when there is no structural form, or when the bytes or the element make one unsafe.
       def structural_text(reference, bytes, content_type, state)
         span = reference.element_span
         return nil if span.nil? || span.first.nil? || span.last.nil?
-        return fallback(reference, state) unless structural_element?(reference)
+        return fallback(reference, state) unless structural_element?(reference, state)
 
         text = bytes.dup.force_encoding(Encoding::UTF_8)
         return nil unless text.valid_encoding?
@@ -643,10 +661,11 @@ module RedmineReporterDashboards
       # Every attribute the element carried has to be in the safe set, or the rewrite would
       # silently change what it means. Compared as a SUBSET rather than by looking for known-bad
       # names: an attribute nobody thought about is then a fallback rather than a surprise.
-      def structural_element?(reference)
+      def structural_element?(reference, state)
         allowed = STRUCTURAL_SAFE_ATTRIBUTES[reference.usage]
         return false if allowed.nil?
 
+        allowed += VERIFIED_DISCARDABLE_ATTRIBUTES if state.verified?(reference)
         (reference.element_attributes.keys - allowed).empty?
       end
 
