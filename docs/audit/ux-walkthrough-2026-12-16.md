@@ -944,3 +944,48 @@ this round by the brief: the rest of UX-30, UX-31, UX-27, and the proposals.
 - On the combined installation in development mode, the first request after a file of any
   plugin changes can answer 500 from `redmine_agile`'s reload (`uninitialized constant
   RedmineAgile::Charts::AgileChart`); the next request is served. The walks ran after a restart.
+
+## Round 3, 2026-12-17
+
+Branch `fix/ux-round3` from `redmine70-migration` `0e8baf8`. Jan's decisions are in
+`docs/DECISIONS-2026-12-17.md` ("Round 3"). Walk: `test/walkthrough/round3.mjs` with
+`round3_seed.rb`, every scenario through the visible controls (core's scroll arrows at 1024 px,
+the menu flyout at 400 px, the avatar menu for My account). Chromium and Firefox at 1366, 1024
+and 400 px on both installations; the base walked at 1366 and 400 px for the before pictures.
+
+**Installations.** Both on Redmine `7.0-stable-GEOxyz` `d69b485`, PostgreSQL 16, development
+mode, synthetic data (`seed.rb`, `round3_seed.rb`).
+
+- Standalone: this plugin alone, at `d57f420e`.
+- Combined: the 44 plugins of `harness/redmine7/kit/plugins.txt` on their `redmine70-migration`
+  heads: redmine_view_issue_description 0b8a56b, redmine_extended_api 074518e, redmine_project_workflows 25970ff, redmine_reporter_dashboards d57f420e (this branch), view_customize bcdc8a8, redmine_itil_priority dbd8cce, redmine_description_macros 53073ec, redmine_subtask ae1c8cf, redmine_custom_workflows 36e2e03, issue_recurring 451a597, redmine_more_previews b1f483c, redmine_issue_templates 25dd6ca, redmine_context_menu_actions 817fbf2, redmine_issue_field_visibility 547c87b, redmine_wiki_extensions 043c05e, redmine_parent_child_filters 65c14fa, redmine_mail_digest 68fc6f0, redmine_issue_todo_lists2 024a6e1, redmine_depending_custom_fields fd60b6f, redmine_ai_summary 42aae33, bless_this_redmine_sso 42e91dc, redmine_paste_as_wiki_tables f3c6696, redmine_user_specific_theme ea5cdad, custom_field_sql 73ae2cb, redmine_ldap_sync dba80bc, calendar_events_daily 3cb3f79, redmine_drawio 9e49a33, redmine_stealth 9e8592d, redmine_tint_issues abfc73c, computed_custom_field cd17f20, that_attachments_limit 5d023c9, redmine_impersonate 9764f52, redmine_editauthor 7f65fc4, redmine_issue_view_columns 5c640fd, redmine_inline_edit_issues 7c6de26, redmine_mermaid_macro 1ca5e0f, redmine_contacts 90eb9b4, redmine_contacts_helpdesk 98aa251, redmineup_tags f0eec56, redmine_people 02a6a31, redmine_zenedit 08f5868, redmine_checklists 4c73c8d, redmine_agile 62b4397, redmine_ai_triage 1ca8ffd.
+- Base (before): this plugin alone at `0e8baf8`.
+
+`e41cbcbc` (after the walk) changes one refusal sentence that no scenario reaches, and the walk
+script itself.
+
+| Step | Role, start | Expected | Standalone | Combined | Base (before) |
+|---|---|---|---|---|---|
+| U01 | Tab manager, Projects » Harbour | no Settings in the project menu | no Settings, 6 of 6 | 6 of 6 | Settings shown |
+| U02, U03 | Tab manager, Project dashboard » Add tab | tab saved and selected | 6 of 6 | 6 of 6 | same |
+| U04 | Manager, Settings » Reports and dashboards | templates, schedules, dashboard-tabs line | 6 of 6 | 6 of 6 | same |
+| U05 | Reader, same | templates, as before | 6 of 6 | 6 of 6 | same |
+| P01, P02 | Admin, Administration » Plugins » Configure | pinned entry listed "Yes (sha384)", URL without hash in the warning, kept after reload | 6 of 6 | 6 of 6 | URL dropped as "not a bare hostname", collapse warning |
+| P03 | Manager, New report template with the pinned chart.js 4.4.1 | the report runs it ("Chart.js 4.4.1"), no CDN warning | 6 of 6 | 6 of 6 | refused by the policy |
+| P04 | Manager, template with chart.js 4.4.0 (not pinned) | refused naming the URL; CDN warning points to the setting | 6 of 6 | 6 of 6 | refused, old warning text |
+| P05, P06 | Admin pins a wrong hash; Manager opens P03's template | "does not match the hash it must have", nothing drawn | 6 of 6 | 6 of 6 | n/a |
+| Q01 | Manager, New report template » One document per issue, issue 1 | QR code under the issue | 6 of 6, decodes to the issue URL | 6 of 6 | no QR code |
+| N01 | Admin in Dutch, plugin settings | "Vermelding", "Vastgezet op een hash", "Ja (sha384)", "Nee" | 6 of 6 | 6 of 6 | no list |
+
+No JavaScript error and no sideways scroll was recorded on any page. At 400 px the entries list
+scrolls in its own box, as core's lists do. Records per browser and width:
+`round3/walk-records-{standalone,combined,before-base}.json`; screenshots
+`round3/<step>-<installation>-<browser>-<width>.png`.
+
+### Found on the way, not part of this round
+
+- **A Tab manager who adds a tab gets "No data to display"** and cannot fill it: adding blocks
+  is `manage_reporter_project_page`. Core-consistent and outside UX-30; whether the empty state
+  should say who can add blocks is open.
+- **The walk itself** needed core's scroll arrows at 1024 px (Settings sits under the arrow)
+  and the avatar menu for My account; both are in `round3.mjs` now.
