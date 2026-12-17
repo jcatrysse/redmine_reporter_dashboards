@@ -2,7 +2,11 @@
 
 require File.expand_path('../test_helper', __dir__)
 
-# T-14 — the admin page.
+# T-14 — the render preflight for an administrator. Since round 4 (point 5) it has no page
+# of its own: `run` checks the engine, keeps the result (`PreflightStatus`) and returns to
+# the plugin settings' PDF tab, which shows it; `show` sends an old bookmark there. The
+# tests of what the tab shows are in `PluginSettingsPreflightTest` below, those of the
+# authoring audit (which moved to Administration » Reports) in `AdminOverviewAuthoringAuditTest`.
 #
 # --- WHAT THIS IS ACTUALLY FOR ---
 #
@@ -72,9 +76,22 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     end
   end
 
+  PDF_TAB = '/settings/plugin/redmine_reporter_dashboards?tab=pdf'
+
   def setup
     @admin = User.find_by!(login: 'admin')
     @user = User.find_by!(login: 'jsmith')
+    @status_dir = Dir.mktmpdir('rrd-preflight')
+    RedmineReporterDashboards::PreflightStatus.stubs(:path).returns(Pathname.new(@status_dir).join('preflight.json'))
+  end
+
+  def teardown
+    FileUtils.rm_rf(@status_dir)
+  end
+
+  # What `run` kept for the status line.
+  def recorded
+    RedmineReporterDashboards::PreflightStatus.last&.reports
   end
 
   def with_engine(id, adapter)
@@ -90,21 +107,9 @@ class ReporterPreflightControllerTest < ActionController::TestCase
   # that starts a subprocess is exactly the action where an inherited check is not good
   # enough.
 
-  # The administration menu entry carries a core sprite icon on Redmine 6.0+, like every
-  # core entry beside it (Redmine 7 migration: it was the only one without). On 5.1 the
-  # option is ignored by MenuItem and the item is a plain link, so only presence is asserted
-  # there.
-  def test_the_admin_menu_entry_has_a_core_icon_where_menus_draw_icons
-    item = Redmine::MenuManager.items(:admin_menu).detect { |i| i.name == :reporter_dashboards_preflight }
-
-    assert item, 'the preflight is reachable from the administration menu'
-    return unless item.respond_to?(:icon)
-
-    assert_equal 'stats', item.icon
-    # The name must exist in THIS Redmine's sprite, or the menu draws an empty <use>:
-    # shield-check, tried first, is absent on 6.0.
-    sprite = File.read(Rails.root.join('app/assets/images/icons.svg'))
-    assert_includes sprite, %(id="icon--#{item.icon}")
+  # Round 4, point 5: the preflight has no Administration menu item any more.
+  def test_the_preflight_has_no_administration_menu_item
+    assert_nil Redmine::MenuManager.items(:admin_menu).detect { |i| i.name == :reporter_dashboards_preflight }
   end
 
   def test_show_redirects_an_anonymous_visitor_to_login
@@ -149,17 +154,15 @@ class ReporterPreflightControllerTest < ActionController::TestCase
 
   # ---- what each verb does ------------------------------------------------
 
-  def test_show_renders_the_page_and_runs_nothing
+  # An old bookmark lands on the PDF tab, and a GET runs nothing.
+  def test_show_sends_an_old_bookmark_to_the_pdf_tab_and_runs_nothing
     @request.session[:user_id] = @admin.id
 
-    # If GET ran anything, this adapter would raise on construction and the page would
-    # show a failed check. It must show no results at all.
     with_engine(:stub, UnstartableAdapter) do
       get :show
 
-      assert_response :success
-      assert_nil assigns(:reports)
-      assert_select 'form[action=?]', '/admin/reporter_dashboards/preflight'
+      assert_redirected_to PDF_TAB
+      assert_nil recorded
     end
   end
 
@@ -178,10 +181,10 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     with_engine(:stub, StubAdapter) do
       post :run
 
-      assert_response :success
-      assert_equal 1, assigns(:reports).length
-      assert_select 'table.list tbody tr', 2
-      assert_select 'td', text: /no page number found/
+      assert_redirected_to PDF_TAB
+      assert_equal 1, recorded.length
+      assert_equal %w[ok no\ page\ number\ found], recorded.first.checks.map(&:detail)
+      assert_equal [:pass, :fail], recorded.first.checks.map(&:state)
     end
   end
 
@@ -194,11 +197,11 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     with_engine(:stub, UnstartableAdapter) do
       post :run
 
-      assert_response :success
-      assert_equal 1, assigns(:reports).length
-      assert_equal [:engine], assigns(:reports).first.checks.map(&:id)
-      assert_equal :fail, assigns(:reports).first.checks.first.state
-      assert_select 'td', text: /chromium/
+      assert_redirected_to PDF_TAB
+      assert_equal 1, recorded.length
+      assert_equal [:engine], recorded.first.checks.map(&:id)
+      assert_equal :fail, recorded.first.checks.first.state
+      assert_match(/chromium/, recorded.first.checks.first.detail)
     end
   end
 
@@ -212,9 +215,9 @@ class ReporterPreflightControllerTest < ActionController::TestCase
 
     with_engine(:stub, ClosingAdapter) do
       post :run
-      assert_response :success
+      assert_redirected_to PDF_TAB
       post :run
-      assert_response :success
+      assert_redirected_to PDF_TAB
     end
 
     assert_equal 2, ClosingAdapter.shutdowns
@@ -229,9 +232,8 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     with_engine(:stub, BrokenShutdownAdapter) do
       post :run
 
-      assert_response :success
-      assert_equal 1, assigns(:reports).length
-      assert_select 'table.list tbody tr'
+      assert_redirected_to PDF_TAB
+      assert_equal 1, recorded.length
     end
   end
 
@@ -241,19 +243,25 @@ class ReporterPreflightControllerTest < ActionController::TestCase
   # from this page at all: the deferral always applied, and its remediation named a rake
   # variable — an instruction the one reader this page exists for has no shell to follow.
 
-  def test_the_form_offers_the_default_set_and_every_registered_engine
+  # "Check again" names no engine: it checks the engine the reports use, the saved setting.
+  def test_check_again_checks_the_engine_in_use
     @request.session[:user_id] = @admin.id
+    original = Setting.send(:plugin_redmine_reporter_dashboards)
+    Setting.send(:plugin_redmine_reporter_dashboards=, original.merge('render_engine' => 'stub'))
 
-    with_engine(:stub, StubAdapter) do
-      get :show
+    suite = mock('suite')
+    suite.stubs(:reports).returns([])
+    Render::Registry.isolated do
+      Render::Registry.register(:stub, StubAdapter)
+      Render::Registry.register(:other, StubAdapter)
+      Render::PreflightSuite.expects(:new).with { |args| args[:engine_ids] == 'stub' }.returns(suite)
 
-      assert_response :success
-      assert_select 'select#engine' do
-        assert_select 'option', 2
-        assert_select 'option[value=?]', '', text: I18n.t(:label_reporter_preflight_engine_default)
-        assert_select 'option[value=?]', 'stub'
-      end
+      post :run
     end
+
+    assert_redirected_to PDF_TAB
+  ensure
+    Setting.send(:plugin_redmine_reporter_dashboards=, original)
   end
 
   def test_naming_an_engine_runs_only_that_engine
@@ -271,8 +279,8 @@ class ReporterPreflightControllerTest < ActionController::TestCase
 
       post :run, params: { engine: 'stub' }
 
-      assert_response :success
-      assert_equal 1, assigns(:reports).length
+      assert_redirected_to PDF_TAB
+      assert_equal 1, recorded.length
     end
   end
 
@@ -286,8 +294,8 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     with_engine(:stub, StubAdapter) do
       post :run, params: { engine: 'gotenbrg' }
 
-      assert_response :success
-      assert_nil assigns(:reports)
+      assert_redirected_to PDF_TAB
+      assert_nil recorded
       assert_equal I18n.t(:text_reporter_preflight_unknown_engine, engines: 'stub'),
                    flash[:error]
     end
@@ -299,8 +307,8 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     with_engine(:stub, StubAdapter) do
       post :run, params: { engine: '  ' }
 
-      assert_response :success
-      assert_nil assigns(:reports)
+      assert_redirected_to PDF_TAB
+      assert_nil recorded
       assert_not_nil flash[:error]
     end
   end
@@ -314,10 +322,10 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     with_engine(:stub, UnstartableAdapter) do
       post :run, params: { engine: 'gotenbrg' }
 
-      assert_response :success
+      assert_redirected_to PDF_TAB
       # UnstartableAdapter raises on construction, and a constructed adapter becomes a
-      # failed :engine check — so a nil @reports proves nothing ran.
-      assert_nil assigns(:reports)
+      # failed :engine check — so nothing recorded proves nothing ran.
+      assert_nil recorded
     end
   end
 
@@ -346,7 +354,7 @@ class ReporterPreflightControllerTest < ActionController::TestCase
 
     post :run
 
-    assert_response :success
+    assert_redirected_to PDF_TAB
   ensure
     Setting.send(:plugin_redmine_reporter_dashboards=, original)
   end
@@ -362,24 +370,20 @@ class ReporterPreflightControllerTest < ActionController::TestCase
 
     post :run
 
-    assert_response :success
+    assert_redirected_to PDF_TAB
   end
 
   # Not a blank page. "Nothing can render at all" is the most alarming answer this page
   # has, so it has to be the loudest — a green-looking empty page is the failure mode
   # this repository keeps rediscovering.
-  def test_no_registered_engine_says_nothing_was_verified
+  def test_no_registered_engine_is_recorded_as_nothing_verified
     @request.session[:user_id] = @admin.id
 
     Render::Registry.isolated do
       post :run
 
-      assert_response :success
-      assert_equal [], assigns(:reports)
-      # A real warning (nothing can render at all), so `p.warning` under the notice rule of
-      # 2026-12-12, no longer the `nodata` box.
-      assert_select 'p.warning',
-                    text: /#{Regexp.escape(I18n.t(:text_reporter_preflight_no_engine))}/
+      assert_redirected_to PDF_TAB
+      assert_equal [], recorded
     end
   end
 
@@ -405,61 +409,6 @@ class ReporterPreflightControllerTest < ActionController::TestCase
                  'a locale key names a check the render layer no longer emits'
   end
 
-  # THE ARTEFACT HAS TO BE REACHABLE FROM THE PAGE. The rake user gets it from
-  # RRD_FORMAT=json; without this block the administrator this page exists for is the
-  # one person who cannot paste the report into an issue.
-  def test_the_page_carries_the_json_artefact
-    @request.session[:user_id] = @admin.id
-
-    with_engine(:stub, UnstartableAdapter) do
-      post :run
-
-      assert_response :success
-      assert_select 'pre', text: /"engine": "stub"/
-      assert_select 'pre', text: /"state": "fail"/
-    end
-  end
-
-  # THE SENTENCE AN ADMINISTRATOR ACTUALLY READS, and until now nothing asserted a word of
-  # it. Two tests above assert the deferral's locale KEY exists, and in all nine files — and
-  # both stayed green while the key's VALUE said *"this install has not chosen it"*, which is
-  # false for an installation whose stored selection names an engine that is no longer
-  # registered. `EnginePreference` drops such a value, so `selected_engine_id` arrives nil and
-  # this row appears anyway.
-  #
-  # ASSERTED ON THE RENDERED ROW, not on the `Check`. The round before this one corrected
-  # `Check#title` and thought it had fixed the page; a review measured that the page prints
-  # `reporter_preflight_check_label`, which prefers the locale key and never reaches the
-  # title. The title now only reaches the rake text and the JSON artefact. So the guard has
-  # to be here, on the HTML, or the same slip happens again.
-  # THE LOCALE IS SET WHERE THE CONTROLLER READS IT, and `I18n.with_locale` is not that place.
-  # This asserts English prose, and the first attempt to stop it INHERITING its locale (§6)
-  # wrapped the request in `with_locale('en')` — which a review measured as decorative:
-  # `ApplicationController#set_localization` is a `before_action` that does
-  # `set_language_if_valid(find_language(user.language))`, so it runs INSIDE the block and
-  # overwrites it. Both directions were measured: `with_locale('de')` still rendered English
-  # and still passed, and `@admin.language = 'de'` rendered German and failed with
-  # `with_locale('en')` still in place. The locale is `User#language`, whose value came from
-  # Redmine's OWN `test/fixtures/users.yml` — branch-versioned across 5.1 → 7.0, which is the
-  # inheritance §6 forbids. So the user's language is what this sets.
-  def test_the_deferral_row_does_not_tell_an_installation_it_chose_nothing
-    @request.session[:user_id] = @admin.id
-    @admin.update_column(:language, 'en')
-
-    # A FAKE UNDER THE `:gotenberg` ID, which this file's header requires and the deferral
-    # allows: `deferred?` keys on the registry ID and `deferred_report` never instantiates the
-    # adapter, so nothing here can reach a browser or a container.
-    with_engine(:gotenberg, StubAdapter) do
-      post :run
-
-      assert_response :success
-      assert_select 'td', text: /is not this installation's selected engine/
-      assert_select 'td', text: /has not chosen/, count: 0
-      # The English fallback is silent by design, so a missing key would read as a pass.
-      assert_no_match(/translation missing/i, @response.body)
-    end
-  end
-
   def test_every_state_has_a_label_and_a_distinct_class
     assert_equal Render::Preflight::STATES.sort,
                  ReporterPreflightHelper::STATE_LABELS.keys.sort
@@ -474,17 +423,16 @@ class ReporterPreflightControllerTest < ActionController::TestCase
   def test_every_key_the_page_uses_exists_in_every_locale
     keys = ReporterPreflightHelper::CHECK_LABELS.values +
            ReporterPreflightHelper::STATE_LABELS.values +
-           %i[label_reporter_preflight text_reporter_preflight_intro
-              text_reporter_preflight_takes_a_moment button_reporter_preflight_run
-              text_reporter_preflight_no_engine text_reporter_preflight_ok
-              text_reporter_preflight_problems text_reporter_preflight_incomplete
-              label_reporter_preflight_engine_version label_reporter_preflight_duration
-              label_reporter_preflight_duration_ms label_reporter_preflight_json
-              text_reporter_preflight_json
-              label_reporter_preflight_state label_reporter_preflight_check
-              label_reporter_preflight_detail
-              label_reporter_preflight_engine label_reporter_preflight_engine_default
-              text_reporter_preflight_unknown_engine]
+           [:label_reporter_preflight, :button_reporter_preflight_check_again,
+            :text_reporter_preflight_never, :label_reporter_preflight_details,
+            :text_reporter_preflight_no_engine, :text_reporter_preflight_ok,
+            :text_reporter_preflight_problems, :text_reporter_preflight_incomplete,
+            :label_reporter_preflight_engine_version, :label_reporter_preflight_duration,
+            :label_reporter_preflight_duration_ms, :label_reporter_preflight_json,
+            :text_reporter_preflight_json,
+            :label_reporter_preflight_state, :label_reporter_preflight_check,
+            :label_reporter_preflight_detail,
+            :text_reporter_preflight_unknown_engine]
 
     SHIPPED_LOCALES.each do |locale|
       ::I18n.with_locale(locale) do
@@ -570,174 +518,6 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     assert_equal SHIPPED_LOCALES, DEFERRAL_LABEL.keys.sort
   end
 
-  # --- T-27 · THE UPGRADE DIAGNOSTIC ------------------------------------------------
-  #
-  # `spec/permissions/authoring_audit_spec.rb` owns the RULES and runs without a
-  # database. What only a functional test can reach is the half that is about being a
-  # Redmine page: that it reads REAL `Role` rows, that it renders on the GET rather than
-  # behind the POST, that it survives the POST, and that it is behind `require_admin`
-  # like everything else on this controller.
-  #
-  # These use real roles from the fixtures rather than stubs, because the thing being
-  # checked is precisely that `Role#permissions` round-trips through ActiveRecord's
-  # serialized column the way the audit expects. A stubbed role would assert nothing
-  # about that.
-
-  BASE_AUTHORING = RedmineReporterDashboards::Permissions::AuthoringAudit::BASE_AUTHORING.first
-
-  def test_the_audit_lists_a_role_holding_the_base_plugin_authoring_permission
-    @request.session[:user_id] = @admin.id
-    role = Role.find(1)
-    role.permissions = [BASE_AUTHORING]
-    role.save!
-
-    get :show
-
-    assert_response :success
-    rows = assigns(:authoring_audit)
-    assert_equal [role.name], rows.map(&:role_name)
-    assert rows.first.only_base?, 'holds theirs and not ours'
-    # The permission NAME is on the page: "Manager holds authoring" is not actionable
-    # and the identifier is what an administrator greps for.
-    assert_select 'td', text: BASE_AUTHORING.to_s
-  end
-
-  # THE `Accept:` CASE: A ROLE THAT HOLDS OURS AND NOT THEIRS.
-  #
-  # Core's `DefaultData::Loader` grants Manager every setable permission on a fresh
-  # install, so this is the shape an install arrives in without anybody choosing it —
-  # and this page is the only thing that says so.
-  def test_the_audit_lists_a_role_holding_ours_and_not_theirs
-    @request.session[:user_id] = @admin.id
-    role = Role.find(1)
-    role.permissions = [:add_reporter_dashboards_templates]
-    role.save!
-
-    get :show
-
-    rows = assigns(:authoring_audit)
-    assert_equal [role.name], rows.map(&:role_name)
-    assert rows.first.only_own?, 'holds ours and not theirs'
-    assert_select 'td', text: 'add_reporter_dashboards_templates'
-  end
-
-  # UX-36 — the old plugin's column only where a role still holds its permission.
-  def test_the_base_plugin_column_is_shown_only_when_a_role_holds_its_permission
-    @request.session[:user_id] = @admin.id
-    role = Role.find(1)
-    role.permissions = [:add_reporter_dashboards_templates]
-    role.save!
-
-    get :show
-    assert_select 'th', text: I18n.t(:label_reporter_authoring_audit_base), count: 0
-
-    role.permissions = [:add_reporter_dashboards_templates, BASE_AUTHORING]
-    role.save!
-    get :show
-    assert_select 'th', text: I18n.t(:label_reporter_authoring_audit_base)
-  end
-
-  # UX-33 — an Administration page: no project menu, its own item marked, a page title.
-  def test_the_preflight_is_an_administration_page
-    @request.session[:user_id] = @admin.id
-
-    get :show
-
-    assert_select '#main-menu', count: 0
-    assert_select '#admin-menu a.selected', text: I18n.t(:label_reporter_preflight)
-    assert_select 'title', text: /#{I18n.t(:label_reporter_preflight)}/
-  end
-
-  # THE `Accept:` CASE: THE BASE PLUGIN IS ABSENT — "the list is empty, not an error".
-  #
-  # Absence is not asked of the plugin registry, which is the decision T-27 owed: a
-  # grant outlives the plugin that registered it, so the audit reads the permission
-  # tables and nothing else. Here no role holds either side, and the page must say so in
-  # a sentence rather than render a blank region.
-  # DECISION 10 (2026-12-12), D3 REVERSED: the permission LABELS no longer say "executes
-  # server-side code", so this page is where the full statement lives. It must say, in words,
-  # that the permission to write a template is the permission to run code, and it must list
-  # the roles that hold one.
-  def test_the_page_states_the_full_authoring_warning_and_lists_the_roles_holding_it
-    role = Role.find(1)
-    role.add_permission!(:add_reporter_dashboards_templates)
-    @request.session[:user_id] = @admin.id
-
-    get :show
-
-    assert_response :success
-    assert_select 'p', text: I18n.t(:text_reporter_authoring_audit_intro, locale: 'en')
-    assert_match(/permission to run code/, I18n.t(:text_reporter_authoring_audit_intro, locale: 'en'))
-    assert_select 'table.list td', text: /#{Regexp.escape(role.name)}/
-  end
-
-  def test_the_audit_is_an_empty_sentence_when_no_role_holds_authoring
-    @request.session[:user_id] = @admin.id
-    Role.all.each do |role|
-      role.permissions = [:view_issues]
-      role.save!
-    end
-
-    get :show
-
-    assert_response :success
-    assert_equal [], assigns(:authoring_audit)
-    # `locale:` NAMED, not inherited. `I18n.t` with no locale reads whatever the previous
-    # request left `I18n.locale` at, so this assertion would depend on test order — the
-    # thing CLAUDE.md §6 forbids by name ("set them in the test, do not inherit them").
-    # Grey, not yellow: "no role holds one" is the GOOD answer (notice rule, 2026-12-12).
-    assert_select 'p em.info',
-                  text: I18n.t(:text_reporter_authoring_audit_none, locale: 'en')
-    # And no table, so an empty answer cannot be read as a table that failed to fill.
-    assert_select 'td', text: BASE_AUTHORING.to_s, count: 0
-  end
-
-  # A builtin role CAN hold the base plugin's authoring permission — it is registered
-  # with no `require:`, so `setable_permissions` subtracts nothing for Non-member or
-  # Anonymous. That is the most alarming row this page can print, and reading
-  # `Role.givable` instead of `Role.all` would filter out exactly it.
-  def test_the_audit_reaches_builtin_roles
-    @request.session[:user_id] = @admin.id
-    anonymous = Role.anonymous
-    anonymous.permissions = [BASE_AUTHORING]
-    anonymous.save!
-
-    get :show
-
-    rows = assigns(:authoring_audit)
-    assert_includes rows.map(&:role_name), anonymous.name
-    assert rows.find { |row| row.role_name == anonymous.name }.builtin?,
-           'an anonymous role holding code execution must be flagged as builtin'
-  end
-
-  # It renders on the GET **and** survives the POST. Written in `show` alone, pressing
-  # the button would make the audit vanish — which is the one moment an administrator is
-  # definitely looking at this page.
-  def test_the_audit_is_present_after_running_the_preflight
-    @request.session[:user_id] = @admin.id
-    role = Role.find(1)
-    role.permissions = [BASE_AUTHORING]
-    role.save!
-
-    with_engine(:stub, StubAdapter) do
-      post :run
-
-      assert_response :success
-      assert_equal [role.name], assigns(:authoring_audit).map(&:role_name)
-    end
-  end
-
-  # Same guard as every other action here. The audit names roles and permissions, which
-  # is reconnaissance for anybody deciding what to attack.
-  def test_a_non_admin_never_sees_the_audit
-    @request.session[:user_id] = users(:users_002).id
-
-    get :show
-
-    assert_response :forbidden
-    assert_nil assigns(:authoring_audit)
-  end
-
   # Every key the section renders exists in every locale the plugin ships. An absent key
   # falls back to English silently, which reads as a bug to a Russian administrator and
   # hides the gap from review (CLAUDE.md §10).
@@ -776,5 +556,298 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     end
 
     assert_equal [], untranslated, 'these locales carry the English heading verbatim'
+  end
+end
+
+# Round 4, point 5: the authoring audit moved from the preflight page to Administration »
+# Reports, beside the templates it is about. The same tests, on that page.
+class AdminOverviewAuthoringAuditTest < ActionController::TestCase
+  tests ReporterDashboards::AdminOverviewController
+
+  fixtures :projects, :users, :roles, :members, :member_roles, :enabled_modules
+
+  def setup
+    @admin = User.find_by!(login: 'admin')
+  end
+
+  # --- T-27 · THE UPGRADE DIAGNOSTIC ------------------------------------------------
+  #
+  # `spec/permissions/authoring_audit_spec.rb` owns the RULES and runs without a
+  # database. What only a functional test can reach is the half that is about being a
+  # Redmine page: that it reads REAL `Role` rows, that it renders on Administration »
+  # Reports (where it moved from the preflight page in round 4) and that it is behind
+  # `require_admin` like everything else there.
+  #
+  # These use real roles from the fixtures rather than stubs, because the thing being
+  # checked is precisely that `Role#permissions` round-trips through ActiveRecord's
+  # serialized column the way the audit expects. A stubbed role would assert nothing
+  # about that.
+
+  BASE_AUTHORING = RedmineReporterDashboards::Permissions::AuthoringAudit::BASE_AUTHORING.first
+
+  def test_the_audit_lists_a_role_holding_the_base_plugin_authoring_permission
+    @request.session[:user_id] = @admin.id
+    role = Role.find(1)
+    role.permissions = [BASE_AUTHORING]
+    role.save!
+
+    get :index
+
+    assert_response :success
+    rows = assigns(:authoring_audit)
+    assert_equal [role.name], rows.map(&:role_name)
+    assert rows.first.only_base?, 'holds theirs and not ours'
+    # The permission NAME is on the page: "Manager holds authoring" is not actionable
+    # and the identifier is what an administrator greps for.
+    assert_select 'td', text: BASE_AUTHORING.to_s
+  end
+
+  # THE `Accept:` CASE: A ROLE THAT HOLDS OURS AND NOT THEIRS.
+  #
+  # Core's `DefaultData::Loader` grants Manager every setable permission on a fresh
+  # install, so this is the shape an install arrives in without anybody choosing it —
+  # and this page is the only thing that says so.
+  def test_the_audit_lists_a_role_holding_ours_and_not_theirs
+    @request.session[:user_id] = @admin.id
+    role = Role.find(1)
+    role.permissions = [:add_reporter_dashboards_templates]
+    role.save!
+
+    get :index
+
+    rows = assigns(:authoring_audit)
+    assert_equal [role.name], rows.map(&:role_name)
+    assert rows.first.only_own?, 'holds ours and not theirs'
+    assert_select 'td', text: 'add_reporter_dashboards_templates'
+  end
+
+  # UX-36 — the old plugin's column only where a role still holds its permission.
+  def test_the_base_plugin_column_is_shown_only_when_a_role_holds_its_permission
+    @request.session[:user_id] = @admin.id
+    role = Role.find(1)
+    role.permissions = [:add_reporter_dashboards_templates]
+    role.save!
+
+    get :index
+    assert_select 'th', text: I18n.t(:label_reporter_authoring_audit_base), count: 0
+
+    role.permissions = [:add_reporter_dashboards_templates, BASE_AUTHORING]
+    role.save!
+    get :index
+    assert_select 'th', text: I18n.t(:label_reporter_authoring_audit_base)
+  end
+
+  # THE `Accept:` CASE: THE BASE PLUGIN IS ABSENT — "the list is empty, not an error".
+  #
+  # Absence is not asked of the plugin registry, which is the decision T-27 owed: a
+  # grant outlives the plugin that registered it, so the audit reads the permission
+  # tables and nothing else. Here no role holds either side, and the page must say so in
+  # a sentence rather than render a blank region.
+  # DECISION 10 (2026-12-12), D3 REVERSED: the permission LABELS no longer say "executes
+  # server-side code", so this page is where the full statement lives. It must say, in words,
+  # that the permission to write a template is the permission to run code, and it must list
+  # the roles that hold one.
+  def test_the_page_states_the_full_authoring_warning_and_lists_the_roles_holding_it
+    role = Role.find(1)
+    role.add_permission!(:add_reporter_dashboards_templates)
+    @request.session[:user_id] = @admin.id
+
+    get :index
+
+    assert_response :success
+    assert_select 'p', text: I18n.t(:text_reporter_authoring_audit_intro, locale: 'en')
+    assert_match(/permission to run code/, I18n.t(:text_reporter_authoring_audit_intro, locale: 'en'))
+    assert_select 'table.list td', text: /#{Regexp.escape(role.name)}/
+  end
+
+  def test_the_audit_is_an_empty_sentence_when_no_role_holds_authoring
+    @request.session[:user_id] = @admin.id
+    Role.all.each do |role|
+      role.permissions = [:view_issues]
+      role.save!
+    end
+
+    get :index
+
+    assert_response :success
+    assert_equal [], assigns(:authoring_audit)
+    # `locale:` NAMED, not inherited. `I18n.t` with no locale reads whatever the previous
+    # request left `I18n.locale` at, so this assertion would depend on test order — the
+    # thing CLAUDE.md §6 forbids by name ("set them in the test, do not inherit them").
+    # Grey, not yellow: "no role holds one" is the GOOD answer (notice rule, 2026-12-12).
+    assert_select 'p em.info',
+                  text: I18n.t(:text_reporter_authoring_audit_none, locale: 'en')
+    # And no table, so an empty answer cannot be read as a table that failed to fill.
+    assert_select 'td', text: BASE_AUTHORING.to_s, count: 0
+  end
+
+  # A builtin role CAN hold the base plugin's authoring permission — it is registered
+  # with no `require:`, so `setable_permissions` subtracts nothing for Non-member or
+  # Anonymous. That is the most alarming row this page can print, and reading
+  # `Role.givable` instead of `Role.all` would filter out exactly it.
+  def test_the_audit_reaches_builtin_roles
+    @request.session[:user_id] = @admin.id
+    anonymous = Role.anonymous
+    anonymous.permissions = [BASE_AUTHORING]
+    anonymous.save!
+
+    get :index
+
+    rows = assigns(:authoring_audit)
+    assert_includes rows.map(&:role_name), anonymous.name
+    assert rows.find { |row| row.role_name == anonymous.name }.builtin?,
+           'an anonymous role holding code execution must be flagged as builtin'
+  end
+
+  # Same guard as every other action here. The audit names roles and permissions, which
+  # is reconnaissance for anybody deciding what to attack.
+  def test_a_non_admin_never_sees_the_audit
+    @request.session[:user_id] = users(:users_002).id
+
+    get :index
+
+    assert_response :forbidden
+    assert_nil assigns(:authoring_audit)
+  end
+
+  # The page shows it under the templates, as a section of its own.
+  def test_the_audit_is_on_the_templates_tab
+    @request.session[:user_id] = @admin.id
+
+    get :index
+
+    assert_select '#tab-content-templates h3', text: I18n.t(:label_reporter_authoring_audit)
+  end
+end
+
+# Round 4, point 5: the PDF tab of the plugin settings shows the last preflight and offers
+# "Check again". The JSON artefact and the deferral row moved here with it.
+class PluginSettingsPreflightTest < ActionController::TestCase
+  tests SettingsController
+
+  fixtures :projects, :users, :roles, :members, :member_roles, :enabled_modules
+
+  Render = RedmineReporterDashboards::Render
+  Status = RedmineReporterDashboards::PreflightStatus
+
+  def setup
+    @admin = User.find_by!(login: 'admin')
+    @admin.update_column(:language, 'en')
+    @request.session[:user_id] = @admin.id
+    @status_dir = Dir.mktmpdir('rrd-preflight')
+    Status.stubs(:path).returns(Pathname.new(@status_dir).join('preflight.json'))
+  end
+
+  def teardown
+    FileUtils.rm_rf(@status_dir)
+  end
+
+  def check(id, state, detail)
+    Render::Preflight::Check.new(id: id, title: id.to_s, state: state, detail: detail, duration_ms: 3)
+  end
+
+  def report(*checks)
+    Render::Preflight::Report.new(engine_id: :stub, engine_version: 'stub-1', duration_ms: 9, checks: checks)
+  end
+
+  def open_settings
+    get :plugin, params: { id: 'redmine_reporter_dashboards', tab: 'pdf' }
+    assert_response :success
+  end
+
+  def test_the_settings_are_three_tabs
+    open_settings
+
+    assert_select 'div.tabs a#tab-pdf', text: I18n.t(:label_reporter_settings_tab_pdf)
+    assert_select 'div.tabs a#tab-scripts', text: I18n.t(:label_reporter_settings_tab_scripts)
+    assert_select 'div.tabs a#tab-mail', text: I18n.t(:label_reporter_settings_tab_mail)
+    assert_select '#tab-content-pdf select#settings_render_engine'
+    assert_select '#tab-content-scripts select#settings_asset_policy'
+    assert_select '#tab-content-mail input#settings_mail_external_addresses[type=checkbox]'
+    # One form, one Apply: every field of every tab is posted, because core replaces the
+    # whole settings Hash on Apply.
+    assert_select 'form input[type=submit]', 1
+  end
+
+  def test_the_engine_comparison_is_collapsed
+    open_settings
+
+    assert_select '#tab-content-pdf fieldset.collapsible.collapsed#reporter-engine-comparison table.list'
+  end
+
+  def test_never_checked_says_so_and_offers_check_again_as_a_post
+    open_settings
+
+    assert_select '#reporter-preflight-status', text: /#{Regexp.escape(I18n.t(:text_reporter_preflight_never))}/
+    assert_select '#reporter-preflight-status a#reporter-preflight-run[data-method=post][href=?]',
+                  '/admin/reporter_dashboards/preflight'
+    assert_select '#reporter-preflight-details', 0
+  end
+
+  def test_the_last_result_engine_version_and_time_are_on_the_status_line
+    Status.record([report(check(:engine, :pass, 'ok'))], ran_at: Time.utc(2026, 12, 17, 9, 14))
+
+    open_settings
+
+    assert_select '#reporter-preflight-status' do |line|
+      assert_includes line.text, I18n.t(:text_reporter_preflight_ok)
+      assert_includes line.text, 'stub stub-1'
+      assert_includes line.text, '2026'
+    end
+    assert_select '#reporter-preflight-status span.icon-ok'
+  end
+
+  def test_a_failed_check_is_said_on_the_line_and_shown_in_the_details
+    Status.record([report(check(:engine, :pass, 'ok'), check(:footer, :fail, 'no page number found'))])
+
+    open_settings
+
+    assert_select '#reporter-preflight-status', text: /#{Regexp.escape(I18n.t(:text_reporter_preflight_problems, count: 1))}/
+    assert_select '#reporter-preflight-status span.icon-error'
+    assert_select '#reporter-preflight-details.collapsed table.list tbody tr', 2
+    assert_select '#reporter-preflight-details td', text: 'no page number found'
+  end
+
+  def test_no_engine_says_nothing_can_render
+    Status.record([])
+
+    open_settings
+
+    assert_select '#reporter-preflight-status', text: /#{Regexp.escape(I18n.t(:text_reporter_preflight_no_engine))}/
+  end
+
+  # THE ARTEFACT HAS TO BE REACHABLE FROM THE PAGE. The rake user gets it from
+  # RRD_FORMAT=json; without this block the administrator without a shell is the one person
+  # who cannot paste the report into an issue.
+  def test_the_details_carry_the_json_artefact
+    Status.record([report(check(:engine, :fail, 'chromium'))])
+
+    open_settings
+
+    assert_select '#reporter-preflight-details pre', text: /"engine": "stub"/
+    assert_select '#reporter-preflight-details pre', text: /"state": "fail"/
+  end
+
+  # THE SENTENCE AN ADMINISTRATOR ACTUALLY READS, asserted on the rendered row (see the
+  # history of `label_reporter_preflight_check_engine_not_selected` in the controller test).
+  def test_the_deferral_row_does_not_tell_an_installation_it_chose_nothing
+    reports = Render::Registry.isolated do
+      Render::Registry.register(:gotenberg, PreflightFakeAdapter)
+      Render::PreflightSuite.new(engine_ids: nil, selected_engine_id: nil).reports
+    end
+    Status.record(reports)
+
+    open_settings
+
+    assert_select '#reporter-preflight-details td', text: /is not this installation's selected engine/
+    assert_select '#reporter-preflight-details td', text: /has not chosen/, count: 0
+    assert_no_match(/translation missing/i, @response.body)
+  end
+
+  # A stand-in under the `:gotenberg` id: `deferred_report` never instantiates it.
+  class PreflightFakeAdapter
+    def id
+      :gotenberg
+    end
   end
 end

@@ -36,6 +36,13 @@ template that can cover spent time.
   the reports module, "Reports and dashboards" with both.
 - **An import can make the new templates visible to any users**, for whoever may publish a
   template there; private stays the default and the file still cannot choose.
+- **The plugin settings are three tabs**, as core's Administration, Settings: **PDF**,
+  **External scripts** and **Mail**, with one short hint per field. The engine comparison is
+  collapsed.
+- **The preflight is a status line on the PDF tab**: the last result for the engine in use,
+  its version and when it ran, with **Check again**; the details open on click. Its
+  Administration menu item is gone (an old bookmark opens the PDF tab); the rake task stays.
+  The table of roles that may write templates moved to Administration, Reports.
 - **A report in a My page block uses the full width of the block.** The block did not load
   the plugin's stylesheet, so the report frame was 300 px wide and a wide list was cut off.
 

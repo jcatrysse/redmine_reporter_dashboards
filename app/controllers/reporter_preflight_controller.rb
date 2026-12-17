@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# T-14 — the render preflight, for an administrator who does not have a shell.
+# T-14 — the render preflight, for an administrator who does not have a shell. Since round 4
+# its result is shown on the plugin settings' PDF tab, and run from there.
 #
 # The rake task is the same diagnostic and reaches a different person: whoever can run
 # `rake` on the box is usually not whoever is looking at a report with a hole in it. So
@@ -30,93 +31,53 @@ class ReporterPreflightController < ApplicationController
   # only a shorter name for it in this file.
   Render = RedmineReporterDashboards::Render
 
-  layout 'admin'
-  # UX-33 — an Administration page: no project menu, and its own item marked, as core's
-  # `SettingsController` does.
-  self.main_menu = false
-  menu_item :reporter_dashboards_preflight
-
   # Every action, not "the admin layout already implies it". An administrator-only
   # diagnostic that spawns a subprocess is exactly the action where an inherited check
   # is not good enough.
   before_action :require_admin
 
-  # T-27 — THE UPGRADE DIAGNOSTIC, ON EVERY RENDER OF THIS PAGE.
-  #
-  # A `before_action` and not a line in `show`, because `run` renders the same template:
-  # written in `show` alone, pressing the button would make the audit vanish, which is
-  # the one moment an administrator is definitely looking at this page.
-  #
-  # It is deliberately NOT behind the POST. `run` is a POST because it spawns a browser
-  # (see below); this costs one `SELECT` over a table with a handful of rows, and the
-  # failure it exists to catch is a grant nobody went looking for — so it has to be on
-  # the page an administrator lands on, not behind an action they must choose.
-  before_action :load_authoring_audit
-
-  helper :reporter_preflight
-
+  # ROUND 4, POINT 5: NO PAGE OF ITS OWN ANY MORE. The last result is a status line on the
+  # plugin settings' PDF tab, with "Check again" there, and the Administration menu item is
+  # gone. This GET stays so that a bookmark to the old page lands on that tab. The authoring
+  # audit that page carried is on Administration » Reports, beside the templates it is about.
   def show
-    @reports = nil
+    redirect_to pdf_tab
   end
 
-  # `engine` NAMES ONE ENGINE TO CHECK DELIBERATELY, and its absence keeps the old
-  # behaviour: the default set, with a named skip per service-backed engine. Without it
-  # this page could not diagnose `:gotenberg` at all (§Findings E-27 row 6): the deferral
-  # always applied, and the skip told an administrator — the one reader who has no shell
-  # — to go and run a rake task. Naming an engine is a decision, so it runs the real
-  # checks, credential included, exactly as `RRD_ENGINE=<id>` does on the rake surface.
-  #
-  # The value is handed to `PreflightSuite`, whose registry lookup is the validation —
-  # a name it does not know, or a value that parses to no id at all (`'  '`, `','`),
-  # raises rather than silently running the default set, and the page answers with an
-  # error naming the known engines instead of a 500. Nothing is ever constructed from
-  # the parameter: every id in it is matched against `Registry.ids` or the whole value
-  # is refused. "Every id" because the suite parses a comma-separated LIST, exactly as
-  # `RRD_ENGINE` does — the select offers single ids, but a hand-crafted
-  # `engine=a,b` runs both, which is the rake surface's own documented meaning and
-  # admin-gated either way.
+  # Checks the engine the reports use (the saved setting, or the plugin's default when none is
+  # chosen; an unsaved choice on the form is not it yet), keeps the result for the status line and goes back to the PDF tab. An
+  # `engine` parameter, as the old page's selector sent it, still names the engine: blank is
+  # the default set and a name that parses to nothing is refused (E-27 row 8).
   def run
-    engine = params[:engine].to_s
-    @reports = Render::PreflightSuite.new(
+    engine = params.key?(:engine) ? params[:engine].to_s : engine_in_use
+    reports = Render::PreflightSuite.new(
       engine_ids: engine.empty? ? nil : engine,
       redmine_base_url: redmine_base_url,
-      # FR-27 — the same port the rake task fills, and the reason it is a port rather than a
-      # read inside the suite: this controller is application code and may know that a
-      # `Setting` table exists; `render/**` may not (mechanism E5).
       selected_engine_id: RedmineReporterDashboards.render_engine_id(logger: Rails.logger),
       logger: Rails.logger
     ).reports
-    render :show
+    RedmineReporterDashboards::PreflightStatus.record(reports)
+    redirect_to pdf_tab
   rescue Render::Registry::UnknownEngine
-    flash.now[:error] = ERB::Util.html_escape(l(:text_reporter_preflight_unknown_engine,
-                                                engines: Render::Registry.ids.map(&:to_s).join(', ')))
-    @reports = nil
-    render :show
+    flash[:error] = ERB::Util.html_escape(l(:text_reporter_preflight_unknown_engine,
+                                            engines: Render::Registry.ids.map(&:to_s).join(', ')))
+    redirect_to pdf_tab
   end
 
   private
 
-  # `Role.all` and NOT `Role.givable`, which is the one decision in this method.
-  #
-  # `Role.givable` excludes the builtin Non-member and Anonymous roles — and a builtin
-  # role CAN hold the base plugin's authoring permission, because
-  # `:manage_report_templates` is registered with no `require:` at all, so
-  # `Role#setable_permissions` subtracts nothing for either of them and an administrator
-  # can tick it on Anonymous. That is the most alarming row this page can print, and
-  # `givable` would filter out exactly it. Ours cannot land there — `Entry#requires`
-  # derives `:member` from `authoring` — which is the asymmetry the page reports.
-  #
-  # `order(:id)` because the audit sorts by name and needs a deterministic tiebreak on a
-  # duplicate name; an unordered read gives Postgres, MySQL and MariaDB three different
-  # answers (CLAUDE.md §6).
-  def load_authoring_audit
-    @authoring_audit =
-      RedmineReporterDashboards::Permissions::AuthoringAudit.rows(Role.order(:id).to_a)
+  # The engine the reports use, when it is registered here; otherwise '' (the default set).
+  def engine_in_use
+    id = RedmineReporterDashboards.render_engine_preference(logger: Rails.logger).effective_id.to_s
+    Render::Registry.ids.map(&:to_s).include?(id) ? id : ''
   end
 
-  # The port `render/**` may not reach for itself — mechanism E5, and the boundary
-  # `layer_purity.sh` enforces. This controller is application code, so it is allowed to
-  # know that Redmine keeps its own URL in Setting; `Render::Preflight` is not.
+  def pdf_tab
+    plugin_settings_path('redmine_reporter_dashboards', tab: 'pdf')
+  end
+
+  # `nil` when the host name is not configured, and the hosted-image probe then reports
+  # that rather than guessing a URL (see `Render::Preflight`).
   def redmine_base_url
     return nil if Setting.host_name.blank?
 

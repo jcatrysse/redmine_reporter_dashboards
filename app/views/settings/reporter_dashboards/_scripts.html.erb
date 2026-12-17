@@ -1,0 +1,97 @@
+<%# The External scripts tab: where a report may load images, stylesheets, fonts and scripts
+    from (technical-spec.md §5.1). The two warnings at the end are the ones this page must
+    show when a choice did not take: see the main partial's history. %>
+<% policy = tab[:policy]; raw_allowlist = tab[:raw_allowlist] %>
+  <p>
+    <label for="settings_asset_policy"><%= l(:label_reporter_asset_policy) %></label>
+    <%= select_tag('settings[asset_policy]',
+                   options_for_select(
+                     RedmineReporterDashboards::Assets::Policy::MODES.map { |mode|
+                       [l(:"label_reporter_asset_policy_#{mode}"), mode.to_s]
+                     },
+                     policy.mode.to_s
+                   ),
+                   id: 'settings_asset_policy') %>
+    <em class="info"><%= l(:text_reporter_asset_policy_info) %></em>
+  </p>
+
+  <p>
+    <label for="settings_asset_allowlist"><%= l(:label_reporter_asset_allowlist) %></label>
+    <%= text_area_tag('settings[asset_allowlist]', raw_allowlist,
+                      rows: 4, cols: 40, id: 'settings_asset_allowlist') %>
+    <em class="info"><%= l(:text_reporter_asset_allowlist_info) %></em>
+  </p>
+
+  <%# PER ENTRY, WHETHER IT IS PINNED (round 3). Read from the POLICY, so an entry that was
+      dropped is not listed here and is named in the warning below instead. %>
+  <% if policy.allowlist.any? || policy.pins.any? %>
+    <div class="autoscroll" id="reporter-asset-allowlist-entries">
+      <table class="list">
+        <thead>
+          <tr>
+            <th><%= l(:label_reporter_asset_allowlist_entry) %></th>
+            <th><%= l(:label_reporter_asset_allowlist_pinned) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% policy.allowlist.each do |host| %>
+            <tr>
+              <td class="name"><%= host %></td>
+              <td><%= l(:general_text_No) %></td>
+            </tr>
+          <% end %>
+          <% policy.pins.each do |url, hash| %>
+            <tr>
+              <td class="name"><%= url %></td>
+              <%# Outside External a pin allows nothing, and the list says so (round 3b). %>
+              <td><% if policy.pins_active? %><%= l(:general_text_Yes) %> (<%= hash.split.map { |token| token[/\A[a-z0-9]+/] }.uniq.join(', ') %>)<% else %><%= l(:text_reporter_asset_pin_inactive) %><% end %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%# A HOST LINE ADMITS EVERY FILE ON ITS HOST (Jan, 2026-12-17), so a pin there protects
+        only its own URL. Said per pin, so the pin is not mistaken for a lock on the host. %>
+    <% exposed = policy.pins_active? ? policy.pins_on_listed_hosts : [] %>
+    <% if exposed.any? %>
+      <div class="warning" id="reporter-asset-pins-exposed">
+        <ul>
+          <% exposed.each do |url| %>
+            <li><%= l(:text_reporter_asset_pin_host_listed, url: url, host: URI.parse(url).host) %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  <% end %>
+
+  <p>
+    <label for="settings_inline_max_bytes"><%= l(:label_reporter_asset_inline_max_bytes) %></label>
+    <%= text_field_tag('settings[inline_max_bytes]', policy.inline_max_bytes,
+                       size: 12, id: 'settings_inline_max_bytes') %>
+    <em class="info"><%= l(:text_reporter_asset_inline_max_bytes_info) %></em>
+  </p>
+
+  <p>
+    <label for="settings_asset_max_bytes"><%= l(:label_reporter_asset_max_bytes) %></label>
+    <%= text_field_tag('settings[asset_max_bytes]', policy.asset_max_bytes,
+                       size: 12, id: 'settings_asset_max_bytes') %>
+    <em class="info"><%= l(:text_reporter_asset_max_bytes_info) %></em>
+  </p>
+
+<% if policy.collapsed? %>
+  <div class="warning">
+    <%= l(policy.pins.empty? ? :text_reporter_asset_policy_collapsed : :text_reporter_asset_policy_collapsed_pins,
+          mode: l(:"label_reporter_asset_policy_#{policy.mode}")) %>
+  </div>
+<% end %>
+
+<% if policy.dropped.any? %>
+  <div class="warning">
+    <p><%= l(:text_reporter_asset_settings_dropped) %></p>
+    <ul>
+      <% policy.dropped.each do |entry| %>
+        <li><%= "#{entry[:key]}: #{entry[:value].inspect} — #{entry[:reason]}" %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

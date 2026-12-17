@@ -1,0 +1,59 @@
+<%#
+  T-27 — WHO HOLDS CODE EXECUTION OVER REPORT TEMPLATES (INV-9).
+
+  Round 4, point 5: moved here from the preflight page, which is gone, to Administration »
+  Reports, beside the templates it is about. This is the only surface in the plugin that
+  answers "did an upgrade, or Redmine's own default data, hand somebody the right to run
+  server-side code", so it stays on a page an administrator opens, not behind a button.
+
+  It renders on the GET, so landing here is enough. The empty state is a SENTENCE and
+  not a blank table: "no role holds one" is the good answer and has to be legible as
+  one, or an empty region reads as a page that failed to load.
+%>
+<h3><%= l(:label_reporter_authoring_audit) %></h3>
+
+<div class="box">
+  <p><%= l(:text_reporter_authoring_audit_intro) %></p>
+
+  <% if @authoring_audit.empty? %>
+    <p><em class="info"><%= l(:text_reporter_authoring_audit_none) %></em></p>
+  <% else %>
+    <%# UX-36 — the old plugin's column only where some role still holds its permission;
+        on every other installation it is a column about software that is not there. %>
+    <% rrd_base = @authoring_audit.any?(&:base?) %>
+    <table class="list">
+      <thead>
+        <tr>
+          <th><%= l(:label_reporter_authoring_audit_role) %></th>
+          <% if rrd_base %><th><%= l(:label_reporter_authoring_audit_base) %></th><% end %>
+          <th><%= l(:label_reporter_authoring_audit_own) %></th>
+          <th><%= l(:label_reporter_authoring_audit_verdict) %></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @authoring_audit.each do |row| %>
+          <tr>
+            <td class="name">
+              <%#
+                The icon is emitted only for the row that IS a finding. The first version
+                rendered `<span class="">` on every other row — empty markup carrying an
+                empty class, which is the kind of thing that later gets a CSS rule hung
+                on it. `row.builtin?` decides both the icon and the note, once.
+              %>
+              <% if row.builtin? %>
+                <span class="<%= reporter_authoring_audit_row_class(row) %>"></span>
+              <% end %>
+              <%= row.role_name %>
+              <% if row.builtin? %>
+                <em class="info"><%= l(:text_reporter_authoring_audit_builtin) %></em>
+              <% end %>
+            </td>
+            <% if rrd_base %><td><%= reporter_authoring_audit_permissions(row.base) %></td><% end %>
+            <td><%= reporter_authoring_audit_permissions(row.own) %></td>
+            <td><%= reporter_authoring_audit_verdict(row) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
+</div>

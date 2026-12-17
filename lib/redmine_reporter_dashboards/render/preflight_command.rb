@@ -121,7 +121,7 @@ module RedmineReporterDashboards
       # `Report#to_text`, whose only production caller is `#emit` below — measured, after a draft
       # of this paragraph claimed the line was "shared with the admin page" and that rewording it
       # would be a change "on two surfaces". The page states the same RULE in its own words
-      # (`ReporterPreflightHelper#reporter_preflight_summary`, nine locale keys) and never prints
+      # (the status line of the plugin settings' PDF tab, its own locale keys) and never prints
       # this string; a review proved it by replacing `headline` with a constant and watching the
       # page's functional tests stay green while the render specs went red.
       #

@@ -209,7 +209,7 @@ module RedmineReporterDashboards
         Array(engine.configuration_checks).map do |entry|
           # THE STATE IS VALIDATED, because `Registry` is deliberately open and a
           # third-party adapter publishing `state: nil` gave `failed? == false` — a broken
-          # check reading as a passing one — and then `reporter_preflight_state_class(nil)`
+          # check reading as a passing one — and then the page's state-to-class lookup on nil
           # raised `NoMethodError` and took the page out. An unknown state is a FAILED
           # check naming what was published, which is the safe direction on a diagnostic.
           state = entry[:state]

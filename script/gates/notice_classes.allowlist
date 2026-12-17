@@ -15,8 +15,9 @@ warning app/views/reporter_dashboards/schedules/_list.html.erb 1 FR-44: the sche
 warning app/views/reporter_dashboards/mail/index.html.erb 1 A sent-reports audit that stops at 100 rows must not be read as complete, which is the one wrong reading an audit has to prevent
 warning app/views/reporter_dashboards/mail/new.html.erb 1 The administrator switched ad-hoc mail off (rate limit 0): the reader cannot send, and has to know why
 warning app/views/reporter_dashboards/share_links/new.html.erb 1 Whoever holds the URL sees the report, whether the link is public or not; true of every link on the form
-warning app/views/reporter_preflight/show.html.erb 1 No render engine is registered, so no report can be produced at all
-warning app/views/settings/_reporter_dashboards.html.erb 8 Settings that did not take effect or need action: unreadable engine catalogue, no engine registered, a service engine chosen, and refused or collapsed values in the asset, engine and mail settings
+warning app/views/settings/reporter_dashboards/_pdf.html.erb 4 Engine settings that did not take effect or need action: unreadable engine catalogue, no engine registered, a service engine chosen, a refused value (round 4 split the settings into tabs)
+warning app/views/settings/reporter_dashboards/_scripts.html.erb 3 Asset settings that did not take effect or need action: a pin whose host is also listed, a policy collapsed to Bundled, refused values
+warning app/views/settings/reporter_dashboards/_mail.html.erb 2 Mail settings that did not take effect: external addresses collapsed by an empty domain list, refused values
 warning app/helpers/reporter_project_pages_helper.rb 1 A dashboard widget that raised while rendering: the reader sees a placeholder instead of its content and must know it is broken, not empty (build 2)
 warning app/views/my/blocks/_report_by_issues.erb 2 My-page issue report: the stored project can no longer be opened, so the block shows no figures until the reader picks another; and the block failed to render (build 2)
 warning app/views/my/blocks/_report_by_spent_time.erb 2 My-page spent-time report: the same two states as the issue block, unusable project and a failed render (build 2)

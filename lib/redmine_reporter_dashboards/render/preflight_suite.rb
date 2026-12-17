@@ -147,7 +147,7 @@ module RedmineReporterDashboards
             # selection naming an engine that is no longer registered — `EnginePreference`
             # drops such a value — so "has not chosen it" was told to an operator who had
             # chosen. And unlike `no_engine_diagnostic`, whose two arms cannot be reached in a
-            # booted Redmine, THIS one is on the admin preflight page and the rake task, so it
+            # booted Redmine, THIS one is on the PDF settings tab and the rake task, so it
             # was the reachable copy of the same false sentence. The stored value is not put
             # here: this object is given `selected_engine_id:`, which is already nil by then,
             # and inventing a second port to carry a value the log already names would be a
@@ -169,11 +169,12 @@ module RedmineReporterDashboards
             # wherever a string could reach a drawn artefact or a terminal. It is NOT a
             # release-wide convention — nine locale files and the README still write `→` in
             # HTML-only copy, correctly, and a review caught this comment claiming otherwise.
+            # Round 4: the preflight page and its engine selector are gone; the choice is the
+            # engine on the plugin settings' PDF tab, where "Check again" checks it.
             detail: "run with RRD_ENGINE=#{id} to check it deliberately, including its " \
-                    'credential. Or pick it in the engine selector on the admin preflight ' \
-                    "page, or as this installation's engine in Administration > Plugins. " \
-                    "#{id} needs " \
-                    'a service, so nothing selects it for you.',
+                    "credential. Or choose it as this installation's engine in " \
+                    'Administration > Plugins and check again. ' \
+                    "#{id} needs a service, so nothing selects it for you.",
             duration_ms: 0
           )]
         )

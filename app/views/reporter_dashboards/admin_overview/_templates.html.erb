@@ -57,3 +57,5 @@
 <% else %>
   <p class="nodata"><%= l(:label_no_data) %></p>
 <% end %>
+
+<%= render partial: 'reporter_dashboards/admin_overview/authoring_audit' if @authoring_audit %>

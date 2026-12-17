@@ -131,8 +131,11 @@ class RenderEngineSettingsTest < ActionController::TestCase
     assert_select 'fieldset table.list thead th', text: l(:label_reporter_render_engine_requirements)
     assert_select 'fieldset table.list tbody td', text: /\A\s*(#{Regexp.escape(l(:general_text_Yes))}|#{Regexp.escape(l(:general_text_No))})\s*\z/,
                                                   count: 0
-    assert_select "fieldset a[href='/admin/reporter_dashboards/preflight']", count: 1,
-                                                                   text: l(:label_reporter_preflight)
+    # Round 4, point 5: the one way to the preflight is "Check again" on the status line of
+    # this tab, a POST.
+    assert_select "#tab-content-pdf a[href='/admin/reporter_dashboards/preflight']", count: 1,
+                                                                             text: l(:button_reporter_preflight_check_again)
+    assert_select "a[href='/admin/reporter_dashboards/preflight'][data-method=post]", count: 1
   end
 
   # THE NOTICE RULE (2026-12-12) on this page: a hint is grey, and the yellow box is kept for
@@ -208,7 +211,8 @@ class RenderEngineSettingsTest < ActionController::TestCase
     # T-34's rule is that nobody may have gotenberg chosen FOR them. The other half is that
     # somebody who chooses it is told what they have taken on, HERE, rather than finding out
     # from a failed scheduled report at 04:17.
-    assert_select 'div.warning', text: /#{Regexp.escape(l(:label_reporter_preflight))}/
+    # Round 4, point 5: the warning points at "Check again" on this tab.
+    assert_select 'div.warning', text: /#{Regexp.escape(l(:button_reporter_preflight_check_again))}/
   end
 
   def test_a_value_that_names_no_engine_is_dropped_rather_than_stored

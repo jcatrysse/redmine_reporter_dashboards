@@ -16,7 +16,8 @@ read the [Administrator guide](admin-guide.md).
 
 ## Where everything lives
 
-**Project → Settings → Reports and dashboards** is the one place that lists all of it: the
+**Project → Settings → Reports and dashboards** (called **Reports** when the project has no
+dashboard module) is the one place that lists all of it: the
 report templates you can see, the schedules with a warning if the scheduler is not running,
 and small links to **Sent reports** and **Import a template**. The lists load when you open
 the tab, so Project settings itself stays fast. It appears as soon as you hold any one of the
@@ -116,7 +117,9 @@ are not shared between projects, and moving one does not affect anybody else's p
 **Project → Report templates.**
 
 A report template is a Liquid document that the plugin renders against the project's issues
-or time entries. The list shows the templates in this project that you can see.
+or time entries. The list shows the templates in this project that you can see: the name, a
+one-line description (the whole text on hover), the output, who may see it, and **Sharing**:
+*With all projects* for a global template, *Not shared* for one of this project.
 
 ### Visibility
 
@@ -133,9 +136,10 @@ permission. Without it, the field is fixed at private.
 
 ### Where a template lives
 
-A template belongs to one project, or to all of them. On the edit page, **Project** moves it
-to another project where you may create templates. An administrator also sees **For all
-projects**, as on a saved query: a global template is listed in every project. A move is
+A template belongs to one project, or to all of them. On the edit page, the **Project** select
+moves it to another project where you may create templates. An administrator also finds **For
+all projects** at the top of that select, as on a saved query: a global template is listed in
+every project, and choosing a project moves it back into one. A move is
 refused while schedules, share links or dashboard blocks in other projects use the template,
 because they would stop working; making it global strands nothing.
 
@@ -148,7 +152,7 @@ right to edit the original, because it shows its body.
 ### Changing several at once
 
 Tick templates in the list (or the box in the header for all of them) and right-click, as in
-the issue list. The menu sets **Visible**, **Enabled** and **Project**, and deletes. **Edit**
+the issue list. This works on the template list page and on the project settings tab alike. The menu sets **Visible**, **Enabled** and **Project**, and deletes. **Edit**
 with several selected opens a form for what a menu cannot hold, such as the roles of *to these
 roles only*. Every selected template must be one you may edit, or nothing is changed; a
 template that cannot move is named in the message and left where it was.
@@ -335,10 +339,11 @@ as one bundle.
 It first shows the plan: for each template whether it will be created, overwritten, created
 under a new name or skipped, and its linter findings. Choose what happens when a name is
 taken (skip, which is the default, a new name, or overwrite) and, as an administrator,
-whether the templates go into this project or are for all projects. Nothing is written until
-you press **Import**; the page then says what was done. New templates are yours and private
-to you; an overwritten template keeps its author and visibility, and its previous body stays
-in its history.
+whether the templates go into this project or are for all projects. If you may publish
+templates there, you also choose whether the new templates are visible to you only or to any
+users; the file never decides. Nothing is written until you press **Import**; the page then
+says what was done. New templates are yours; an overwritten template keeps its author and
+visibility, and its previous body stays in its history.
 
 This is how you move a report between a test and a production Redmine, and how you keep one
 in version control alongside your own code.

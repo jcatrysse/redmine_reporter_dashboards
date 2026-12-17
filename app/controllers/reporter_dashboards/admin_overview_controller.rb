@@ -65,6 +65,8 @@ module ReporterDashboards
     helper 'reporter_dashboards/templates'
     helper 'reporter_dashboards/schedules'
     helper 'reporter_dashboards/mail'
+    # The authoring audit's words (round 4, point 5: it moved here from the preflight page).
+    helper :reporter_preflight
 
     before_action :require_admin
     before_action :find_filter_project, only: [:index]
@@ -87,6 +89,7 @@ module ReporterDashboards
       load_schedules
       load_mail_sends
       load_share_links
+      @authoring_audit = RedmineReporterDashboards::Permissions::AuthoringAudit.rows(Role.order(:id).to_a)
     end
 
     # ------------------------------------------------------------------ global templates

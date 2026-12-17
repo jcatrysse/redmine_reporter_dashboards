@@ -92,7 +92,8 @@ answer.
 
 ### The project settings tab
 
-**Project → Settings → Reports and dashboards.**
+**Project → Settings → Reports and dashboards** (**Reports** when the project has only the
+reports module).
 
 One tab, covering both modules: the **report templates** list and the **schedules** list
 (with the scheduler warning), a small link to **Sent reports**, and one to **Import a
@@ -183,9 +184,9 @@ filter:
 - **Report templates**: project or *Global*, visibility, author, last update, and where each
   is used (project dashboard blocks, schedules, share links that still work). **Global
   templates are created and edited here**, in the same editor as a project template, or from
-  any project with **For all projects** ticked; the preview asks which project to take its
-  data from. Unticking the box and choosing a project moves a template into that project. A
-  project template opens on its project's page.
+  any project with **For all projects** chosen in the **Project** select; the preview asks which
+  project to take its data from. Choosing a project in that select moves a template into that
+  project. A project template opens on its project's page.
 - **Report schedules**: recipients, repeat, next and last run, consecutive failures, enabled.
   **Disable** pauses a schedule and **Activate** resumes it (the schedule's own *Enabled*
   setting; a resumed schedule runs from its next occurrence and does not catch up). **Delete**
@@ -207,8 +208,8 @@ to the *Anonymous* or *Non-member* role, and they are not permitted in a closed 
 The permission labels on the roles screen are short and carry no warning (*Create report
 templates*, *Edit own report templates*, *Edit all report templates*, *Manage public report
 templates*). That is a decision of 2026-12-12; the warning is where you act on it:
-**Administration → Render preflight** states it in full and lists every role that holds an
-authoring permission, and the template editor repeats it to the author.
+**Administration » Reports**, under the templates, states it in full and lists every role that
+holds an authoring permission, and the template editor repeats it to the author.
 
 **What a template author can do to the people who read the report.** On screen a report runs
 in a locked frame (`sandbox="allow-scripts"`, no same-origin, and a Content-Security-Policy that
@@ -230,8 +231,8 @@ mailed to themselves. Grant it deliberately.
 
 ### After a fresh install, check who can author
 
-**Administration → Render preflight** opens with a table of every role holding a
-template-authoring permission — this plugin's and `redmine_reporter`'s, side by side.
+**Administration » Reports** has, under the templates, a table of every role holding a
+template-authoring permission: this plugin's and `redmine_reporter`'s, side by side.
 
 This plugin never grants a permission to a role. But **Administration → Settings → Load the
 default configuration** creates a *Manager* role holding every permission it can give,
@@ -259,11 +260,15 @@ viewer may not see is treated as not chosen: the list renders empty with a notic
 
 ## PDF rendering
 
-**Administration → Plugins → Redmine Reporter Dashboards** carries the engine selection, with
-a generated table that says, per engine, in words, whether it needs a service, whether it works
-offline, what it needs installed, and what it cannot do. The table is generated from
-`config/capabilities.yml`, and there is one link to **Render preflight** to check that an
-engine really works.
+**Administration » Plugins » Redmine Reporter Dashboards** has three tabs: **PDF**, **External
+scripts** and **Mail**. One Apply saves all three.
+
+The **PDF** tab carries the engine selection and the **Engine check**: the last result of the
+preflight for the engine the reports use, its version and when it ran, with **Check again**,
+which runs it now. **Details** opens the checks and the result as JSON, for a bug report.
+**Engines compared** opens a table generated from `config/capabilities.yml` that says, per
+engine, in words, whether it needs a service, whether it works offline, what it needs installed
+and what it cannot do.
 
 What the one-line hints on that page leave out:
 
@@ -341,7 +346,10 @@ typeface as the rest of Redmine. Nothing is copied into the plugin.
 bundle exec rake reporter_dashboards:render:preflight RAILS_ENV=production
 ```
 
-The same diagnostic is at **Administration → Render preflight** for anyone without a shell.
+The same diagnostic runs from **Check again** on the PDF tab of the plugin settings, for anyone
+without a shell; it checks the engine the reports use, and the rake task checks every installed
+engine. Since round 4 there is no Administration menu item for it; an old bookmark to
+`/admin/reporter_dashboards/preflight` opens the PDF tab.
 
 It does not look at the filesystem. It renders a real probe document through every installed
 engine and reads the result back out of the PDF: does a page break produce a second page, is
@@ -377,7 +385,8 @@ Three things about the output:
 A PDF is produced by handing a document to a rendering engine. Something has to obtain the
 images, stylesheets, fonts and scripts that document points at, and there are only three
 ways: embed them, send them alongside, or let the engine fetch them. Only the third needs
-network access, and by default the plugin does not use it.
+network access, and by default the plugin does not use it. These settings are on the
+**External scripts** tab of the plugin settings.
 
 | Asset policy | Local files | URLs on this Redmine | URLs anywhere else |
 |---|---|---|---|
@@ -517,7 +526,7 @@ project's own data stays read-only.
 
 ## E-mail settings
 
-**Administration → Plugins → Redmine Reporter Dashboards.**
+**Administration » Plugins » Redmine Reporter Dashboards**, tab **Mail**.
 
 | Setting | Default | |
 |---|---|---|

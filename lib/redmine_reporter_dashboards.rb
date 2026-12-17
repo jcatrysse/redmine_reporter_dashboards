@@ -45,6 +45,7 @@ require File.dirname(__FILE__) + '/redmine_reporter_dashboards/render/minimal_pd
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/render/pdf_inspector'
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/render/preflight'
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/render/preflight_suite'
+require File.dirname(__FILE__) + '/redmine_reporter_dashboards/preflight_status'
 # FR-27 — the install-wide engine choice. Required at boot with the rest of render/ for
 # the same reason: a LoadError has to surface on the branch that broke it rather than on
 # the first settings page an administrator opens.

@@ -138,9 +138,8 @@ Redmine::Plugin.register :redmine_reporter_dashboards do
   menu :admin_menu, :reporter_dashboards_admin_overview,
        { controller: 'reporter_dashboards/admin_overview', action: 'index' },
        caption: :label_reporter_admin_overview, icon: 'summary'
-  menu :admin_menu, :reporter_dashboards_preflight,
-       { controller: 'reporter_preflight', action: 'show' },
-       caption: :label_reporter_preflight, icon: 'stats'
+  # Round 4, point 5: the preflight has no menu item any more. Its last result and "Check
+  # again" are on the plugin settings' PDF tab; the rake task stays, as the deploy check.
 
   # ONE PROJECT MENU ITEM, AND THE OTHER TWO WERE DELETED RATHER THAN HIDDEN.
   #
