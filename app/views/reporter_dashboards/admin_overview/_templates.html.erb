@@ -1,15 +1,11 @@
 <%#
   Build G — every report template, global and per project.
 
-  A GLOBAL template is created and edited here, and only here: it has no project whose page
-  could own it. A PROJECT template links to its project's page; there is no second edit form
-  for it. "Used by" is three counts, each one query for the whole page (the controller's
+  A GLOBAL template is created and edited here, or from a project with "For all projects"
+  (UX-04). "New report template" is the page's own contextual link (UX-34). A PROJECT
+  template links to its project's page; there is no second edit form for it. "Used by" is three counts, each one query for the whole page (the controller's
   `load_templates`): project dashboard blocks, schedules, and share links that still work.
 %>
-<div class="contextual">
-  <%= link_to reporter_dashboard_icon('add', l(:label_reporter_template_new)),
-              new_reporter_dashboards_admin_template_path, class: 'icon icon-add' %>
-</div>
 
 <% if @templates.any? %>
   <%# UX-06 — the boxes and the right-click menu of a project's list, over every template. %>

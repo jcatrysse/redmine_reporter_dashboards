@@ -9,7 +9,8 @@
   on why `run` is a POST — so the first thing an administrator reads is what the button
   is about to do and how long it takes.
 %>
-<h2><%= l(:label_reporter_preflight) %></h2>
+<%# UX-33 — core's `title`, so the browser tab names the page as every admin page does. %>
+<%= title l(:label_reporter_preflight) %>
 
 <div class="box">
   <p><%= l(:text_reporter_preflight_intro) %></p>
@@ -36,11 +37,14 @@
   <% if @authoring_audit.empty? %>
     <p><em class="info"><%= l(:text_reporter_authoring_audit_none) %></em></p>
   <% else %>
+    <%# UX-36 — the old plugin's column only where some role still holds its permission;
+        on every other installation it is a column about software that is not there. %>
+    <% rrd_base = @authoring_audit.any?(&:base?) %>
     <table class="list">
       <thead>
         <tr>
           <th><%= l(:label_reporter_authoring_audit_role) %></th>
-          <th><%= l(:label_reporter_authoring_audit_base) %></th>
+          <% if rrd_base %><th><%= l(:label_reporter_authoring_audit_base) %></th><% end %>
           <th><%= l(:label_reporter_authoring_audit_own) %></th>
           <th><%= l(:label_reporter_authoring_audit_verdict) %></th>
         </tr>
@@ -48,7 +52,7 @@
       <tbody>
         <% @authoring_audit.each do |row| %>
           <tr>
-            <td>
+            <td class="name">
               <%#
                 The icon is emitted only for the row that IS a finding. The first version
                 rendered `<span class="">` on every other row — empty markup carrying an
@@ -63,7 +67,7 @@
                 <em class="info"><%= l(:text_reporter_authoring_audit_builtin) %></em>
               <% end %>
             </td>
-            <td><%= reporter_authoring_audit_permissions(row.base) %></td>
+            <% if rrd_base %><td><%= reporter_authoring_audit_permissions(row.base) %></td><% end %>
             <td><%= reporter_authoring_audit_permissions(row.own) %></td>
             <td><%= reporter_authoring_audit_verdict(row) %></td>
           </tr>

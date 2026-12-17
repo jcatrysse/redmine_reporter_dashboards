@@ -31,6 +31,10 @@ class ReporterPreflightController < ApplicationController
   Render = RedmineReporterDashboards::Render
 
   layout 'admin'
+  # UX-33 — an Administration page: no project menu, and its own item marked, as core's
+  # `SettingsController` does.
+  self.main_menu = false
+  menu_item :reporter_dashboards_preflight
 
   # Every action, not "the admin layout already implies it". An administrator-only
   # diagnostic that spawns a subprocess is exactly the action where an inherited check

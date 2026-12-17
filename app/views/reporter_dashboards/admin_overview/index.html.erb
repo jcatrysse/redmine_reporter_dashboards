@@ -8,6 +8,13 @@
   have" is the question it answers: a filter per tab would let the templates and the share
   links of one screen describe two different projects.
 %>
+<%# UX-34 — at the top right, as core's Administration -> Users puts "New user", instead of
+    beside the template table where it pushed the table narrow. %>
+<div class="contextual">
+  <%= link_to reporter_dashboard_icon('add', l(:label_reporter_template_new)),
+              new_reporter_dashboards_admin_template_path, class: 'icon icon-add' %>
+</div>
+
 <h2><%= l(:label_reporter_admin_overview) %></h2>
 
 <%= form_tag(reporter_dashboards_admin_path, method: :get, id: 'reporter-admin-filter') do %>

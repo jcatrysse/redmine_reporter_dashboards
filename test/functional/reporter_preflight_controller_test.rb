@@ -621,6 +621,33 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     assert_select 'td', text: 'add_reporter_dashboards_templates'
   end
 
+  # UX-36 — the old plugin's column only where a role still holds its permission.
+  def test_the_base_plugin_column_is_shown_only_when_a_role_holds_its_permission
+    @request.session[:user_id] = @admin.id
+    role = Role.find(1)
+    role.permissions = [:add_reporter_dashboards_templates]
+    role.save!
+
+    get :show
+    assert_select 'th', text: I18n.t(:label_reporter_authoring_audit_base), count: 0
+
+    role.permissions = [:add_reporter_dashboards_templates, BASE_AUTHORING]
+    role.save!
+    get :show
+    assert_select 'th', text: I18n.t(:label_reporter_authoring_audit_base)
+  end
+
+  # UX-33 — an Administration page: no project menu, its own item marked, a page title.
+  def test_the_preflight_is_an_administration_page
+    @request.session[:user_id] = @admin.id
+
+    get :show
+
+    assert_select '#main-menu', count: 0
+    assert_select '#admin-menu a.selected', text: I18n.t(:label_reporter_preflight)
+    assert_select 'title', text: /#{I18n.t(:label_reporter_preflight)}/
+  end
+
   # THE `Accept:` CASE: THE BASE PLUGIN IS ABSENT — "the list is empty, not an error".
   #
   # Absence is not asked of the plugin registry, which is the decision T-27 owed: a

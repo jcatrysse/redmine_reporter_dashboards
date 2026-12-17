@@ -489,6 +489,15 @@ class ReporterDashboardsAdminOverviewControllerTest < ActionController::TestCase
     assert_select 'select#template_project_id option[value=?]', @onlinestore.id.to_s
   end
 
+  # UX-34 — "New report template" is the page's contextual link, at the top right.
+  def test_new_report_template_is_the_pages_contextual_link
+    as_admin
+
+    get :index, params: { tab: 'schedules' }
+
+    assert_select '#content > .contextual a.icon-add[href=?]', '/admin/reporter_dashboards/templates/new'
+  end
+
   # UX-06 — the boxes and the menu over every template, global and per project.
   def test_the_template_tab_has_a_box_per_row_and_the_menu_url
     template!('Global overview')
