@@ -310,6 +310,15 @@ module RedmineReporterDashboards
           @verified ? @verified.include?(reference.span.first) : false
         end
 
+        # Stylesheets whose bytes `resolve_stylesheet` changed.
+        def rewrite(reference)
+          (@rewritten ||= []) << reference.span.first
+        end
+
+        def rewritten?(reference)
+          @rewritten ? @rewritten.include?(reference.span.first) : false
+        end
+
         def used(model)
           @models_used << model
         end
@@ -360,8 +369,11 @@ module RedmineReporterDashboards
         # conformance fixture `F-15-egress-denial` exists. Rewriting URLs inside JS would
         # corrupt programs while closing nothing.
         if reference.usage == :stylesheet
+          original = payload.first
           payload = resolve_stylesheet(payload, reference, state, 1)
           return if payload.nil?
+
+          state.rewrite(reference) unless payload.first == original
         end
 
         embed(reference, payload, state)
@@ -596,15 +608,33 @@ module RedmineReporterDashboards
       end
 
       def inline!(reference, bytes, content_type, state)
+        structural = structural_text(reference, bytes, content_type, state)
+        return refuse_rewritten_integrity(reference, state) if structural.nil? && rewritten_integrity?(reference, state)
+
         state.count(:inlined)
         state.used(INLINE)
-
-        structural = structural_text(reference, bytes, content_type, state)
         if structural
           state.replace(reference.element_span, structural)
         else
           state.replace(reference.span, data_uri(bytes, content_type, state))
         end
+      end
+
+      # A STYLESHEET WHOSE BYTES THIS PROCESS REWROTE (its nested `url()`s embedded) no longer
+      # has the hash its `integrity` attribute names. Kept as an element, as a `data:` URI or an
+      # uploaded file, the engine would refuse it and the report would be drawn without its
+      # styles, silently. Only the `<style>` block drops the attribute; where that is not
+      # possible the file is refused, and the report says why.
+      def rewritten_integrity?(reference, state)
+        state.rewritten?(reference) && !reference.element_attributes['integrity'].to_s.strip.empty?
+      end
+
+      def refuse_rewritten_integrity(reference, state)
+        state.refuse(reference,
+                     'has an integrity attribute and refers to other files, so its embedded copy ' \
+                     'differs from the file it names; it can only be embedded as a <style> block, ' \
+                     'and this element cannot be')
+        nil
       end
 
       # WHICH ATTRIBUTES A STRUCTURAL REWRITE MAY DISCARD. Replacing an element with a `<style>`
@@ -629,6 +659,7 @@ module RedmineReporterDashboards
       # `integrity` (round 3): the check the browser would make has been made. Unchecked,
       # they keep the element and fall back to a `data:` URI, as before.
       VERIFIED_DISCARDABLE_ATTRIBUTES = %w[integrity crossorigin].freeze
+      private_constant :VERIFIED_DISCARDABLE_ATTRIBUTES
 
       # nil when there is no structural form, or when the bytes or the element make one unsafe.
       def structural_text(reference, bytes, content_type, state)
@@ -694,6 +725,8 @@ module RedmineReporterDashboards
       end
 
       def upload!(reference, bytes, content_type, state)
+        return refuse_rewritten_integrity(reference, state) if rewritten_integrity?(reference, state)
+
         name = asset_name(bytes, content_type)
         state.assets[name] ||= { 'bytes' => bytes, 'content_type' => content_type }.freeze
         state.count(:uploaded)

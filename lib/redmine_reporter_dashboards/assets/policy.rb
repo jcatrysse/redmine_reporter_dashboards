@@ -235,7 +235,7 @@ module RedmineReporterDashboards
               'a URL needs its hash after it (sha256-…, sha384-… or sha512-…)'
             elsif hashes.any? { |hash| decode_hash(hash).nil? }
               'the hash has the wrong length for its algorithm'
-            elsif conflicts.include?(key) || (pins.key?(key) && pins[key] != value)
+            elsif conflicts.include?(key) || (pins.key?(key) && !same_hashes?(pins[key], value))
               'listed twice with different hashes'
             end
           if reason.nil?
@@ -250,6 +250,12 @@ module RedmineReporterDashboards
           first = pins.delete(key)
           dropped << { key: 'asset_allowlist', value: "#{url} #{first}", reason: reason } if first
           conflicts << key
+        end
+
+        # The same set of digests however each is spelled or ordered.
+        def same_hashes?(left, right)
+          decoded = ->(value) { value.split.map { |token| decode_hash(token) }.uniq.sort }
+          decoded.call(left) == decoded.call(right)
         end
 
         public
@@ -267,10 +273,6 @@ module RedmineReporterDashboards
         rescue ArgumentError
           nil
         end
-
-        private
-
-        public
 
         # One spelling per URL, so a pin and a reference compare equal however either is
         # written: https only, host lower-cased, the default port left out, no fragment.
@@ -292,8 +294,7 @@ module RedmineReporterDashboards
         # `shaNNN-base64` tokens. As a browser reads one: only the strongest algorithm present
         # counts, and any token of it may match. nil when the value names no hash at all.
         def integrity_match(integrity, bytes)
-          named = integrity.to_s.split.map { |token| token.split('?', 2).first }
-                           .select { |token| PIN_HASH_RE.match?(token) }
+          named = integrity.to_s.split.map { |token| token.split('?', 2).first }.grep(PIN_HASH_RE)
           return nil if named.empty?
 
           strongest = named.map { |token| token[/\A[a-z0-9]+/] }

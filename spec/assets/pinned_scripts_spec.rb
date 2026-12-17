@@ -46,6 +46,15 @@ module RedmineReporterDashboards
           expect(policy.fetch_allowed?(:third_party, 'cdn.example', PIN_URL)).to be(false)
         end
 
+        it 'reads the same hashes in another order or spelling as the same pin' do
+          plain = sri(PIN_LIBRARY, 'sha256')
+          url_safe = plain.tr('+/', '-_').delete('=')
+          policy = policy_from("#{PIN_URL} #{plain} #{sri(PIN_LIBRARY)}\n#{PIN_URL} #{sri(PIN_LIBRARY)} #{url_safe}")
+
+          expect(policy.dropped).to eq([])
+          expect(policy.pin_for(PIN_URL)).not_to be_nil
+        end
+
         it 'keeps none of the listings of a URL listed again with another hash, however often' do
           policy = policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}\n#{PIN_URL} #{sri(PIN_OTHER)}\n" \
                                "#{PIN_URL} #{sri(PIN_LIBRARY)}")
@@ -152,14 +161,14 @@ module RedmineReporterDashboards
       describe Resolver do
         let(:origin) { Origin.from_settings('https', 'redmine.example') }
 
-        def resolve(html, policy:, bytes: PIN_LIBRARY)
+        def resolve(html, policy:, bytes: PIN_LIBRARY, capabilities: [:asset_inline])
           fetcher = Class.new do
             define_method(:fetch) do |_reference|
               Fetcher::Fetched.new(bytes: bytes, content_type: 'text/javascript', size: bytes.bytesize)
             end
           end.new
           Resolver.new(policy: policy, local_store: LocalStore.new(roots: {}),
-                       engine_capabilities: [:asset_inline], fetcher: fetcher, origin: origin)
+                       engine_capabilities: capabilities, fetcher: fetcher, origin: origin)
                   .call(html)
         end
 
@@ -212,6 +221,33 @@ module RedmineReporterDashboards
           expect(resolution.refusals).to eq([])
           expect(resolution.body).to eq("<script>\n#{PIN_LIBRARY}\n</script>")
           expect(resolution.degradations).to eq([])
+        end
+
+        # Its nested url() is embedded, so the bytes no longer have the attribute's hash; only a
+        # <style> block drops the attribute. Kept as an element, the engine would refuse it.
+        it 'refuses a checked stylesheet that refers to other files where it cannot become a block' do
+          css = 'a { background: url(https://cdn.example/i.png) } /* </style> */'
+          html = %(<link rel="stylesheet" href="https://cdn.example/s.css" integrity="#{sri(css)}">)
+
+          [[:asset_inline], [:asset_upload]].each do |capabilities|
+            resolution = resolve(html, policy: policy_from('cdn.example'), bytes: css, capabilities: capabilities)
+
+            expect(resolution.refusals.map(&:reason)).to eq(
+              ['has an integrity attribute and refers to other files, so its embedded copy differs ' \
+               'from the file it names; it can only be embedded as a <style> block, and this ' \
+               'element cannot be']
+            ), capabilities.inspect
+          end
+        end
+
+        it 'embeds the same checked stylesheet as a block where it can' do
+          css = 'a { background: url(https://cdn.example/i.png) }'
+          html = %(<link rel="stylesheet" href="https://cdn.example/s.css" integrity="#{sri(css)}">)
+
+          resolution = resolve(html, policy: policy_from('cdn.example'), bytes: css)
+
+          expect(resolution.refusals).to eq([])
+          expect(resolution.body).to start_with('<style>')
         end
 
         it 'checks the first of two integrity attributes, the one a browser reads' do
