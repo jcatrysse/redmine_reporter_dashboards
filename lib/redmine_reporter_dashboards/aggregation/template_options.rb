@@ -64,7 +64,7 @@ module RedmineReporterDashboards
           diagnostics&.degrade(:aggregation_timezone_unsupported,
                                detail: "this database cannot convert to #{zone.name}; counted in UTC",
                                zone: zone.name)
-          Rails.logger.warn("[sql_aggregate] time zone #{zone.name} unsupported by this database — counting in UTC")
+          Rails.logger.warn("[sql_aggregate] time zone #{zone.name} unsupported by this database: counting in UTC")
           zone = nil
         end
         ::Time.use_zone(zone || 'UTC') { yield }

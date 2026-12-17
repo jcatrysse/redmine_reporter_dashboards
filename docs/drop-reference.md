@@ -1,6 +1,6 @@
 # Report template drop reference
 
-<!-- GENERATED — do not edit. Written by `rake reporter_dashboards:drop_reference`
+<!-- GENERATED: do not edit. Written by `rake reporter_dashboards:drop_reference`
 from `lib/redmine_reporter_dashboards/liquid/drop_reference.rb`, whose accessor
 names come from the drops themselves at runtime. `script/gates/drop_reference_parity.sh`
 fails the build if this file and the code disagree in either direction. -->
@@ -83,7 +83,7 @@ Iterate it with `{% for issue in issues %}`; every accessor above is then availa
 | `size` | integer |  | `{{ issues.size }}` | counts in SQL; does not load the records |
 | `first` | drop (IssueDrop) |  | `{{ issues.first }}` | or `first: 5` for the first five |
 | `visible` | collection (IssueDrop) |  | `{{ issues.visible }}` | already the actor's visible scope; kept for readability |
-| `all` | collection (IssueDrop) |  | `{{ issues.all }}` | REFUSED and recorded as a degradation — iterate instead |
+| `all` | collection (IssueDrop) |  | `{{ issues.all }}` | REFUSED and recorded as a degradation: iterate instead |
 
 ## TimeEntryDrop
 
@@ -116,11 +116,11 @@ Iterate it with `{% for time_entry in time_entries %}`.
 | `size` | integer |  | `{{ time_entries.size }}` | counts in SQL; does not load the records |
 | `first` | drop (TimeEntryDrop) |  | `{{ time_entries.first }}` | or `first: 5` for the first five |
 | `visible` | collection (TimeEntryDrop) |  | `{{ time_entries.visible }}` | already the actor's visible scope; kept for readability |
-| `all` | collection (TimeEntryDrop) |  | `{{ time_entries.all }}` | REFUSED and recorded as a degradation — iterate instead |
+| `all` | collection (TimeEntryDrop) |  | `{{ time_entries.all }}` | REFUSED and recorded as a degradation: iterate instead |
 
 ## ProjectDrop
 
-Reached from: always assigned — the template's own project.
+Reached from: always assigned: the template's own project.
 
 | Accessor | Type | Batch | Snippet | Notes |
 |---|---|---|---|---|
@@ -153,7 +153,7 @@ _No accessors of its own._
 
 ## SiteDrop
 
-Reached from: always assigned — this Redmine.
+Reached from: always assigned: this Redmine.
 
 | Accessor | Type | Batch | Snippet | Notes |
 |---|---|---|---|---|
@@ -162,7 +162,7 @@ Reached from: always assigned — this Redmine.
 
 ## UserDrop
 
-Reached from: always assigned — the actor this report is rendered as.
+Reached from: always assigned: the actor this report is rendered as.
 
 | Accessor | Type | Batch | Snippet | Notes |
 |---|---|---|---|---|
@@ -229,7 +229,7 @@ Reached from: `issue.custom_field_values[42]`.
 
 Reached from: `issue.custom_field_value` (`issue.custom_field_values` is the LIST of fields, each a CustomFieldValueDrop).
 
-A BRACKET LOOKUP rather than a set of accessors: `{{ issue.custom_field_value[42] }}` by field id, or by field name. A field your role may not see resolves to nothing at all — not to a blank value, and not to the field name with an empty cell. The value is what a person reads (a user field prints the name); the stored value is `{{ issue.custom_field_value.raw[42] }}`, same rules.
+A BRACKET LOOKUP rather than a set of accessors: `{{ issue.custom_field_value[42] }}` by field id, or by field name. A field your role may not see resolves to nothing at all: not to a blank value, and not to the field name with an empty cell. The value is what a person reads (a user field prints the name); the stored value is `{{ issue.custom_field_value.raw[42] }}`, same rules.
 
 | Accessor | Type | Batch | Snippet | Notes |
 |---|---|---|---|---|
@@ -414,14 +414,14 @@ Unlike a collection, `all` is answered: the rows are already in memory and their
 
 Reached from: the base of every collection drop.
 
-A collection is also indexable by id — `{{ issues[42] }}` — and iterating it is what preloads the associations, which is why `all` is refused.
+A collection is also indexable by id, `{{ issues[42] }}`, and iterating it is what preloads the associations, which is why `all` is refused.
 
 | Accessor | Type | Batch | Snippet | Notes |
 |---|---|---|---|---|
 | `size` | integer |  | `{{ issues.size }}` | counts in SQL; does not load the records |
 | `first` | drop |  | `{{ issues.first }}` | or `first: 5` for the first five |
 | `visible` | collection |  | `{{ issues.visible }}` | already the actor's visible scope; kept for readability |
-| `all` | collection |  | `{{ issues.all }}` | REFUSED and recorded as a degradation — iterate instead |
+| `all` | collection |  | `{{ issues.all }}` | REFUSED and recorded as a degradation: iterate instead |
 
 ## UsersDrop
 
@@ -434,7 +434,7 @@ Shipped for completeness; nothing hands one to a template, so this row exists to
 | `size` | integer |  | `{{ users.size }}` | counts in SQL; does not load the records |
 | `first` | drop (UserDrop) |  | `{{ users.first }}` | or `first: 5` for the first five |
 | `visible` | collection (UserDrop) |  | `{{ users.visible }}` | already the actor's visible scope; kept for readability |
-| `all` | collection (UserDrop) |  | `{{ users.all }}` | REFUSED and recorded as a degradation — iterate instead |
+| `all` | collection (UserDrop) |  | `{{ users.all }}` | REFUSED and recorded as a degradation: iterate instead |
 
 ## ProjectsDrop
 
@@ -447,4 +447,4 @@ Shipped for completeness; nothing hands one to a template.
 | `size` | integer |  | `{{ projects.size }}` | counts in SQL; does not load the records |
 | `first` | drop (ProjectDrop) |  | `{{ projects.first }}` | or `first: 5` for the first five |
 | `visible` | collection (ProjectDrop) |  | `{{ projects.visible }}` | already the actor's visible scope; kept for readability |
-| `all` | collection (ProjectDrop) |  | `{{ projects.all }}` | REFUSED and recorded as a degradation — iterate instead |
+| `all` | collection (ProjectDrop) |  | `{{ projects.all }}` | REFUSED and recorded as a degradation: iterate instead |

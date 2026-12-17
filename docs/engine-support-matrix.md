@@ -49,9 +49,9 @@ now, so this sentence is where a reader is sent instead.
 | `gotenberg` | documented | no | yes | yes | an operator-run container; the plugin never ships one |
 | `wkhtmltopdf` | compatibility | no | no | yes | provided by bundle install; no service, no configuration |
 
-* **`chromium_cdp`** — the reference engine and the default. Modern CSS (flexbox, grid), a current JavaScript engine, tagged PDF and document outlines. Costs one package install that `bundle install` does not perform — G7's "≈3 commands" is honestly "≈3 commands plus one documented package install", and pretending otherwise is how an operator finds out at the wrong moment.
-* **`gotenberg`** — the same Chromium, in somebody else's container. Buys a render path that is already isolated at the network level; costs a service to run, monitor and patch, and a default configuration that is unauthenticated.
-* **`wkhtmltopdf`** — the migration engine. Every existing install and template keeps rendering, on shared hosting and air-gapped, with zero configuration. The cost is a 2011 WebKit: no flexbox, no grid, a JavaScript engine old enough to need shims, and no tagged PDF. Choose it to migrate, not to build on.
+* **`chromium_cdp`** — the reference engine and the default. Modern CSS, current JavaScript, tagged PDF and outlines. Needs Chromium installed: "bundle install" does not do that.
+* **`gotenberg`** — the same Chromium in a separate container. Isolated from the network, but a service to run and patch, and unauthenticated by default.
+* **`wkhtmltopdf`** — the migration engine. Works everywhere with no setup, but it is a 2011 WebKit: no flexbox, no grid, old JavaScript and no tagged PDF. Use it to migrate, not to build on.
 
 ## Declared capabilities
 

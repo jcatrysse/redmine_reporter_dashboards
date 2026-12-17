@@ -98,7 +98,7 @@ module RedmineReporterDashboards
       def refusal_detail(code, spec)
         case code
         when :chart_duplicate_id
-          "two charts share the id #{spec.id.inspect}; the second was not drawn — an id is a " \
+          "two charts share the id #{spec.id.inspect}; the second was not drawn: an id is a " \
             'DOM id, and renaming it here would hide the mistake rather than fix it'
         else
           "this document already has #{@limit} charts; #{spec.id.inspect} and any after it were " \
@@ -116,7 +116,7 @@ module RedmineReporterDashboards
           @degradations << degradation(
             :chart_type_unsupported,
             "#{spec.unsupported_type} is not one of the six families this plugin draws " \
-            "(#{ChartSpec::FAMILIES.join(', ')}), so it falls back to Chart.js — which means this " \
+            "(#{ChartSpec::FAMILIES.join(', ')}), so it falls back to Chart.js, which means this " \
             'document needs an engine that runs JavaScript',
             'id' => spec.id, 'type' => spec.unsupported_type.to_s
           )

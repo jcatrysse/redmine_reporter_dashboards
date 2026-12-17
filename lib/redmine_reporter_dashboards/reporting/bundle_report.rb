@@ -22,10 +22,10 @@ module RedmineReporterDashboards
       ORDER = %i[failed skip rename update create].freeze
 
       LABELS = {
-        failed: 'FAILED — not imported',
-        skip: 'SKIPPED — already here',
+        failed: 'FAILED: not imported',
+        skip: 'SKIPPED: already here',
         rename: 'imported under a new name',
-        update: 'OVERWRITTEN — the previous content is in the version history',
+        update: 'OVERWRITTEN: the previous content is in the version history',
         create: 'imported'
       }.freeze
 
@@ -37,7 +37,7 @@ module RedmineReporterDashboards
             # SAID ONCE AND SAID FIRST. `plan` writing nothing is the whole reason the two
             # steps exist, and an operator who mistakes a plan for an apply will not
             # re-run it.
-            lines << 'PLAN ONLY — nothing was written.'
+            lines << 'PLAN ONLY: nothing was written.'
             lines << ''
           end
 
@@ -145,7 +145,7 @@ module RedmineReporterDashboards
         # "OK" would believe the opposite — the same reason `PreflightCommand` separates
         # `ok?` from `complete?` and never prints a bare OK when a check was skipped.
         def verdict_lines(report)
-          return ['FAILED — see the reasons above.'] if report.failed?
+          return ['FAILED: see the reasons above.'] if report.failed?
           return ['Nothing was imported: every template in this bundle was skipped.'] if
             all_skipped?(report)
 

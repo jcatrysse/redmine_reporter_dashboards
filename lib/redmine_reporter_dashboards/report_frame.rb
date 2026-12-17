@@ -259,7 +259,7 @@ module RedmineReporterDashboards
           window.parent.postMessage({ rrdFrameHeight: height }, '*');
         }
 
-        // THE HANDSHAKE, AND IT IS NOT DECORATION — it is what makes the ordering
+        // THE HANDSHAKE, AND IT IS NOT DECORATION: it is what makes the ordering
         // irrelevant. This document can finish parsing and post its height BEFORE the
         // parent has installed its listener, and on `/my/page` that is the normal case
         // rather than a race: the parent's script is included in BODY position there,

@@ -102,7 +102,7 @@ class ReporterDashboardsIssueReportsTest < Redmine::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_select '#reporter-report-diagnostic',
-                  text: /not in this report's scope .* so the report was not produced/
+                  text: /not in this report .* so the report was not made/
     assert_select '#content iframe', 0
     assert_select 'form#reporter-report-selection input#issue_ids[value=?]', '1,999999'
   end

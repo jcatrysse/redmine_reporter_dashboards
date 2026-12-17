@@ -43,6 +43,10 @@ template that can cover spent time.
   its version and when it ran, with **Check again**; the details open on click. Its
   Administration menu item is gone (an old bookmark opens the PDF tab); the rake task stays.
   The table of roles that may write templates moved to Administration, Reports.
+- **Plain text.** No em or en dash in anything a user or an administrator reads: the twelve
+  locale files, the views, the messages and rake output, the engine texts in
+  `config/capabilities.yml`, the starters and the README, admin, user and template guides.
+  The longest texts are shorter: one idea per sentence, Redmine's own words, no internals.
 - **A report in a My page block uses the full width of the block.** The block did not load
   the plugin's stylesheet, so the report frame was 300 px wide and a wide list was cut off.
 

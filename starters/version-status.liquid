@@ -5,7 +5,7 @@
 
 {% version_rollup from: issues, assign_to: versions %}
 
-<h1>Version status — {{ project.name }}</h1>
+<h1>Version status: {{ project.name }}</h1>
 
 <div class="rrd-card">
   <table>
@@ -43,7 +43,7 @@
 </div>
 
 {% comment %} The same rollup as a chart, so the shape of the release is visible before the
-   numbers are read. `{% chart %}` needs a bucket list, and a rollup row is not one — so the
+   numbers are read. `{% chart %}` needs a bucket list, and a rollup row is not one, so the
    breakdown below is a second aggregation over the same issues rather than a reshaping of
    the rows above. Two queries, both in SQL, neither of them a loop. {% endcomment %}
 {% sql_aggregate from: issues, group_by: version, drill: true, assign_to: by_version %}

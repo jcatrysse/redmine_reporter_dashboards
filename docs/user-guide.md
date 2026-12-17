@@ -25,13 +25,13 @@ three permissions it covers (viewing reports, viewing schedules, sending reports
 a role that may only watch schedules run still gets it. In a project without the reports
 module there is no such tab. Dashboard tabs are managed on the dashboard itself.
 
-The dashboard itself stays where it is — **Project → Project dashboard** in the project
-menu — because it is something you read rather than something you configure.
+The dashboard itself stays where it is: **Project → Project dashboard** in the project
+menu, because it is something you read rather than something you configure.
 
 ## Project dashboards
 
 **Project → Project dashboard.** If you do not see the link, the module is off for that
-project or your role lacks the permission — ask an administrator.
+project or your role lacks the permission: ask an administrator.
 
 A dashboard has tabs, and each tab holds widgets arranged in rows.
 
@@ -39,7 +39,7 @@ A dashboard has tabs, and each tab holds widgets arranged in rows.
 
 Press the settings icon to open the configuration panel.
 
-- **Add** a widget from the picker. Each widget has its own settings — an issue query, a
+- **Add** a widget from the picker. Each widget has its own settings, an issue query, a
   report template, a row limit, a column list.
 - **Up / down** moves a widget to the row above or below. If that row is empty it splits
   onto a new line of its own; if not, it joins the widgets already there.
@@ -108,7 +108,7 @@ that silently grew because a permission was withdrawn is worse than one that sto
 
 ### Tabs
 
-Create, rename and reorder tabs from the same settings panel. Tabs are per project — they
+Create, rename and reorder tabs from the same settings panel. Tabs are per project: they
 are not shared between projects, and moving one does not affect anybody else's project.
 
 ## Report templates
@@ -159,13 +159,13 @@ template that cannot move is named in the message and left where it was.
 
 ### Writing one
 
-**New** opens the editor. It offers starters — pick one rather than starting from a blank
+**New** opens the editor. It offers starters: pick one rather than starting from a blank
 page; each is short and demonstrates one thing.
 
 Three things sit under the editor:
 
 - **Preview** renders what is in the box right now, without saving. Use it constantly.
-- **The lint panel** flags problems as you go — a tag that will not resolve, an
+- **The lint panel** flags problems as you go, a tag that will not resolve, an
   interpolation inside a `<script>` that is not escaped, a deprecated tag.
 - **The chart form** builds a `{% chart %}` line and inserts it into the editor. It stores
   nothing; the template you save is the template you can read.
@@ -194,7 +194,7 @@ has been deleted, you get a message saying so rather than an empty report.
 
 The same report shows different numbers to different people, and that is intended.
 
-The *filters* — which issues the report is about — are fixed by whoever built it. The *rows*
+The *filters*, which issues the report is about, are fixed by whoever built it. The *rows*
 those filters match are resolved against the person looking. A private issue you cannot see
 is not counted for you and is counted for someone who can. The same applies to hidden
 trackers, restricted projects, and custom fields limited to certain roles: their values land
@@ -226,7 +226,7 @@ Five rules, and each is there to stop a specific accident:
 
 - **You can only mail what you can see.** The report is produced with your access rights,
   and the mail says so. If you name issue IDs and one of them is an issue you cannot see,
-  nothing is sent at all — the whole request is refused rather than quietly reporting on
+  nothing is sent at all, the whole request is refused rather than quietly reporting on
   the rest.
 - **The sender is this Redmine, and you are in `Reply-To`.** There is no sender field.
 - **Recipients must be able to open reports in that project.** You can mail a colleague who
@@ -234,7 +234,7 @@ Five rules, and each is there to stop a specific accident:
   permitted, is locked, or no longer exists, nothing is sent.
 - **External addresses are off unless an administrator enabled them** and listed the
   permitted domains.
-- **Every send is recorded** — who, when, which template, which issues, which recipients.
+- **Every send is recorded**: who, when, which template, which issues, which recipients.
   You see your own sends; administrators see all of them for the project.
 
 There is a rate limit, twelve sends an hour per person by default.
@@ -250,7 +250,7 @@ A schedule mails a report template to a list of Redmine users on a repeating day
 weekly, monthly, quarterly or yearly, counted from its start date.
 
 > **Schedules only run if an administrator has added a cron entry.** Nothing inside Redmine
-> wakes the scheduler. If your schedules never arrive, that is the first thing to check —
+> wakes the scheduler. If your schedules never arrive, that is the first thing to check:
 > see [the administrator guide](admin-guide.md#the-scheduler-needs-cron).
 
 ### Rendered as
@@ -268,7 +268,7 @@ A schedule's page lists its recent runs: when it fired, how long it took, how ma
 received it and how many documents were attached. A failed run records why.
 
 If a run fails, **the schedule's owner is mailed** with the reason and a correlation ID. The
-recipients are told nothing — they can do nothing about it, and twenty "your report is
+recipients are told nothing: they can do nothing about it, and twenty "your report is
 unavailable" notices help nobody.
 
 ### Test send
@@ -287,7 +287,7 @@ no permission is resolved, because there is nothing left to decide.
 ```mermaid
 flowchart TD
   A["Create link"] --> B["Report is rendered once<br/>and frozen"]
-  B --> C["URL shown — once"]
+  B --> C["URL shown: once"]
   C --> D{"Someone opens it"}
   D -->|"live"| E["Snapshot served,<br/>access logged"]
   D -->|"expired, revoked,<br/>or out of uses"| F["Refused,<br/>attempt logged"]
@@ -299,11 +299,11 @@ Every link has:
 |---|---|
 | **An expiry** | Mandatory. There is no such thing as a link that never expires |
 | **Revocation** | One click, effective on the next request. Deleting the template revokes every link to it |
-| **An optional use limit** | "This works three times." Two people opening a single-use link at the same moment get one download and one refusal — never two downloads |
+| **An optional use limit** | "This works three times." Two people opening a single-use link at the same moment get one download and one refusal: never two downloads |
 | **An access log** | One row per attempt, including refusals, with the time, address and browser |
 
 **The URL is shown once, when you create it.** Only a digest of the token is stored, so
-nobody — not an administrator, not someone with a copy of the database — can read an
+nobody, not an administrator, not someone with a copy of the database, can read an
 existing link's URL back out. If you lose it, make a new one and revoke the old one.
 
 ### Private and public links
@@ -312,7 +312,7 @@ A link is **private** by default: the holder still has to be signed in to Redmin
 the mail one more time does not turn it into a public URL.
 
 A **public** link is a separate decision and a separate permission. It is reachable by anyone
-at all, with no account — including on an installation that otherwise requires login.
+at all, with no account, including on an installation that otherwise requires login.
 
 Both kinds serve a snapshot, so "public" never comes to mean "visibility check skipped".
 
@@ -353,7 +353,7 @@ in version control alongside your own code.
 A failed report is **always** a visible failure, never a report with holes in it. You get a
 diagnostics panel naming what happened and a **correlation ID**.
 
-Quote that ID when you ask for help — it appears in the server log, in the audit row for a
+Quote that ID when you ask for help: it appears in the server log, in the audit row for a
 mail send, and in the run row for a schedule, so it ties the three together.
 
 Common cases:
@@ -364,4 +364,4 @@ Common cases:
 | A report with zeros in it | You cannot see the issues it covers, or the filters match nothing |
 | "Refused: … is not on this server" | The template references an image or stylesheet from another host, and the asset policy forbids fetching it. See [assets](admin-guide.md#where-a-reports-images-and-stylesheets-come-from) |
 | A diagram shown as text, marked undrawn | The PDF engine cannot run modern JavaScript. An administrator needs to switch engines |
-| A report that is too large | The template exceeded a limit — issue count, output size or execution time. The message names which |
+| A report that is too large | The template exceeded a limit: issue count, output size or execution time. The message names which |

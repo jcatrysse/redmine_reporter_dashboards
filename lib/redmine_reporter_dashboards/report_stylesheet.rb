@@ -112,7 +112,7 @@ module RedmineReporterDashboards
 
       # The one comment the artefact keeps. A reader viewing a report's source should be able
       # to find out who wrote these rules and why without guessing.
-      BANNER = '/* redmine_reporter_dashboards — the report stylesheet. Generated from ' \
+      BANNER = '/* redmine_reporter_dashboards: the report stylesheet. Generated from ' \
                'lib/redmine_reporter_dashboards/report_stylesheet.rb, which explains every ' \
                'rule below. Do not edit a copy: there is one source. */'
 
@@ -290,7 +290,7 @@ module RedmineReporterDashboards
              grid to put cards in. A grid would have to promise the same layout on a
              2011 WebKit with no flexbox and no CSS grid, and "it looked fine in the
              browser and broke in the PDF" is the defect class this whole dossier
-             exists to remove — so the layout stays the author's and the page-break
+             exists to remove: so the layout stays the author's and the page-break
              behaviour is ours. */
           .rrd-card {
             border: 1px solid #{Palette::GRID};
@@ -355,10 +355,10 @@ module RedmineReporterDashboards
           }
 
           /* Not drawn: the engine could not run the library, the diagram was refused,
-             or it failed. Same treatment for all three — to a reader they are one
+             or it failed. Same treatment for all three: to a reader they are one
              situation: this is the source. */
           /* `border-radius` is here because the chrome version had it and the first draft of
-             this move silently dropped it — an undocumented visual change inside a change
+             this move silently dropped it: an undocumented visual change inside a change
              whose whole thesis is that these rules finally apply. */
           .rrd-mermaid[data-rd-mermaid-state="unsupported"],
           .rrd-mermaid[data-rd-mermaid-state="failed"],

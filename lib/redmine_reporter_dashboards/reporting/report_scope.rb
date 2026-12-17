@@ -135,7 +135,7 @@ module RedmineReporterDashboards
         if on_missing_query == :raise
           raise UnresolvableQuery,
                 "this report is built on saved query #{query_id}, which " \
-                "#{actor.respond_to?(:login) ? actor.login : actor} cannot see — it was " \
+                "#{actor.respond_to?(:login) ? actor.login : actor} cannot see: it was " \
                 'deleted, made private, or the permissions changed. Nothing was sent, ' \
                 'because the alternative is mailing a different report under the same name'
         end

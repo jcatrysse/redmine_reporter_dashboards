@@ -95,7 +95,7 @@ module RedmineReporterDashboards
         unless MODES.include?(@mode)
           raise InvalidPolicy,
                 "#{mode.inspect} is not an asset policy. Known: #{MODES.inspect}. " \
-                'Use Policy.from_settings for operator input — it coerces and logs ' \
+                'Use Policy.from_settings for operator input: it coerces and logs ' \
                 'instead of raising, which is what FR-15 asks for.'
         end
 
@@ -219,7 +219,7 @@ module RedmineReporterDashboards
             hosts << host
           else
             dropped << { key: 'asset_allowlist', value: entry,
-                         reason: 'not a bare hostname — hosts, not patterns, no scheme, ' \
+                         reason: 'not a bare hostname: hosts, not patterns, no scheme, ' \
                                  'no port, no path (§5.1); a full URL needs its hash after it' }
           end
         end

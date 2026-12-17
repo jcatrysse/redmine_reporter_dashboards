@@ -177,7 +177,7 @@ module RedmineReporterDashboards
           missing   = TEMPLATE_REQUIRED_COLUMNS - available
           unless missing.empty?
             notes << "#{TEMPLATES} has no #{missing.join(', ')} column, so no template could be " \
-                     'read. Nothing was linted and the usage sweep is empty — this is a missing ' \
+                     'read. Nothing was linted and the usage sweep is empty: this is a missing ' \
                      'answer, not a clean result.'
             return [[], false]
           end
@@ -258,7 +258,7 @@ module RedmineReporterDashboards
           out['addressable'] = available.include?('id')
           unless out['addressable']
             notes << "#{RECIPIENTS} has no id column, so an individual recipient row cannot be " \
-                     'addressed — removing one recipient means rewriting the set. The ' \
+                     'addressed: removing one recipient means rewriting the set. The ' \
                      'replacement table fixes this by having a primary key.'
           end
 

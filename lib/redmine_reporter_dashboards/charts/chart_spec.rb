@@ -472,7 +472,7 @@ module RedmineReporterDashboards
           kind = one.kind == :line || line_names.any? { |name| one.named?(name) } ? :line : default_kind
           axis = one.y2? || y2_names.any? { |name| one.named?(name) } ? :y2 : :y
           if axis == :y2 && kind != :line
-            note('y2', "y2: #{one.label[0, 40].inspect} is a bar series — only lines go on the second axis", one.label)
+            note('y2', "y2: #{one.label[0, 40].inspect} is a bar series: only lines go on the second axis", one.label)
             axis = :y
           end
           one.with(kind: kind, axis: axis)
@@ -628,7 +628,7 @@ module RedmineReporterDashboards
         return candidate if ID_PATTERN.match?(candidate)
 
         raise InvalidSpec,
-              "chart id #{value.inspect} must match #{ID_PATTERN.source} — it becomes a DOM " \
+              "chart id #{value.inspect} must match #{ID_PATTERN.source}: it becomes a DOM " \
               'id and a JSON key, and an id that needs escaping is an id worth refusing'
       end
 

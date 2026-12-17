@@ -6,7 +6,7 @@
 {% sql_aggregate group_by: activity, assign_to: by_activity %}
 {% sql_aggregate group_by: issue, sort: count, limit: 15, assign_to: by_issue %}
 
-<h1>Spent time — {{ project.name }}</h1>
+<h1>Spent time: {{ project.name }}</h1>
 <p class="rrd-muted">{{ by_activity.total }} hours in scope</p>
 
 <div class="rrd-card">
@@ -41,7 +41,7 @@
 
 <div class="rrd-card">
   <h2>Where the hours went</h2>
-  {% comment %} An issue you may not see is named `#42` and nothing else — the hours are yours
+  {% comment %} An issue you may not see is named `#42` and nothing else, the hours are yours
      to count, the subject is not yours to read. That is Redmine's own rule in its spent-time
      report and this axis follows it rather than inventing a second one. {% endcomment %}
   <table>

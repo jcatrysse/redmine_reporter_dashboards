@@ -315,8 +315,8 @@ module RedmineReporterDashboards
               # file has now been wrong about three times is pinned as a whole, so the next
               # rewording is a deliberate act with a failing test in front of it.
               expect(denied.message).to eq(
-                'permission to execute the render engine at the configured path was refused ' \
-                '— check its execute bit, the directories above it, and whether that ' \
+                'permission to execute the render engine at the configured path was refused' \
+                ': check its execute bit, the directories above it, and whether that ' \
                 'filesystem is mounted noexec'
               )
               # AND ONE KEYWORD GUARD BESIDE THE EQUALITY, WHICH IS NOT REDUNDANT — the two

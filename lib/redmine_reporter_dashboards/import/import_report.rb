@@ -24,10 +24,10 @@ module RedmineReporterDashboards
         created: 'created',
         updated: 'updated from the source',
         unchanged: 'already up to date',
-        diverged: 'EDITED HERE — left alone',
+        diverged: 'EDITED HERE: left alone',
         stale: 'the source has moved',
         source_absent: 'the source is gone',
-        skipped: 'SKIPPED — not imported'
+        skipped: 'SKIPPED: not imported'
       }.freeze
 
       class << self
@@ -45,7 +45,7 @@ module RedmineReporterDashboards
           # but is not a dry run of anything, and printing "DRY RUN" over it invited the
           # reader to think a real one would have changed something.
           if result.dry_run && heading.start_with?('Import run')
-            lines << 'DRY RUN — nothing was written.'
+            lines << 'DRY RUN: nothing was written.'
             lines << ''
           end
 
@@ -112,7 +112,7 @@ module RedmineReporterDashboards
           if change.status == :cannot_show
             "stored template #{change.from} was left alone, because #{change.reason}"
           else
-            "stored template #{change.from} was not imported, so it was left alone — " \
+            "stored template #{change.from} was not imported, so it was left alone: " \
               're-pick it in the widget settings'
           end
         end
@@ -252,7 +252,7 @@ module RedmineReporterDashboards
             ["#{result.count(:skipped)} template(s) were NOT imported. See above; the task " \
              'exits 1.']
           elsif result.count(:diverged).positive? || result.count(:stale).positive?
-            ['Every template has a copy here. Some have drifted from their source — that is ' \
+            ['Every template has a copy here. Some have drifted from their source: that is ' \
              'expected after editing, and nothing was overwritten.']
           else
             ['Every template is imported and matches its source.']

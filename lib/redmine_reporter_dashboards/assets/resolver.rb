@@ -60,7 +60,7 @@ module RedmineReporterDashboards
         asset_inline_oversize:
           'inlined above inline_max_bytes because the engine declares no upload model',
         asset_srcset_collapsed:
-          'srcset alternatives dropped — a PDF page has one pixel density',
+          'srcset alternatives dropped: a PDF page has one pixel density',
         asset_structural_fallback:
           'inlined as a data: URI rather than into the body: inlining it structurally ' \
           'would either close the block early or change what the element means',
@@ -827,7 +827,7 @@ module RedmineReporterDashboards
           raise ArgumentError,
                 "overlapping asset replacements at #{earlier_start} and #{later_start}: two " \
                 'replacements cover the same bytes, so the output would depend on their order. ' \
-                'This is a bug in Resolver — see suppress_nested_element_spans.'
+                'This is a bug in Resolver: see suppress_nested_element_spans.'
         end
       end
     end

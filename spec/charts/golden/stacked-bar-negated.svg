@@ -8,14 +8,14 @@
 <line x1="33" y1="167.5" x2="628" y2="167.5" stroke="#DDDDDD" stroke-width="1"/>
 <line x1="33" y1="99.25" x2="628" y2="99.25" stroke="#DDDDDD" stroke-width="1"/>
 <line x1="33" y1="31.0" x2="628" y2="31.0" stroke="#DDDDDD" stroke-width="1"/>
-<rect x="50.85" y="85.6" width="113.05" height="81.9" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="0"><title>Created — W01: 12</title></rect>
-<rect x="50.85" y="167.5" width="113.05" height="54.6" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="0"><title>Closed — W01: 8</title></rect>
-<rect x="199.6" y="65.13" width="113.05" height="102.37" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="1"><title>Created — W02: 15</title></rect>
-<rect x="199.6" y="167.5" width="113.05" height="81.9" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="1"><title>Closed — W02: 12</title></rect>
-<rect x="348.35" y="106.08" width="113.05" height="61.42" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="2"><title>Created — W03: 9</title></rect>
-<rect x="348.35" y="167.5" width="113.05" height="88.73" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="2"><title>Closed — W03: 13</title></rect>
-<rect x="497.1" y="71.95" width="113.05" height="95.55" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="3"><title>Created — W04: 14</title></rect>
-<rect x="497.1" y="167.5" width="113.05" height="81.9" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="3"><title>Closed — W04: 12</title></rect>
+<rect x="50.85" y="85.6" width="113.05" height="81.9" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="0"><title>Created - W01: 12</title></rect>
+<rect x="50.85" y="167.5" width="113.05" height="54.6" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="0"><title>Closed - W01: 8</title></rect>
+<rect x="199.6" y="65.13" width="113.05" height="102.37" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="1"><title>Created - W02: 15</title></rect>
+<rect x="199.6" y="167.5" width="113.05" height="81.9" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="1"><title>Closed - W02: 12</title></rect>
+<rect x="348.35" y="106.08" width="113.05" height="61.42" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="2"><title>Created - W03: 9</title></rect>
+<rect x="348.35" y="167.5" width="113.05" height="88.73" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="2"><title>Closed - W03: 13</title></rect>
+<rect x="497.1" y="71.95" width="113.05" height="95.55" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="3"><title>Created - W04: 14</title></rect>
+<rect x="497.1" y="167.5" width="113.05" height="81.9" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="1" data-rd-category="3"><title>Closed - W04: 12</title></rect>
 <line x1="33" y1="167.5" x2="628" y2="167.5" stroke="#767676" stroke-width="1"/>
 <line x1="33" y1="31" x2="33" y2="304" stroke="#767676" stroke-width="1"/>
 <text x="107.38" y="319" text-anchor="middle" font-size="11" fill="#333333">W01</text>

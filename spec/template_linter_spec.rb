@@ -346,7 +346,7 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
       usage = described_class.analyse('{% geo_version_map %}').usage
       group = usage.keys.find { |key| key.include?('own surface') }
 
-      expect(usage[group]).to include('{% geo_version_map %} — deprecated' => 1)
+      expect(usage[group]).to include('{% geo_version_map %}: deprecated' => 1)
     end
 
     # The two accessors the same task retired from the HOST plugin's drop are NOT
@@ -679,7 +679,7 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
     it 'counts the journal, note and plugin accessors as usage, not as findings' do
       analysis = described_class.analyse('{{ issue.journals.size }}{{ issue.notes | size }}' \
                                          '{{ issue.story_points }}{{ x | tagged_with: "a" }}')
-      core = analysis.usage.keys.find { |key| key.include?('— core') }
+      core = analysis.usage.keys.find { |key| key.include?(': core') }
       plugins = analysis.usage.keys.find { |key| key.include?('need another plugin') }
       filters = analysis.usage.keys.find { |key| key.include?('gem filters') }
 

@@ -6,7 +6,7 @@
 {% sql_aggregate from: issues, group_by: status, drill: true, assign_to: by_status %}
 {% sql_aggregate from: issues, group_by: priority, drill: true, assign_to: by_priority %}
 
-<h1>Issue report — {{ project.name }}</h1>
+<h1>Issue report: {{ project.name }}</h1>
 <p class="rrd-muted">{{ by_status.total }} issues in scope</p>
 
 <div class="rrd-card">
@@ -23,7 +23,7 @@
         <tr>
           <td>
             {% comment %} `bucket.url` is nil for a row that cannot be expressed as an
-               issue-list filter, so the link is conditional rather than assumed — a link
+               issue-list filter, so the link is conditional rather than assumed, a link
                to nowhere is worse than a plain label. {% endcomment %}
             {% if bucket.url %}
               <a href="{{ bucket.url }}">{{ bucket.label }}</a>
@@ -65,7 +65,7 @@
 </div>
 
 {% comment %} A table long enough to cross a page keeps its header on every page, and a
-   `.rrd-card` is never split down the middle. Neither needs anything from you — the report
+   `.rrd-card` is never split down the middle. Neither needs anything from you, the report
    stylesheet does both, in the HTML preview and in the PDF. {% endcomment %}
 {% comment %} `user` is the person this document is rendered FOR, which in a scheduled mail or
    a share link is not necessarily whoever opens it, so the sentence names them rather than

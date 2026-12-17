@@ -143,7 +143,7 @@ class ExchangeRakeTest < ActiveSupport::TestCase
     end
 
     assert_equal 0, status, 'a plan that decided cleanly must exit 0'
-    assert_match(/PLAN ONLY — nothing was written/, output)
+    assert_match(/PLAN ONLY: nothing was written/, output)
     assert_match(/From a file/, output)
   end
 

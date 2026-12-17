@@ -190,11 +190,11 @@ module RedmineReporterDashboards
         # `to_yaml` on a Hash keeps insertion order, so the sort is what makes a regeneration
         # a one-line diff rather than a reordering.
         body = <<~HEADER
-          # GENERATED — the sha256 of the starter body each thumbnail in this directory was
+          # GENERATED: the sha256 of the starter body each thumbnail in this directory was
           # drawn from. Written by `rake reporter_dashboards:gallery:verify RRD_THUMBNAILS=1`.
           # `spec/starter_gallery_spec.rb` fails when a starter has moved since its thumbnail
           # was drawn, which is FR-73's "the thumbnail cannot show something the code no
-          # longer produces" — checked by provenance rather than by comparing pixels, because
+          # longer produces": checked by provenance rather than by comparing pixels, because
           # a rendered PNG depends on the font stack and would fail for reasons that are not
           # defects (§9b.5).
         HEADER

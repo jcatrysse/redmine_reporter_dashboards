@@ -281,7 +281,7 @@ module RedmineReporterDashboards
         requires: nil,
         group: :reports_consume,
         authoring: false,
-        covers: 'See a schedule and its run state — last run, status, duration, error — ' \
+        covers: 'See a schedule and its run state, last run, status, duration, error, ' \
                 'without being able to change it',
         settings_tab: true
       ),
@@ -361,7 +361,7 @@ module RedmineReporterDashboards
         read: false,
         group: :reports_author,
         authoring: true,
-        covers: 'Give a report template a visibility wider than its author — the same ' \
+        covers: 'Give a report template a visibility wider than its author: the same ' \
                 "decision Redmine's manage_public_queries governs for saved queries"
       ),
       # --- scheduling ------------------------------------------------------------------
@@ -579,7 +579,7 @@ module RedmineReporterDashboards
         guard: :find_link,
         why: 'T-28. A share link is the one endpoint in this plugin where the question ' \
              'is not "may this person do this" but "may whoever holds this token have ' \
-             'these bytes" — and there is no person in that question. The bytes were ' \
+             'these bytes", and there is no person in that question. The bytes were ' \
              'frozen by a render that ran as a NAMED identity inside that identity\'s own ' \
              'visible scope (FR-52), so serving them makes no query, resolves no ' \
              'permission and reads no issue: there is no visibility decision here to get ' \
@@ -693,7 +693,7 @@ module RedmineReporterDashboards
         clashes = collisions(all_permission_names)
         return nil if clashes.empty?
 
-        "[reporter_dashboards] PERMISSION NAME COLLISION: #{clashes.join(', ')} — another " \
+        "[reporter_dashboards] PERMISSION NAME COLLISION: #{clashes.join(', ')}: another " \
           'plugin registers the same permission name(s). The roles screen will show each ' \
           'one twice and authorization will use the union of both action maps. There is no ' \
           'setting that fixes this: the two plugins have to agree, so please report it with ' \

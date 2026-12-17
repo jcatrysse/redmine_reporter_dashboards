@@ -81,7 +81,7 @@ module RedmineReporterDashboards
       VALID_PATH = %r{\A[A-Za-z0-9\-._~:/?#\[\]@!$&'()*+,;=%]*\z}.freeze
 
       REASONS = {
-        scheme: 'is not https — §5.1 permits no other scheme for a fetch',
+        scheme: 'is not https: §5.1 permits no other scheme for a fetch',
         path: 'has a path containing characters a request may not carry (RFC 3986)',
         not_allowlisted: 'host is not in asset_allowlist',
         policy: 'asset_policy does not permit fetching this reference',
@@ -216,7 +216,7 @@ module RedmineReporterDashboards
         reason = REASONS.fetch(code)
         reason = "#{reason} (#{detail})" if detail
         @logger&.warn(
-          "[reporter_dashboards] asset fetch refused: #{reference.display} — #{reason}"
+          "[reporter_dashboards] asset fetch refused: #{reference.display} - #{reason}"
         )
         Refusal.new(code: code, reason: reason)
       end

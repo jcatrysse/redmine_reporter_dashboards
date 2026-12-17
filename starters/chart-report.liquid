@@ -7,7 +7,7 @@
 {% sql_aggregate from: issues, group_by: assignee, state: open, sort: count, limit: 10, drill: true, assign_to: by_assignee %}
 {% sql_aggregate from: issues, period: month, periods: 6, assign_to: per_month %}
 
-<h1>Issue report — {{ project.name }}</h1>
+<h1>Issue report: {{ project.name }}</h1>
 <p class="rrd-muted">{{ by_status.total }} issues in scope</p>
 
 {% comment %} THE TEMPLATE DECIDES THE LAYOUT, not the plugin: these three cards sit side by
@@ -63,8 +63,8 @@
       {% endfor %}
     </tbody>
   </table>
-  {% comment %} A chart and its table together: a reader who cannot see the chart — a
-     screen reader, a greyscale print, an engine that draws nothing — still gets the
+  {% comment %} A chart and its table together: a reader who cannot see the chart: a
+     screen reader, a greyscale print, an engine that draws nothing: still gets the
      findings. The SVG carries a <title> and a <desc> with the numbers in them for the
      same reason. {% endcomment %}
 </div>

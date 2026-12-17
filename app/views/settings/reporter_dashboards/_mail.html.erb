@@ -47,7 +47,7 @@
     <p><%= l(:text_reporter_asset_settings_dropped) %></p>
     <ul>
       <% mail_policy.dropped.each do |entry| %>
-        <li><%= "#{entry[:key]}: #{entry[:value].inspect} — #{entry[:reason]}" %></li>
+        <li><%= "#{entry[:key]}: #{entry[:value].inspect} (#{entry[:reason]})" %></li>
       <% end %>
     </ul>
   </div>

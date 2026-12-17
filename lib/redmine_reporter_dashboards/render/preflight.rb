@@ -247,7 +247,7 @@ module RedmineReporterDashboards
             /* ABSOLUTELY POSITIONED, LIKE THE BADGE, SO THE SAMPLE POINT IS NOT A
                GUESS ABOUT FLOW LAYOUT. It was `display: block; height: 20mm` in flow,
                which put it wherever the engine's default <h1> margins happened to end
-               — fine on Chromium and unfalsifiable anywhere else. wkhtmltopdf then
+              : fine on Chromium and unfalsifiable anywhere else. wkhtmltopdf then
                reported the page background at the sample point, and there was no way
                to tell "the data: URI did not decode" from "the plate is 4mm lower".
                The badge proves this positioning works on both engines in this very
@@ -256,7 +256,7 @@ module RedmineReporterDashboards
             .brk { page-break-before: always; break-before: page; }
           </style>
           <!-- THE SHIPPED READINESS SHELL, in <head> so that anything below can call
-               `__rd.begin()` inline — which is the contract's own idiom ("every
+               `__rd.begin()` inline: which is the contract's own idiom ("every
                {% chart %} emits its begin() inline"), and what lets the hosted-image
                probe hold the document open until its load actually resolves. With no
                chart registered, `settle()` fires at DOMContentLoaded and the document
@@ -384,7 +384,7 @@ module RedmineReporterDashboards
       def engine_check(failure, render_ms)
         Check.new(id: :engine, title: 'the render engine produced a document',
                   state: :fail,
-                  detail: "#{failure.code}: #{failure.message} — #{failure.detail}",
+                  detail: "#{failure.code}: #{failure.message} - #{failure.detail}",
                   duration_ms: failure.duration_ms || render_ms)
       end
 
@@ -536,7 +536,7 @@ module RedmineReporterDashboards
           when 'HOSTED-IMAGE blocked'
             [:expected_failure, 'blocked, as the :bundled policy intends']
           when 'HOSTED-IMAGE loaded'
-            [:fail, "the renderer REACHED #{redmine_base_url} — it has network access " \
+            [:fail, "the renderer REACHED #{redmine_base_url}: it has network access " \
                     'it is not supposed to have (INV-8)']
           else
             [:fail, 'the fetch never resolved before the document went ready; this check ' \
@@ -656,7 +656,7 @@ module RedmineReporterDashboards
           return 'PROBLEMS FOUND' unless ok?
           return 'OK' if complete?
 
-          "OK so far — #{skipped.length} check(s) could not run"
+          "OK so far: #{skipped.length} check(s) could not run"
         end
       end
     end

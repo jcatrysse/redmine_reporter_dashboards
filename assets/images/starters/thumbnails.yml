@@ -1,13 +1,13 @@
-# GENERATED — the sha256 of the starter body each thumbnail in this directory was
+# GENERATED: the sha256 of the starter body each thumbnail in this directory was
 # drawn from. Written by `rake reporter_dashboards:gallery:verify RRD_THUMBNAILS=1`.
 # `spec/starter_gallery_spec.rb` fails when a starter has moved since its thumbnail
 # was drawn, which is FR-73's "the thumbnail cannot show something the code no
-# longer produces" — checked by provenance rather than by comparing pixels, because
+# longer produces": checked by provenance rather than by comparing pixels, because
 # a rendered PNG depends on the font stack and would fail for reasons that are not
 # defects (§9b.5).
 ---
-aggregate-report: 8f7ea670892bc0edc0deacef386dcd079be9bf2afbbd6cf75c8e687a4ec2641e
-chart-report: 2f67a10c00631b39be12f79b33336ad292c388380c3f54c479e3e26bdf58c04f
-issue-document: 259381c7e887bfa86e7b25c0262f93c333d93110136e39a8a8adfe1bcdd44aa1
-spent-time-report: f6584ed028aa5fb3055f11c260876223d8ea88b020eddff1847e0ae781053301
-version-status: fb3d2cea35c7cea2a80b102749ea9f82072d168e2b13de3743cc7caf271c597e
+aggregate-report: 2bb1dc5b3b38c6d69d21cff5cf9c45ac832af3388efd15e7116c34ad546eb2cc
+chart-report: '095def304b0639e15bad6ba4b1e6fc7093a72daaaa90eeb67778437b5e54596f'
+issue-document: 8720faae28d0e0642a29e354f09873a7e4bff48717a81c888c7c7f601a259b8d
+spent-time-report: 5a348d22370c13f85f293c4fe0085355c8a222b36578f81ba5ad1df79d1ae7d8
+version-status: cbc90361cf7f04aeba8102da7ce9da58e4af1600561bbd172a4bd4f616ecf02c

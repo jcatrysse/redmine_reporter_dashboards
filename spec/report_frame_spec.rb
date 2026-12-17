@@ -188,7 +188,7 @@ RSpec.describe RedmineReporterDashboards::ReportFrame do
       document = described_class.document('<p>x</p>', request: request_for('https://h.example'))
 
       expect(document).to include('font-src https://h.example/reporter_dashboards/fonts/"')
-      expect(document.index('@font-face')).to be < document.index('redmine_reporter_dashboards — the report stylesheet')
+      expect(document.index('@font-face')).to be < document.index('redmine_reporter_dashboards: the report stylesheet')
     end
   end
 

@@ -152,7 +152,7 @@ module RedmineReporterDashboards
         # which is exactly what happened and is what an operator sees when they go looking.
         if outcome.documents.empty?
           info_line("[scheduler] schedule #{schedule.id} produced no document for " \
-                    "#{occurrence_date} — the scope is empty. Nothing was sent " \
+                    "#{occurrence_date}: the scope is empty. Nothing was sent " \
                     "to the #{recipients.length} recipient(s).")
           return Delivered.new(recipients_count: 0, document_count: 0, bytes_total: 0,
                                correlation_id: correlation_id, note: skipped_note)
@@ -396,7 +396,7 @@ module RedmineReporterDashboards
           code: :partial_delivery,
           message: "#{sent} of #{total} recipient(s) received this report before " \
                    'delivery failed. Re-running would send it to them a second time, so ' \
-                   'the occurrence stays claimed — check the mail log before deciding',
+                   'the occurrence stays claimed: check the mail log before deciding',
           correlation_id: correlation_id,
           detail: "#{error.class}: #{error.message}"
         )

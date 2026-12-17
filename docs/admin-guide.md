@@ -72,9 +72,9 @@ PostgreSQL and MySQL 8 are unaffected by both.
 bundle exec rake redmine:plugins:migrate NAME=redmine_reporter_dashboards VERSION=0 RAILS_ENV=production
 ```
 
-That removes every table the reporting schema adds — templates, version history, schedules,
+That removes every table the reporting schema adds: templates, version history, schedules,
 runs, recipients, stored documents, share links and their access logs, and what readers saved
-in report blocks — with their indexes,
+in report blocks, with their indexes,
 and the plugin's row from `schema_migrations`.
 
 **It leaves `reporter_project_tabs` in place.** That is where your project dashboards live:
@@ -117,7 +117,7 @@ permissions below also reads the number of dashboard tabs in this tab.
 `projects#settings`:** `view_reporter_dashboards_reports`,
 `view_reporter_dashboards_schedules` and `mail_reporter_dashboards_reports`. That is worth
 knowing when you read a role: granting one of the three lets that role open the project
-settings page, where it sees this tab and nothing else — core's own tabs each require their
+settings page, where it sees this tab and nothing else: core's own tabs each require their
 own permission. It is the same arrangement Redmine uses for `manage_members` and
 `manage_versions`, and without it the tab would 403 on the page it lives on.
 
@@ -240,8 +240,8 @@ including a plugin's. On a fresh Redmine that already has this plugin installed,
 *Manager* may have come out with code execution that nobody chose. The table is how you see
 that.
 
-A grant also outlives the plugin that registered it — nothing in Redmine prunes
-`roles.permissions` when a plugin is removed — so a role can appear in the `redmine_reporter`
+A grant also outlives the plugin that registered it: nothing in Redmine prunes
+`roles.permissions` when a plugin is removed, so a role can appear in the `redmine_reporter`
 column on an installation where that plugin is long gone.
 
 ### Widget settings
@@ -357,7 +357,7 @@ the `Page 1 of 2` footer numbered, are backgrounds printed, does an inline image
 the colour it was, does JavaScript run, does the readiness shell load.
 
 **The failure this catches is "the container is healthy but every PDF silently loses its
-assets".** Nothing is down, the binary is present, the bytes come back, the file opens — and
+assets".** Nothing is down, the binary is present, the bytes come back, the file opens: and
 the reports are missing their images. `File.exist?` answers yes to all of it, and nobody
 notices until somebody reads a quarterly report a quarter later.
 
@@ -367,7 +367,7 @@ Three things about the output:
   policy the renderer has no network access, so `<img src="https://your-redmine/…">` cannot
   load. That is its own state and does not make the run red.
 - **`poppler-utils` is optional, and its absence is a skip, not a pass.** Without
-  `pdfinfo` / `pdftotext` / `pdftoppm` the preflight can only report that bytes came back —
+  `pdfinfo` / `pdftotext` / `pdftoppm` the preflight can only report that bytes came back,
   which is exactly the check that was already passing while every report lost its images. It
   names the package and reports the run as incomplete.
 - **Exit codes**, so it can be a deploy step:
@@ -376,7 +376,7 @@ Three things about the output:
   |---|---|
   | `0` | Everything that ran passed |
   | `1` | At least one check failed |
-  | `2` | Nothing was verified — no engine registered, the id you named does not exist, or every engine needs a service and none is selected |
+  | `2` | Nothing was verified: no engine registered, the id you named does not exist, or every engine needs a service and none is selected |
 
 `RRD_ENGINE=<id>` limits it to one engine. `RRD_FORMAT=json` prints the report as JSON.
 
@@ -467,7 +467,7 @@ bundle exec rake reporter_dashboards:schedules:status
 ```
 
 That writes nothing. It reports how many schedules are enabled, when one was last attempted,
-and warns when there is work that should already have happened — which is what a missing cron
+and warns when there is work that should already have happened, which is what a missing cron
 entry looks like from the inside. Everything works, nothing is red, and no report is ever
 sent.
 
@@ -510,7 +510,7 @@ bundle exec rake reporter_dashboards:documents:purge RAILS_ENV=production
 ```
 
 Run it alongside `redmine:attachments:prune`. The rows are kept and stamped, so you can still
-answer "a document existed here and was collected on this date" — only the bytes go.
+answer "a document existed here and was collected on this date": only the bytes go.
 
 ### What readers save in report blocks
 
@@ -547,13 +547,13 @@ bundle exec rake reporter_dashboards:migrate_from_reporter:plan RAILS_ENV=produc
 
 It reads the other plugin's tables and reports how many templates you have by type, how many
 schedules exist and how many are enabled, which Liquid accessors and filters your bodies
-actually use, and which templates contain something that needs changing — with the line
+actually use, and which templates contain something that needs changing, with the line
 number and the line.
 
 It is useful before you upgrade, to see the blast radius: templates using Chart.js 2 idioms,
 the old `window.status` handshake, wkhtmltopdf's `[page]` footer tokens, a library loaded
 from a CDN, or `{{ … }}` inside a `<script>` that is not passed through a `json` filter. That
-last one silently kills the whole script block — the chart just disappears.
+last one silently kills the whole script block, the chart just disappears.
 
 If `redmine_reporter` is not installed in the database you point it at, it says so rather
 than reporting an empty result as a clean bill of health.
@@ -607,20 +607,20 @@ and then marked.
 
 This plugin never writes to `redmine_reporter`'s tables. It copies out of them into its own
 `reporter_dashboards_*` tables, so once the import has run, nothing here reads or needs the
-other plugin again — its templates, its schedules, its code and its `redmineup` gem can all
+other plugin again: its templates, its schedules, its code and its `redmineup` gem can all
 go.
 
 The order is the only thing that matters, and the two ways of removing it are not the same:
 
 | | What it does | When it is safe |
 |---|---|---|
-| Delete `plugins/redmine_reporter/` and restart | Removes the code. `report_templates` and `report_schedules` stay in the database, untouched | Any time. The import can still run afterwards — it reads tables, not classes |
+| Delete `plugins/redmine_reporter/` and restart | Removes the code. `report_templates` and `report_schedules` stay in the database, untouched | Any time. The import can still run afterwards: it reads tables, not classes |
 | `rake redmine:plugins:migrate NAME=redmine_reporter VERSION=0` | **Drops those tables.** The templates are gone | Only after the import has run and you have checked the copies |
 
 **Run the import before `VERSION=0`, not after.** There is no way back from the second
 command except a database restore: the source templates exist in exactly one place, and that
 is the table it drops. If you run the import against an installation whose tables are already
-gone, it tells you so and names the backup as the only recovery — it will not report an empty
+gone, it tells you so and names the backup as the only recovery: it will not report an empty
 result as a clean bill of health.
 
 Downgrading `redmine_reporter` to an older release is the same question in a different shape.
@@ -630,8 +630,8 @@ runs migrations that drop or reshape those two tables. If it does, import first.
 ### Then widen the visibility, or the dashboards stay broken for everybody else
 
 **By default every copy is private to the administrator who ran the import.** That is
-deliberate — the other plugin has its own visibility vocabulary and this one will not guess at
-a translation — and it is the step most easily missed, because nothing looks wrong to the
+deliberate, the other plugin has its own visibility vocabulary and this one will not guess at
+a translation, and it is the step most easily missed, because nothing looks wrong to the
 person who ran it. Run with `RRD_VISIBILITY=public` to create the copies visible to any users
 instead; a copy that already exists keeps its visibility.
 
@@ -649,8 +649,8 @@ counts them.
 
 | Carried | Not carried |
 |---|---|
-| Name, description, body | Schedules — recreate them under **Reports → Schedules** |
-| Project, or global if it was global | Visibility — see above |
+| Name, description, body | Schedules: recreate them under **Reports → Schedules** |
+| Project, or global if it was global | Visibility: see above |
 | Page orientation | The other plugin's own PDF settings, which have no counterpart here |
 
 An orientation this importer does not recognise becomes portrait and is reported as a note
@@ -664,8 +664,8 @@ run's output names each template it corrected.
 
 One limit worth knowing, because it is the other side of that: **description and orientation
 are not change-tracked, so a re-run overwrites whatever you set here.** The body is
-protected — a copy you have edited is reported as diverged and left alone, and is only
-overwritten if you ask for it with `RRD_REWRITE=1` — but the presentation is taken from the
+protected, a copy you have edited is reported as diverged and left alone, and is only
+overwritten if you ask for it with `RRD_REWRITE=1`, but the presentation is taken from the
 source every time. If you want a report to print landscape and its source says portrait,
 change the source, or stop re-running the import for that template.
 
@@ -673,25 +673,25 @@ change the source, or stop re-running the import for that template.
 
 `redmine_reporter`'s issue accessors work here under the same names, so a template that uses
 them needs no change (restored on 2026-11-25). What changes is **whose view they show**: each
-answers for the person the report is rendered for — the viewer, the schedule's recipient, or
-anonymous for a share link — never for whoever happens to be signed in.
+answers for the person the report is rendered for, the viewer, the schedule's recipient, or
+anonymous for a share link: never for whoever happens to be signed in.
 
 | In the template | Answers | Left out for that person |
 |---|---|---|
 | `issue.journals` (`.all`, `.size`, `.first`, `.last`, or loop over it) | the journals with notes, oldest first; each with `notes`, `created_on` (in their time zone), `user`, `private_notes`, `attachments`, `url` | private notes, unless they have "View private notes" or wrote the note |
 | `issue.notes` | the same notes, as text | as above |
 | `issue.relations_from`, `issue.relations_to` | `relation_type`, `delay`, `issue_from`, `issue_to` | a relation whose other issue they cannot see |
-| `issue.tags` | the tag names (redmine_tags) | — |
-| `issue.story_points`, `issue.color`, `issue.day_in_state` | redmine_agile's values; `day_in_state` is the last status change they can see, else the creation | — |
+| `issue.tags` | the tag names (redmine_tags) | - |
+| `issue.story_points`, `issue.color`, `issue.day_in_state` | redmine_agile's values; `day_in_state` is the last status change they can see, else the creation | - |
 | `issue.checklists` | each item's `subject`, `is_done` (also `id_done`), `is_section` (redmine_checklists) | everything, without "View checklists" in the issue's project |
 | `issue.helpdesk_ticket` | the ticket's addresses, date, vote, times in minutes, `contact` and `messages` (redmine_contacts_helpdesk) | the ticket, without "View helpdesk tickets"; the contact, when they cannot see it in Contacts |
-| `\| textilize`, `\| textile` | Textile rendered by Redmine's own (sanitising) formatter | — |
-| `\| tagged_with: "a, b"` (`"any"`, `"exclude"`) | the issues carrying those tags | — |
+| `\| textilize`, `\| textile` | Textile rendered by Redmine's own (sanitising) formatter | - |
+| `\| tagged_with: "a, b"` (`"any"`, `"exclude"`) | the issues carrying those tags | - |
 
 Without the plugin an accessor reads, it renders empty (an empty list, or nothing), not an
 error. With **redmine_view_issue_description** installed, an issue the person may see in a
 list but may not open shows no description, no attachments, no journals and no notes in a
-report either — the same rule that plugin applies everywhere else.
+report either, the same rule that plugin applies everywhere else.
 
 With **redmine_issue_field_visibility** installed, a core field that plugin hides from the
 person's roles in the issue's project (assignee, estimated time, dates, category, target
@@ -731,14 +731,14 @@ therefore safe; `issues.all` still is not, and the template editor still warns a
 ### One thing that will not work
 
 **This plugin's tags do not resolve inside a template that `redmine_reporter` renders.** Tag
-names are registered process-wide, so `{% sql_aggregate %}` and friends *parse* there — and
+names are registered process-wide, so `{% sql_aggregate %}` and friends *parse* there: and
 then return zeros and empty lists, with a warning in the log.
 
 That is on purpose. These tags need to know whose visibility the report is for before they
 may count anything; issue counts, spent hours and custom-field values are all
 visibility-scoped, and getting the viewer wrong is a data leak rather than a cosmetic bug.
 This plugin's renderer names that viewer on every render. Another plugin's does not, and the
-alternative — falling back to whoever's web request happens to be running — is exactly the
+alternative, falling back to whoever's web request happens to be running, is exactly the
 ambient guesswork this design exists to remove.
 
 Move the template into **Reports → Templates** and it works.
@@ -762,7 +762,7 @@ Move the template into **Reports → Templates** and it works.
 ## Troubleshooting
 
 **Scheduled reports never arrive.** Run `reporter_dashboards:schedules:status`. The usual
-cause is a missing cron entry — nothing is red, and nothing is sent.
+cause is a missing cron entry: nothing is red, and nothing is sent.
 
 **Every PDF is missing its images.** Run the preflight. Under the default asset policy a
 report may only use assets on this server's disk; anything else is refused by design. Either

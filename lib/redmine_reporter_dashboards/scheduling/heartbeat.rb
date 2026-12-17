@@ -112,17 +112,17 @@ module RedmineReporterDashboards
           if status.undetermined?
             lines << 'This database has no `next_run_on` column, so whether the scheduler ' \
                      'is being invoked cannot be determined. That is a schema one version ' \
-                     'behind the code — run the plugin migrations.'
+                     'behind the code: run the plugin migrations.'
           end
           if status.never_run?
             lines << 'At least one schedule is active and has never been reached by a ' \
-                     'run. The scheduler needs a periodic external invocation — see the ' \
-                     'README — and it looks like nothing is calling it.'
+                     'run. The scheduler needs a periodic external invocation: see the ' \
+                     'README: and it looks like nothing is calling it.'
           end
           if status.overdue?
             lines << "#{status.overdue.length} schedule(s) are past the day they should " \
                      "next have run: #{status.overdue.join(', ')}. Either the periodic " \
-                     'invocation stopped, or those schedules are failing — check ' \
+                     'invocation stopped, or those schedules are failing: check ' \
                      '`last_status` and `last_error`.'
           end
           lines

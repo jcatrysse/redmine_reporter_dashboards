@@ -64,7 +64,7 @@ module RedmineReporterDashboards
         'append' => "Liquid's own; with a safe side, escapes the other and stays safe",
         'prepend' => "Liquid's own; with a safe side, escapes the other and stays safe",
         'avg' => 'mean over a property, non-numbers dropped rather than counted as zero',
-        'median' => 'the middle value — what an age or a duration actually wants',
+        'median' => 'the middle value: what an age or a duration actually wants',
         'min' => 'smallest numeric value of a property',
         'max' => 'largest numeric value of a property',
         'sum' => "OQ-C: Liquid 5 has it and Liquid 4 does not, so it is owned for " \
@@ -87,7 +87,7 @@ module RedmineReporterDashboards
         'where_custom_field' => "Liquid's `where` reads a property; a custom field is a lookup",
         'custom_field' => 'one custom field by name',
         'custom_field_raw' => 'the stored value of a field (the id behind a user, version or enumeration)',
-        'custom_field_by_id' => 'one custom field by id — survives a rename',
+        'custom_field_by_id' => 'one custom field by id: survives a rename',
         'custom_fields' => 'every field the actor may see, with ids and names',
         'tagged_with' => 'redmine_tags: the items carrying the tags (`all`, `any`, ' \
                          '`exclude`), read from `tags` (restored 2026-11-25)'
@@ -106,7 +106,7 @@ module RedmineReporterDashboards
       INHERITED = {
         'where' => 'identical on both majors; resolves through `Drop#[]` already',
         'sort_natural' => 'identical on both majors',
-        'replace' => "§3.6's `replace_all` — Liquid's `replace` already replaces all",
+        'replace' => "§3.6's `replace_all`: Liquid's `replace` already replaces all",
         'replace_first' => 'Liquid provides it',
         'map' => 'Liquid provides it, and it reads through `Drop#[]`',
         'size' => 'Liquid provides it',
@@ -123,7 +123,7 @@ module RedmineReporterDashboards
       # reason would not be in the diff.
       REMOVED = {
         'call_method' => 'invokes an arbitrary named method on an arbitrary object from ' \
-                         'inside a template — the sharpest single instance of INV-9. ' \
+                         'inside a template: the sharpest single instance of INV-9. ' \
                          'Removal is a security requirement, not scope',
         'regex_replace' => 'a template-supplied regular expression is a ReDoS primitive ' \
                            'against a renderer with a wall-clock budget. Use `replace`',
@@ -131,13 +131,13 @@ module RedmineReporterDashboards
                                 'primitive. Use `replace_first`',
         'md5' => 'exists to mint the unexpiring capability token FR-51 replaces',
         'file_url' => 'resolves to the anonymous unexpiring-token attachment URL ' \
-                      '(`filters.rb:151-153`) — a permanent unauthenticated link to a ' \
+                      '(`filters.rb:151-153`): a permanent unauthenticated link to a ' \
                       "file whose issue may be private. Replaced by `| inline`",
         'jsonify' => "the gem's spelling; it escapes correctly but is gem-coupled. `json`",
         'random' => 'non-deterministic output defeats golden testing outright and has no ' \
                     'place in a document that may be an audit record',
         'shuffle' => 'as `random`: non-deterministic output has no place in an audit record',
-        'push' => 'mutates a shared object mid-render — a correctness hazard, not a filter',
+        'push' => 'mutates a shared object mid-render: a correctness hazard, not a filter',
         'pop' => 'as `push`: mutates a shared object mid-render',
         'shift' => 'as `push`: mutates a shared object mid-render',
         'unshift' => 'as `push`: mutates a shared object mid-render',
@@ -169,7 +169,7 @@ module RedmineReporterDashboards
         'date_range' => 'a range is two dates; the aggregator owns period windows',
         'concat' => 'Liquid provides it',
         'first' => 'Liquid provides it',
-        'where_exp' => 'evaluates a template-supplied expression — INV-9',
+        'where_exp' => 'evaluates a template-supplied expression: INV-9',
         'time' => "Liquid's `date`"
       }.freeze
 

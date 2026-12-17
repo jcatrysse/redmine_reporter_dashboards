@@ -22,7 +22,7 @@ module RedmineReporterDashboards
       # both installs, and the README's own section is where the operator learns that
       # host-rendered templates are withdrawn.
       Rails.logger.info(
-        '[reporter_dashboards] ready — dashboards, SQL aggregation, report templates and ' \
+        '[reporter_dashboards] ready: dashboards, SQL aggregation, report templates and ' \
         'statistics; no other plugin and no vendor gem required'
       )
 

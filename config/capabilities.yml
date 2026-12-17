@@ -43,7 +43,7 @@ asset_models:
     capability: asset_upload
     egress: false
     description: >-
-      the request carries named asset bytes and the engine reads them from memory —
+      the request carries named asset bytes and the engine reads them from memory:
       Gotenberg's multipart form, CDP request interception, WeasyPrint's url_fetcher.
       The portable middle model: local bytes too large to inline travel without anyone
       touching the network.
@@ -53,7 +53,7 @@ asset_models:
     description: >-
       the engine resolves absolute URLs itself. The only model that puts the renderer
       on the network, which is why the plugin fetches and hands over bytes instead
-      wherever the engine supports upload — INV-8 is "the renderer is never the thing
+      wherever the engine supports upload. INV-8 is "the renderer is never the thing
       holding the network".
 
 # --- Engines ------------------------------------------------------------------------
@@ -73,11 +73,8 @@ engines:
     asset_models: [inline]
     deprecated: false
     trade: >-
-      the reference engine and the default. Modern CSS (flexbox, grid), a current
-      JavaScript engine, tagged PDF and document outlines. Costs one package install
-      that `bundle install` does not perform — G7's "≈3 commands" is honestly "≈3
-      commands plus one documented package install", and pretending otherwise is how an
-      operator finds out at the wrong moment.
+      the reference engine and the default. Modern CSS, current JavaScript, tagged PDF
+      and outlines. Needs Chromium installed: "bundle install" does not do that.
     capabilities:
       - javascript
       - modern_javascript
@@ -115,7 +112,7 @@ engines:
       Run 31059574558 was its first execution ever: 13 of 20. Four failures were fixture
       bugs and are fixed; one was a real egress defect and is fixed; two were held open
       as a curator decision (implementation-plan.md §Findings E-5). Both closed on
-      measurement rather than by argument — the two "genuine differences the capability
+      measurement rather than by argument: the two "genuine differences the capability
       vocabulary cannot express" turned out to be an artefact of an UNPATCHED-Qt build,
       which discards every `--footer-*` option (§Findings E-18, and note that E-18 also
       records a wrong finding I published before measuring the build). Against the
@@ -135,10 +132,9 @@ engines:
       because it is the only engine `bundle install` provisions, and dropping it would
       break every existing install on the day of the upgrade.
     trade: >-
-      the migration engine. Every existing install and template keeps rendering, on
-      shared hosting and air-gapped, with zero configuration. The cost is a 2011
-      WebKit: no flexbox, no grid, a JavaScript engine old enough to need shims, and no
-      tagged PDF. Choose it to migrate, not to build on.
+      the migration engine. Works everywhere with no setup, but it is a 2011 WebKit: no
+      flexbox, no grid, old JavaScript and no tagged PDF. Use it to migrate, not to
+      build on.
     # `:modern_javascript` IS DELIBERATELY ABSENT while `:javascript` is present, and that
     # pair is the whole point of the two capabilities being separate. MEASURED 2026-08-06:
     # this engine cannot PARSE `x.a ||= 1` — the statement before the assignment never runs,
@@ -189,7 +185,7 @@ engines:
     verification_note: >-
       MEASURED IN CI against Gotenberg 8.35.0; the pin moved to 8.37.0 on 2026-10-08 and that
       digest has been measured LOCALLY only (service spec and corpus), not yet in CI. The digest is pinned in
-      `docker-compose.gotenberg.yml` — which is the ONE place that digest is written, so
+      `docker-compose.gotenberg.yml`, which is the ONE place that digest is written, so
       that the nightly CVE scan and this note cannot come to disagree. Run 31408759956
       (2026-08-10) and every run since: 19 pass, 0 fail, 1 skip, the skip being
       `F-14-asset-inline` against an `:asset_inline` this engine does not declare, which is
@@ -200,12 +196,11 @@ engines:
       could request it, only `convert/html` with the upload model, and an endpoint
       reachable without the configured credential is a preflight FAILURE with a named
       remediation. Two of those checks were rewritten after measuring that they could not
-      fail — Gotenberg exempts `/health` from basic auth, and it silently ignores
+      fail: Gotenberg exempts `/health` from basic auth, and it silently ignores
       `waitForExpression` when JavaScript is disabled.
     trade: >-
-      the same Chromium, in somebody else's container. Buys a render path that is
-      already isolated at the network level; costs a service to run, monitor and patch,
-      and a default configuration that is unauthenticated.
+      the same Chromium in a separate container. Isolated from the network, but a
+      service to run and patch, and unauthenticated by default.
     capabilities:
       - javascript
       - modern_javascript

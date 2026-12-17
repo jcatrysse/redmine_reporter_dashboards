@@ -196,7 +196,7 @@ module RedmineReporterDashboards
         if list.empty?
           raise InvalidCatalogue,
                 "engine #{id} declares no asset models. Every engine carries a document's " \
-                "images and stylesheets somehow — one of #{ASSET_MODELS.inspect} (§5.1) — " \
+                "images and stylesheets somehow: one of #{ASSET_MODELS.inspect} (§5.1): " \
                 'and an empty list renders as an em dash that reads like "not described".'
         end
 
@@ -217,7 +217,7 @@ module RedmineReporterDashboards
         unless missing.empty?
           raise InvalidCatalogue,
                 "#{source_name} is missing the #{missing.join(', ')} asset model(s). All three " \
-                'are described together on purpose — the policy table in §5.1 reads across them.'
+                'are described together on purpose: the policy table in §5.1 reads across them.'
         end
 
         raw.transform_values do |model|

@@ -105,7 +105,7 @@ module RedmineReporterDashboards
       def header(entries)
         ['',
          '=' * 78,
-         'reporter_dashboards — template lint',
+         'reporter_dashboards: template lint',
          '=' * 78,
          '',
          "  #{entries.length} template(s) examined."]
@@ -131,7 +131,7 @@ module RedmineReporterDashboards
         return ['', '  There are no report templates in this installation yet.'] if entries.empty?
 
         offenders = entries.reject { |entry| entry.analysis.findings.empty? }
-        return ['', '  Nothing to report — every template is clean.'] if offenders.empty?
+        return ['', '  Nothing to report: every template is clean.'] if offenders.empty?
 
         lines = ['', '-' * 78, 'findings', '-' * 78]
         offenders.first(MAX_DETAILED).each { |entry| lines.concat(entry_detail(entry)) }

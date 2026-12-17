@@ -315,7 +315,7 @@ module RedmineReporterDashboards
           if imported.positive?
             return ["#{Survey::TEMPLATES} does not exist, and #{imported} template(s) here " \
                     'were imported from it. The base plugin has been uninstalled since the ' \
-                    'import, which is the intended end state — the copies are this ' \
+                    'import, which is the intended end state: the copies are this ' \
                     "plugin's own rows and do not need it."]
           end
 
@@ -575,7 +575,7 @@ module RedmineReporterDashboards
             unless rewrite
               notes << "template #{existing.id} (#{existing.name}) has been edited since " \
                        'it was imported, so it was left alone. Re-run with RRD_REWRITE=1 ' \
-                       "to take the source's version — your edit is kept in the template's " \
+                       "to take the source's version: your edit is kept in the template's " \
                        'version history and can be rolled back to.'
               return Outcome.new(source_id: existing.source_template_id, name: existing.name,
                                  status: :diverged, template_id: existing.id,

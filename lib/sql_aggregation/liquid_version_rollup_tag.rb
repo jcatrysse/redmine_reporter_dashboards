@@ -78,7 +78,7 @@ module SqlAggregation
       scope     = resolve_scope(context)
 
       if scope.nil?
-        Rails.logger.warn('[version_rollup] could not resolve an AR scope — assigning empty list')
+        Rails.logger.warn('[version_rollup] could not resolve an AR scope: assigning empty list')
         context.scopes.last[assign_to] = []
         return ''
       end

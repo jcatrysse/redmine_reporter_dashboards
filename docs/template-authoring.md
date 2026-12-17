@@ -6,13 +6,13 @@ and as a PDF.
 
 - [The shape of a template](#the-shape-of-a-template)
 - [Escaping](#escaping)
-- [`{% sql_aggregate %}` — counting in SQL](#-sql_aggregate---counting-in-sql)
+- [`{% sql_aggregate %}`: counting in SQL](#-sql_aggregate--counting-in-sql)
 - [Drill-through URLs](#drill-through-urls)
 - [Links, dialogs and refresh from a report](#links-dialogs-and-refresh-from-a-report)
 - [Reporting on spent time](#reporting-on-spent-time)
-- [`{% version_rollup %}` — one row per version](#-version_rollup---one-row-per-version)
-- [`{% chart %}` — charts](#-chart---charts)
-- [`{% mermaid %}` — diagrams](#-mermaid---diagrams)
+- [`{% version_rollup %}`: one row per version](#-version_rollup--one-row-per-version)
+- [`{% chart %}`: charts](#-chart--charts)
+- [`{% mermaid %}`: diagrams](#-mermaid--diagrams)
 - [Reading issue data directly](#reading-issue-data-directly)
 - [Limits](#limits)
 - [Deprecated: `{% geo_version_map %}`](#deprecated--geo_version_map-)
@@ -25,7 +25,7 @@ Aggregate at the top, render below.
 {% sql_aggregate from: issues, group_by: status, drill: true, assign_to: by_status %}
 {% sql_aggregate from: issues, period: month, periods: 6, assign_to: trend %}
 
-<h1>{{ project.name }} — status</h1>
+<h1>{{ project.name }}: status</h1>
 
 {% chart id: status, from: by_status, title: "Issues by status" %}
 {% chart id: trend, from: trend, type: line, title: "Created and closed" %}
@@ -40,7 +40,7 @@ Total: {{ by_status.total }}
 ```
 
 Start from a starter (pick one of the five cards on **New report template**) rather than a
-blank page. Press **Preview** as you go — it renders what is in the box without saving.
+blank page. Press **Preview** as you go: it renders what is in the box without saving.
 **Insert a chart** above the editor opens a small form that writes one `{% chart %}` line at the
 cursor. Every group in the reference sidebar is closed until you open it.
 
@@ -67,8 +67,8 @@ You can, and for a per-issue document you should. But this:
 ```
 
 loads every issue as an object. Over a few thousand issues it is slow and memory-hungry. The
-aggregation tags do the same counting in SQL — no issue objects, a fixed number of queries
-regardless of how many issues match — and hand you the result as a Liquid variable.
+aggregation tags do the same counting in SQL: no issue objects, a fixed number of queries
+regardless of how many issues match, and hand you the result as a Liquid variable.
 
 Rule of thumb: **numbers about issues → aggregation tag. Text about each issue → a loop.**
 
@@ -213,7 +213,7 @@ the same spot.
 
 You rarely need to: `{% chart %}` emits its own data block.
 
-## `{% sql_aggregate %}` — counting in SQL
+## `{% sql_aggregate %}`: counting in SQL
 
 Two modes. Give it a `period:` and you get a time series; give it a `group_by:` and you get a
 breakdown.
@@ -229,7 +229,7 @@ breakdown.
 {% for i in (0..5) %}| {{ stats.labels[i] }} | {{ stats.created[i] }} | {{ stats.closed[i] }} |
 {% endfor %}
 
-Open now: {{ stats.open_now }} — total: {{ stats.total }}
+Open now: {{ stats.open_now }}, total: {{ stats.total }}
 ```
 
 | `period` | Default periods | Maximum |
@@ -243,13 +243,13 @@ Open now: {{ stats.open_now }} — total: {{ stats.total }}
 **Result keys:** `labels`, `created`, `closed`, `open_at_end`, `open_now`, `total`, `period`,
 `periods`.
 
-`open_at_end` is the backlog height — how many issues existed and were not yet closed at the
+`open_at_end` is the backlog height: how many issues existed and were not yet closed at the
 end of each period. A template cannot compute this itself; a running total of
 `created - closed` is wrong for every issue that already existed when the window opened.
 
 `net: true` adds `net` (created minus closed, per period, aligned with `labels`) and `net_label`
 (its name in the report's language). It is derived from the two series above, so it has their
-scope and visibility and costs no query. It has no drill-through URL — created minus closed is a
+scope and visibility and costs no query. It has no drill-through URL: created minus closed is a
 number, not a set of issues. Chart it with the chart options below:
 
 ```liquid
@@ -282,7 +282,7 @@ over a custom field or a pseudo-dimension adds `dimension`, `field_name`, `multi
 
 ### Dimensions
 
-`group_by` — and the second dimension `split_by` — accept:
+`group_by`, and the second dimension `split_by`, accept:
 
 | Value | Groups by |
 |---|---|
@@ -290,18 +290,18 @@ over a custom field or a pseudo-dimension adds `dimension`, `field_name`, `multi
 | `assignee` `author` | A user |
 | `version` | Target version |
 | `cf_<id>` | An issue custom field by numeric id, e.g. `cf_92`. By name instead: `group_by_field: "Department"` (or `cf: "Department"`), see below |
-| `period` | Date bucket — see `period` / `periods` / `date_field` |
-| `age` | Age bucket — see `age_buckets` / `age_field` |
-| `open_closed` | `open` or `closed`, by the status's own *closed* flag — see *Open, closed, on time* |
-| `on_time` | Closed issues against their due date — see *Open, closed, on time* |
+| `period` | Date bucket: see `period` / `periods` / `date_field` |
+| `age` | Age bucket: see `age_buckets` / `age_field` |
+| `open_closed` | `open` or `closed`, by the status's own *closed* flag: see *Open, closed, on time* |
+| `on_time` | Closed issues against their due date: see *Open, closed, on time* |
 | `flags` | Scalar governance counters. `group_by` only |
-| `completeness` | How much of a field list is filled in — see `fields` |
+| `completeness` | How much of a field list is filled in: see `fields` |
 
 Custom fields resolve to their **labels**, not their stored values: Redmine stores an
 enumeration field as an id, so grouping in Liquid would need a hardcoded id-to-label map.
 
 **Custom field visibility is enforced.** If a field is restricted to certain roles, a viewer
-without one of those roles does not see its values — their issues are still counted, but land
+without one of those roles does not see its values: their issues are still counted, but land
 in the no-value bucket. A report can therefore be shared without leaking a restricted field.
 
 **So is redmine_issue_field_visibility**, when it is installed. In a project where a core field
@@ -331,31 +331,31 @@ a typo cannot take down a dashboard or a PDF export.
 |---|---|---|
 | `assign_to` | `stats` | Result variable name |
 | `from` | `issues` | Liquid variable holding the issues drop |
-| `query_id` | – | Aggregate a saved query instead |
-| `group_by` | – | Dimension; switches to breakdown mode |
-| `split_by` | – | Second dimension; needs `group_by`, produces a crosstab |
+| `query_id` | - | Aggregate a saved query instead |
+| `group_by` | - | Dimension; switches to breakdown mode |
+| `split_by` | - | Second dimension; needs `group_by`, produces a crosstab |
 | `period` | `month` | `day` / `week` / `month` / `quarter` / `year` |
 | `periods` | 30 / 13 / 6 / 4 / 3 | Capped at 90 / 52 / 24 / 12 / 10 |
-| `date_field` | `created` | `created`, `closed` or `due` — what `period` buckets on |
-| `closed_statuses` | – | Status **names**, `;` or `,` separated. Omit to use the `is_closed` flag |
+| `date_field` | `created` | `created`, `closed` or `due`: what `period` buckets on |
+| `closed_statuses` | - | Status **names**, `;` or `,` separated. Omit to use the `is_closed` flag |
 | `sort` | `count` | `count` (desc), `label` (asc, natural), `position` (field order) |
 | `limit` | `0` | Keep the top N; the rest collapses into one `Other` row |
 | `other_label` | `Other` | Label of the collapsed row |
 | `empty_label` | `(none)` | Label of the no-value row, and of the no-value series in a crosstab |
 | `series_empty_label` | `empty_label` | Label of the no-value **series** of a crosstab. Without it the series uses `empty_label`, as before |
-| `group_by_field` / `cf` | – | A custom field by name instead of `group_by: cf_<id>` |
-| `state` | – | `open` or `closed`: count only issues in a status with that flag (see *Open or closed only*) |
-| `closed_within_days` | – | Keep every open issue, and of the closed ones only those closed in the last N days (see *Open or closed only*) |
+| `group_by_field` / `cf` | - | A custom field by name instead of `group_by: cf_<id>` |
+| `state` | - | `open` or `closed`: count only issues in a status with that flag (see *Open or closed only*) |
+| `closed_within_days` | - | Keep every open issue, and of the closed ones only those closed in the last N days (see *Open or closed only*) |
 | `net` | `false` | `true` adds a `net` series (created minus closed) to the time series |
-| `label_format` | – | How period labels read, e.g. `"%b %Y"` — see *Period labels* |
+| `label_format` | - | How period labels read, e.g. `"%b %Y"`: see *Period labels* |
 | `age_buckets` | `30;60;90;180` | Ascending day boundaries, max 24 |
 | `age_field` | `created` | `created`, `updated` or `due` |
 | `user_label` | `name` | `name` or `login`, for `assignee` / `author` |
-| `fields` | – | Field list for `group_by: completeness`, max 12 |
+| `fields` | - | Field list for `group_by: completeness`, max 12 |
 | `measure` | `count` | `count`, `distinct`, `sum` or `avg` |
-| `of` | – | Field the measure applies to |
+| `of` | - | Field the measure applies to |
 | `drill` | `false` | `true` adds drill-through URLs |
-| `drill_inherit` | `all` | `all` or `filters` — what a drill URL inherits |
+| `drill_inherit` | `all` | `all` or `filters`: what a drill URL inherits |
 
 An invalid value (`sort: banana`) falls back to the default and logs a warning.
 
@@ -365,10 +365,10 @@ This matters and catches people out:
 
 | You write | It means |
 |---|---|
-| `group_by: "user"` | The **text** `user` — never looked up |
+| `group_by: "user"` | The **text** `user`: never looked up |
 | `group_by: user` | The **Liquid variable** `user`, falling back to the text `user` if no such variable exists |
 
-Write dimensions unquoted, except `user` and `project` on a time-entry report — those are also
+Write dimensions unquoted, except `user` and `project` on a time-entry report: those are also
 the names of variables every report assigns, so quote them.
 
 ### Measures
@@ -585,7 +585,7 @@ The date is the **first day** of the period. Directives:
 | `%B` `%b` | month name, full / short | in the language of the report, not always English |
 | `%d` `%e` | day of month, `01` / `1` | |
 | `%V` | ISO week, `01`-`53` | |
-| `%q` | quarter, `1`-`4` | **not a strftime directive** — strftime has none |
+| `%q` | quarter, `1`-`4` | **not a strftime directive**: strftime has none |
 | `%%` | a percent sign | |
 
 Anything else must be plain text: letters, digits, spaces and `- _ / . , : ( ) '`, at most 40
@@ -618,7 +618,7 @@ Useful for a data-quality report: "how many issues have an owner, a date and an 
 ## Drill-through URLs
 
 `drill: true` turns every bucket, bar, slice, point and crosstab cell into a link to the
-Redmine issue list, filtered to exactly the subset that element represents — inside the
+Redmine issue list, filtered to exactly the subset that element represents: inside the
 report's own query.
 
 ```liquid
@@ -632,7 +632,7 @@ report's own query.
 Clicking *Survey* in a Department chart opens the issue list showing the report's own issues,
 narrowed to Department = Survey.
 
-**The URL inherits everything** — the report query's filters, columns, grouping, totals and
+**The URL inherits everything**, the report query's filters, columns, grouping, totals and
 sort order, plus the dimension filter. URLs are absolute and already percent-encoded; print
 them with `{{ b.url }}`, no `escape` filter.
 
@@ -647,7 +647,7 @@ them with `{{ b.url }}`, no `escape` filter.
 | `.cell_urls` | Rows × series, aligned with the matrix |
 | `.drill_degraded` | `true` when a URL had to drop its columns to fit the length limit |
 
-A chart picks these up automatically — `drill: true` on the aggregation is all you write.
+A chart picks these up automatically: `drill: true` on the aggregation is all you write.
 
 ## Links, dialogs and refresh from a report
 
@@ -1043,7 +1043,7 @@ structure reports **hours** instead of issue counts.
 Total: {{ by_activity.total }} h
 ```
 
-`bucket.count` carries the measure, which is hours here — the same key an issue report uses,
+`bucket.count` carries the measure, which is hours here, the same key an issue report uses,
 so a template written against one source reads the other.
 
 **`from:` is not used.** The scope comes from the template's source and the saved query on the
@@ -1062,7 +1062,7 @@ a spent-time filter and it means **who recorded the entry**, not the issue's aut
 drill-through built from it would land on a plausible, wrong set of rows.
 
 An hours-by-issue axis names each issue `#42: subject`. **An issue you may not see is named
-`#42` and nothing else** — the hours are yours to count, the subject is not yours to read.
+`#42` and nothing else**, the hours are yours to count, the subject is not yours to read.
 
 A monthly timesheet by person:
 
@@ -1083,7 +1083,7 @@ A monthly timesheet by person:
 Total logged: {{ sheet.total }} h
 ```
 
-## `{% version_rollup %}` — one row per version
+## `{% version_rollup %}`: one row per version
 
 A per-target-version rollup computed in SQL. Use it instead of a nested
 `{% for version %}{% for issue %}` loop, which costs `O(versions × issues)`.
@@ -1130,7 +1130,7 @@ A release dashboard with a progress bar per version:
 
 {% for v in versions %}
   {% if v.total > 0 %}
-    <h3>{{ v.name }} — {{ v.closed }} / {{ v.total }} done</h3>
+    <h3>{{ v.name }}: {{ v.closed }} / {{ v.total }} done</h3>
     <p>
       {{ v.spent_hours }} h spent of {{ v.est_hours }} h estimated
       {% if v.overdue_open > 0 %} · {{ v.overdue_open }} overdue{% endif %}
@@ -1142,7 +1142,7 @@ A release dashboard with a progress bar per version:
 
 See [`starters/version-status.liquid`](../starters/version-status.liquid).
 
-## `{% chart %}` — charts
+## `{% chart %}`: charts
 
 Point it at anything an aggregation tag assigned:
 
@@ -1161,23 +1161,23 @@ That is the whole chart. No `<canvas>`, no `<script>`, no Chart.js config, no da
 | `orientation` | `vertical` (default) or `horizontal` |
 | `title` `x_title` `y_title` | Text |
 | `width` `height` | Pixels, default 640 × 360 |
-| `x` `y` | Which keys to read. For a breakdown, `y` is the bucket key. For a time series, a comma-separated list — `created,closed` by default. For a pie or doughnut from a crosstab, **one series name**: [below](#a-pie-or-doughnut-from-a-crosstab) |
-| `labels` | Rename series: `labels: "created=Raised, closed=Done"` — [below](#series-names) |
+| `x` `y` | Which keys to read. For a breakdown, `y` is the bucket key. For a time series, a comma-separated list: `created,closed` by default. For a pie or doughnut from a crosstab, **one series name**: [below](#a-pie-or-doughnut-from-a-crosstab) |
+| `labels` | Rename series: `labels: "created=Raised, closed=Done"`: [below](#series-names) |
 | `legend` | `true` / `false`. Left alone, it shows when there is more than one series |
 | `width` `height` | Pixels, default 640 × 360. A bare name is read from a variable (`height: panel_height`), a quoted value is text. `height: auto` is below |
-| `colors` `ramp` | Fixed colours — [below](#colours) |
-| `line` `y2` `y2_title` `y2_max` `cumulative` `cumulative_as` `cumulative_label` | Bars with lines, a second axis, running totals — [below](#bars-with-lines-a-second-axis-running-totals) |
+| `colors` `ramp` | Fixed colours: [below](#colours) |
+| `line` `y2` `y2_title` `y2_max` `cumulative` `cumulative_as` `cumulative_label` | Bars with lines, a second axis, running totals: [below](#bars-with-lines-a-second-axis-running-totals) |
 | `negate` | Hang a series below the baseline: [below](#negate--one-series-below-the-baseline) |
 | `y_max` `legend_position` `center_text` | [below](#axis-maximum-legend-position-centre-text) |
 
 Names in `line`, `y2`, `negate`, `cumulative`, `colors` and `labels` are **series names** (or,
 for colours, category labels). Separate several with a comma or a semicolon, and quote the list.
 A **quoted** list is literal text; a **bare** word is a variable, falling back to its own spelling
-when there is none — so a palette can be kept in one place ([below](#parameters-from-variables)).
+when there is none, so a palette can be kept in one place ([below](#parameters-from-variables)).
 `x`, `y` and `from` name keys inside the result and are never looked up as variables.
 
-A parameter that cannot apply — a colour that is not a hex code, `center_text` on a bar chart,
-a name that matches no series — is **dropped and reported** (the render's diagnostics list it as
+A parameter that cannot apply, a colour that is not a hex code, `center_text` on a bar chart,
+a name that matches no series: is **dropped and reported** (the render's diagnostics list it as
 `chart_option_ignored`, naming the option). The chart still draws.
 
 ### What a chart can read
@@ -1185,7 +1185,7 @@ a name that matches no series — is **dropped and reported** (the render's diag
 | `from:` is | Categories | Series |
 |---|---|---|
 | a `{% sql_aggregate %}` breakdown | `x` (default `label`) | one, from `y` (default `count`) |
-| a crosstab | its rows | one per column. A pie or doughnut draws **one** of them — the first, or the one `y:` names |
+| a crosstab | its rows | one per column. A pie or doughnut draws **one** of them, the first, or the one `y:` names |
 | a time series | `labels` | the keys in `y` (default `created,closed`) |
 | a **flags** result (`buckets` empty, `stages` present) | the stage `label` | one, `count`, with the stage `url` as the drill link |
 | a **`{% version_rollup %}`** list | `x` (default `name`) | one per key in `y` (default `total`) |
@@ -1214,7 +1214,7 @@ that has no `url` has no link.
 ```
 
 - A colour is `#rgb` or `#rrggbb` (the `#` is optional), the same rule as the `hex_color` filter.
-  Anything else is dropped and reported — never drawn.
+  Anything else is dropped and reported: never drawn.
 - A **pie or doughnut**, and a **bar chart with one series**, are coloured **per category**: a
   list is by category position and a name is a category label. Categories you do not mention keep
   the palette colour. One colour alone on a one-series bar chart colours the whole series.
@@ -1231,7 +1231,7 @@ that has no `url` has no link.
 
 ### Series names
 
-A series has a **key** and a **label**. The key is the stable name a template types — `created`,
+A series has a **key** and a **label**. The key is the stable name a template types: `created`,
 `closed`, `open_at_end`, `net`, or for a crosstab the value it grouped on (`on_time`, `late`). The
 label is what the legend and the tooltips print.
 
@@ -1246,7 +1246,7 @@ label is what the legend and the tooltips print.
 - **`colors:`, `line:`, `y2:`, `negate:` and `cumulative:` match the key**, so
   `colors: "created=#0072B2"` works in every language and after a rename. The label as printed
   matches too, for a template that wrote it. A running total (`cumulative:`) is named after its
-  source *as the legend prints it* — "Cumulative Created".
+  source *as the legend prints it*: "Cumulative Created".
 - A comma ends a name, so a label cannot contain one.
 
 ```liquid
@@ -1258,7 +1258,7 @@ label is what the legend and the tooltips print.
 
 `colors`, `line`, `y2`, `negate`, `cumulative` and `labels` follow the rule of every other text
 parameter: **quoted is literal, bare is a variable**. The value is checked exactly as a literal
-one is — a colour that is not a hex code is dropped and reported — and at most the first 100 items
+one is, a colour that is not a hex code is dropped and reported, and at most the first 100 items
 of a list are read.
 
 ```liquid
@@ -1293,10 +1293,10 @@ of a list are read.
   the reader's language; `cumulative_label:` overrides it when you name exactly one series.
 - Lines, a second axis and running totals are drawn on **vertical** bar and line charts. On a
   horizontal chart, a pie or a progress bar they are ignored and reported.
-- On a stacked chart each line is its own line — lines are never added together.
+- On a stacked chart each line is its own line: lines are never added together.
 - Drill links work on the points of a line as on bars.
 
-### `negate` — one series below the baseline
+### `negate`: one series below the baseline
 
 ```liquid
 {% chart id: net, from: trend, type: stacked_bar, y: "created,closed", negate: closed %}
@@ -1304,7 +1304,7 @@ of a list are read.
 
 The named series is drawn as negative values, so a chart of what came in against what went out
 hangs the second below the zero line. **Ticks, tooltips, titles and the chart's text description
-show the magnitude** — "12", not "-12" — in both outputs.
+show the magnitude**, "12", not "-12", in both outputs.
 
 ### Axis maximum, legend position, centre text
 
@@ -1313,8 +1313,8 @@ show the magnitude** — "12", not "-12" — in both outputs.
 - `legend_position: top | bottom | right`. The default is below the chart, beside a pie.
 - **A legend that does not fit wraps** onto further rows, on screen and in the PDF alike, and the
   plot gives up the room. With `height: auto` the chart grows by the rows (a fixed `height` keeps
-  its size). Only at a hard limit — four rows above or below the chart, or as many as fit beside
-  it — are the rest summarised as "+N"; the full names are in the tooltip of the "+N" and the
+  its size). Only at a hard limit: four rows above or below the chart, or as many as fit beside
+  it: are the rest summarised as "+N"; the full names are in the tooltip of the "+N" and the
   chart reports it (`chart_legend_truncated`). A single label wider than a whole row is cut with
   an ellipsis, its full text in the tooltip (`chart_legend_label_shortened`).
 - `center_text: "68%"` writes text in the hole of a `doughnut` (40 characters at most; ignored
@@ -1322,13 +1322,13 @@ show the magnitude** — "12", not "-12" — in both outputs.
 
 ### Axes of counts
 
-When every value on an axis is a whole number — issue counts — the axis steps in whole numbers
+When every value on an axis is a whole number, issue counts, the axis steps in whole numbers
 only: 0, 1, 2, never 1.5, in the PDF and on screen. A series with a fraction (hours, a percentage
 to two places) keeps the usual steps, and so does an axis with a fractional `y_max`.
 
 ### A pie or doughnut from a crosstab
 
-A crosstab holds a series per column; a pie draws **one**. The first, unless `y:` names another —
+A crosstab holds a series per column; a pie draws **one**. The first, unless `y:` names another,
 by key or by the label as printed:
 
 ```liquid
@@ -1336,15 +1336,15 @@ by key or by the label as printed:
 {% chart id: late, from: split, type: doughnut, y: late, title: "Late issues per project" %}
 ```
 
-Categories whose value is 0 (or missing) are **left out** of a pie or doughnut — no slice, and no
+Categories whose value is 0 (or missing) are **left out** of a pie or doughnut: no slice, and no
 legend entry for a slice that is not there. Each remaining slice keeps its own colour and drill
 link. A `y:` that names no series refuses the chart, naming the series there are. On any other
 chart type a crosstab keeps all of its series and `y:` is not read.
 
 ### `height: auto`
 
-`height: auto` sizes a **horizontal** bar chart from its category count — a row per category,
-more rows when the bars are grouped — between 160 and 900 pixels. Past 900 the bars get thinner
+`height: auto` sizes a **horizontal** bar chart from its category count, a row per category,
+more rows when the bars are grouped: between 160 and 900 pixels. Past 900 the bars get thinner
 and the page does not get longer (reported as `chart_height_clamped`). Every other chart type has
 no row per category, so `auto` is the default height there. `width` has no `auto`.
 
@@ -1355,21 +1355,21 @@ no row per category, so `auto` is the default height there. `width` has no `auto
 | Element | `<canvas>` + a JSON data block | inline `<svg>` |
 | Drawn by | Chart.js 4, bundled | The server, in Ruby |
 | JavaScript | yes | none |
-| Drill-through | click handler | real links — a PDF chart is clickable |
+| Drill-through | click handler | real links, a PDF chart is clickable |
 | Text | canvas pixels + an `aria-label` | selectable, with `<title>` / `<desc>` |
 
-Everything the geometry depends on — value range, ticks, palette, label truncation, plot
-rectangle — is computed once on the server and handed to both paths, so the two agree.
+Everything the geometry depends on: value range, ticks, palette, label truncation, plot
+rectangle: is computed once on the server and handed to both paths, so the two agree.
 
 ### Accessibility
 
 Charts are readable without being seen. Every SVG carries a `<title>` and `<desc>` with the
 numbers; every canvas carries the same sentence as an `aria-label`. The palette is the
-Okabe–Ito set designed for the three common colour-vision deficiencies, and every fill has a
+Okabe-Ito set designed for the three common colour-vision deficiencies, and every fill has a
 darker outline so two adjacent bars stay two bars in a greyscale print. Meaning is never
 carried by colour alone.
 
-## `{% mermaid %}` — diagrams
+## `{% mermaid %}`: diagrams
 
 ```liquid
 {% mermaid id: approval %}
@@ -1391,12 +1391,12 @@ language would otherwise read as its own markup. Write ordinary Mermaid.
 | `id` | `mermaid` | Identifies the diagram in the page |
 | `interpolate` | `false` | Allows `{{ value }}` in the diagram |
 
-With `interpolate: true`, `{{ something }}` is substituted — but `{% if %}` and `{% for %}` are
+With `interpolate: true`, `{{ something }}` is substituted, but `{% if %}` and `{% for %}` are
 not run and filters are not applied. Build the text above the tag and interpolate one variable
 if you need logic. Substituted values are escaped, because an issue subject is written by
 whoever wrote the issue.
 
-**When a diagram cannot be drawn** you get the diagram source, marked as undrawn — never a
+**When a diagram cannot be drawn** you get the diagram source, marked as undrawn: never a
 blank space. That happens on wkhtmltopdf, which reports having JavaScript and cannot run any
 library written in the last several years. The fix is to switch engines, not to change the
 template.
@@ -1437,7 +1437,7 @@ What the renderer does with it:
 - Not every engine can run script. wkhtmltopdf cannot run modern JavaScript; see
   `docs/engine-support-matrix.md`.
 
-## `| qr_code` — QR codes
+## `| qr_code`: QR codes
 
 `{{ issue.url | qr_code }}` prints the text or URL as a QR code, an inline SVG 128 pixels
 square; `{{ issue.url | qr_code: 96 }}` sets the size (32 to 1024). The code is drawn on the
@@ -1541,7 +1541,7 @@ and `depth` the indent:
 
 Assign the field ids once at the top of the template. Assign the ids once at the
 top of the template rather than repeating literals, so a template moved to another install has
-one line to change. For per-version cost totals prefer `{% version_rollup %}`'s `.cost` — it
+one line to change. For per-version cost totals prefer `{% version_rollup %}`'s `.cost`: it
 sums in SQL, where this accessor reads one issue at a time.
 
 A per-issue document with a summary on top:
@@ -1549,13 +1549,13 @@ A per-issue document with a summary on top:
 ```liquid
 {% sql_aggregate from: issues, group_by: tracker, assign_to: by_tracker %}
 
-<h1>{{ project.name }} — open work</h1>
+<h1>{{ project.name }}: open work</h1>
 <p>{{ by_tracker.total }} issues:
 {% for b in by_tracker.buckets %}{{ b.count }} {{ b.label }}{% unless forloop.last %}, {% endunless %}{% endfor %}
 </p>
 
 {% for issue in issues %}
-  <h2>#{{ issue.id }} — {{ issue.subject }}</h2>
+  <h2>#{{ issue.id }}: {{ issue.subject }}</h2>
   <p>
     {{ issue.tracker }} · {{ issue.status }} · {{ issue.priority }}
     {% if issue.assignee %} · {{ issue.assignee }}{% endif %}
@@ -1586,7 +1586,7 @@ nothing in a process where it cannot answer; `contains_reference` is a pattern a
 
 ## Limits
 
-Templates are bounded, and hitting a bound is a visible refusal with a correlation ID — never
+Templates are bounded, and hitting a bound is a visible refusal with a correlation ID: never
 a report that quietly covers less than it says.
 
 | | |

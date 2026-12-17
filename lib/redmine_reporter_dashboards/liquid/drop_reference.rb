@@ -214,7 +214,7 @@ module RedmineReporterDashboards
             'visible' => { type: :collection, of: 'IssueDrop',
                            note: "already the actor's visible scope; kept for readability" },
             'all' => { type: :collection, of: 'IssueDrop',
-                       note: 'REFUSED and recorded as a degradation — iterate instead' }
+                       note: 'REFUSED and recorded as a degradation: iterate instead' }
           }
         },
         'TimeEntryDrop' => {
@@ -248,12 +248,12 @@ module RedmineReporterDashboards
             'visible' => { type: :collection, of: 'TimeEntryDrop',
                            note: "already the actor's visible scope; kept for readability" },
             'all' => { type: :collection, of: 'TimeEntryDrop',
-                       note: 'REFUSED and recorded as a degradation — iterate instead' }
+                       note: 'REFUSED and recorded as a degradation: iterate instead' }
           }
         },
         'ProjectDrop' => {
           variable: 'project',
-          reached_from: "always assigned — the template's own project",
+          reached_from: "always assigned: the template's own project",
           inherits: 'RecordDrop',
           accessors: {
             'name' => { type: :string },
@@ -292,7 +292,7 @@ module RedmineReporterDashboards
         },
         'SiteDrop' => {
           variable: 'site',
-          reached_from: 'always assigned — this Redmine',
+          reached_from: 'always assigned: this Redmine',
           accessors: {
             'url' => { type: :url, note: 'the root every URL a drop prints starts with, without ' \
                                          'a trailing slash' },
@@ -301,7 +301,7 @@ module RedmineReporterDashboards
         },
         'UserDrop' => {
           variable: 'user',
-          reached_from: 'always assigned — the actor this report is rendered as',
+          reached_from: 'always assigned: the actor this report is rendered as',
           inherits: 'RecordDrop',
           accessors: {
             'login' => { type: :string },
@@ -370,7 +370,7 @@ module RedmineReporterDashboards
                         'fields, each a CustomFieldValueDrop)',
           note: 'A BRACKET LOOKUP rather than a set of accessors: ' \
                 '`{{ issue.custom_field_value[42] }}` by field id, or by field name. ' \
-                'A field your role may not see resolves to nothing at all — not to a ' \
+                'A field your role may not see resolves to nothing at all: not to a ' \
                 'blank value, and not to the field name with an empty cell. The value is ' \
                 'what a person reads (a user field prints the name); the stored value is ' \
                 '`{{ issue.custom_field_value.raw[42] }}`, same rules.',
@@ -554,7 +554,7 @@ module RedmineReporterDashboards
         'CollectionDrop' => {
           variable: 'issues',
           reached_from: 'the base of every collection drop',
-          note: 'A collection is also indexable by id — `{{ issues[42] }}` — and iterating ' \
+          note: 'A collection is also indexable by id, `{{ issues[42] }}`, and iterating ' \
                 'it is what preloads the associations, which is why `all` is refused.',
           accessors: {
             'size' => { type: :integer, note: 'counts in SQL; does not load the records' },
@@ -562,7 +562,7 @@ module RedmineReporterDashboards
             'visible' => { type: :collection,
                            note: "already the actor's visible scope; kept for readability" },
             'all' => { type: :collection,
-                       note: 'REFUSED and recorded as a degradation — iterate instead' }
+                       note: 'REFUSED and recorded as a degradation: iterate instead' }
           }
         },
         'UsersDrop' => {
@@ -576,7 +576,7 @@ module RedmineReporterDashboards
             'visible' => { type: :collection, of: 'UserDrop',
                            note: "already the actor's visible scope; kept for readability" },
             'all' => { type: :collection, of: 'UserDrop',
-                       note: 'REFUSED and recorded as a degradation — iterate instead' }
+                       note: 'REFUSED and recorded as a degradation: iterate instead' }
           }
         },
         'ProjectsDrop' => {
@@ -590,7 +590,7 @@ module RedmineReporterDashboards
             'visible' => { type: :collection, of: 'ProjectDrop',
                            note: "already the actor's visible scope; kept for readability" },
             'all' => { type: :collection, of: 'ProjectDrop',
-                       note: 'REFUSED and recorded as a degradation — iterate instead' }
+                       note: 'REFUSED and recorded as a degradation: iterate instead' }
           }
         }
       }.freeze
@@ -689,7 +689,7 @@ module RedmineReporterDashboards
         end
 
         BANNER = <<~TEXT.strip
-          <!-- GENERATED — do not edit. Written by `rake reporter_dashboards:drop_reference`
+          <!-- GENERATED: do not edit. Written by `rake reporter_dashboards:drop_reference`
           from `lib/redmine_reporter_dashboards/liquid/drop_reference.rb`, whose accessor
           names come from the drops themselves at runtime. `script/gates/drop_reference_parity.sh`
           fails the build if this file and the code disagree in either direction. -->

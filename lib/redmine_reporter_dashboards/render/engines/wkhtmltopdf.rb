@@ -281,7 +281,7 @@ module RedmineReporterDashboards
           else
             [nil, failure(request, :engine_misconfigured,
                           'permission to execute the render engine at the configured path was ' \
-                          'refused — check its execute bit, the directories above it, and ' \
+                          'refused: check its execute bit, the directories above it, and ' \
                           'whether that filesystem is mounted noexec',
                           detail: "#{@binary}: #{e.class}: #{e.message}", started: started)]
           end

@@ -84,7 +84,7 @@ module RedmineReporterDashboards
         missing = missing_tools
         return true if missing.empty?
 
-        raise Unavailable, "#{missing.join(', ')} not found — #{INSTALL_HINT}"
+        raise Unavailable, "#{missing.join(', ')} not found: #{INSTALL_HINT}"
       end
 
       # ---- the probes, on bytes ---------------------------------------------

@@ -169,7 +169,7 @@ module RedmineReporterDashboards
         return "#{spec.family} chart with no data" if spec.empty?
 
         summary = spec.series.map do |series|
-          "#{series.label}: #{series.values.map { |v| v.nil? ? '—' : layout.format_tick(series.shown(v)) }.join(', ')}"
+          "#{series.label}: #{series.values.map { |v| v.nil? ? '-' : layout.format_tick(series.shown(v)) }.join(', ')}"
         end
         [spec.title || "#{spec.family} chart",
          "categories: #{spec.categories.join(', ')}", *summary].join('. ')

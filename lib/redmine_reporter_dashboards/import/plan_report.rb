@@ -41,7 +41,7 @@ module RedmineReporterDashboards
       class << self
         def render(result)
           lines = []
-          lines.concat(heading('reporter_dashboards:migrate_from_reporter:plan — read-only survey'))
+          lines.concat(heading('reporter_dashboards:migrate_from_reporter:plan: read-only survey'))
           lines << 'Nothing was written. This task only reads.'
           lines.concat(tables_section(result))
           # Section 6 is appended on BOTH paths. An "absent" report that dropped the
@@ -81,11 +81,11 @@ module RedmineReporterDashboards
             '',
             'None of the tables above exists in this database, so there is nothing to',
             'survey here. That is the expected result on an installation that never had',
-            'redmine_reporter — it is not an error, and it is not evidence that the',
+            'redmine_reporter: it is not an error, and it is not evidence that the',
             'production installation has nothing either. Run this task against the',
             'database that actually holds the templates.',
             '',
-            'Sections 2 to 5 are omitted for that reason — the numbering below stays',
+            'Sections 2 to 5 are omitted for that reason: the numbering below stays',
             'fixed so a section number always means the same thing.'
           ]
         end
@@ -126,7 +126,7 @@ module RedmineReporterDashboards
               lines << format('  %-34s %6d', 'distinct recipients', recipients['distinct_users'])
             end
             lines << format('  %-34s %s', 'recipient rows addressable',
-                            recipients['addressable'] ? 'yes' : 'NO — the table has no primary key')
+                            recipients['addressable'] ? 'yes' : 'NO: the table has no primary key')
           else
             lines << '  report_schedules_users is absent'
           end

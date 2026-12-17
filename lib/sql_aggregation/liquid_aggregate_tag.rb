@@ -123,7 +123,7 @@ module SqlAggregation
       scope     = resolve_scope(context)
 
       if scope.nil?
-        Rails.logger.warn('[sql_aggregate] could not resolve an AR scope — skipping aggregation')
+        Rails.logger.warn('[sql_aggregate] could not resolve an AR scope: skipping aggregation')
         context.scopes.last[assign_to] = empty_result
         return ''
       end
@@ -354,7 +354,7 @@ module SqlAggregation
       if state == :invalid
         degrade_here(RedmineReporterDashboards::Liquid::RenderContext.from(context)&.diagnostics,
                      :aggregation_option_invalid,
-                     "state: #{str_param(@raw_params['state'], context).inspect} is not open or closed — nothing was counted",
+                     "state: #{str_param(@raw_params['state'], context).inspect} is not open or closed: nothing was counted",
                      param: 'state', value: str_param(@raw_params['state'], context))
       end
 
@@ -369,7 +369,7 @@ module SqlAggregation
           degrade_here(RedmineReporterDashboards::Liquid::RenderContext.from(context)&.diagnostics,
                        :aggregation_option_invalid,
                        "closed_within_days: #{raw.inspect} is not a whole number of days from 1 to " \
-                       "#{TemplateOptions::MAX_CLOSED_WITHIN_DAYS} — nothing was counted",
+                       "#{TemplateOptions::MAX_CLOSED_WITHIN_DAYS}: nothing was counted",
                        param: 'closed_within_days', value: raw)
           days = :invalid
         end
@@ -398,7 +398,7 @@ module SqlAggregation
       return str_param(@raw_params['group_by'], context, default: 'status') if name.nil?
 
       if @raw_params.key?('group_by')
-        Rails.logger.warn('[sql_aggregate] group_by_field: and group_by: were both given — the field name wins')
+        Rails.logger.warn('[sql_aggregate] group_by_field: and group_by: were both given, the field name wins')
       end
       actor = RedmineReporterDashboards::Liquid::RenderContext.from(context)&.actor
       field = actor && ::IssueCustomField.visible(actor).find_by(name: name)
@@ -431,7 +431,7 @@ module SqlAggregation
 
     def time_series_result(scope, context)
       if measured?(context)
-        Rails.logger.warn('[sql_aggregate] measure: needs a group_by — the time series always counts ' \
+        Rails.logger.warn('[sql_aggregate] measure: needs a group_by: the time series always counts ' \
                           'issues; use group_by: period for a measured period chart')
       end
       period      = str_param(@raw_params['period'], context, default: 'month')
@@ -464,18 +464,18 @@ module SqlAggregation
 
     def breakdown_result(scope, context, drill = false, hidden = {})
       unless @raw_params.key?('group_by') || @raw_params.key?('group_by_field') || @raw_params.key?('cf')
-        Rails.logger.warn('[sql_aggregate] split_by needs a group_by — skipping aggregation')
+        Rails.logger.warn('[sql_aggregate] split_by needs a group_by, skipping aggregation')
         return nil
       end
       if @raw_params.key?('net')
-        Rails.logger.warn('[sql_aggregate] net: only applies to the time series (no group_by) — ignored')
+        Rails.logger.warn('[sql_aggregate] net: only applies to the time series (no group_by): ignored')
       end
 
       group_by = group_by_param(context)
       split_by = @raw_params.key?('split_by') ? str_param(@raw_params['split_by'], context) : ''
 
       if %w[flags completeness].include?(split_by.downcase)
-        Rails.logger.warn("[sql_aggregate] #{split_by.downcase} is not a valid split_by — " \
+        Rails.logger.warn("[sql_aggregate] #{split_by.downcase} is not a valid split_by: " \
                           'skipping aggregation')
         return nil
       end
@@ -493,7 +493,7 @@ module SqlAggregation
 
       if group_by.casecmp('completeness').zero?
         if measured?(context)
-          Rails.logger.warn('[sql_aggregate] measure: is ignored by group_by: completeness — it ' \
+          Rails.logger.warn('[sql_aggregate] measure: is ignored by group_by: completeness, it ' \
                             'counts issues per field')
         end
         result = SqlAggregation::QueryAggregator.completeness(
@@ -508,7 +508,7 @@ module SqlAggregation
 
       if group_by.casecmp('flags').zero?
         if measured?(context)
-          Rails.logger.warn('[sql_aggregate] measure: is ignored by group_by: flags — its counters ' \
+          Rails.logger.warn('[sql_aggregate] measure: is ignored by group_by: flags, its counters ' \
                             'are fixed')
         end
         statuses = closed_statuses(context)
@@ -592,12 +592,12 @@ module SqlAggregation
       diagnostics = RedmineReporterDashboards::Liquid::RenderContext.from(context)&.diagnostics
       if outcome == :invalid
         degrade_here(diagnostics, :aggregation_label_format_invalid,
-                     "label_format: #{pattern.inspect} is not allowed — use %Y %y %G %m %B %b %d %e " \
+                     "label_format: #{pattern.inspect} is not allowed: use %Y %y %G %m %B %b %d %e " \
                      '%V %q and plain text (at most 40 characters); the labels were left as they are',
                      pattern: pattern)
       else
         degrade_here(diagnostics, :aggregation_label_format_ineffective,
-                     "label_format: #{pattern.inspect} was not applied — it needs a period axis and " \
+                     "label_format: #{pattern.inspect} was not applied: it needs a period axis and " \
                      'must give every period its own label; the labels were left as they are',
                      pattern: pattern)
       end
@@ -696,14 +696,14 @@ module SqlAggregation
     def apply_series_drill(result, context, builder, restriction, series_keys, utc_links = false)
       keys = Array(series_keys)
       if keys.length * 2 > MAX_DRILL_CELLS
-        Rails.logger.warn("[sql_aggregate] #{keys.length} periods exceed the #{MAX_DRILL_CELLS} drill-through cap — no URLs")
+        Rails.logger.warn("[sql_aggregate] #{keys.length} periods exceed the #{MAX_DRILL_CELLS} drill-through cap: no URLs")
         result['drill_available'] = false
         return result
       end
 
       urls = TemplateOptions::TimeSeriesDrill.urls(builder, keys, result['period'], restriction, utc_links: utc_links)
       if closed_statuses(context).any?
-        Rails.logger.warn('[sql_aggregate] drill: true with an explicit closed_statuses — closed_urls left out, ' \
+        Rails.logger.warn('[sql_aggregate] drill: true with an explicit closed_statuses: closed_urls left out, ' \
                           "the link can only follow Redmine's is_closed flag")
         urls['closed_urls'] = keys.map { nil }
       end
@@ -717,7 +717,7 @@ module SqlAggregation
     def drill_builder(context)
       query = resolve_query(context) || project_query(context)
       if query.nil?
-        Rails.logger.warn('[sql_aggregate] drill: true but no IssueQuery could be resolved — ' \
+        Rails.logger.warn('[sql_aggregate] drill: true but no IssueQuery could be resolved: ' \
                           'no drill-down URLs (counts are unaffected)')
         return nil
       end
@@ -790,7 +790,7 @@ module SqlAggregation
       return :filters_only if value == 'filters'
       return :all if value.empty? || value == 'all'
 
-      Rails.logger.warn("[sql_aggregate] unknown drill_inherit #{value.inspect} — " \
+      Rails.logger.warn("[sql_aggregate] unknown drill_inherit #{value.inspect} - " \
                         'expected all or filters; inheriting everything')
       :all
     end
@@ -835,7 +835,7 @@ module SqlAggregation
 
       if rows.length * series.length > MAX_DRILL_CELLS
         Rails.logger.warn("[sql_aggregate] #{rows.length}x#{series.length} crosstab cells exceed the " \
-                          "#{MAX_DRILL_CELLS} drill-through cell cap — cell_urls stays aligned but " \
+                          "#{MAX_DRILL_CELLS} drill-through cell cap: cell_urls stays aligned but " \
                           'empty and cell_urls_truncated is set')
         return [rows.map { series.map { nil } }, true]
       end

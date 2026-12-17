@@ -38,8 +38,8 @@ module VersionMapping
 
     DEPRECATION_MESSAGE =
       '[geo_version_map] this tag is DEPRECATED and will be removed in the next minor ' \
-      'version. The owned drop layer answers the same four facts directly — ' \
-      'issue.version.id / .effective_date / .status / .project — and adds the roadmap, ' \
+      'version. The owned drop layer answers the same four facts directly: ' \
+      'issue.version.id / .effective_date / .status / .project, and adds the roadmap, ' \
       'issue-list and time-entry URLs. Run `rake reporter_dashboards:migrate_from_reporter:plan` to ' \
       'list the templates that still use it.'
 
@@ -110,7 +110,7 @@ module VersionMapping
         # its own refusal: `zero_reporter.sh` matches the base plugin's id inside a string as
         # readily as inside a require, and taking that gate to zero is decision #1's
         # deliverable.
-        Rails.logger.warn('[geo_version_map] no render context — this render was not ' \
+        Rails.logger.warn('[geo_version_map] no render context: this render was not ' \
                           'produced by this plugin\'s own TemplateRenderer, and rendering ' \
                           'these tags through another plugin\'s renderer is no longer ' \
                           'supported (curator decision #1). There is no named viewer to ' \
@@ -168,7 +168,7 @@ module VersionMapping
           project = resolve_project(viewer)
           if project.nil?
             Rails.logger.warn("[geo_version_map] project '#{@raw_params['project']}' not found or not " \
-                              'visible to this actor — assigning empty map')
+                              'visible to this actor: assigning empty map')
             return []
           end
           only_visible(project.shared_versions, viewer)

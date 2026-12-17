@@ -124,15 +124,15 @@
               <%= l(offer.renders_offline ? :text_reporter_render_engine_works_offline : :text_reporter_render_engine_needs_internet) %>
               <br /><em class="info"><%= offer.install %></em>
             <% else %>
-              —
+              -
             <% end %>
           </td>
-          <td><%= offer.asset_models.any? ? offer.asset_models.join(', ') : '—' %></td>
+          <td><%= offer.asset_models.any? ? offer.asset_models.join(', ') : '-' %></td>
           <td>
             <% if offer.missing_capabilities.any? %>
               <%= offer.missing_capabilities.map { |capability| ":#{capability}" }.join(', ') %>
             <% else %>
-              —
+              -
             <% end %>
           </td>
         </tr>
@@ -243,7 +243,7 @@
       <p><%= l(:text_reporter_asset_settings_dropped) %></p>
       <ul>
         <% engine_pref.dropped.each do |entry| %>
-          <li><%= "#{entry[:key]}: #{entry[:value].inspect} — #{entry[:reason]}" %></li>
+          <li><%= "#{entry[:key]}: #{entry[:value].inspect} (#{entry[:reason]})" %></li>
         <% end %>
       </ul>
     </div>

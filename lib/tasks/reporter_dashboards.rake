@@ -163,7 +163,7 @@ namespace :reporter_dashboards do
       end
 
       puts RedmineReporterDashboards::Reporting::BundleReport.render(
-        report, heading: 'Template bundle — plan'
+        report, heading: 'Template bundle: plan'
       )
       # A PLAN DOES NOT EXIT NON-ZERO FOR A SKIP, and does for a failure. Deciding that a
       # template will not be imported is the plan's JOB; being unable to decide is not.
@@ -185,7 +185,7 @@ namespace :reporter_dashboards do
       end
 
       puts RedmineReporterDashboards::Reporting::BundleReport.render(
-        report, heading: 'Template bundle — apply'
+        report, heading: 'Template bundle: apply'
       )
       exit(report.failed? ? 1 : 0)
     end
@@ -345,7 +345,7 @@ namespace :reporter_dashboards do
     reference = RedmineReporterDashboards::Liquid::DropReference
     path = File.expand_path('../../docs/drop-reference.md', __dir__)
     File.write(path, reference.markdown)
-    warn "wrote #{path} — #{reference.sections.length} drops"
+    warn "wrote #{path} - #{reference.sections.length} drops"
   end
 
   # T-37 / FR-73 — the starter gallery's RENDER half.
@@ -489,7 +489,7 @@ namespace :reporter_dashboards do
     # those, and the control below asserts the stored comment and says so rather than pretending
     # to check a rendered line.
     desc 'Render a probe document through each engine and report what actually worked ' \
-         '(exit 1 on failure, 2 when nothing was verified — no engine registered, an unknown ' \
+         '(exit 1 on failure, 2 when nothing was verified: no engine registered, an unknown ' \
          'id, a selection that names none, or every engine needs a service and none is ' \
          'selected; RRD_ENGINE=id, RRD_FORMAT=json)'
     task preflight: :environment do

@@ -17,11 +17,11 @@
         <th>Assignee</th>
         {% comment %} An unassigned issue prints an em dash rather than an empty cell, so a
            reader can tell "nobody" from "the report lost it". {% endcomment %}
-        <td>{% if issue.assignee %}{{ issue.assignee.name }}{% else %}—{% endif %}</td>
+        <td>{% if issue.assignee %}{{ issue.assignee.name }}{% else %}: {% endif %}</td>
       </tr>
       <tr>
         <th>Target version</th>
-        <td>{% if issue.version %}{{ issue.version }}{% else %}—{% endif %}</td>
+        <td>{% if issue.version %}{{ issue.version }}{% else %}: {% endif %}</td>
       </tr>
       <tr>
         <th>Start / due</th>
@@ -49,7 +49,7 @@
 
 <h2>{{ issue.subject }}</h2>
 
-{% comment %} `| escape` is not needed on a value this plugin renders into HTML — every
+{% comment %} `| escape` is not needed on a value this plugin renders into HTML: every
    interpolation is escaped already. It IS needed inside a <script>, where `| json` is the
    filter to use; the linter beside this editor says so if you forget. {% endcomment %}
 <div class="rrd-card">

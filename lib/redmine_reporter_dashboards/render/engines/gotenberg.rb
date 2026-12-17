@@ -699,7 +699,7 @@ module RedmineReporterDashboards
               started, "nothing answered at #{@endpoint} in time",
               'Confirm the container is running and that Redmine can reach it at this ' \
               'address. With `internal: true` in the example compose file, Redmine has to ' \
-              'be on the same Docker network — `docker compose -f ' \
+              'be on the same Docker network: `docker compose -f ' \
               'docker-compose.gotenberg.yml ps` and `logs gotenberg` are the two things ' \
               'to look at.',
               detail: "GET #{VERSION_PATH} did not answer within #{PROBE_TIMEOUT_MS}ms"
@@ -746,7 +746,7 @@ module RedmineReporterDashboards
           preflight_failure(
             started, "the name in #{@endpoint} did not resolve from Redmine",
             'Check the spelling of RRD_GOTENBERG_URL and that Redmine is on the same network ' \
-            'as the container — with `internal: true` in the example compose file a ' \
+            'as the container: with `internal: true` in the example compose file a ' \
             "container's name resolves only for services on that network. If both are right, " \
             "the resolver itself is unreachable: if that is temporary it clears on its own, " \
             "and if it is not, check Redmine's own DNS configuration.",
@@ -810,7 +810,7 @@ module RedmineReporterDashboards
             return preflight_failure(
               started, "#{@endpoint} answered #{probe} on the conversion route",
               'That is not an answer about authentication. Confirm the address points at ' \
-              "a Gotenberg's API root — it answers 401 unauthenticated, or 400 when it is " \
+              "a Gotenberg's API root: it answers 401 unauthenticated, or 400 when it is " \
               'not enforcing a credential.',
               detail: "an unauthenticated POST to #{CONVERT_PATH} answered #{probe}"
             )
@@ -848,7 +848,7 @@ module RedmineReporterDashboards
           preflight_failure(
             started, "nothing answered at #{@endpoint}",
             'Confirm the container is still running and that Redmine can reach it at this ' \
-            'address — it answered the first probe and then stopped, which is what a ' \
+            'address: it answered the first probe and then stopped, which is what a ' \
             'restart, an OOM kill or a `docker compose up --force-recreate` looks like ' \
             'from here.',
             detail: "#{e.class}: #{e.message}"
@@ -926,7 +926,7 @@ module RedmineReporterDashboards
               started,
               "the JavaScript check could not be completed: #{@endpoint} answered " \
               "#{response.code}",
-              'This is not a verdict about JavaScript — the probe never got a usable ' \
+              'This is not a verdict about JavaScript: the probe never got a usable ' \
               "answer. Look at the container's log for this request, and run the check " \
               'again once it is answering conversions.',
               detail: "the JavaScript probe answered #{response.code}: #{body_excerpt(response)}"
@@ -937,7 +937,7 @@ module RedmineReporterDashboards
             started, 'this Gotenberg has JavaScript disabled',
             'Start the container WITHOUT `--chromium-disable-javascript`. This engine ' \
             'declares :javascript, :modern_javascript and :readiness_expression, and with ' \
-            'JavaScript off Gotenberg silently ignores the readiness expression as well — ' \
+            'JavaScript off Gotenberg silently ignores the readiness expression as well: ' \
             'so every chart would be missing from every report and nothing would fail.',
             detail: "a document whose script throws answered #{response.code} with " \
                     'failOnConsoleExceptions set; a live JavaScript engine answers 409',
@@ -961,8 +961,8 @@ module RedmineReporterDashboards
                 "#{@endpoint_error}"
             else
               'no address is configured for the Gotenberg render service. Set ' \
-                "RRD_GOTENBERG_URL in Redmine's environment to the container's address — " \
-                'for example http://gotenberg:3000 — together with RRD_GOTENBERG_USERNAME ' \
+                "RRD_GOTENBERG_URL in Redmine's environment to the container's address: " \
+                'for example http://gotenberg:3000, together with RRD_GOTENBERG_USERNAME ' \
                 'and RRD_GOTENBERG_PASSWORD. There is no default: the obvious one would be ' \
                 'this Redmine.'
             end
@@ -1143,7 +1143,7 @@ module RedmineReporterDashboards
             raise ArgumentError,
                   'a Gotenberg endpoint must not carry a query string or fragment. ' \
                   'Requests are joined onto the endpoint and drop both, so a token ' \
-                  'there would authenticate nothing — and it would then travel in ' \
+                  'there would authenticate nothing, and it would then travel in ' \
                   'every failure message, including the ones e-mailed to report ' \
                   'recipients. This adapter authenticates with RRD_GOTENBERG_USERNAME ' \
                   'and RRD_GOTENBERG_PASSWORD.'
@@ -1191,8 +1191,8 @@ module RedmineReporterDashboards
           unless ENDPOINT_SCHEMES.include?(uri.scheme) && !uri.host.to_s.empty?
             raise ArgumentError,
                   'the configured value is not a usable Gotenberg endpoint. It must be ' \
-                  "an #{ENDPOINT_SCHEMES.join('/')} URL naming a host — for example " \
-                  'http://gotenberg:3000 — and it is operator configuration, never ' \
+                  "an #{ENDPOINT_SCHEMES.join('/')} URL naming a host: for example " \
+                  'http://gotenberg:3000, and it is operator configuration, never ' \
                   'derived from a document, a template or a request parameter.'
           end
 

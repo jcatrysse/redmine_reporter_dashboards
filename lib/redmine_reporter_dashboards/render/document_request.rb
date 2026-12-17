@@ -116,7 +116,7 @@ module RedmineReporterDashboards
         return if stray.empty?
 
         raise InvalidRequest,
-              "#{stray.inspect} declared essential but not required — an essential capability " \
+              "#{stray.inspect} declared essential but not required: an essential capability " \
               'that is not required is never checked, which reads as a guarantee and is none.'
       end
     end

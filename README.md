@@ -18,8 +18,8 @@ flowchart LR
 
 ## What you get
 
-**Project dashboards.** Each project gets a dashboard page with tabs. Add widgets — issue
-lists, reports, activity, calendar, news, documents, time log — and arrange them in rows
+**Project dashboards.** Each project gets a dashboard page with tabs. Add widgets: issue
+lists, reports, activity, calendar, news, documents, time log, and arrange them in rows
 with up/down/left/right buttons. Each tab is configured per project.
 
 **Report templates.** A Liquid document rendered against a project's issues or time
@@ -30,7 +30,7 @@ tags do their counting in SQL instead of looping over issues in Liquid. A breakd
 50 000 issues costs the same handful of queries as one over 50.
 
 **Charts and diagrams.** `{% chart %}` draws bar, line, pie and progress charts; `{% mermaid %}`
-draws flowcharts and sequence diagrams. Both libraries ship inside the plugin — nothing is
+draws flowcharts and sequence diagrams. Both libraries ship inside the plugin: nothing is
 fetched from the internet when a report is drawn. In a PDF, charts become inline SVG and
 diagrams become vector graphics: selectable, searchable and clickable.
 
@@ -97,7 +97,7 @@ A minimal template:
 
 ## Coming from `redmine_reporter`
 
-Both plugins can be installed side by side — every table here is prefixed
+Both plugins can be installed side by side: every table here is prefixed
 `reporter_dashboards_` and every class is namespaced, so nothing collides.
 
 Survey what you have before changing anything:

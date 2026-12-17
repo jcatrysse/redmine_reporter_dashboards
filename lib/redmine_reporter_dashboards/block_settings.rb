@@ -194,7 +194,7 @@ module RedmineReporterDashboards
         when Array
           open_list_value(key, value, block)
         else
-          reject_setting(block, key, "#{value.class} is not a storable setting value — only " \
+          reject_setting(block, key, "#{value.class} is not a storable setting value: only " \
                                      'text, numbers, booleans and flat lists of those are')
         end
       end
@@ -212,7 +212,7 @@ module RedmineReporterDashboards
         return list if list.size <= MAX_LIST_ITEMS
 
         reject_setting(block, key,
-                       "more than #{MAX_LIST_ITEMS} entries — keeping the first #{MAX_LIST_ITEMS}")
+                       "more than #{MAX_LIST_ITEMS} entries: keeping the first #{MAX_LIST_ITEMS}")
         list.first(MAX_LIST_ITEMS)
       end
 
@@ -222,7 +222,7 @@ module RedmineReporterDashboards
         text = value.to_s
         return text if text.length <= MAX_VALUE_LENGTH
 
-        reject_setting(block, key, "value longer than #{MAX_VALUE_LENGTH} characters — truncated")
+        reject_setting(block, key, "value longer than #{MAX_VALUE_LENGTH} characters: truncated")
         text.slice(0, MAX_VALUE_LENGTH)
       end
 

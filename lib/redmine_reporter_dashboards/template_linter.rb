@@ -161,10 +161,10 @@ module RedmineReporterDashboards
       Rule.new(id: 'chartjs2.scales_axes', severity: :error, scope: :script,
                pattern: /\b[xy]Axes\b/,
                message: 'Chart.js 2 axis array. v3+ replaced scales.xAxes[]/yAxes[] with ' \
-                        'scales.x/scales.y — the axis is silently ignored until it is moved'),
+                        'scales.x/scales.y: the axis is silently ignored until it is moved'),
       Rule.new(id: 'chartjs2.horizontal_bar', severity: :error, scope: :script,
                pattern: /horizontalBar/,
-               message: "Chart.js 2 chart type. v3+ removed type:'horizontalBar' — it is " \
+               message: "Chart.js 2 chart type. v3+ removed type:'horizontalBar': it is " \
                         "type:'bar' with indexAxis:'y'"),
       Rule.new(id: 'chartjs2.element_at_event', severity: :error, scope: :script,
                pattern: /getElementAtEvent\b/,
@@ -182,7 +182,7 @@ module RedmineReporterDashboards
       # the spec showed the symmetry was imaginary.
       Rule.new(id: 'chartjs2.tooltips_plural', severity: :error, scope: :script,
                pattern: /\btooltips\s*:/,
-               message: 'Chart.js 2 spelling. v3+ has options.plugins.tooltip, singular — ' \
+               message: 'Chart.js 2 spelling. v3+ has options.plugins.tooltip, singular: ' \
                         'the plural key is ignored, so every tooltip option in it is lost'),
       # The two that MOVED rather than disappeared. See Rule#suppressed_by.
       Rule.new(id: 'chartjs2.legend_moved', severity: :warning, scope: :script,
@@ -193,7 +193,7 @@ module RedmineReporterDashboards
       Rule.new(id: 'chartjs2.begin_at_zero_moved', severity: :warning, scope: :script,
                pattern: /\bbeginAtZero\b/,
                message: 'beginAtZero still exists in v3+, but on the scale rather than under ' \
-                        'ticks. Check which one this is — the nesting cannot be told apart ' \
+                        'ticks. Check which one this is: the nesting cannot be told apart ' \
                         'by pattern, so this may be a false positive')
     ].freeze
 
@@ -204,7 +204,7 @@ module RedmineReporterDashboards
       Rule.new(id: 'handshake.window_status', severity: :error, scope: :script,
                pattern: /window\s*\.\s*status\s*=/,
                message: 'Hand-rolled readiness handshake. Nothing reads it today, and the ' \
-                        'owned render path sets readiness itself — a template that assigns ' \
+                        'owned render path sets readiness itself: a template that assigns ' \
                         'window.status will fight the engine that replaces it'),
       Rule.new(id: 'handshake.geo_chart_counter', severity: :error, scope: :script,
                pattern: /geoChartBegin|geoChartEnd|__geoChartsPending/,
@@ -330,7 +330,7 @@ module RedmineReporterDashboards
       Rule.new(id: 'liquid.size_on_reference', severity: :error, scope: :liquid,
                pattern: /\.(?:status|tracker|priority|category|version|target_version)\s*\|\s*size\b/,
                message: '`| size` asks the OBJECT for its size, and a reference drop has ' \
-                        'none — it answers 0 where the string it replaced answered its ' \
+                        'none: it answers 0 where the string it replaced answered its ' \
                         'length. Ask the name: `issue.status.name | size`. Measured, ' \
                         '§Findings E-8'),
 
@@ -350,7 +350,7 @@ module RedmineReporterDashboards
                             author|assignee|parent)\b(?!\s*[.\[])/xi,
                message: '`contains` compares with the object itself, and a reference drop ' \
                         '(`issue.status`, `issue.tracker`, …) is never equal to a name or an ' \
-                        'id — this is false for every issue. Write the comparison on what the ' \
+                        'id: this is false for every issue. Write the comparison on what the ' \
                         'list holds: `closed_names contains issue.status.name`, or ids with ' \
                         '`closed_ids contains issue.status_id`'),
 
@@ -412,7 +412,7 @@ module RedmineReporterDashboards
                message: '`{% geo_version_map %}` is deprecated and is removed in the ' \
                         'next minor version. It existed because the vendor gem returned ' \
                         '`issue.version` as a bare name; the owned drop layer answers the ' \
-                        'same four facts directly — use the version itself: ' \
+                        'same four facts directly: use the version itself: ' \
                         '`issue.version.id`, `.effective_date`, `.status`, `.project`, ' \
                         'plus `.url`, `.roadmap_url`, `.open_issues_url`, ' \
                         '`.closed_issues_url` and `.time_url`')
@@ -479,7 +479,7 @@ module RedmineReporterDashboards
                pattern: /\A\{%-?\s*chart\b(?=[\s\S]*\btype\s*:\s*["']?(?:pie|doughnut)\b)
                          [\s\S]*\blegend\s*:#{LEGEND_OFF}/xmi,
                message: 'a pie has no category axis, so its legend is the only place a ' \
-                        'slice is named — switching it off leaves coloured wedges and ' \
+                        'slice is named: switching it off leaves coloured wedges and ' \
                         'nothing else, which is meaning carried by colour alone (FR-76). ' \
                         'Colour-blind readers and greyscale printers both lose the chart. ' \
                         'Leave `legend:` off the tag and the plugin shows it whenever there ' \
@@ -492,7 +492,7 @@ module RedmineReporterDashboards
                         'redundant and this is a false positive; with two or more it is ' \
                         'the only thing telling them apart, and colour alone is what FR-76 ' \
                         'forbids. The series count comes from `from:` at render time, so ' \
-                        'no linter can tell which this is — check it, or leave `legend:` ' \
+                        'no linter can tell which this is: check it, or leave `legend:` ' \
                         'off and let the plugin decide from the data')
     ].freeze
 
@@ -630,7 +630,7 @@ module RedmineReporterDashboards
       # Restored on 2026-11-25 (Jan, option A): these answer again, so counting them says
       # which templates depend on the providing plugin, not what is broken. Empty or nil
       # without it.
-      'base plugin accessors — need another plugin (tags: redmine_tags; story_points, color, ' \
+      'base plugin accessors: need another plugin (tags: redmine_tags; story_points, color, ' \
       'day_in_state: redmine_agile; checklists: redmine_checklists; helpdesk_ticket: ' \
       'redmine_contacts_helpdesk), empty without it' => {
         'tags' => /\.\s*tags\b/,
@@ -640,14 +640,14 @@ module RedmineReporterDashboards
         'checklists' => /\.\s*checklists\b/,
         'helpdesk_ticket' => /\.\s*helpdesk_ticket\b/
       },
-      'base plugin accessors — core' => {
+      'base plugin accessors: core' => {
         'journals' => /\.\s*journals\b/,
         'notes' => /\bissue\s*\.\s*notes\b/,
         'relations_from' => /\.\s*relations_from\b/,
         'relations_to' => /\.\s*relations_to\b/,
         'subtasks' => /\.\s*subtasks\b/,
         'custom_field_values' => /\.\s*custom_field_values\b/,
-        'issues.all — one object materialised per row' => /\bissues\s*\.\s*all\b/
+        'issues.all: one object materialised per row' => /\bissues\s*\.\s*all\b/
       },
       'gem filters' => {
         'call_method' => /\|\s*call_method\b/,
@@ -662,16 +662,16 @@ module RedmineReporterDashboards
       },
       "this plugin's own surface" => {
         '{% sql_aggregate %}' => /\bsql_aggregate\b/,
-        '{% geo_aggregate %} — legacy alias' => /\bgeo_aggregate\b/,
+        '{% geo_aggregate %}: legacy alias' => /\bgeo_aggregate\b/,
         '{% version_rollup %}' => /\bversion_rollup\b/,
         # Counted as well as flagged, and those are different questions: the finding
         # says "this breaks next minor", the count says "this many templates have to be
         # touched before it can be removed". Removing the count when the rule arrived
         # would have taken the second answer away at the moment it became useful.
-        '{% geo_version_map %} — deprecated' => /\bgeo_version_map\b/,
+        '{% geo_version_map %}: deprecated' => /\bgeo_version_map\b/,
         'issue.target_version' => /\.\s*target_version\b/,
         'issue.custom_field_value[…]' => /\.\s*custom_field_value\b/,
-        '| json — already safe' => /\|\s*json\b/
+        '| json: already safe' => /\|\s*json\b/
       }
     }.freeze
 
@@ -1072,7 +1072,7 @@ module RedmineReporterDashboards
         Finding.new(rule: 'body.truncated', severity: :warning, line: text.count("\n") + 1,
                     column: 1, excerpt: '',
                     message: "body is larger than #{MAX_BODY_BYTES} bytes and was linted up to " \
-                             'that point only — findings past it are not reported')
+                             'that point only: findings past it are not reported')
       end
 
       # ONE SLICE FOR BOTH NUMBERS. `line` counts the newlines before the match and

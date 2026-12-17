@@ -425,7 +425,7 @@ module RedmineReporterDashboards
         unless cut.empty?
           degrade(:chart_label_truncated,
                   "#{cut.length} category label(s) are longer than #{MAX_LABEL_CHARS} characters " \
-                  "and were shortened, for example #{cut.first.inspect} — widen the chart or shorten the labels",
+                  "and were shortened, for example #{cut.first.inspect}: widen the chart or shorten the labels",
                   'count' => cut.length)
         end
         shortened.freeze
@@ -468,7 +468,7 @@ module RedmineReporterDashboards
       def note_wrapped(count)
         degrade(:chart_palette_wrapped,
                 "#{count} series share #{Palette::SERIES.length} colours, so two of them are " \
-                'drawn the same — the legend still tells them apart',
+                'drawn the same: the legend still tells them apart',
                 'count' => count)
       end
 
@@ -516,7 +516,7 @@ module RedmineReporterDashboards
 
         degrade(:chart_y_max_ignored,
                 "#{axis == :y2 ? 'y2_max' : 'y_max'} #{format_tick(wanted)} is below the largest value " \
-                "#{format_tick(high)}, so the axis was not cut — raise it or remove it",
+                "#{format_tick(high)}, so the axis was not cut: raise it or remove it",
                 'axis' => axis.to_s)
         nil
       end
@@ -745,14 +745,14 @@ module RedmineReporterDashboards
           unless legend_plan.hidden.empty?
             degrade(:chart_legend_truncated,
                     "the legend has #{legend_entries.length} entries and room for " \
-                    "#{legend_entries.length - legend_plan.hidden.length} in #{LEGEND_MAX_ROWS} rows — the rest are " \
+                    "#{legend_entries.length - legend_plan.hidden.length} in #{LEGEND_MAX_ROWS} rows: the rest are " \
                     'summarised as a count with the full text on hover; use fewer categories or a wider chart',
                     'entries' => legend_entries.length)
           end
         elsif legend_box && legend_overflow.positive?
           degrade(:chart_legend_truncated,
                   "the legend has #{legend_entries.length} entries and room for #{legend_rows - 1} " \
-                  'beside the chart — the rest are summarised; use legend_position: bottom or fewer categories',
+                  'beside the chart: the rest are summarised; use legend_position: bottom or fewer categories',
                   'entries' => legend_entries.length)
         end
         note_legend_shortened
@@ -767,7 +767,7 @@ module RedmineReporterDashboards
         return if cut.zero?
 
         degrade(:chart_legend_label_shortened,
-                "#{cut} legend label(s) are wider than the legend and were shortened, with the full text on hover — " \
+                "#{cut} legend label(s) are wider than the legend and were shortened, with the full text on hover: " \
                 'shorten the labels or widen the chart',
                 'count' => cut)
       end
@@ -876,7 +876,7 @@ module RedmineReporterDashboards
         if wanted > AUTO_MAX_HEIGHT
           degrade(:chart_height_clamped,
                   "height: auto wanted #{wanted}px for #{spec.categories.length} categories and was " \
-                  "held at #{AUTO_MAX_HEIGHT}px — the bars are thinner, the page is not longer",
+                  "held at #{AUTO_MAX_HEIGHT}px: the bars are thinner, the page is not longer",
                   'wanted' => wanted, 'height' => AUTO_MAX_HEIGHT)
         end
         clamped
@@ -901,7 +901,7 @@ module RedmineReporterDashboards
           if text.length > fits
             degrade(:chart_center_text_shortened,
                     "center_text #{text.inspect} does not fit the hole of a doughnut this size and " \
-                    'was shortened — make the chart larger or the text shorter',
+                    'was shortened: make the chart larger or the text shorter',
                     'text' => text)
             text = "#{text[0, [fits - 1, 1].max]}…"
           end

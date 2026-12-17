@@ -98,7 +98,7 @@ module RedmineReporterDashboards
       end
 
       def nothing_registered
-        out.puts('render preflight: NO ENGINE REGISTERED — nothing was verified. ' \
+        out.puts('render preflight: NO ENGINE REGISTERED: nothing was verified. ' \
                  'Load an engine adapter (lib/redmine_reporter_dashboards/render/engines) ' \
                  'before running this.')
         NOTHING_TO_RUN
@@ -160,7 +160,7 @@ module RedmineReporterDashboards
       # carries this to a machine; the sentence is for the person.
       def nothing_verified
         unless format == :json
-          out.puts('render preflight: NOTHING WAS VERIFIED — every registered render engine ' \
+          out.puts('render preflight: NOTHING WAS VERIFIED: every registered render engine ' \
                    "needs a service, and none is this installation's selected engine. Choose " \
                    'one under Administration > Plugins, or run this again with ' \
                    'RRD_ENGINE=<id> to check one deliberately.')

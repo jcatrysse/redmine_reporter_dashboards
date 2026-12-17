@@ -1,6 +1,6 @@
 {% comment %}
 =====================================================================
- {% chart %} — the same report, drawn twice, written once
+ {% chart %}, the same report, drawn twice, written once
  ---------------------------------------------------------------------
  Compare this with examples/sample_report_template.liquid, which draws
  one chart. That one needs: a <canvas> with a hand-picked width and
@@ -23,7 +23,7 @@
 
  Both are laid out by ONE calculation, so the axis, the ticks, the
  colours and the plot rectangle are the same in the two documents.
- That is measured rather than asserted — see
+ That is measured rather than asserted: see
  spec/charts/shared_layout_falsifier_spec.rb, which renders this exact
  kind of chart in a real browser and compares the plot area with the
  server's to within 2%.
@@ -49,7 +49,7 @@
 
 {% comment %}
  2) A vertical bar. `drill: true` on the aggregation above put a URL on every
-    bucket, and the chart carries them through — as <a xlink:href> in the SVG
+    bucket, and the chart carries them through, as <a xlink:href> in the SVG
     and as a click handler in the browser. The author writes neither.
 {% endcomment %}
 {% chart id: status, from: by_status, title: "Issues by status", y_title: "Issues" %}
@@ -63,7 +63,7 @@
 
 {% comment %}
  4) A line over the period series. `y:` names which of the parallel arrays to
-    draw — the aggregator also returns open_now, and putting it on this axis
+    draw, the aggregator also returns open_now, and putting it on this axis
     would be a chart nobody asked for.
 {% endcomment %}
 {% chart id: trend, from: per_month, type: line, y: "created,closed",

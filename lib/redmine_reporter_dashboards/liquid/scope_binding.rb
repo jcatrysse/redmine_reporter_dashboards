@@ -112,7 +112,7 @@ module RedmineReporterDashboards
           source = report_source(liquid_context)
           return true if source == :issues
 
-          log("#{tag_name}: refusing a #{source} scope — this aggregation kernel counts " \
+          log("#{tag_name}: refusing a #{source} scope: this aggregation kernel counts " \
               'issues, and answering would report issue counts under other labels ' \
               '(finding S-13)')
           RenderContext.from(liquid_context)
@@ -179,7 +179,7 @@ module RedmineReporterDashboards
             # the more useful half for whoever is reading the log: what they can act on is
             # "this render did not come from this plugin's renderer", and the README carries
             # the rest.
-            log('no render context — this render was not produced by this plugin\'s own ' \
+            log('no render context: this render was not produced by this plugin\'s own ' \
                 'TemplateRenderer, and rendering these tags through another plugin\'s ' \
                 'renderer is no longer supported (curator decision #1). Nothing is ' \
                 'resolved: there is no named viewer, and query_id: is refused for the same ' \
@@ -244,7 +244,7 @@ module RedmineReporterDashboards
           name = TagParams.resolve(param, liquid_context).to_s
           slot = render_context.lists[name]
           if slot.nil?
-            log("query_slot: #{name.inspect} is not an extra list this template declares — skipping")
+            log("query_slot: #{name.inspect} is not an extra list this template declares: skipping")
             render_context.diagnostics&.degrade(:aggregation_query_slot_unknown, query_slot: name)
             return Binding.new(scope: nil, query: nil, source: :query_slot)
           end
@@ -257,7 +257,7 @@ module RedmineReporterDashboards
         def visible_query(param, liquid_context, actor)
           id = query_id_of(param, liquid_context)
           if id.zero?
-            log("query_id: #{param.to_s.inspect} did not resolve to a query id — skipping. " \
+            log("query_id: #{param.to_s.inspect} did not resolve to a query id: skipping. " \
                 'A quoted parameter is literal text; write it unquoted to read a variable.')
             return nil
           end
@@ -266,7 +266,7 @@ module RedmineReporterDashboards
           if query.nil?
             # One message for "gone" and "not yours", on purpose: telling them apart
             # is the disclosure the visible() scope is there to prevent.
-            log("query ##{id} does not exist or is not visible to this actor — skipping")
+            log("query ##{id} does not exist or is not visible to this actor: skipping")
           end
           query
         end

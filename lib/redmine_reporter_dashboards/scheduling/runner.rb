@@ -246,7 +246,7 @@ module RedmineReporterDashboards
       def skip_incomplete(schedule, reason, summary)
         summary.incomplete += 1
         message = "this schedule is enabled but not finished: #{reason}"
-        info_line("[scheduler] schedule #{schedule.id} skipped — #{message}")
+        info_line("[scheduler] schedule #{schedule.id} skipped: #{message}")
 
         write_schedule_state(
           schedule,
@@ -347,7 +347,7 @@ module RedmineReporterDashboards
         summary.skipped += 1
         warn_line("[scheduler] schedule #{schedule.id} produced occurrence #{date}, which " \
                   "is not after its last run (#{last}). The schedule's local date has " \
-                  'moved backwards — a timezone edit, or a clock step. Skipping rather ' \
+                  'moved backwards: a timezone edit, or a clock step. Skipping rather ' \
                   'than delivering a second report for the same day under a different date')
         true
       end

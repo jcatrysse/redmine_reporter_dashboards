@@ -7,21 +7,21 @@
 <line x1="39" y1="213.0" x2="628" y2="213.0" stroke="#DDDDDD" stroke-width="1"/>
 <line x1="39" y1="122.0" x2="628" y2="122.0" stroke="#DDDDDD" stroke-width="1"/>
 <line x1="39" y1="31.0" x2="628" y2="31.0" stroke="#DDDDDD" stroke-width="1"/>
-<rect x="62.56" y="213.0" width="149.21" height="36.4" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="0"><title>Strongly disagree — Documentation: -8</title></rect>
-<rect x="62.56" y="249.4" width="149.21" height="54.6" fill="#56B4E9" stroke="#3E82A8" stroke-width="1" data-rd-series="1" data-rd-category="0"><title>Disagree — Documentation: -12</title></rect>
-<rect x="62.56" y="194.8" width="149.21" height="18.2" fill="#BDBDBD" stroke="#888888" stroke-width="1" data-rd-series="2" data-rd-category="0"><title>Neutral — Documentation: 4</title></rect>
-<rect x="62.56" y="112.9" width="149.21" height="81.9" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="3" data-rd-category="0"><title>Agree — Documentation: 18</title></rect>
-<rect x="62.56" y="81.05" width="149.21" height="31.85" fill="#D55E00" stroke="#994400" stroke-width="1" data-rd-series="4" data-rd-category="0"><title>Strongly agree — Documentation: 7</title></rect>
-<rect x="258.89" y="213.0" width="149.21" height="13.65" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="1"><title>Strongly disagree — Release process: -3</title></rect>
-<rect x="258.89" y="226.65" width="149.21" height="40.95" fill="#56B4E9" stroke="#3E82A8" stroke-width="1" data-rd-series="1" data-rd-category="1"><title>Disagree — Release process: -9</title></rect>
-<rect x="258.89" y="185.7" width="149.21" height="27.3" fill="#BDBDBD" stroke="#888888" stroke-width="1" data-rd-series="2" data-rd-category="1"><title>Neutral — Release process: 6</title></rect>
-<rect x="258.89" y="85.6" width="149.21" height="100.1" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="3" data-rd-category="1"><title>Agree — Release process: 22</title></rect>
-<rect x="258.89" y="35.55" width="149.21" height="50.05" fill="#D55E00" stroke="#994400" stroke-width="1" data-rd-series="4" data-rd-category="1"><title>Strongly agree — Release process: 11</title></rect>
-<rect x="455.23" y="213.0" width="149.21" height="63.7" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="2"><title>Strongly disagree — On-call: -14</title></rect>
-<rect x="455.23" y="276.7" width="149.21" height="27.3" fill="#56B4E9" stroke="#3E82A8" stroke-width="1" data-rd-series="1" data-rd-category="2"><title>Disagree — On-call: -6</title></rect>
-<rect x="455.23" y="199.35" width="149.21" height="13.65" fill="#BDBDBD" stroke="#888888" stroke-width="1" data-rd-series="2" data-rd-category="2"><title>Neutral — On-call: 3</title></rect>
-<rect x="455.23" y="158.4" width="149.21" height="40.95" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="3" data-rd-category="2"><title>Agree — On-call: 9</title></rect>
-<rect x="455.23" y="149.3" width="149.21" height="9.1" fill="#D55E00" stroke="#994400" stroke-width="1" data-rd-series="4" data-rd-category="2"><title>Strongly agree — On-call: 2</title></rect>
+<rect x="62.56" y="213.0" width="149.21" height="36.4" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="0"><title>Strongly disagree - Documentation: -8</title></rect>
+<rect x="62.56" y="249.4" width="149.21" height="54.6" fill="#56B4E9" stroke="#3E82A8" stroke-width="1" data-rd-series="1" data-rd-category="0"><title>Disagree - Documentation: -12</title></rect>
+<rect x="62.56" y="194.8" width="149.21" height="18.2" fill="#BDBDBD" stroke="#888888" stroke-width="1" data-rd-series="2" data-rd-category="0"><title>Neutral - Documentation: 4</title></rect>
+<rect x="62.56" y="112.9" width="149.21" height="81.9" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="3" data-rd-category="0"><title>Agree - Documentation: 18</title></rect>
+<rect x="62.56" y="81.05" width="149.21" height="31.85" fill="#D55E00" stroke="#994400" stroke-width="1" data-rd-series="4" data-rd-category="0"><title>Strongly agree - Documentation: 7</title></rect>
+<rect x="258.89" y="213.0" width="149.21" height="13.65" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="1"><title>Strongly disagree - Release process: -3</title></rect>
+<rect x="258.89" y="226.65" width="149.21" height="40.95" fill="#56B4E9" stroke="#3E82A8" stroke-width="1" data-rd-series="1" data-rd-category="1"><title>Disagree - Release process: -9</title></rect>
+<rect x="258.89" y="185.7" width="149.21" height="27.3" fill="#BDBDBD" stroke="#888888" stroke-width="1" data-rd-series="2" data-rd-category="1"><title>Neutral - Release process: 6</title></rect>
+<rect x="258.89" y="85.6" width="149.21" height="100.1" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="3" data-rd-category="1"><title>Agree - Release process: 22</title></rect>
+<rect x="258.89" y="35.55" width="149.21" height="50.05" fill="#D55E00" stroke="#994400" stroke-width="1" data-rd-series="4" data-rd-category="1"><title>Strongly agree - Release process: 11</title></rect>
+<rect x="455.23" y="213.0" width="149.21" height="63.7" fill="#0072B2" stroke="#005280" stroke-width="1" data-rd-series="0" data-rd-category="2"><title>Strongly disagree - On-call: -14</title></rect>
+<rect x="455.23" y="276.7" width="149.21" height="27.3" fill="#56B4E9" stroke="#3E82A8" stroke-width="1" data-rd-series="1" data-rd-category="2"><title>Disagree - On-call: -6</title></rect>
+<rect x="455.23" y="199.35" width="149.21" height="13.65" fill="#BDBDBD" stroke="#888888" stroke-width="1" data-rd-series="2" data-rd-category="2"><title>Neutral - On-call: 3</title></rect>
+<rect x="455.23" y="158.4" width="149.21" height="40.95" fill="#E69F00" stroke="#A67200" stroke-width="1" data-rd-series="3" data-rd-category="2"><title>Agree - On-call: 9</title></rect>
+<rect x="455.23" y="149.3" width="149.21" height="9.1" fill="#D55E00" stroke="#994400" stroke-width="1" data-rd-series="4" data-rd-category="2"><title>Strongly agree - On-call: 2</title></rect>
 <line x1="39" y1="213.0" x2="628" y2="213.0" stroke="#767676" stroke-width="1"/>
 <line x1="39" y1="31" x2="39" y2="304" stroke="#767676" stroke-width="1"/>
 <text x="137.17" y="319" text-anchor="middle" font-size="11" fill="#333333">Documentation</text>

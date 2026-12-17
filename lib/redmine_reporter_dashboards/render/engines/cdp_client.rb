@@ -264,7 +264,7 @@ module RedmineReporterDashboards
 
         def launch_message(error)
           hint = if Process.uid.zero?
-                   ' — and note that Chromium refuses to run as root without ' \
+                   '. Note that Chromium refuses to run as root without ' \
                    '--no-sandbox, which this adapter deliberately does not set. Run the ' \
                    'render process as a non-root user.'
                  else
