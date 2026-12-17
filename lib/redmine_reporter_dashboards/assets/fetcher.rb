@@ -109,7 +109,7 @@ module RedmineReporterDashboards
       # `:asset_unresolved`, which is INV-5's shape rather than an exception escaping into
       # a render.
       def fetch(reference)
-        unless policy.fetch_allowed?(reference.fetch_classification, reference.host)
+        unless policy.fetch_allowed?(reference.fetch_classification, reference.host, reference.url)
           return refuse(policy.may_fetch?(reference.fetch_classification) ? :not_allowlisted : :policy,
                         reference)
         end

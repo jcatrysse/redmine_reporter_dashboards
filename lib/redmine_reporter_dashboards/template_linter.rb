@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'cgi'
 require_relative 'liquid/html_scanner'
 require_relative 'liquid/filters'
 
@@ -217,6 +218,8 @@ module RedmineReporterDashboards
                         'will not exist')
     ].freeze
 
+    CDN_SCRIPT_RULE_ID = 'assets.cdn_script'
+
     ENGINE_RULES = [
       Rule.new(id: 'canvas.set_line_dash', severity: :error, scope: :script,
                pattern: /setLineDash\s*\(/,
@@ -228,11 +231,15 @@ module RedmineReporterDashboards
                message: 'wkhtmltopdf-native footer markup. It renders literally on every ' \
                         'other engine. Page furniture is supplied by the document request, ' \
                         'not written into the body'),
-      Rule.new(id: 'assets.cdn_script', severity: :warning, scope: :body,
+      # Silent for a URL the asset policy allows AND pins to a hash (round 3): its bytes are
+      # then checked at every render. See `#cdn_script_pinned?`.
+      Rule.new(id: CDN_SCRIPT_RULE_ID, severity: :warning, scope: :body,
                pattern: %r{<script[^>]+src\s*=\s*["'][^"']*(?:cdnjs|jsdelivr|unpkg|googleapis)},
-               message: 'Library loaded from a CDN, with no integrity attribute. Rendering ' \
-                        'then depends on the Redmine host reaching the internet at PDF time; ' \
-                        'the owned path vendors its libraries')
+               message: 'Library loaded from a CDN and not pinned. Rendering then depends on the ' \
+                        'Redmine host reaching the internet, and the file may change under the ' \
+                        'report. An administrator can pin this exact URL with its hash in ' \
+                        'the plugin settings (Administration, Plugins, Redmine Reporter Dashboards ' \
+                        'plugin, asset host allowlist), or use the bundled library instead')
     ].freeze
 
     # FR-19 / INV-9, matched structurally rather than by pattern (see
@@ -583,7 +590,13 @@ module RedmineReporterDashboards
       end
     end
 
-    Knowledge = Struct.new(:filters, :accessors, :syntax_check, keyword_init: true) do
+    #   pinned_script ->(url) { true when the asset policy allows and pins url }, or nil
+    Knowledge = Struct.new(:filters, :accessors, :syntax_check, :pinned_script,
+                           keyword_init: true) do
+      def pinned_script?(url)
+        pinned_script ? pinned_script.call(url) == true : false
+      end
+
       def filter?(name)
         return nil if filters.nil?
 
@@ -793,7 +806,7 @@ module RedmineReporterDashboards
       # ----------------------------------------------------------------
 
       def findings_for(text, truncated, scripts, liquid, knowledge)
-        found = PATTERN_RULES.flat_map { |rule| pattern_findings(text, scripts, liquid, rule) }
+        found = PATTERN_RULES.flat_map { |rule| pattern_findings(text, scripts, liquid, rule, knowledge) }
         found += script_interpolation_findings(text, scripts)
         found += raw_on_data_findings(text, liquid)
         found += attribute_context_findings(text, scripts, liquid)
@@ -865,7 +878,7 @@ module RedmineReporterDashboards
         end
       end
 
-      def pattern_findings(text, scripts, liquid, rule)
+      def pattern_findings(text, scripts, liquid, rule, knowledge = nil)
         regions = case rule.scope
                   when :script then scripts
                   when :liquid then liquid
@@ -875,10 +888,20 @@ module RedmineReporterDashboards
         regions.flat_map do |region_offset, region|
           next [] if rule.suppressed_by && rule.suppressed_by.match?(region)
 
-          match_offsets(region, rule.pattern).map do |offset|
+          match_offsets(region, rule.pattern).filter_map do |offset|
+            next if rule.id == CDN_SCRIPT_RULE_ID && cdn_script_pinned?(region, offset, knowledge)
+
             finding(rule.id, rule.severity, text, region_offset + offset, rule.message)
           end
         end
+      end
+
+      # The `src` of the `<script>` the CDN rule matched at `offset`, asked of the asset policy.
+      def cdn_script_pinned?(region, offset, knowledge)
+        return false if knowledge.nil?
+
+        src = region.byteslice(offset, region.bytesize - offset)[/\A<script[^>]+src\s*=\s*["']([^"']*)/, 1]
+        !src.nil? && knowledge.pinned_script?(CGI.unescapeHTML(decode(src)))
       end
 
       # Every `{{ … }}` inside a <script> body whose filter chain does not end in a
@@ -1076,7 +1099,7 @@ module RedmineReporterDashboards
 
       def runtime_knowledge
         Knowledge.new(filters: runtime_filters, accessors: runtime_accessors,
-                      syntax_check: runtime_syntax_check)
+                      syntax_check: runtime_syntax_check, pinned_script: runtime_pinned_script)
       end
 
       # Every name the renderer will accept as a filter: Liquid's own, this plugin's owned
@@ -1093,6 +1116,16 @@ module RedmineReporterDashboards
         names = ([::Liquid::StandardFilters] + modules).flat_map { |mod| mod.public_instance_methods.map(&:to_s) }
         strainer = ::Liquid::Context.new.strainer.class
         FilterSet.new(names, strainer.respond_to?(:invokable?) ? strainer : nil)
+      end
+
+      # The installation's asset policy, which only a booted app has (`Setting`). nil
+      # elsewhere, and the CDN rule then warns on every CDN script, as it did before pins.
+      def runtime_pinned_script
+        return nil unless defined?(::Setting) && RedmineReporterDashboards.respond_to?(:plugin_settings)
+
+        require_relative 'assets/policy'
+        policy = RedmineReporterDashboards::Assets::Policy.from_settings(RedmineReporterDashboards.plugin_settings)
+        ->(url) { policy.may_fetch?(:third_party) && !policy.pin_for(url).nil? }
       end
 
       # `{ 'issue' => [names…], … }` from the drop reference — the same declaration the editor's

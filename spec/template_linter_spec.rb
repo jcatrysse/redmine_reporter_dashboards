@@ -217,6 +217,19 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
       expect(finding).not_to be_error
     end
 
+    # Round 3: silent for a URL the asset policy allows and pins, which is checked at render.
+    it 'says nothing about a CDN script whose URL is allowed and pinned' do
+      pinned = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js'
+      knowledge = described_class::Knowledge.new(pinned_script: ->(url) { url == pinned })
+      body = %(<script src="#{pinned}"></script>\n<script src="https://unpkg.com/x.js"></script>)
+
+      findings = described_class.analyse(body, knowledge: knowledge).findings
+                                .select { |f| f.rule == 'assets.cdn_script' }
+
+      expect(findings.map(&:line)).to eq([2])
+      expect(findings.first.message).to include('asset host allowlist')
+    end
+
     it 'does not report a script served from the Redmine host' do
       expect(described_class.lint('<script src="/plugin_assets/x/chart.js"></script>').map(&:rule))
         .to eq([])

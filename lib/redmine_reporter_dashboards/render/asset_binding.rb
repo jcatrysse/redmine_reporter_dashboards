@@ -178,6 +178,12 @@ module RedmineReporterDashboards
           subject = urls.length == 1 ? 'an asset' : "#{urls.length} assets"
           list = "#{named.join(', ')}#{tail}"
 
+          if resolution.refusals.all?(&:integrity_failed?)
+            return "This report loads #{subject} whose content does not match the hash it must " \
+                   "have: #{list}. The file at that address has changed, or the pinned hash in " \
+                   'the plugin settings (asset host allowlist) is wrong. Nothing was drawn.'
+          end
+
           if resolution.refusals.all? { |refusal| policy_refusal?(refusal) }
             return "This report references #{subject} that cannot be resolved without fetching " \
                    "them over the network, which the current asset policy does not permit: #{list}."

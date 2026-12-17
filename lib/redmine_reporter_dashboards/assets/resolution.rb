@@ -43,8 +43,11 @@ module RedmineReporterDashboards
       #
       # `droppable`: an image in the document's own markup (not inside a stylesheet), which the
       # render may leave out instead of failing (`Render::AssetBinding`, decision of 2026-12-12).
+      #
+      # `integrity_failed`: fetched bytes that did not match their pinned hash or the element's
+      # own `integrity` attribute (round 3). Never droppable, and named as such in the failure.
       Refusal = Struct.new(:url, :usage, :classification, :reason, :policy_caused,
-                           :cap_exceeded, :droppable, keyword_init: true) do
+                           :cap_exceeded, :droppable, :integrity_failed, keyword_init: true) do
         # DEFAULTS TO FALSE, and that direction matters: a refusal nobody classified must
         # not claim the policy is at fault, because that is the answer that sends somebody
         # to open the network.
@@ -56,8 +59,12 @@ module RedmineReporterDashboards
           cap_exceeded ? true : false
         end
 
+        def integrity_failed?
+          integrity_failed ? true : false
+        end
+
         def droppable?
-          droppable && !cap_exceeded? ? true : false
+          droppable && !cap_exceeded? && !integrity_failed? ? true : false
         end
 
         def to_h

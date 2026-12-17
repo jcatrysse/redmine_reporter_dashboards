@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'digest'
+require 'uri'
+
 module RedmineReporterDashboards
   module Assets
     # `asset_policy` — three values, `:bundled` the default (technical-spec.md §5.1,
@@ -68,11 +71,22 @@ module RedmineReporterDashboards
       # An allowlist an operator can paste from anywhere: newlines, commas, or spaces.
       ALLOWLIST_SEPARATORS = /[\s,;]+/
 
+      # A PINNED ENTRY (round 3, Jan 2026-12-17): a full https URL followed by the hash its
+      # bytes must have, in the form a `<script integrity>` attribute uses. It allows that one
+      # URL, whatever the host list says, and a fetch of it whose bytes hash differently is
+      # refused. Its length is checked against the algorithm, so a truncated paste is
+      # dropped here rather than refusing every render later.
+      PIN_HASH_RE = %r{\A(sha256|sha384|sha512)-([A-Za-z0-9+/]+={0,2})\z}
+      PIN_DIGESTS = { 'sha256' => [Digest::SHA256, 32], 'sha384' => [Digest::SHA384, 48],
+                      'sha512' => [Digest::SHA512, 64] }.freeze
+      PIN_URL_RE = %r{\A[a-z][a-z0-9+.\-]*://}i
+
       class InvalidPolicy < ArgumentError; end
 
-      attr_reader :mode, :allowlist, :inline_max_bytes, :asset_max_bytes, :dropped
+      attr_reader :mode, :allowlist, :pins, :inline_max_bytes, :asset_max_bytes, :dropped
 
-      def initialize(mode: DEFAULT_MODE, allowlist: [],
+      # `pins`: { canonical https URL => 'shaNNN-base64' }.
+      def initialize(mode: DEFAULT_MODE, allowlist: [], pins: {},
                      inline_max_bytes: DEFAULT_INLINE_MAX_BYTES,
                      asset_max_bytes: DEFAULT_ASSET_MAX_BYTES,
                      dropped: [])
@@ -85,6 +99,7 @@ module RedmineReporterDashboards
         end
 
         @allowlist = normalize_allowlist(allowlist)
+        @pins = normalize_pins(pins)
         @inline_max_bytes = Integer(inline_max_bytes)
         @asset_max_bytes = Integer(asset_max_bytes)
         # A threshold above the hard cap can never fire, which reads as "inline
@@ -110,7 +125,7 @@ module RedmineReporterDashboards
           dropped = []
 
           mode = coerce_mode(source['asset_policy'], dropped)
-          allowlist = coerce_allowlist(source['asset_allowlist'], dropped)
+          allowlist, pins = coerce_allowlist(source['asset_allowlist'], dropped)
           inline_max = coerce_bytes(source['inline_max_bytes'], 'inline_max_bytes',
                                     DEFAULT_INLINE_MAX_BYTES, MAX_INLINE_MAX_BYTES, dropped)
           asset_max = coerce_bytes(source['asset_max_bytes'], 'asset_max_bytes',
@@ -130,7 +145,7 @@ module RedmineReporterDashboards
             )
           end
 
-          new(mode: mode, allowlist: allowlist, inline_max_bytes: inline_max,
+          new(mode: mode, allowlist: allowlist, pins: pins, inline_max_bytes: inline_max,
               asset_max_bytes: asset_max, dropped: dropped)
         end
 
@@ -162,26 +177,108 @@ module RedmineReporterDashboards
           DEFAULT_MODE
         end
 
+        # `[hosts, pins]`. A URL token takes the token after it as its hash; a URL without one,
+        # and a hash without a URL before it, are dropped and recorded like any bad host.
         def coerce_allowlist(raw, dropped)
-          entries =
-            if raw.is_a?(Array)
-              raw
+          tokens = (raw.is_a?(Array) ? raw.flat_map { |entry| entry.to_s.split(ALLOWLIST_SEPARATORS) }
+                                     : raw.to_s.split(ALLOWLIST_SEPARATORS)).reject(&:empty?)
+          hosts = []
+          pins = {}
+          index = 0
+          while index < tokens.length
+            token = tokens[index]
+            index += 1
+            if PIN_URL_RE.match?(token)
+              hash = tokens[index] if PIN_HASH_RE.match?(tokens[index].to_s)
+              index += 1 if hash
+              coerce_pin(token, hash, pins, dropped)
+            elsif PIN_HASH_RE.match?(token)
+              dropped << { key: 'asset_allowlist', value: token,
+                           reason: 'a hash with no https URL before it' }
             else
-              raw.to_s.split(ALLOWLIST_SEPARATORS)
-            end
-
-          entries.each_with_object([]) do |entry, out|
-            host = entry.to_s.strip.downcase.sub(/\.\z/, '')
-            next if host.empty?
-
-            if HOST_RE.match?(host)
-              out << host
-            else
-              dropped << { key: 'asset_allowlist', value: entry,
-                           reason: 'not a bare hostname — hosts, not patterns, no scheme, ' \
-                                   'no port, no path (§5.1)' }
+              coerce_host(token, hosts, dropped)
             end
           end
+          [hosts, pins]
+        end
+
+        def coerce_host(entry, hosts, dropped)
+          host = entry.to_s.strip.downcase.sub(/\.\z/, '')
+          return if host.empty?
+
+          if HOST_RE.match?(host)
+            hosts << host
+          else
+            dropped << { key: 'asset_allowlist', value: entry,
+                         reason: 'not a bare hostname — hosts, not patterns, no scheme, ' \
+                                 'no port, no path (§5.1); a full URL needs its hash after it' }
+          end
+        end
+
+        def coerce_pin(url, hash, pins, dropped)
+          key = canonical_url(url)
+          reason =
+            if key.nil? then 'not an https URL with a host and no user name'
+            elsif hash.nil?
+              'a URL needs its hash after it (sha256-…, sha384-… or sha512-…)'
+            elsif !valid_hash?(hash) then 'the hash has the wrong length for its algorithm'
+            elsif pins.key?(key) && pins[key] != hash then 'listed twice with different hashes'
+            end
+          return pins[key] = hash if reason.nil?
+
+          dropped << { key: 'asset_allowlist', value: [url, hash].compact.join(' '), reason: reason }
+          # The first listing of a URL that is listed twice with different hashes is not kept:
+          # which of the two is meant is not this method's to guess.
+          pins.delete(key) if reason.start_with?('listed twice')
+        end
+
+        def valid_hash?(hash)
+          algorithm, encoded = PIN_HASH_RE.match(hash).captures
+          encoded.unpack1('m0').bytesize == PIN_DIGESTS.fetch(algorithm).last
+        rescue ArgumentError
+          false
+        end
+
+        public
+
+        # One spelling per URL, so a pin and a reference compare equal however either is
+        # written: https only, host lower-cased, the default port left out, no fragment.
+        def canonical_url(text)
+          uri = URI.parse(text.to_s.strip)
+          return nil unless uri.is_a?(URI::HTTPS) && uri.userinfo.nil?
+
+          host = uri.host.to_s.downcase.sub(/\.\z/, '')
+          return nil unless HOST_RE.match?(host)
+
+          port = uri.port == 443 ? '' : ":#{uri.port}"
+          path = uri.path.to_s.empty? ? '/' : uri.path
+          "https://#{host}#{port}#{path}#{"?#{uri.query}" if uri.query}"
+        rescue URI::Error
+          nil
+        end
+
+        # Whether `bytes` hash to `integrity`, an attribute value of one or more
+        # `shaNNN-base64` tokens. As a browser reads one: only the strongest algorithm present
+        # counts, and any token of it may match. nil when the value names no hash at all.
+        def integrity_match?(integrity, bytes)
+          tokens = integrity.to_s.split.filter_map do |token|
+            match = PIN_HASH_RE.match(token.split('?', 2).first)
+            match&.captures
+          end
+          return nil if tokens.empty?
+
+          strongest = tokens.map(&:first).max_by { |algorithm| PIN_DIGESTS.fetch(algorithm).last }
+          digest = PIN_DIGESTS.fetch(strongest).first.digest(bytes.to_s)
+          tokens.any? do |algorithm, encoded|
+            algorithm == strongest && secure_equal?(encoded, [digest].pack('m0'))
+          end
+        end
+
+        private
+
+        def secure_equal?(left, right)
+          left.bytesize == right.bytesize &&
+            left.bytes.zip(right.bytes).reduce(0) { |acc, (a, b)| acc | (a ^ b) }.zero?
         end
 
         def coerce_bytes(raw, key, default, ceiling, dropped)
@@ -207,7 +304,7 @@ module RedmineReporterDashboards
       # What the policy ACTUALLY does, which is not always what it says. §5.1's
       # fail-closed rule lives here and nowhere else, so no caller can forget it.
       def effective_mode
-        return DEFAULT_MODE if mode != DEFAULT_MODE && allowlist.empty?
+        return DEFAULT_MODE if mode != DEFAULT_MODE && allowlist.empty? && pins.empty?
 
         mode
       end
@@ -238,18 +335,41 @@ module RedmineReporterDashboards
 
       # BOTH conditions, in one place. A permitted class with an unlisted host is a
       # refusal, and so is a listed host in a class the mode does not permit — the
-      # allowlist is not a bypass of the mode.
-      def fetch_allowed?(classification, host)
-        may_fetch?(classification) && allows_host?(host)
+      # allowlist is not a bypass of the mode. A pinned URL counts as listed, for itself only.
+      def fetch_allowed?(classification, host, url = nil)
+        may_fetch?(classification) && (allows_host?(host) || !pin_for(url).nil?)
+      end
+
+      # The hash `url` is pinned to, or nil. A protocol-relative URL is read as https, which
+      # is the only scheme a fetch uses.
+      def pin_for(url)
+        return nil if url.nil? || pins.empty?
+
+        text = url.to_s.strip
+        text = "https:#{text}" if text.start_with?('//')
+        key = self.class.canonical_url(text)
+        key && pins[key]
       end
 
       def to_h
         { 'mode' => mode.to_s, 'effective_mode' => effective_mode.to_s,
-          'collapsed' => collapsed?, 'allowlist' => allowlist,
+          'collapsed' => collapsed?, 'allowlist' => allowlist, 'pins' => pins,
           'inline_max_bytes' => inline_max_bytes, 'asset_max_bytes' => asset_max_bytes }.freeze
       end
 
       private
+
+      def normalize_pins(pins)
+        pins.to_h.each_with_object({}) do |(url, hash), out|
+          key = self.class.canonical_url(url)
+          unless key && PIN_HASH_RE.match?(hash.to_s)
+            raise InvalidPolicy, "#{url.inspect} => #{hash.inspect} is not a pinned https URL " \
+                                 'and hash. Use Policy.from_settings for operator input.'
+          end
+
+          out[key] = hash.to_s.freeze
+        end.freeze
+      end
 
       def normalize_allowlist(list)
         Array(list).map { |host| host.to_s.strip.downcase.sub(/\.\z/, '') }

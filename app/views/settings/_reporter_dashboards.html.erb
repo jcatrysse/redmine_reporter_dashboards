@@ -73,6 +73,35 @@
     <em class="info"><%= l(:text_reporter_asset_allowlist_info) %></em>
   </p>
 
+  <%# PER ENTRY, WHETHER IT IS PINNED (round 3). Read from the POLICY, so an entry that was
+      dropped is not listed here and is named in the warning below instead. %>
+  <% if policy.allowlist.any? || policy.pins.any? %>
+    <div class="autoscroll" id="reporter-asset-allowlist-entries">
+      <table class="list">
+        <thead>
+          <tr>
+            <th><%= l(:label_reporter_asset_allowlist_entry) %></th>
+            <th><%= l(:label_reporter_asset_allowlist_pinned) %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% policy.allowlist.each do |host| %>
+            <tr>
+              <td class="name"><%= host %></td>
+              <td><%= l(:general_text_No) %></td>
+            </tr>
+          <% end %>
+          <% policy.pins.each do |url, hash| %>
+            <tr>
+              <td class="name"><%= url %></td>
+              <td><%= l(:general_text_Yes) %> (<%= hash[/\A[a-z0-9]+/] %>)</td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
   <p>
     <label for="settings_inline_max_bytes"><%= l(:label_reporter_asset_inline_max_bytes) %></label>
     <%= text_field_tag('settings[inline_max_bytes]', policy.inline_max_bytes,

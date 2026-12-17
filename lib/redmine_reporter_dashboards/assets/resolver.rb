@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require 'cgi'
 require 'digest'
 
 module RedmineReporterDashboards
@@ -285,11 +286,13 @@ module RedmineReporterDashboards
         # `policy_caused` DEFAULTS TO FALSE so that adding a refusal site cannot silently
         # start blaming the asset policy — the direction that matters, because that is the
         # answer which sends an administrator to enable egress.
-        def refuse(reference, reason, policy_caused: false, cap_exceeded: false)
+        def refuse(reference, reason, policy_caused: false, cap_exceeded: false,
+                   integrity_failed: false)
           @refusals << Resolution::Refusal.new(
             url: reference.display, usage: reference.usage,
             classification: reference.classification, reason: reason,
-            policy_caused: policy_caused, cap_exceeded: cap_exceeded
+            policy_caused: policy_caused, cap_exceeded: cap_exceeded,
+            integrity_failed: integrity_failed
           )
           @counts[:refused] += 1
         end
@@ -314,7 +317,7 @@ module RedmineReporterDashboards
         return unless reference.usage == :image && !reference.from_css?
 
         added = state.refusals[mark..] || []
-        return if added.empty? || added.any?(&:cap_exceeded?)
+        return if added.empty? || added.any? { |refusal| refusal.cap_exceeded? || refusal.integrity_failed? }
 
         added.each { |refusal| refusal.droppable = true }
         state.fallback(reference.span, BLANK_IMAGE)
@@ -440,7 +443,7 @@ module RedmineReporterDashboards
         # THE `:bundled` ROW, and the order matters. A same-origin reference that is on
         # disk was already answered above; reaching here means it is not, and under
         # `:bundled` there is no second chance — "never fetched", in §5.1's words.
-        unless policy.fetch_allowed?(reference.fetch_classification, reference.host)
+        unless policy.fetch_allowed?(reference.fetch_classification, reference.host, reference.url)
           # THE POLICY IS THE CAUSE ONLY WHEN THE DISK HAD NOTHING TO SAY. A `local_reason`
           # means the reference named something on this install and `LocalStore` already
           # explained why it did not answer — the file is absent, the type is wrong for the
@@ -468,8 +471,35 @@ module RedmineReporterDashboards
           return nil
         end
 
+        mismatch = integrity_mismatch(reference, result.bytes)
+        if mismatch
+          @logger&.warn("[reporter_dashboards] asset refused: #{reference.display} #{mismatch}")
+          state.refuse(reference, mismatch, integrity_failed: true)
+          return nil
+        end
+
         state.count(:fetched)
         [result.bytes, result.content_type]
+      end
+
+      # PINNED BYTES (round 3, Jan 2026-12-17). A fetched file whose URL is pinned in
+      # `asset_allowlist` must hash to that pin, and one whose element carries its own
+      # `integrity` attribute must match that too. Either miss refuses the file, and with it
+      # the document: a library that changed under a report is not drawn with.
+      def integrity_mismatch(reference, bytes)
+        pin = policy.pin_for(reference.url)
+        if pin && !Policy.integrity_match?(pin, bytes)
+          return "does not have the hash it is pinned to in asset_allowlist (#{pin[/\A[a-z0-9]+/]}): " \
+                 'the file at this URL has changed, or the pinned hash is wrong'
+        end
+
+        integrity = reference.element_attributes['integrity'].to_s.strip
+        return nil if integrity.empty? || !%i[script stylesheet].include?(reference.usage)
+
+        case Policy.integrity_match?(CGI.unescapeHTML(integrity), bytes)
+        when nil then 'has an integrity attribute that names no sha256, sha384 or sha512 hash'
+        when false then 'does not match its own integrity attribute'
+        end
       end
 
       # Why THIS reference was refused, in the words an operator can act on. The three

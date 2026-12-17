@@ -396,6 +396,20 @@ engines that support it. **Refuse assets above** is a hard limit: the report is 
 and the failure names the asset. An image that is refused for another reason is never dropped
 silently: the notice under the report names it.
 
+**Pinning one file.** An allowlist line may also be a full `https` URL followed by the hash
+of the file, in the form a `<script integrity>` attribute uses:
+
+    https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js sha384-<base64>
+
+Under External that one URL is fetched even when its host is not listed, and only when its
+content has exactly that hash: a file that changed at its address is refused and the report
+fails with a message naming it, rather than drawing with a library nobody checked. A
+template's own `integrity` attribute on a `<script>` or stylesheet is checked the same way.
+A host line keeps working as before. Below the field, the page lists each entry and whether
+it is pinned; a URL without a hash, or a hash of the wrong length, is listed under the
+warning instead. The template linter's "Library loaded from a CDN" warning is silent for a
+URL that is allowed and pinned.
+
 Under **Bundled**, a reference that is not on this server's disk is refused, and what that
 costs depends on what it is. A refused **image** is left out of the report (a transparent
 pixel takes its place) and a notice under the report names its address, so the rest of the
