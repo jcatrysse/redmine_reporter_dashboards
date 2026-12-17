@@ -53,8 +53,8 @@ module RedmineReporterDashboards
           end
 
           case refusal(liquid_context)
-          when :count then "more than #{MAX_CODES_PER_RENDER} QR codes in one report, so the text was printed"
-          when :time then "the QR codes of this report took over #{MAX_MS_PER_RENDER / 1000} s, so the text was printed"
+          when :count then "more than #{MAX_CODES_PER_RENDER} QR codes in one document, so the text was printed"
+          when :time then "the QR codes of this document took over #{MAX_MS_PER_RENDER / 1000} s, so the text was printed"
           end
         end
 

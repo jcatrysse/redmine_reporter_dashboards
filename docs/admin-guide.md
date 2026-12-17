@@ -407,7 +407,9 @@ fails with a message naming it, rather than drawing with a library nobody checke
 template's own `integrity` attribute on a `<script>` or stylesheet is checked the same way.
 A host line keeps working as before, with one exception: **on a host that has a pinned URL,
 only its pinned URLs are fetched**, even when the host is listed as a line of its own. Another
-file there, or the pinned file spelled differently, is refused and the report says why. Pins
+file there, or the pinned file spelled differently, is refused and the report says why. That
+includes what a pinned stylesheet itself refers to on that host (a font, an image): pin those
+URLs as well, or the report fails naming them. Pins
 count only under External; under Redmine an allowlist of pins alone behaves as Bundled, and the
 page says so. Below the field, the page lists each entry and whether it is pinned; a URL without a hash, or a hash of the wrong length, is listed under the
 warning instead. The template linter's "Library loaded from a CDN" warning is silent for a

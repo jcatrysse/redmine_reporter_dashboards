@@ -532,6 +532,19 @@ module RedmineReporterDashboards
         it 'renders nothing for nil' do
           expect(render('[{{ nothing | qr_code }}]')).to eq('[]')
         end
+
+        # Round 3b: a require that failed is not tried again on every call.
+        it 'asks for rqrcode once per process, also when it cannot be loaded' do
+          known = Filters::QrCode.instance_variable_get(:@available)
+          Filters::QrCode.instance_variable_set(:@available, nil)
+          allow(Filters::QrCode).to receive(:require).with('rqrcode').and_raise(LoadError)
+
+          3.times { expect(Filters::QrCode.available?).to be(false) }
+
+          expect(Filters::QrCode).to have_received(:require).once
+        ensure
+          Filters::QrCode.instance_variable_set(:@available, known)
+        end
       end
 
       # Regression, 2026-11-25: `Support.each` called `each_with_object`, which a drop that

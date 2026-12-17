@@ -171,7 +171,8 @@ After a security review of round 3, asked by the coordinator:
   `lib.min.js?v=1`, `/./lib.min.js` or a percent-encoded spelling of the pinned file arrives
   through the host line with no hash check. The alternative (a host line wins) keeps more
   templates working and leaves the pin as decoration. The settings page and the admin guide say
-  it; the refusal names the reason.
+  it; the refusal names the reason. It includes what a pinned stylesheet refers to on its own
+  host (fonts, images): those need pins of their own, or the report fails naming them.
 - **`| qr_code` is bounded in bytes** (500), in codes (100) and in time (2 s) per render, and asks
   the render's own deadline before each code. Measured: the cost follows the bytes.
 - **Pins outside External are shown as such**: "Only under External" in the list, and the

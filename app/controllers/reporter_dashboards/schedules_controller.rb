@@ -178,7 +178,7 @@ module ReporterDashboards
                                                  notify_owner: false)
 
       if result.ok?
-        flash[:notice] = l(:notice_reporter_schedule_test_sent, mail: User.current.mail)
+        flash[:notice] = ERB::Util.html_escape(l(:notice_reporter_schedule_test_sent, mail: User.current.mail))
       else
         flash[:error] = ERB::Util.html_escape(l(:error_reporter_schedule_test_failed, message: result.error))
       end
