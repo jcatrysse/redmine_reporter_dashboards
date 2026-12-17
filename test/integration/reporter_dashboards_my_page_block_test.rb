@@ -197,6 +197,20 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
     assert_payload_is_text(frame['srcdoc'], 'My page')
   end
 
+  # Round 4, point 8: without the plugin's stylesheet the frame had no `width: 100%` and was
+  # the browser's default 300 px wide inside a full-width block. RED on d272706.
+  def test_the_block_loads_the_stylesheet_that_sizes_the_frame
+    configure_block(my_page_template)
+
+    get '/my/page'
+
+    assert_response :success
+    assert css_select("#block-#{BLOCK} iframe.reporter-report-frame").any?
+    links = css_select("#block-#{BLOCK} link[rel=stylesheet]").map { |node| node['href'] }
+    assert(links.any? { |href| href.include?('redmine_reporter_dashboards') },
+           "the block must load the plugin stylesheet, found #{links.inspect}")
+  end
+
   def test_a_script_in_a_template_does_not_become_markup_in_my_page
     configure_block(my_page_template(content: '<script>alert(1)</script>'))
 

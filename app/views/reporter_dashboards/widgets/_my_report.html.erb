@@ -75,6 +75,9 @@
       it guards itself against being initialised twice, so three report widgets on one page
       still install one listener. %>
   <%= javascript_include_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
+  <%# Round 4, point 8: the stylesheet too, for the same reason. Without it the frame had no
+      `width: 100%` and was the browser's default 300 px wide inside a full-width block. %>
+  <%= stylesheet_link_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
   <%# Build H1 — this reader's remembered state for the block (see the project partial). %>
   <% rrd_state = RedmineReporterDashboards::UserStateScope.for_rendered(
        actor: user, scope_key: RedmineReporterDashboards::UserStateScope.my_page_key(block),

@@ -16,6 +16,8 @@ template that can cover spent time.
   non-ASCII character made the asset pass and the escaping pass slow down with the square of
   the report's size: a 300-row list in a My page block took more than 30 s. Both passes are
   now linear.
+- **A report in a My page block uses the full width of the block.** The block did not load
+  the plugin's stylesheet, so the report frame was 300 px wide and a wide list was cut off.
 
 ### Usability fixes, round 3
 
