@@ -409,6 +409,22 @@ class ReporterDashboardsSchedulesControllerTest < Redmine::ControllerTest
 
   # Round 3b: core renders a flash as HTML. A render failure names the template's URLs, and
   # an URL can carry markup; the flash shows it as text.
+  # Round 3b: the notice names the user's own address, and Redmine's address format allows
+  # markup in it; core escapes the same notice in AdminController#test_email.
+  def test_a_sent_test_names_the_address_as_text
+    EmailAddress.where(user_id: @author.id, is_default: true)
+                .update_all(address: '<svg/onload=alert(1)>@example.net')
+    RedmineReporterDashboards::Reporting::ScheduledDelivery.any_instance
+      .stubs(:call)
+      .returns(RedmineReporterDashboards::Scheduling::Runner::Delivered.new(
+                 recipients_count: 1, document_count: 1, bytes_total: 10
+               ))
+
+    post :test_send, params: { project_id: @project.id, id: @schedule.id }
+
+    assert_includes flash[:notice], '&lt;svg/onload=alert(1)&gt;@example.net'
+  end
+
   def test_a_failed_test_send_shows_the_failure_as_text
     @template.update_columns(content: '<script src="https://x.example/&lt;img src=x onerror=alert(1)&gt;"></script>')
 
