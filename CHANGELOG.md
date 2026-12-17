@@ -10,6 +10,23 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Usability fixes, round 3
+
+- **A script or stylesheet can be pinned to its hash.** A line of the asset host allowlist
+  may be a full https URL followed by its `sha256-`, `sha384-` or `sha512-` hash. Under the
+  External policy that one file is fetched, even from a host that is not listed, and only
+  when its content has that hash; otherwise the report fails and names the file. A
+  template's own `integrity` attribute is checked the same way. The settings page lists each
+  entry and whether it is pinned, and the linter's CDN warning is silent for a pinned URL.
+  Host lines work as before.
+- **`| qr_code`** prints a text or URL as an inline SVG QR code, drawn on the server, so it
+  works in the browser and in the PDF without network access. The "Issue document" starter
+  shows one under each issue.
+- **"Manage project dashboard tabs" alone no longer opens Project settings**: tabs are managed
+  on the dashboard. Roles that open the settings tab through reports, schedules or mail keep
+  it.
+- Validation messages in the dashboard-tab and share-link flashes are escaped.
+
 ### Usability fixes, round 2
 
 - **A template can be made global and moved** from its edit form: "For all projects" for an
