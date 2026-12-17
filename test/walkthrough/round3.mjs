@@ -24,7 +24,7 @@
 //   Q01 manager   New template from "One document per issue": the QR code under issue 1
 //   N01 admin     language Nederlands: the asset settings list in Dutch, then back to English
 //
-// WALK_WIDTHS defaults to 1366,1024,400.
+// WALK_WIDTHS defaults to 1366,1024,400. WALK_ONLY=N01 walks the Dutch step alone.
 import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { Walker } from './lib.mjs';
@@ -81,8 +81,14 @@ async function menuLink(t, cls) {
     await t.settle();
     return;
   }
-  await toggle.click();
-  await t.page.locator(`.flyout-menu a.${cls}`).first().click();
+  if (phone) {
+    await toggle.click();
+    await t.page.locator(`.flyout-menu a.${cls}`).first().click();
+  } else {
+    // Redmine 7 keeps the account links in the avatar menu at the top right.
+    await t.page.locator('#account .dropdown-trigger').click();
+    await t.page.locator(`#account a.${cls}`).first().click();
+  }
   await t.settle();
 }
 
@@ -259,18 +265,23 @@ async function walk(t) {
     await t.shot('Q01', 'Issue 1 with its QR code under it', await reportFacts(t));
   });
 
+  await walkDutch(t);
+}
+
+// N01 on its own as well (WALK_ONLY=N01), so it can be walked again without the rest.
+async function walkDutch(t) {
   await t.login('admin');
   await t.step('N01', 'The asset settings in Dutch', async () => {
     await menuLink(t, 'my-account');
     await t.page.selectOption('#user_language', 'nl');
-    await t.page.locator('#my_account_form input[type=submit]').click();
+    await t.page.locator('#my_account_form input[type=submit]:visible').first().click();
     await t.settle();
     await openPluginSettings(t);
     await saveAssets(t, `${PINNED} ${PINNED_HASH}\ncdn.example.org`);
     await t.shot('N01', 'Asset settings in Dutch: the entries list and its columns', await assetFacts(t));
     await menuLink(t, 'my-account');
     await t.page.selectOption('#user_language', 'en');
-    await t.page.locator('#my_account_form input[type=submit]').click();
+    await t.page.locator('#my_account_form input[type=submit]:visible').first().click();
     await t.settle();
   });
 }
@@ -280,7 +291,7 @@ for (const browser of BROWSERS) {
     seed();
     const t = new Walker(browser, width, OUT);
     await t.start();
-    await walk(t);
+    await (process.env.WALK_ONLY === 'N01' ? walkDutch(t) : walk(t));
     const records = await t.done();
     const failed = records.filter(r => r.failed);
     console.log(`${browser} ${width}: ${records.length} records, ${failed.length} failed` +

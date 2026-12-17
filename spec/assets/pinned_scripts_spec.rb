@@ -234,7 +234,7 @@ module RedmineReporterDashboards
 
             expect(resolution.refusals.map(&:reason)).to eq(
               ['has an integrity attribute and refers to other files, so its embedded copy differs ' \
-               'from the file it names; it can only be embedded as a <style> block, and this ' \
+               'from the file it names; it can only be embedded as a style element, and this ' \
                'element cannot be']
             ), capabilities.inspect
           end

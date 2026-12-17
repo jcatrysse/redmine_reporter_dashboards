@@ -632,7 +632,7 @@ module RedmineReporterDashboards
       def refuse_rewritten_integrity(reference, state)
         state.refuse(reference,
                      'has an integrity attribute and refers to other files, so its embedded copy ' \
-                     'differs from the file it names; it can only be embedded as a <style> block, ' \
+                     'differs from the file it names; it can only be embedded as a style element, ' \
                      'and this element cannot be')
         nil
       end
