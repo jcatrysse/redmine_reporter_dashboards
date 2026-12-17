@@ -138,8 +138,8 @@ class ReporterProjectPagesController < ApplicationController
 
   # BUILD I — A REPORT WIDGET SAVED HERE IS MARKED AS THIS PLUGIN'S. The importer repoints
   # every report widget whose settings lack `report_template_origin: 'rrd'`, reading the
-  # stored id as a redmine_reporter id; a widget saved through this form holds one of OUR ids
-  # and was being repointed to an unrelated copy on every migration run.
+  # stored id as an id of the old reporter plugin; a widget saved through this form holds
+  # one of OUR ids and was being repointed to an unrelated copy on every migration run.
   #
   # Server-side and keyed on the template id being PRESENT in this save: a save that does not
   # name the key (a crafted request that only changes the query) must not claim a legacy id
