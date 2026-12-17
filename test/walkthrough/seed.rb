@@ -107,6 +107,9 @@ harbour = walk_project('harbour', 'Harbour survey 2026', BOTH)
 north   = walk_project('harbour-north', 'North quay', BOTH - %w[reporter_dashboards_reports], parent: harbour)
 fleet   = walk_project('fleet', 'Fleet maintenance', BOTH)
 plain   = walk_project('plain', 'Office move', BOTH - %w[reporter_project_dashboards reporter_dashboards_reports])
+# Each new root project renumbers the nested set (roots sort by name), so the objects above
+# hold stale lft/rgt; on a fresh database `north.root` was then nil when its issues were saved.
+[harbour, north, fleet, plain].each(&:reload)
 
 def member!(user, project, roles)
   m = Member.find_by(user_id: user.id, project_id: project.id) || Member.new(principal: user, project: project)
