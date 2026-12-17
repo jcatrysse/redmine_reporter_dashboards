@@ -158,8 +158,32 @@ And for this round:
    literal lists, the script, and system tests in two browsers. That is the M the audit
    sized, not a small change.
 
+## Round 3b, 2026-12-17
+
+After a security review of round 3, asked by the coordinator:
+
+- **Every message the plugin interpolates into a flash is escaped** (a failed test send of a
+  schedule, a snapshot or ad-hoc mail failure without a sentence of its own, a dashboard save
+  failure, the preflight's engine list), as round 3 did for the older four. A render failure
+  names the template's URLs, and a URL can carry markup.
+- **Class B, the default built: a host that has a pinned URL admits only its pinned URLs**
+  under External, even when the host is listed as a line of its own. Otherwise
+  `lib.min.js?v=1`, `/./lib.min.js` or a percent-encoded spelling of the pinned file arrives
+  through the host line with no hash check. The alternative (a host line wins) keeps more
+  templates working and leaves the pin as decoration. The settings page and the admin guide say
+  it; the refusal names the reason.
+- **`| qr_code` is bounded in bytes** (500), in codes (100) and in time (2 s) per render, and asks
+  the render's own deadline before each code. Measured: the cost follows the bytes.
+- **Pins outside External are shown as such**: "Only under External" in the list, and the
+  collapse warning says pins count only there.
+- **An uploaded element whose `integrity` was checked here is rebuilt without `integrity` and
+  `crossorigin`.** Unconfirmed on Gotenberg (not available in the build container): the engine
+  might otherwise refuse the integrity check on a file it serves under its own path. The rebuilt
+  form cannot fail that way.
+
 ## Open, for Jan
 
+- **Should a host with a pin admit only its pinned URLs?** Built as yes (round 3b, above).
 - **Should External accept only pinned scripts?** Built as NOT enforced: a script on a
   listed host is still fetched without a hash, so existing templates keep working.
   Recommendation: enforce it for scripts (and only scripts) in the next release. A host line

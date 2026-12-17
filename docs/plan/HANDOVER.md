@@ -20,6 +20,14 @@ they fool you.
 
 **LEARNED IN UX ROUND 3 (2026-12-17), SHORT.**
 
+- **UNCONFIRMED: the upload model (Gotenberg) and `integrity`.** An uploaded script or stylesheet
+  whose `integrity` this process checked is rebuilt without `integrity` and `crossorigin`
+  (`Resolver#checked_element`), because Chromium in Gotenberg might refuse a cross-origin
+  integrity check on a file served under its own path and leave the library out silently.
+  Neither the failure nor the fix was measured: Gotenberg is not in the build container. An
+  element with other attributes (`defer`, `type`) keeps them all, integrity included, and is the
+  case to measure first.
+
 - **MySQL in this image has empty time-zone tables**: `CONVERT_TZ(..., 'Europe/Brussels')` is
   NULL and five `aggregate_options` unit tests fail on MySQL, on the base as well. Load them
   once: `mysql_tzinfo_to_sql /usr/share/zoneinfo | sudo mysql mysql`. Then 0 failures.
