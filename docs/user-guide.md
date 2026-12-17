@@ -161,8 +161,12 @@ Three things sit under the editor:
 
 ### Version history
 
-Every save keeps the previous body. The template's page lists its versions with who saved
-each one and when, and you can look at any of them.
+Every save of a new body is kept as a version. **History**, on the edit page, lists the
+versions with who saved each one and when, as a wiki page's history does: pick two and
+**View differences**, or **Rollback to this version**, which saves that body as a new version
+and keeps every earlier one. A template saved before this history existed keeps its previous
+body as the first version the next time it is saved. Who may edit a template may read its
+history; nobody else.
 
 ## Reading a report
 

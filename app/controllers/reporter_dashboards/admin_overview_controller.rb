@@ -34,6 +34,8 @@ module ReporterDashboards
     # UX-06 — the same check boxes, menu and bulk form as a project's template list.
     include TemplateBulk
     helper :context_menus
+    # UX-09 — the history of a global template, as a project template has it.
+    include TemplateHistory
 
     Schedule = RedmineReporterDashboards::Schedule
     ShareLink = RedmineReporterDashboards::ShareLink
@@ -66,7 +68,8 @@ module ReporterDashboards
 
     before_action :require_admin
     before_action :find_filter_project, only: [:index]
-    before_action :find_global_template, only: [:edit_template, :update_template]
+    before_action :find_global_template, only: [:edit_template, :update_template, :template_history,
+                                                :template_diff, :template_restore]
     before_action :find_preview_base, only: [:preview_template]
     before_action :find_schedule, only: [:update_schedule, :destroy_schedule]
     before_action :find_share_link, only: [:revoke_share_link]
@@ -154,6 +157,23 @@ module ReporterDashboards
       run_preview(@preview_project)
       # A FAILED PREVIEW IS STILL A 200, for the reason `TemplatesController#preview` gives.
       render_preview(:ok)
+    end
+
+    # ------------------------------------------------------------------ UX-09, history
+
+    def template_history
+      load_history
+      render 'reporter_dashboards/templates/history'
+    end
+
+    def template_diff
+      load_diff
+      render 'reporter_dashboards/templates/diff' unless performed?
+    end
+
+    def template_restore
+      restore_version
+      redirect_to edit_reporter_dashboards_admin_template_path(@template) unless performed?
     end
 
     # ------------------------------------------------------------------ UX-06, bulk
@@ -268,6 +288,16 @@ module ReporterDashboards
       end
     end
     helper_method :bulk_url
+
+    def history_url(kind, extra = {})
+      case kind
+      when :edit then edit_reporter_dashboards_admin_template_path(@template)
+      when :history then template_history_reporter_dashboards_admin_path(@template, extra)
+      when :diff then template_diff_reporter_dashboards_admin_path(@template, extra)
+      when :restore then template_restore_reporter_dashboards_admin_path(@template, extra)
+      end
+    end
+    helper_method :history_url
 
     def reporter_admin_edit_path(template)
       return edit_reporter_dashboards_admin_template_path(template) if template.project.nil?

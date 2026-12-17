@@ -43,6 +43,8 @@ module ReporterDashboards
     include TemplateAuthoring
     # UX-06 — check boxes, the right-click menu and the bulk edit form on the template list.
     include TemplateBulk
+    # UX-09 — the history of a template's body, a diff, and a restore.
+    include TemplateHistory
     helper :context_menus
 
     # The pages are reached from the project settings tab, so Settings stays marked (UX-02),
@@ -53,9 +55,10 @@ module ReporterDashboards
     before_action :require_reports_module
     before_action :authorize
     before_action :find_template, only: [:show, :document, :edit, :update, :destroy,
-                                         :export]
+                                         :export, :history, :diff, :restore]
     before_action :require_create_permission, only: [:new, :create]
-    before_action :require_edit_permission, only: [:edit, :update, :destroy, :export]
+    before_action :require_edit_permission, only: [:edit, :update, :destroy, :export, :history,
+                                                   :diff, :restore]
     before_action :require_import_permissions, only: [:import, :import_apply]
     before_action :find_preview_base, only: [:preview]
     before_action :find_bulk_templates_here, only: [:context_menu, :bulk_edit, :bulk_update,
@@ -173,6 +176,21 @@ module ReporterDashboards
       # serving the page. §9b.2 puts the diagnostics view "in the editor, next to the
       # code", and a 5xx would let a proxy or a fetch() wrapper replace it with its own.
       render :preview
+    end
+
+    # ------------------------------------------------------------------ UX-09, history
+
+    def history
+      load_history
+    end
+
+    def diff
+      load_diff
+    end
+
+    def restore
+      restore_version
+      redirect_to edit_project_reporter_template_path(@project, @template) unless performed?
     end
 
     # ------------------------------------------------------------------ UX-06, bulk
@@ -402,6 +420,17 @@ module ReporterDashboards
       end
     end
     helper_method :bulk_url
+
+    # Where the history page's links and forms go, on this page.
+    def history_url(kind, extra = {})
+      case kind
+      when :edit then edit_project_reporter_template_path(@project, @template)
+      when :history then history_project_reporter_template_path(@project, @template, extra)
+      when :diff then diff_project_reporter_template_path(@project, @template, extra)
+      when :restore then restore_project_reporter_template_path(@project, @template, extra)
+      end
+    end
+    helper_method :history_url
 
     def find_template
       @template = Template.where(project_id: in_scope_project_ids).find(params[:id])

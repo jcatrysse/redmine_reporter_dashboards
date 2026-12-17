@@ -1,0 +1,25 @@
+<%#
+  UX-09 — two versions of a template's body compared, with core's word diff
+  (`Redmine::Helpers::Diff`, the one the wiki uses; it escapes every word), in core's
+  `pre.text-diff`.
+%>
+<div class="contextual">
+  <%= link_to sprite_icon('history', l(:label_history)), history_url(:history), class: 'icon icon-history' %>
+</div>
+
+<% rrd_crumb = @project ? [l(:label_reporter_template_plural), project_reporter_templates_path(@project)]
+                        : [l(:label_reporter_admin_overview), reporter_dashboards_admin_path(tab: 'templates')] %>
+<%= title rrd_crumb, [reporter_template_heading_name(@template), history_url(:edit)],
+          [l(:label_history), history_url(:history)], l(:label_view_diff) %>
+
+<p>
+  <% [@diff_from, @diff_to].each_with_index do |side, index| %>
+    <% if index == 1 %>&#8594;<% end %>
+    <strong>
+      <%= side[:label] == :current ? l(:label_reporter_template_version_current) : "##{history_number(side[:label])}" %>
+    </strong>
+    <em>(<%= [side[:label] == :current ? nil : side[:label].author&.name, format_time(side[:at])].compact.join(', ') %>)</em>
+  <% end %>
+</p>
+
+<pre class="text-diff"><%= @diff.to_html %></pre>

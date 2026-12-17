@@ -440,8 +440,9 @@ module RedmineReporterDashboards
 
         expect(templates.exist?).to be(true)
         expect(templates.public_actions.sort)
-          .to eq(%i[bulk_destroy bulk_edit bulk_update context_menu create destroy document
-                    edit export import import_apply index new preview show update])
+          .to eq(%i[bulk_destroy bulk_edit bulk_update context_menu create destroy diff
+                    document edit export history import import_apply index new preview
+                    restore show update])
       end
 
       it 'sees a controller in a SUBDIRECTORY, under its namespaced name' do
@@ -966,13 +967,15 @@ module RedmineReporterDashboards
             [:edit_own_reporter_dashboards_templates,
              { :'reporter_dashboards/templates' => [:edit, :update, :destroy, :preview,
                                                     :export, :context_menu, :bulk_edit,
-                                                    :bulk_update, :bulk_destroy] },
+                                                    :bulk_update, :bulk_destroy, :history,
+                                                    :diff, :restore] },
              { require: :member }],
             [:edit_reporter_dashboards_templates,
              { :'reporter_dashboards/templates' => [:edit, :update, :destroy, :preview,
                                                     :export, :import, :import_apply,
                                                     :context_menu, :bulk_edit, :bulk_update,
-                                                    :bulk_destroy] },
+                                                    :bulk_destroy, :history, :diff,
+                                                    :restore] },
              { require: :member }],
             [:manage_public_reporter_dashboards_templates,
              { :'reporter_dashboards/templates' => [:new, :create, :edit, :update] },
@@ -1209,7 +1212,7 @@ module RedmineReporterDashboards
 
         it 'requires an edit permission for everything that changes or reveals content' do
           expect(templates.actions_guarded_by(:require_edit_permission))
-            .to eq(%i[edit update destroy export])
+            .to eq(%i[edit update destroy export history diff restore])
         end
 
         it 'requires BOTH authoring permissions for import' do

@@ -1,0 +1,66 @@
+<%#
+  UX-09 — the history of a template's body, in the layout of core's wiki history
+  (`app/views/wiki/history.html.erb`): two radio columns choose the versions to compare,
+  "View differences" opens the diff, and "Rollback to this version" restores one as a NEW
+  version. The row whose body is the template's current one is marked; when no stored
+  version holds the current body (an import overwrote it), a "current" row stands for it.
+  `history_url` is the page's own (a project's template, or a global one in Administration).
+%>
+<% rrd_crumb = @project ? [l(:label_reporter_template_plural), project_reporter_templates_path(@project)]
+                        : [l(:label_reporter_admin_overview), reporter_dashboards_admin_path(tab: 'templates')] %>
+<%= title rrd_crumb, [reporter_template_heading_name(@template), history_url(:edit)], l(:label_history) %>
+
+<% rrd_current_row = @versions.empty? || (@version_pages.page == 1 && @versions.first.content_digest != @current_digest) %>
+<% rrd_ids = (rrd_current_row ? [ReporterDashboards::TemplateHistory::CURRENT] : []) + @versions.map { |v| v.id.to_s } %>
+<% rrd_show_diff = rrd_ids.size > 1 %>
+<%= form_tag(history_url(:diff), method: :get, id: 'reporter-template-history') do %>
+  <% if rrd_show_diff %>
+    <p><%= submit_tag l(:label_view_diff), name: nil %></p>
+  <% end %>
+  <table class="list wiki-page-versions">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th></th>
+        <th></th>
+        <th><%= l(:field_updated_on) %></th>
+        <th><%= l(:field_author) %></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% rrd_ids.each_with_index do |id, index| %>
+        <% version = @versions.find { |v| v.id.to_s == id } %>
+        <tr class="wiki-page-version <%= cycle('odd', 'even') %>">
+          <td class="id">
+            <% if version %>
+              <%= @version_count - @version_pages.offset - @versions.index(version) %>
+            <% else %>
+              <%= l(:label_reporter_template_version_current) %>
+            <% end %>
+          </td>
+          <td class="checkbox">
+            <%= radio_button_tag('version', id, index.zero?, id: "cb-#{index}") if rrd_show_diff && index < rrd_ids.size - 1 %>
+          </td>
+          <td class="checkbox">
+            <%= radio_button_tag('version_from', id, index == 1, id: "cbto-#{index}") if rrd_show_diff && index.positive? %>
+          </td>
+          <td class="updated_on"><%= format_time(version ? version.created_at : @template.updated_at) %></td>
+          <td class="author"><%= link_to_user(version.author) if version&.author %></td>
+          <td class="buttons">
+            <% if version.nil? || version.content_digest == @current_digest %>
+              <em class="info"><%= l(:label_reporter_template_version_is_current) %></em>
+            <% else %>
+              <%= link_to l(:button_rollback), history_url(:restore, version: version.id),
+                          method: :post, data: { confirm: l(:text_are_you_sure) } %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  <% if rrd_show_diff %>
+    <p><%= submit_tag l(:label_view_diff), name: nil %></p>
+  <% end %>
+  <span class="pagination"><%= pagination_links_full @version_pages, @version_count %></span>
+<% end %>

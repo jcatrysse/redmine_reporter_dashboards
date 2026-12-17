@@ -7,6 +7,8 @@
 <% end %>
 
 <div class="contextual">
+  <%= link_to reporter_dashboard_icon('history', l(:label_history)),
+              history_project_reporter_template_path(@project, @template), class: 'icon icon-history' %>
   <%= link_to reporter_dashboard_icon('download', l(:label_reporter_template_export)),
               export_project_reporter_template_path(@project, @template),
               class: 'icon icon-download' %>

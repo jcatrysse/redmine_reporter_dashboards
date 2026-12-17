@@ -119,10 +119,43 @@ module ReporterDashboards
       saved = false
       Template.transaction(requires_new: true) do
         apply_visibility(template)
-        saved = template.save
+        saved = save_recording_version(template)
         raise ActiveRecord::Rollback unless saved
       end
       saved
+    end
+
+    # UX-09 — EVERY SAVE OF A NEW BODY IS A VERSION, written in the same transaction as the
+    # save so a template cannot change without its history. The version holds the saved body
+    # and who saved it. A template whose previous body is not the newest version (made before
+    # this history existed, or changed by an import) gets that body kept first, stamped with
+    # the time it was last saved and no author, because nobody here knows who wrote it.
+    def save_recording_version(template)
+      saved = false
+      Template.transaction(requires_new: true) do
+        saved = template.save
+        raise ActiveRecord::Rollback unless saved
+
+        record_version(template)
+      end
+      saved
+    end
+
+    def record_version(template)
+      created = template.previously_new_record?
+      return unless created || template.saved_change_to_content?
+
+      versions = RedmineReporterDashboards::TemplateVersion.where(template_id: template.id)
+      unless created
+        previous = template.attribute_before_last_save('content')
+        newest = versions.order(created_at: :desc, id: :desc).first
+        if !previous.nil? &&
+           (newest.nil? || newest.content_digest != RedmineReporterDashboards::TemplateVersion.digest_for(previous))
+          versions.create!(content: previous, author_id: nil,
+                           created_at: template.attribute_before_last_save('updated_at') || template.created_at)
+        end
+      end
+      versions.create!(content: template.content, author_id: User.current.id)
     end
 
     # ------------------------------------------------------------------ UX-04, where it lives

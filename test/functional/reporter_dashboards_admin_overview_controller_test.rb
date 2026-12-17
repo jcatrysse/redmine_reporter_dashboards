@@ -525,6 +525,29 @@ class ReporterDashboardsAdminOverviewControllerTest < ActionController::TestCase
     assert one.reload.enabled
   end
 
+  # UX-09 — a global template's history, in Administration, as a project template has it.
+  def test_a_global_template_has_its_history_and_a_restore_here
+    global = template!('Global overview')
+    old = RedmineReporterDashboards::TemplateVersion.create!(template_id: global.id,
+                                                             content: '<p>older</p>')
+    as_admin
+
+    get :edit_template, params: { id: global.id }
+    assert_select "a.icon-history[href=?]", "/admin/reporter_dashboards/templates/#{global.id}/history"
+
+    get :template_history, params: { id: global.id }
+    assert_response :success
+    assert_select 'table.wiki-page-versions'
+
+    post :template_restore, params: { id: global.id, version: old.id }
+    assert_redirected_to "/admin/reporter_dashboards/templates/#{global.id}/edit"
+    assert_equal '<p>older</p>', global.reload.content
+
+    as_non_admin
+    get :template_history, params: { id: global.id }
+    assert_response :forbidden
+  end
+
   def test_an_invalid_global_template_re_renders_the_editor
     as_admin
 
