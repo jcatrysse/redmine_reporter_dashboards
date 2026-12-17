@@ -209,6 +209,7 @@ pt:
   label_reporter_report_failed_engine: "O motor de rendição não conseguiu produzir este documento"
   label_reporter_report_failed_assets: "Este relatório não foi produzido: um ficheiro a que se refere não pôde ser incluído"
   label_reporter_report_refused: "Esta exportação foi recusada"
+  text_reporter_report_too_many_documents: "Este relatório geraria %{count} documentos; o limite é %{limit}. Escolha acima uma consulta guardada ou menos tarefas, ou peça a um administrador para aumentar o limite."
   label_reporter_report_frame: "Saída do relatório"
   text_reporter_link_refused: "Esta ligação não foi aberta porque não conduz a uma página deste Redmine:"
   label_reporter_report_diagnostic_code: "Código"

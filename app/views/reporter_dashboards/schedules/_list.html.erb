@@ -49,7 +49,7 @@
             <%# A DISABLED SCHEDULE IS STILL LISTED AND SAYS SO. Hiding it is how somebody
                 spends an afternoon wondering where a report they switched off went. %>
             <% unless schedule.enabled %>
-              <span class="tag"><%= l(:label_reporter_schedule_disabled) %></span>
+              <span class="badge badge-status-locked"><%= l(:label_reporter_schedule_disabled) %></span>
             <% end %>
           </td>
           <td><%= reporter_schedule_repeat_label(schedule) %></td>

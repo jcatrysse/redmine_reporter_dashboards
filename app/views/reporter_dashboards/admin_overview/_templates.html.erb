@@ -40,7 +40,7 @@
           <td class="name">
             <%= reporter_admin_template_link(template) %>
             <% unless template.enabled %>
-              <span class="tag"><%= l(:label_reporter_template_disabled) %></span>
+              <span class="badge badge-status-locked"><%= l(:label_reporter_template_disabled) %></span>
             <% end %>
           </td>
           <td><%= reporter_admin_project_link(template.project_id, template.project) %></td>

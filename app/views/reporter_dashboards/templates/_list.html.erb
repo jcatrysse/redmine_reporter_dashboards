@@ -41,12 +41,14 @@
               <%= check_box_tag('ids[]', template.id, false, id: nil) if rrd_row_editable %>
             </td>
           <% end %>
-          <td>
+          <%# UX-03 — `name` and `description`, so core's list styles start them at the left. %>
+          <td class="name">
             <%= link_to template.name, project_reporter_template_path(project, template) %>
             <%# A DISABLED TEMPLATE IS STILL LISTED AND SAYS SO. Hiding it would leave its
                 author looking for something they can see in the editor and not here. %>
+            <%# UX-13 — core's badges: grey for a state, as a locked project shows. %>
             <% unless template.enabled %>
-              <span class="tag"><%= l(:label_reporter_template_disabled) %></span>
+              <span class="badge badge-status-locked"><%= l(:label_reporter_template_disabled) %></span>
             <% end %>
             <%# T-45 — A GLOBAL TEMPLATE IS LISTED IN EVERY PROJECT, so it says so. Without
                 the marker the same name appears in several projects' lists and a reader
@@ -54,10 +56,10 @@
                 and editing it is admin-only, which is a surprise worth signalling before
                 somebody presses Edit rather than after. %>
             <% if template.project_id.nil? %>
-              <span class="tag"><%= l(:label_reporter_template_global) %></span>
+              <span class="badge badge-status-open"><%= l(:label_reporter_template_global) %></span>
             <% end %>
           </td>
-          <td><%= template.description %></td>
+          <td class="description"><%= template.description %></td>
           <td><%= l(:"label_reporter_template_output_#{template.output}") %></td>
           <td><%= reporter_template_visibility_label(template) %></td>
           <td><%= link_to_user(template.author) %></td>
@@ -70,10 +72,13 @@
                 this plugin's existing D-3 shim: `sprite_icon` exists on 6+ and RAISES on
                 5.1, and the shim already answers that question in one place.
               %>
+              <%# UX-32 — icon-only with a title, as core's own row actions on an issue's time
+                  entries, so both stay on screen at phone width. %>
               <%= link_to reporter_dashboard_icon('edit', l(:button_edit)),
                           edit_project_reporter_template_path(project, template),
-                          class: 'icon icon-edit' %>
-              <%= delete_link project_reporter_template_path(project, template) %>
+                          class: 'icon-only icon-edit', title: l(:button_edit) %>
+              <%= delete_link project_reporter_template_path(project, template),
+                              class: 'icon-only icon-del', title: l(:button_delete) %>
             <% end %>
           </td>
         </tr>

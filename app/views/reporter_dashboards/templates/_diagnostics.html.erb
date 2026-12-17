@@ -23,9 +23,10 @@
 %>
 <div class="flash error" id="reporter-report-diagnostic">
   <p><strong><%= reporter_diagnostic_headline(diagnostic) %></strong></p>
-  <p><%= diagnostic.message %></p>
+  <p><%= reporter_diagnostic_message(diagnostic) %></p>
 </div>
 
+<%# UX-16 — the values start at the left (core's `td.name`), as a fact sheet reads. %>
 <table class="list">
   <tbody>
     <%# FR-58 NAMES THE TEMPLATE FIRST, and until T-30 this panel did not.
@@ -35,36 +36,36 @@
     <% if diagnostic.template_name.present? %>
       <tr>
         <th><%= l(:label_reporter_template) %></th>
-        <td><%= diagnostic.template_name %></td>
+        <td class="name"><%= diagnostic.template_name %></td>
       </tr>
     <% end %>
     <tr>
       <th><%= l(:label_reporter_report_diagnostic_code) %></th>
-      <td><%= diagnostic.code %></td>
+      <td class="name"><%= diagnostic.code %></td>
     </tr>
     <% if diagnostic.line %>
       <tr>
         <th><%= l(:label_reporter_report_diagnostic_line) %></th>
-        <td><%= diagnostic.line %></td>
+        <td class="name"><%= diagnostic.line %></td>
       </tr>
     <% end %>
     <% if diagnostic.engine %>
       <tr>
         <th><%= l(:label_reporter_preflight_engine_version) %></th>
-        <td><%= diagnostic.engine %> <%= diagnostic.engine_version %></td>
+        <td class="name"><%= diagnostic.engine %> <%= diagnostic.engine_version %></td>
       </tr>
     <% end %>
     <% if diagnostic.duration_ms %>
       <tr>
         <th><%= l(:label_reporter_preflight_duration) %></th>
-        <td><%= diagnostic.duration_ms %> ms</td>
+        <td class="name"><%= diagnostic.duration_ms %> ms</td>
       </tr>
     <% end %>
     <tr>
       <th><%= l(:label_reporter_report_diagnostic_correlation_id) %></th>
       <%# The one value a reader is asked to quote in a bug report, so it is selectable
           text rather than part of a sentence. %>
-      <td><code><%= diagnostic.correlation_id %></code></td>
+      <td class="name"><code><%= diagnostic.correlation_id %></code></td>
     </tr>
   </tbody>
 </table>

@@ -209,6 +209,7 @@ pl:
   label_reporter_report_failed_engine: "Silnik renderujący nie zdołał utworzyć tego dokumentu"
   label_reporter_report_failed_assets: "Ten raport nie został utworzony: nie udało się osadzić pliku, do którego się odwołuje"
   label_reporter_report_refused: "Ten eksport został odrzucony"
+  text_reporter_report_too_many_documents: "Ten raport utworzyłby %{count} dokumentów; limit wynosi %{limit}. Wybierz powyżej zapisane zapytanie lub mniej zagadnień albo poproś administratora o podniesienie limitu."
   label_reporter_report_frame: "Wynik raportu"
   text_reporter_link_refused: "Ten link nie został otwarty, ponieważ nie prowadzi do strony tego Redmine'a:"
   label_reporter_report_diagnostic_code: "Kod"

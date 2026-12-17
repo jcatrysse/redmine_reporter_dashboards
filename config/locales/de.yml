@@ -209,6 +209,7 @@ de:
   label_reporter_report_failed_engine: "Die Render-Engine konnte dieses Dokument nicht erzeugen"
   label_reporter_report_failed_assets: "Dieser Bericht wurde nicht erzeugt: eine Datei, auf die er verweist, konnte nicht eingebunden werden"
   label_reporter_report_refused: "Dieser Export wurde abgelehnt"
+  text_reporter_report_too_many_documents: "Dieser Bericht würde %{count} Dokumente erzeugen; die Grenze liegt bei %{limit}. Wählen Sie oben eine gespeicherte Abfrage oder weniger Tickets, oder bitten Sie einen Administrator, die Grenze zu erhöhen."
   label_reporter_report_frame: "Berichtsausgabe"
   text_reporter_link_refused: "Dieser Link wurde nicht geöffnet, weil er nicht auf eine Seite dieses Redmine führt:"
   label_reporter_report_diagnostic_code: "Code"

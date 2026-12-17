@@ -67,7 +67,8 @@
                 gives a correlation id. %>
             <td><code><%= finding.position %></code></td>
             <td><code><%= finding.rule %></code></td>
-            <td>
+            <%# UX-16 — a sentence, so it starts at the left (core's `td.description`). %>
+            <td class="description">
               <%= finding.message %>
               <% if finding.count > 1 %>
                 <em class="info"><%= l(:text_reporter_lint_repeated, count: finding.count) %></em>

@@ -670,7 +670,20 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_select 'td', text: /This project/
     # The marker, because the same name otherwise appears in every project's list with no
     # way to tell one shared report from several identically named ones.
-    assert_select 'span.tag', text: I18n.t(:label_reporter_template_global)
+    # UX-13: core's badge, in the name cell that core's lists start at the left (UX-03).
+    assert_select 'td.name span.badge', text: I18n.t(:label_reporter_template_global)
+  end
+
+  # UX-03, UX-32: core's cell classes, and row actions that are icons with a title.
+  def test_the_list_uses_cores_cell_classes_and_icon_only_actions
+    template = create_template(description: 'Weekly numbers')
+    grant(:view_reporter_dashboards_reports, :edit_reporter_dashboards_templates)
+
+    get :index, params: { project_id: @project.identifier }
+
+    assert_select 'td.description', text: 'Weekly numbers'
+    assert_select "td.buttons a.icon-only.icon-edit[title=?][href$='/#{template.id}/edit']", 'Edit'
+    assert_select 'td.buttons a.icon-only.icon-del[title=?]', 'Delete'
   end
 
   def test_a_global_template_can_be_opened_where_it_used_to_404
@@ -1417,6 +1430,26 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert documents > cap, 'the fixture did not produce a batch over the cap'
     assert_include "#{documents} documents", response.body
     assert_include "the limit is #{cap}", response.body
+  end
+
+  # UX-16 — one sentence in the reader's language, saying what to do; the facts start at the
+  # left as core's fact cells do.
+  def test_the_cap_refusal_is_one_translated_sentence
+    create_issues_past_the_cap
+    template = create_template(output: 'per_record')
+    grant(:view_reporter_dashboards_reports)
+    documents = Issue.visible(@jsmith).where(project_id: @project.id).count
+    cap = RedmineReporterDashboards::Render::BatchGuard::DEFAULT_MAX_DOCUMENTS
+    @jsmith.update!(language: 'nl')
+
+    get :show, params: { project_id: @project.identifier, id: template.id }
+
+    assert_response :unprocessable_entity
+    assert_select '#reporter-report-diagnostic p',
+                  text: "Dit rapport zou #{documents} documenten maken; de limiet is #{cap}. " \
+                        'Kies hierboven een opgeslagen query of minder issues, of vraag een ' \
+                        'beheerder de limiet te verhogen.'
+    assert_select 'table.list td.name code'
   end
 
   # And it refused BEFORE rendering. A refusal that first renders fifty PDFs is not a

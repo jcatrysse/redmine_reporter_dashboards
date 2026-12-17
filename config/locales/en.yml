@@ -209,6 +209,7 @@ en:
   label_reporter_report_failed_engine: "The render engine could not produce this document"
   label_reporter_report_failed_assets: "This report was not produced: a file it refers to could not be included"
   label_reporter_report_refused: "This export was refused"
+  text_reporter_report_too_many_documents: "This report would make %{count} documents; the limit is %{limit}. Choose a saved query or fewer issues above, or ask an administrator to raise the limit."
   label_reporter_report_frame: "Report output"
   text_reporter_link_refused: "This link was not opened because it does not lead to a page of this Redmine:"
   label_reporter_report_diagnostic_code: "Code"

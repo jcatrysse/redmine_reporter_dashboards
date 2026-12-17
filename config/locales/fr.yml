@@ -209,6 +209,7 @@ fr:
   label_reporter_report_failed_engine: "Le moteur de rendu n'a pas pu produire ce document"
   label_reporter_report_failed_assets: "Ce rapport n'a pas été produit : un fichier auquel il fait référence n'a pas pu être inclus"
   label_reporter_report_refused: "Cet export a été refusé"
+  text_reporter_report_too_many_documents: "Ce rapport produirait %{count} documents ; la limite est de %{limit}. Choisissez ci-dessus une requête enregistrée ou moins de demandes, ou demandez à un administrateur d'augmenter la limite."
   label_reporter_report_frame: "Sortie du rapport"
   text_reporter_link_refused: "Ce lien n'a pas été ouvert, car il ne mène pas à une page de ce Redmine :"
   label_reporter_report_diagnostic_code: "Code"
