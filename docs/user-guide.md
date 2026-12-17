@@ -138,6 +138,12 @@ projects**, as on a saved query: a global template is listed in every project. A
 refused while schedules or share links in other projects use the template, because they
 would stop working; making it global strands nothing.
 
+### Copying one
+
+**Copy**, in the list or on the edit page, opens a new template filled in from the one you
+copy, named "(copy)" and private to you; nothing is saved until **Create**. Copying needs the
+right to edit the original, because it shows its body.
+
 ### Changing several at once
 
 Tick templates in the list (or the box in the header for all of them) and right-click, as in

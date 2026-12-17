@@ -674,6 +674,51 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_select 'td.name span.badge', text: I18n.t(:label_reporter_template_global)
   end
 
+  # UX-17 — Copy prefills a new, private template from one the user may edit; Create saves it.
+  def test_copy_prefills_a_private_template_and_create_saves_it
+    source = create_template(name: 'Quarterly', content: '<p>{{ project.name }}</p>',
+                             visibility: Template::VISIBILITY_PUBLIC, orientation: 'landscape')
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :edit_reporter_dashboards_templates)
+
+    get :index, params: { project_id: @project.identifier }
+    assert_select "a.icon-copy[href=?]", "/projects/#{@project.identifier}/reporter/templates/new?copy=#{source.id}"
+
+    get :new, params: { project_id: @project.identifier, copy: source.id }
+    assert_response :success
+    assert_select 'input#template_name[value=?]', 'Quarterly (copy)'
+    assert_select 'textarea#template_content', text: '<p>{{ project.name }}</p>'
+
+    assert_difference -> { Template.count }, 1 do
+      post :create, params: { project_id: @project.identifier,
+                              template: template_params(name: 'Quarterly (copy)',
+                                                        content: '<p>{{ project.name }}</p>') }
+    end
+    assert_equal [Template::VISIBILITY_PUBLIC, Template::VISIBILITY_PRIVATE],
+                 [source.reload.visibility, Template.order(:id).last.visibility]
+  end
+
+  # The body is code: copying it needs the edit rights an export needs on the source.
+  def test_copying_a_template_one_may_not_edit_is_refused
+    source = create_template(author: @dlopper, visibility: Template::VISIBILITY_PUBLIC)
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :edit_own_reporter_dashboards_templates)
+
+    get :new, params: { project_id: @project.identifier, copy: source.id }
+
+    assert_response :forbidden
+  end
+
+  def test_copying_an_invisible_template_is_a_404
+    source = create_template(author: @dlopper, visibility: Template::VISIBILITY_PRIVATE)
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :edit_reporter_dashboards_templates)
+
+    get :new, params: { project_id: @project.identifier, copy: source.id }
+
+    assert_response :not_found
+  end
+
   # UX-14 — the sidebar lists what this installation can reach, and tells apart two groups
   # that share a variable name.
   def test_the_template_reference_lists_reachable_objects_with_distinct_names

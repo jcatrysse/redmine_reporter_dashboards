@@ -139,6 +139,7 @@ en:
   label_reporter_template: "Report template"
   label_reporter_template_plural: "Report templates"
   label_reporter_template_new: "New report template"
+  label_reporter_template_copy_name: "%{name} (copy)"
   label_reporter_templates_bulk_edit: "Bulk edit selected report templates"
   label_reporter_template_version_current: "Current"
   label_reporter_template_version_is_current: "the current body"

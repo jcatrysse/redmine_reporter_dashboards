@@ -95,7 +95,9 @@ module ReporterDashboards
       @template = Template.new(project_id: @project.id,
                                author_id: User.current.id,
                                visibility: Template::VISIBILITY_PRIVATE)
-      apply_starter
+      params[:copy].present? ? apply_copy : apply_starter
+      return if performed?
+
       lint_editor
     end
 
@@ -477,6 +479,25 @@ module ReporterDashboards
       @template.source = @starter.source
       @template.output = @starter.output
       @template.content = StarterGallery.body(@starter)
+    end
+
+    # ------------------------------------------------------------------ UX-17, copy
+
+    # `?copy=<id>` prefills the form from a template in scope, as core's Copy does for roles
+    # and trackers: the exported fields (the bundle's set, so a copy is what an export and an
+    # import would give) and the extra lists, named "<name> (copy)", private, this project's.
+    # Nothing is saved until Create. Copying reveals the body, so it needs the edit rights an
+    # export needs on the source; a template this user cannot see is a 404, as on `#show`.
+    def apply_copy
+      source = Template.where(project_id: in_scope_project_ids).find_by(id: params[:copy].to_s)
+      return render_404 if source.nil? || !source.visible?(User.current)
+      return deny_access unless source.editable_by?(User.current)
+
+      fields = Reporting::Exchange::EXPORTED_FIELDS & Template.column_names
+      @template.attributes = source.attributes.slice(*fields)
+      @template[:extra_lists] = source[:extra_lists] if Template.extra_lists_supported?
+      @template.name = l(:label_reporter_template_copy_name, name: source.name)
+                       .to_s[0, Template::MAX_STRING]
     end
 
     # ------------------------------------------------------------------ T-37, the lint

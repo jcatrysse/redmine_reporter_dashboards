@@ -139,6 +139,7 @@ pl:
   label_reporter_template: "Szablon raportu"
   label_reporter_template_plural: "Szablony raportów"
   label_reporter_template_new: "Nowy szablon raportu"
+  label_reporter_template_copy_name: "%{name} (kopia)"
   label_reporter_templates_bulk_edit: "Masowa edycja szablonów raportów"
   label_reporter_template_version_current: "Bieżąca"
   label_reporter_template_version_is_current: "bieżąca treść"

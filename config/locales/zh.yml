@@ -139,6 +139,7 @@ zh:
   label_reporter_template: "报表模板"
   label_reporter_template_plural: "报表模板"
   label_reporter_template_new: "新建报表模板"
+  label_reporter_template_copy_name: "%{name}（副本）"
   label_reporter_templates_bulk_edit: "批量修改选中的报表模板"
   label_reporter_template_version_current: "当前"
   label_reporter_template_version_is_current: "当前内容"

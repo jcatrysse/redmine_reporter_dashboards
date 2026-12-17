@@ -139,6 +139,7 @@ pt-BR:
   label_reporter_template: "Modelo de relatório"
   label_reporter_template_plural: "Modelos de relatório"
   label_reporter_template_new: "Novo modelo de relatório"
+  label_reporter_template_copy_name: "%{name} (cópia)"
   label_reporter_templates_bulk_edit: "Edição em massa dos modelos de relatório selecionados"
   label_reporter_template_version_current: "Atual"
   label_reporter_template_version_is_current: "o conteúdo atual"

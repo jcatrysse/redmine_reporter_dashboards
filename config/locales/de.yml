@@ -139,6 +139,7 @@ de:
   label_reporter_template: "Berichtsvorlage"
   label_reporter_template_plural: "Berichtsvorlagen"
   label_reporter_template_new: "Neue Berichtsvorlage"
+  label_reporter_template_copy_name: "%{name} (Kopie)"
   label_reporter_templates_bulk_edit: "Alle ausgewählten Berichtsvorlagen bearbeiten"
   label_reporter_template_version_current: "Aktuell"
   label_reporter_template_version_is_current: "der aktuelle Inhalt"

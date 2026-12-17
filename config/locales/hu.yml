@@ -139,6 +139,7 @@ hu:
   label_reporter_template: "Jelentéssablon"
   label_reporter_template_plural: "Jelentéssablonok"
   label_reporter_template_new: "Új jelentéssablon"
+  label_reporter_template_copy_name: "%{name} (másolat)"
   label_reporter_templates_bulk_edit: "A kiválasztott jelentéssablonok kötegelt szerkesztése"
   label_reporter_template_version_current: "Jelenlegi"
   label_reporter_template_version_is_current: "a jelenlegi tartalom"

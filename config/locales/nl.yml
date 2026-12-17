@@ -139,6 +139,7 @@ nl:
   label_reporter_template: "Rapportsjabloon"
   label_reporter_template_plural: "Rapportsjablonen"
   label_reporter_template_new: "Nieuw rapportsjabloon"
+  label_reporter_template_copy_name: "%{name} (kopie)"
   label_reporter_templates_bulk_edit: "Geselecteerde rapportsjablonen in bulk bewerken"
   label_reporter_template_version_current: "Huidig"
   label_reporter_template_version_is_current: "de huidige inhoud"
