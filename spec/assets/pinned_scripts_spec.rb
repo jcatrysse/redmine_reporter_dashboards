@@ -122,6 +122,20 @@ module RedmineReporterDashboards
                                        'https://cdn.example/npm/lib@1.0.1/lib.min.js')).to be(false)
         end
 
+        # Round 3b: otherwise another spelling of the pinned file arrives through the host line
+        # with no hash check, and the pin protects nothing.
+        it 'admits on a pinned host only the pinned URLs, even when the host is listed too' do
+          policy = policy_from("cdn.example\n#{PIN_URL} #{sri(PIN_LIBRARY)}")
+
+          expect(policy.fetch_allowed?(:third_party, 'cdn.example', PIN_URL)).to be(true)
+          ["#{PIN_URL}?v=1", PIN_URL.sub('/lib.min.js', '/./lib.min.js'),
+           PIN_URL.sub('lib.min.js', 'lib%2Emin.js'), 'https://cdn.example/other.js'].each do |variant|
+            expect(policy.fetch_allowed?(:third_party, 'cdn.example', variant)).to be(false), variant
+          end
+          expect(policy_from("cdn.example\nother.example\n#{PIN_URL} #{sri(PIN_LIBRARY)}")
+                   .fetch_allowed?(:third_party, 'other.example', 'https://other.example/x.js')).to be(true)
+        end
+
         it 'does not let a pin widen a mode that fetches no third-party files' do
           %w[bundled redmine].each do |mode|
             policy = policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}", mode: mode)
@@ -170,6 +184,26 @@ module RedmineReporterDashboards
           Resolver.new(policy: policy, local_store: LocalStore.new(roots: {}),
                        engine_capabilities: capabilities, fetcher: fetcher, origin: origin)
                   .call(html)
+        end
+
+        it 'refuses another spelling of the pinned file on a listed host, saying why' do
+          variant = "#{PIN_URL}?v=1"
+          resolution = resolve(%(<script src="#{variant}"></script>),
+                               policy: policy_from("cdn.example\n#{PIN_URL} #{sri(PIN_LIBRARY)}"),
+                               bytes: PIN_OTHER)
+
+          expect(resolution.refusals.map(&:reason))
+            .to eq(['the host has pinned URLs in asset_allowlist and this is not one of them: on ' \
+                    'such a host only the pinned URLs are fetched (cdn.example)'])
+          expect(resolution.body).not_to include(PIN_OTHER)
+        end
+
+        it 'says that pins count only under External when they are all Redmine mode has' do
+          resolution = resolve(%(<script src="/app.js"></script>),
+                               policy: policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}", mode: 'redmine'))
+
+          expect(resolution.refusals.first.reason)
+            .to include('asset_allowlist lists no host and its pinned URLs count only under external')
         end
 
         it 'inlines a pinned script whose bytes have the pinned hash' do
@@ -229,15 +263,25 @@ module RedmineReporterDashboards
           css = 'a { background: url(https://cdn.example/i.png) } /* </style> */'
           html = %(<link rel="stylesheet" href="https://cdn.example/s.css" integrity="#{sri(css)}">)
 
-          [[:asset_inline], [:asset_upload]].each do |capabilities|
-            resolution = resolve(html, policy: policy_from('cdn.example'), bytes: css, capabilities: capabilities)
+          resolution = resolve(html, policy: policy_from('cdn.example'), bytes: css)
 
-            expect(resolution.refusals.map(&:reason)).to eq(
-              ['has an integrity attribute and refers to other files, so its embedded copy differs ' \
-               'from the file it names; it can only be embedded as a style element, and this ' \
-               'element cannot be']
-            ), capabilities.inspect
-          end
+          expect(resolution.refusals.map(&:reason)).to eq(
+            ['has an integrity attribute and refers to other files, so its embedded copy differs ' \
+             'from the file it names; it can only be embedded as a style element, and this ' \
+             'element cannot be']
+          )
+        end
+
+        # Round 3b: uploaded, the checked element is rebuilt without its integrity attribute.
+        it 'uploads the same checked stylesheet as a plain link without integrity' do
+          css = 'a { background: url(https://cdn.example/i.png) } /* </style> */'
+          html = %(<link rel="stylesheet" href="https://cdn.example/s.css" integrity="#{sri(css)}">)
+
+          resolution = resolve(html, policy: policy_from('cdn.example'), bytes: css,
+                                     capabilities: [:asset_upload])
+
+          expect(resolution.refusals).to eq([])
+          expect(resolution.body).to match(/\A<link rel="stylesheet" href="rrd-asset-[0-9a-f]{32}\.\w+">\z/)
         end
 
         it 'embeds the same checked stylesheet as a block where it can' do
@@ -248,6 +292,28 @@ module RedmineReporterDashboards
 
           expect(resolution.refusals).to eq([])
           expect(resolution.body).to start_with('<style>')
+        end
+
+        # Round 3b: on the upload path a checked element loses integrity and crossorigin, which
+        # an engine loading the file under its own path might refuse.
+        it 'uploads a checked script as a plain element, without integrity and crossorigin' do
+          html = %(<script src="#{PIN_URL}" integrity="#{sri(PIN_LIBRARY)}" crossorigin="anonymous"></script>)
+
+          resolution = resolve(html, policy: policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}"),
+                                     capabilities: [:asset_upload])
+
+          expect(resolution.refusals).to eq([])
+          expect(resolution.body).to match(%r{\A<script src="rrd-asset-[0-9a-f]{32}\.js"></script>\z})
+          expect(resolution.assets.values.map { |asset| asset.fetch('bytes') }).to eq([PIN_LIBRARY])
+        end
+
+        it 'keeps the attributes of an uploaded script that carries something else as well' do
+          html = %(<script src="#{PIN_URL}" integrity="#{sri(PIN_LIBRARY)}" defer></script>)
+
+          resolution = resolve(html, policy: policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}"),
+                                     capabilities: [:asset_upload])
+
+          expect(resolution.body).to include('integrity=', 'defer')
         end
 
         it 'checks the first of two integrity attributes, the one a browser reads' do

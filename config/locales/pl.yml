@@ -88,14 +88,16 @@ pl:
   label_reporter_asset_policy_external: "Zewn\u0119trzne \u2014 pobieraj tylko z host\u00F3w z listy dozwolonych"
   text_reporter_asset_policy_info: "Skąd pochodzą obrazy, arkusze stylów i czcionki używane w raporcie. „Wbudowane” czyta je z dysku, więc silnik renderujący nigdy nie korzysta z sieci. Szablon nie może tego zmienić."
   label_reporter_asset_allowlist: "Lista dozwolonych host\u00F3w zasob\u00F3w"
-  text_reporter_asset_allowlist_info: "Jedna nazwa hosta w wierszu, bez schematu, portu, ścieżki i znaków wieloznacznych. Albo pełny adres URL https, a po nim jego skrót (sha256-…, sha384-… lub sha512-…): wtedy dozwolony jest tylko ten plik i zostaje odrzucony, gdy jego zawartość się zmieni. Puste pole oznacza, że każda zasada działa jak „Wbudowane”."
+  text_reporter_asset_allowlist_info: "Jedna nazwa hosta w wierszu, bez schematu, portu, ścieżki i znaków wieloznacznych. Albo pełny adres URL https, a po nim jego skrót (sha256-…, sha384-… lub sha512-…): wtedy dozwolony jest tylko ten plik i zostaje odrzucony, gdy jego zawartość się zmieni. Puste pole oznacza, że każda zasada działa jak „Wbudowane”. Z hosta z przypiętym adresem URL pobierane są tylko przypięte adresy, nawet jeśli host też jest na liście."
   label_reporter_asset_allowlist_entry: "Wpis"
   label_reporter_asset_allowlist_pinned: "Przypięty do skrótu"
+  text_reporter_asset_pin_inactive: "Tylko w trybie Zewnętrzne"
   label_reporter_asset_inline_max_bytes: "Osadzaj zasoby do (bajt\u00F3w)"
   text_reporter_asset_inline_max_bytes_info: "Większe zasoby są przekazywane obok dokumentu zamiast być w nim osadzone. To ustawienie kosztowe, nie limit."
   label_reporter_asset_max_bytes: "Odrzucaj zasoby powy\u017Cej (bajt\u00F3w)"
   text_reporter_asset_max_bytes_info: "Większe zasoby są odrzucane: raport kończy się błędem i wskazuje zasób."
   text_reporter_asset_policy_collapsed: "Lista dozwolonych host\u00F3w jest pusta, wi\u0119c %{mode} zachowuje si\u0119 obecnie dok\u0142adnie jak \u201EWbudowane\u201D i nic nie jest pobierane z sieci. Dodaj co najmniej jedn\u0105 nazw\u0119 hosta, aby ustawienie zadzia\u0142a\u0142o."
+  text_reporter_asset_policy_collapsed_pins: "Lista dozwolonych hostów nie zawiera nazwy hosta, a przypięte adresy URL działają tylko w trybie Zewnętrzne, więc %{mode} działa teraz dokładnie jak „Wbudowane” i nic nie jest pobierane przez sieć. Dodaj nazwę hosta lub wybierz Zewnętrzne."
   text_reporter_asset_settings_dropped: "Niekt\u00F3rych zapisanych warto\u015Bci nie uda\u0142o si\u0119 u\u017Cy\u0107; obowi\u0105zuj\u0105 warto\u015Bci domy\u015Blne:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

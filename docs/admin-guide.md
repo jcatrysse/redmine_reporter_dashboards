@@ -405,8 +405,11 @@ Under External that one URL is fetched even when its host is not listed, and onl
 content has exactly that hash: a file that changed at its address is refused and the report
 fails with a message naming it, rather than drawing with a library nobody checked. A
 template's own `integrity` attribute on a `<script>` or stylesheet is checked the same way.
-A host line keeps working as before. Below the field, the page lists each entry and whether
-it is pinned; a URL without a hash, or a hash of the wrong length, is listed under the
+A host line keeps working as before, with one exception: **on a host that has a pinned URL,
+only its pinned URLs are fetched**, even when the host is listed as a line of its own. Another
+file there, or the pinned file spelled differently, is refused and the report says why. Pins
+count only under External; under Redmine an allowlist of pins alone behaves as Bundled, and the
+page says so. Below the field, the page lists each entry and whether it is pinned; a URL without a hash, or a hash of the wrong length, is listed under the
 warning instead. The template linter's "Library loaded from a CDN" warning is silent for a
 URL that is allowed and pinned.
 

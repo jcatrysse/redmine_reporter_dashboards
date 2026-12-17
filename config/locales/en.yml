@@ -88,14 +88,16 @@ en:
   label_reporter_asset_policy_external: "External \u2014 fetch from allowlisted hosts only"
   text_reporter_asset_policy_info: "Where the images, stylesheets and fonts a report uses come from. Bundled reads them from disk, so the render engine never touches the network. A template cannot change this."
   label_reporter_asset_allowlist: "Asset host allowlist"
-  text_reporter_asset_allowlist_info: "One host name per line: no scheme, port, path or wildcard. Or a full https URL followed by its hash (sha256-…, sha384-… or sha512-…): that one file is then allowed, and refused when its content changes. Empty means every policy behaves as Bundled."
+  text_reporter_asset_allowlist_info: "One host name per line: no scheme, port, path or wildcard. Or a full https URL followed by its hash (sha256-…, sha384-… or sha512-…): that one file is then allowed, and refused when its content changes. Empty means every policy behaves as Bundled. On a host with a pinned URL, only its pinned URLs are fetched, even if the host is listed too."
   label_reporter_asset_allowlist_entry: "Entry"
   label_reporter_asset_allowlist_pinned: "Pinned to a hash"
+  text_reporter_asset_pin_inactive: "Only under External"
   label_reporter_asset_inline_max_bytes: "Embed assets up to (bytes)"
   text_reporter_asset_inline_max_bytes_info: "Larger assets travel next to the document instead of inside it. A cost setting, not a limit."
   label_reporter_asset_max_bytes: "Refuse assets above (bytes)"
   text_reporter_asset_max_bytes_info: "Larger assets are refused: the report fails and names the asset."
   text_reporter_asset_policy_collapsed: "The asset host allowlist is empty, so %{mode} currently behaves exactly as Bundled and nothing is fetched over the network. Add at least one host name for it to take effect."
+  text_reporter_asset_policy_collapsed_pins: "The asset host allowlist lists no host name, and pinned URLs are used only under External, so %{mode} currently behaves exactly as Bundled and nothing is fetched over the network. Add a host name, or choose External."
   text_reporter_asset_settings_dropped: "Some saved values could not be used, and the defaults are in force instead:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

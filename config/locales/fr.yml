@@ -88,14 +88,16 @@ fr:
   label_reporter_asset_policy_external: "Externes — récupérer uniquement depuis les hôtes autorisés"
   text_reporter_asset_policy_info: "D'où viennent les images, feuilles de style et polices utilisées par un rapport. « Embarquées » les lit sur le disque, si bien que le moteur de rendu ne touche jamais le réseau. Un modèle ne peut pas le modifier."
   label_reporter_asset_allowlist: "Hôtes de ressources autorisés"
-  text_reporter_asset_allowlist_info: "Un nom d'hôte par ligne, sans schéma, port, chemin ni joker. Ou une URL https complète suivie de son empreinte (sha256-…, sha384-… ou sha512-…) : seul ce fichier est alors autorisé, et il est refusé si son contenu change. Si la liste est vide, toutes les politiques se comportent comme « Embarquées »."
+  text_reporter_asset_allowlist_info: "Un nom d'hôte par ligne, sans schéma, port, chemin ni joker. Ou une URL https complète suivie de son empreinte (sha256-…, sha384-… ou sha512-…) : seul ce fichier est alors autorisé, et il est refusé si son contenu change. Si la liste est vide, toutes les politiques se comportent comme « Embarquées ». Sur un hôte ayant une URL épinglée, seules les URL épinglées sont récupérées, même si l'hôte est aussi listé."
   label_reporter_asset_allowlist_entry: "Entrée"
   label_reporter_asset_allowlist_pinned: "Épinglé à une empreinte"
+  text_reporter_asset_pin_inactive: "Uniquement avec Externes"
   label_reporter_asset_inline_max_bytes: "Intégrer les ressources jusqu'à (octets)"
   text_reporter_asset_inline_max_bytes_info: "Les ressources plus volumineuses accompagnent le document au lieu d'y être intégrées. Un réglage de coût, pas une limite."
   label_reporter_asset_max_bytes: "Refuser les ressources au-delà de (octets)"
   text_reporter_asset_max_bytes_info: "Les ressources plus volumineuses sont refusées : le rapport échoue et nomme la ressource."
   text_reporter_asset_policy_collapsed: "La liste des hôtes de ressources autorisés est vide : %{mode} se comporte donc actuellement exactement comme Embarquées et rien n'est récupéré sur le réseau. Ajoutez au moins un nom d'hôte pour que cela prenne effet."
+  text_reporter_asset_policy_collapsed_pins: "La liste des hôtes autorisés ne contient aucun nom d'hôte, et les URL épinglées ne servent qu'avec Externes : %{mode} se comporte donc exactement comme « Embarquées » et rien n'est récupéré sur le réseau. Ajoutez un nom d'hôte ou choisissez Externes."
   text_reporter_asset_settings_dropped: "Certaines valeurs enregistrées n'ont pas pu être utilisées ; les valeurs par défaut s'appliquent à la place :"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

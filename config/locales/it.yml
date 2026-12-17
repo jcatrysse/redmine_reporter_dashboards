@@ -88,14 +88,16 @@ it:
   label_reporter_asset_policy_external: "Esterno \u2014 scarica solo dagli host in elenco consentito"
   text_reporter_asset_policy_info: "Da dove provengono le immagini, i fogli di stile e i caratteri usati da un report. «Incorporate» li legge dal disco, così il motore di rendering non accede mai alla rete. Un modello non può modificarlo."
   label_reporter_asset_allowlist: "Elenco host consentiti per le risorse"
-  text_reporter_asset_allowlist_info: "Un nome host per riga, senza schema, porta, percorso né caratteri jolly. Oppure un URL https completo seguito dal suo hash (sha256-…, sha384-… o sha512-…): è consentito solo quel file, che viene rifiutato se il suo contenuto cambia. Se vuoto, ogni politica si comporta come «Incorporate»."
+  text_reporter_asset_allowlist_info: "Un nome host per riga, senza schema, porta, percorso né caratteri jolly. Oppure un URL https completo seguito dal suo hash (sha256-…, sha384-… o sha512-…): è consentito solo quel file, che viene rifiutato se il suo contenuto cambia. Se vuoto, ogni politica si comporta come «Incorporate». Da un host con un URL vincolato si scaricano solo gli URL vincolati, anche se l'host è presente anche nell'elenco."
   label_reporter_asset_allowlist_entry: "Voce"
   label_reporter_asset_allowlist_pinned: "Vincolato a un hash"
+  text_reporter_asset_pin_inactive: "Solo con Esterno"
   label_reporter_asset_inline_max_bytes: "Incorpora risorse fino a (byte)"
   text_reporter_asset_inline_max_bytes_info: "Le risorse più grandi accompagnano il documento invece di essere incorporate. È un'impostazione di costo, non un limite."
   label_reporter_asset_max_bytes: "Rifiuta risorse oltre (byte)"
   text_reporter_asset_max_bytes_info: "Le risorse più grandi vengono rifiutate: il report non viene prodotto e indica la risorsa."
   text_reporter_asset_policy_collapsed: "L\u2019elenco host consentiti \u00E8 vuoto, quindi %{mode} si comporta attualmente esattamente come \u00ABIncorporate\u00BB e non viene scaricato nulla dalla rete. Aggiungere almeno un nome host perch\u00E9 abbia effetto."
+  text_reporter_asset_policy_collapsed_pins: "L'elenco host consentiti non contiene alcun nome host e gli URL vincolati valgono solo con Esterno, quindi %{mode} si comporta ora esattamente come «Incorporate» e nulla viene scaricato dalla rete. Aggiungete un nome host o scegliete Esterno."
   text_reporter_asset_settings_dropped: "Alcuni valori salvati non sono utilizzabili; sono in vigore i valori predefiniti:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

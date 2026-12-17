@@ -88,14 +88,16 @@ es:
   label_reporter_asset_policy_external: "Externo \u2014 descargar solo desde equipos de la lista de permitidos"
   text_reporter_asset_policy_info: "De dónde se obtienen las imágenes, hojas de estilo y tipografías que usa un informe. «Incluidos» las lee del disco, de modo que el motor de renderizado nunca toca la red. Una plantilla no puede cambiarlo."
   label_reporter_asset_allowlist: "Lista de equipos permitidos para recursos"
-  text_reporter_asset_allowlist_info: "Un nombre de equipo por línea, sin esquema, puerto, ruta ni comodines. O una URL https completa seguida de su hash (sha256-…, sha384-… o sha512-…): entonces se permite solo ese archivo, y se rechaza si su contenido cambia. Si la lista está vacía, todas las políticas se comportan como «Incluidos»."
+  text_reporter_asset_allowlist_info: "Un nombre de equipo por línea, sin esquema, puerto, ruta ni comodines. O una URL https completa seguida de su hash (sha256-…, sha384-… o sha512-…): entonces se permite solo ese archivo, y se rechaza si su contenido cambia. Si la lista está vacía, todas las políticas se comportan como «Incluidos». De un equipo con una URL fijada solo se descargan las URL fijadas, aunque el equipo también esté en la lista."
   label_reporter_asset_allowlist_entry: "Entrada"
   label_reporter_asset_allowlist_pinned: "Fijado a un hash"
+  text_reporter_asset_pin_inactive: "Solo con Externo"
   label_reporter_asset_inline_max_bytes: "Incrustar recursos de hasta (bytes)"
   text_reporter_asset_inline_max_bytes_info: "Los recursos más grandes viajan junto al documento en lugar de incrustados. Es un ajuste de coste, no un límite."
   label_reporter_asset_max_bytes: "Rechazar recursos por encima de (bytes)"
   text_reporter_asset_max_bytes_info: "Los recursos más grandes se rechazan: el informe falla y nombra el recurso."
   text_reporter_asset_policy_collapsed: "La lista de equipos permitidos est\u00E1 vac\u00EDa, por lo que %{mode} se comporta actualmente igual que \u00ABIncluidos\u00BB y no se descarga nada por la red. A\u00F1ada al menos un nombre de equipo para que surta efecto."
+  text_reporter_asset_policy_collapsed_pins: "La lista de equipos permitidos no contiene ningún nombre de equipo y las URL fijadas solo se usan con Externo, así que %{mode} se comporta ahora exactamente como «Incluidos» y no se descarga nada por la red. Añada un nombre de equipo o elija Externo."
   text_reporter_asset_settings_dropped: "Algunos valores guardados no se pudieron usar; en su lugar se aplican los predeterminados:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

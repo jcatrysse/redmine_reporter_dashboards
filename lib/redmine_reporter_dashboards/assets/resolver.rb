@@ -552,9 +552,14 @@ module RedmineReporterDashboards
 
       def policy_reason(reference)
         if policy.collapsed?
-          return 'asset_allowlist is empty, so asset_policy ' \
+          listed = policy.pins.empty? ? 'is empty' : 'lists no host and its pinned URLs count only under external'
+          return "asset_allowlist #{listed}, so asset_policy " \
                  "#{policy.mode} behaves as bundled and nothing is fetched " \
                  '(§5.1: misconfiguration fails closed)'
+        end
+        if policy.may_fetch?(reference.fetch_classification) && policy.pin_blocks?(reference.host, reference.url)
+          return 'the host has pinned URLs in asset_allowlist and this is not one of them: on such ' \
+                 "a host only the pinned URLs are fetched (#{reference.host})"
         end
         if policy.may_fetch?(reference.fetch_classification)
           return "the host is not in asset_allowlist (#{reference.host})"
@@ -725,7 +730,8 @@ module RedmineReporterDashboards
       end
 
       def upload!(reference, bytes, content_type, state)
-        return refuse_rewritten_integrity(reference, state) if rewritten_integrity?(reference, state)
+        element = checked_element(reference, state)
+        return refuse_rewritten_integrity(reference, state) if element.nil? && rewritten_integrity?(reference, state)
 
         name = asset_name(bytes, content_type)
         state.assets[name] ||= { 'bytes' => bytes, 'content_type' => content_type }.freeze
@@ -734,7 +740,32 @@ module RedmineReporterDashboards
         # The engine serves `request.assets` from memory under a path it controls, so the
         # document refers to the NAME. A relative reference is correct here and nowhere
         # else in this layer: the engine's interceptor is the base.
-        state.replace(reference.span, name)
+        if element
+          state.replace(reference.element_span, element.call(name))
+        else
+          state.replace(reference.span, name)
+        end
+      end
+
+      # THE UPLOAD FORM OF AN ELEMENT WHOSE `integrity` THIS PROCESS CHECKED (round 3b): the
+      # same element without `integrity` and `crossorigin`, because the check they ask for has
+      # been made, and an engine loading the uploaded file under its own path may refuse a
+      # cross-origin integrity check on it, leaving the library silently out. Not measured on
+      # Gotenberg (HANDOVER says so); this is the form that cannot fail that way. nil when the
+      # element carries anything else, which keeps the element as it was.
+      def checked_element(reference, state)
+        span = reference.element_span
+        return nil unless state.verified?(reference) && span && span.first && span.last
+        return nil unless structural_element?(reference, state)
+
+        case reference.usage
+        when :script
+          charset = reference.element_attributes['charset']
+          extra = charset.to_s.strip.empty? ? '' : %( charset="#{escape_attribute(charset)}")
+          ->(name) { %(<script src="#{escape_attribute(name)}"#{extra}></script>) }
+        when :stylesheet
+          ->(name) { %(<link rel="stylesheet" href="#{escape_attribute(name)}"#{media_attribute(reference)}>) }
+        end
       end
 
       # CONTENT-ADDRESSED, so a logo referenced twenty times is carried once and the

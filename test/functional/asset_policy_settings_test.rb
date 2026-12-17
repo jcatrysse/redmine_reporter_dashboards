@@ -179,6 +179,35 @@ class AssetPolicySettingsTest < ActionController::TestCase
     assert_select 'div.warning', text: /#{Regexp.escape(l(:label_reporter_asset_policy_external))}/
   end
 
+  PIN_LINE = 'https://cdn.example/lib.js sha384-' \
+             'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+
+  # Round 3: each entry, and whether it is pinned.
+  def test_the_page_lists_each_entry_and_whether_it_is_pinned
+    Setting.send(:"plugin_#{PLUGIN_ID}=",
+                 @original.merge('asset_policy' => 'external', 'asset_allowlist' => "other.example\n#{PIN_LINE}"))
+
+    get :plugin, params: { id: PLUGIN_ID }
+
+    assert_select '#reporter-asset-allowlist-entries tbody tr', 2
+    assert_select '#reporter-asset-allowlist-entries td', text: "#{l(:general_text_Yes)} (sha384)"
+    assert_select '#reporter-asset-allowlist-entries td', text: l(:general_text_No)
+  end
+
+  # Round 3b: outside External a pin allows nothing, and the page does not say "Yes".
+  def test_pins_alone_under_redmine_say_they_do_nothing_and_why_the_mode_collapsed
+    Setting.send(:"plugin_#{PLUGIN_ID}=",
+                 @original.merge('asset_policy' => 'redmine', 'asset_allowlist' => PIN_LINE))
+
+    get :plugin, params: { id: PLUGIN_ID }
+
+    assert_select '#reporter-asset-allowlist-entries td', text: l(:text_reporter_asset_pin_inactive)
+    assert_select '#reporter-asset-allowlist-entries td', text: /#{l(:general_text_Yes)}/, count: 0
+    assert_select 'div.warning',
+                  text: l(:text_reporter_asset_policy_collapsed_pins,
+                          mode: l(:label_reporter_asset_policy_redmine))
+  end
+
   def test_the_page_lists_a_value_it_had_to_drop
     Setting.send(:"plugin_#{PLUGIN_ID}=", @original.merge('inline_max_bytes' => '-1'))
 

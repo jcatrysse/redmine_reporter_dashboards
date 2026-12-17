@@ -88,14 +88,16 @@ nl:
   label_reporter_asset_policy_external: "Extern — alleen ophalen vanaf hosts op de toegestane lijst"
   text_reporter_asset_policy_info: "Waar de afbeeldingen, stylesheets en lettertypen van een rapport vandaan komen. Gebundeld leest ze van schijf, zodat de render-engine het netwerk nooit aanraakt. Een sjabloon kan dit niet wijzigen."
   label_reporter_asset_allowlist: "Toegestane assethosts"
-  text_reporter_asset_allowlist_info: "Eén hostnaam per regel, zonder schema, poort, pad of jokertekens. Of een volledige https-URL gevolgd door zijn hash (sha256-…, sha384-… of sha512-…): dan is alleen dat ene bestand toegestaan, en het wordt geweigerd zodra de inhoud verandert. Leeg betekent dat elk beleid zich gedraagt als Gebundeld."
+  text_reporter_asset_allowlist_info: "Eén hostnaam per regel, zonder schema, poort, pad of jokertekens. Of een volledige https-URL gevolgd door zijn hash (sha256-…, sha384-… of sha512-…): dan is alleen dat ene bestand toegestaan, en het wordt geweigerd zodra de inhoud verandert. Leeg betekent dat elk beleid zich gedraagt als Gebundeld. Van een host met een vastgezette URL worden alleen de vastgezette URL's opgehaald, ook als de host zelf ook in de lijst staat."
   label_reporter_asset_allowlist_entry: "Vermelding"
   label_reporter_asset_allowlist_pinned: "Vastgezet op een hash"
+  text_reporter_asset_pin_inactive: "Alleen onder Extern"
   label_reporter_asset_inline_max_bytes: "Assets inbedden tot (bytes)"
   text_reporter_asset_inline_max_bytes_info: "Grotere bestanden reizen naast het document mee in plaats van erin ingesloten te worden. Een kosteninstelling, geen limiet."
   label_reporter_asset_max_bytes: "Assets weigeren boven (bytes)"
   text_reporter_asset_max_bytes_info: "Grotere bestanden worden geweigerd: het rapport mislukt en noemt het bestand."
   text_reporter_asset_policy_collapsed: "De lijst met toegestane assethosts is leeg, dus %{mode} gedraagt zich nu exact als Gebundeld en er wordt niets over het netwerk opgehaald. Voeg minstens één hostnaam toe om het te laten werken."
+  text_reporter_asset_policy_collapsed_pins: "De lijst met toegestane assethosts bevat geen hostnaam, en vastgezette URL's tellen alleen onder Extern, dus %{mode} gedraagt zich nu exact als Gebundeld en er wordt niets over het netwerk opgehaald. Voeg een hostnaam toe of kies Extern."
   text_reporter_asset_settings_dropped: "Sommige opgeslagen waarden konden niet worden gebruikt; in plaats daarvan gelden de standaardwaarden:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

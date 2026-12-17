@@ -1127,7 +1127,7 @@ module RedmineReporterDashboards
 
         require_relative 'assets/policy'
         policy = RedmineReporterDashboards::Assets::Policy.from_settings(RedmineReporterDashboards.plugin_settings)
-        ->(url) { policy.may_fetch?(:third_party) && !policy.pin_for(url).nil? }
+        ->(url) { policy.pins_active? && !policy.pin_for(url).nil? }
       end
 
       # `{ 'issue' => [names…], … }` from the drop reference — the same declaration the editor's

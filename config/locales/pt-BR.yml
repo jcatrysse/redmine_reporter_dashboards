@@ -88,14 +88,16 @@ pt-BR:
   label_reporter_asset_policy_external: "Externo \u2014 baixar somente de hosts na lista de permiss\u00F5es"
   text_reporter_asset_policy_info: "De onde vêm as imagens, folhas de estilo e fontes que um relatório usa. «Empacotados» lê os arquivos do disco, então o mecanismo de renderização nunca acessa a rede. Um modelo não pode alterar isso."
   label_reporter_asset_allowlist: "Lista de hosts permitidos para recursos"
-  text_reporter_asset_allowlist_info: "Um nome de host por linha, sem esquema, porta, caminho nem curingas. Ou uma URL https completa seguida do seu hash (sha256-…, sha384-… ou sha512-…): só esse arquivo é permitido, e ele é recusado se o conteúdo mudar. Em branco, toda política se comporta como «Empacotados»."
+  text_reporter_asset_allowlist_info: "Um nome de host por linha, sem esquema, porta, caminho nem curingas. Ou uma URL https completa seguida do seu hash (sha256-…, sha384-… ou sha512-…): só esse arquivo é permitido, e ele é recusado se o conteúdo mudar. Em branco, toda política se comporta como «Empacotados». De um host com uma URL fixada, só as URLs fixadas são baixadas, mesmo que o host também esteja na lista."
   label_reporter_asset_allowlist_entry: "Entrada"
   label_reporter_asset_allowlist_pinned: "Fixado a um hash"
+  text_reporter_asset_pin_inactive: "Somente com Externo"
   label_reporter_asset_inline_max_bytes: "Incorporar recursos de at\u00E9 (bytes)"
   text_reporter_asset_inline_max_bytes_info: "Recursos maiores seguem ao lado do documento em vez de embutidos nele. É uma configuração de custo, não um limite."
   label_reporter_asset_max_bytes: "Recusar recursos acima de (bytes)"
   text_reporter_asset_max_bytes_info: "Recursos maiores são recusados: o relatório falha e informa o recurso."
   text_reporter_asset_policy_collapsed: "A lista de hosts permitidos est\u00E1 vazia, portanto %{mode} atualmente se comporta exatamente como \u00ABEmpacotados\u00BB e nada \u00E9 baixado pela rede. Adicione pelo menos um nome de host para que tenha efeito."
+  text_reporter_asset_policy_collapsed_pins: "A lista de hosts permitidos não tem nenhum nome de host, e URLs fixadas só valem com Externo, então %{mode} se comporta agora exatamente como «Empacotados» e nada é baixado pela rede. Adicione um nome de host ou escolha Externo."
   text_reporter_asset_settings_dropped: "Alguns valores salvos n\u00E3o puderam ser usados; os padr\u00F5es est\u00E3o em vigor:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

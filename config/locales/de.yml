@@ -88,14 +88,16 @@ de:
   label_reporter_asset_policy_external: "Extern \u2014 nur von Hosts auf der Positivliste laden"
   text_reporter_asset_policy_info: "Woher die Bilder, Stylesheets und Schriften eines Berichts kommen. „Gebündelt“ liest sie von der Festplatte, sodass die Render-Engine nie das Netzwerk berührt. Eine Vorlage kann das nicht ändern."
   label_reporter_asset_allowlist: "Positivliste f\u00FCr Asset-Hosts"
-  text_reporter_asset_allowlist_info: "Ein Hostname pro Zeile, ohne Schema, Port, Pfad oder Platzhalter. Oder eine vollständige https-URL, gefolgt von ihrem Hash (sha256-…, sha384-… oder sha512-…): Dann ist genau diese Datei erlaubt, und sie wird abgelehnt, sobald sich ihr Inhalt ändert. Leer bedeutet: Jede Richtlinie verhält sich wie „Gebündelt“."
+  text_reporter_asset_allowlist_info: "Ein Hostname pro Zeile, ohne Schema, Port, Pfad oder Platzhalter. Oder eine vollständige https-URL, gefolgt von ihrem Hash (sha256-…, sha384-… oder sha512-…): Dann ist genau diese Datei erlaubt, und sie wird abgelehnt, sobald sich ihr Inhalt ändert. Leer bedeutet: Jede Richtlinie verhält sich wie „Gebündelt“. Von einem Host mit einer gebundenen URL werden nur die gebundenen URLs abgerufen, auch wenn der Host ebenfalls aufgeführt ist."
   label_reporter_asset_allowlist_entry: "Eintrag"
   label_reporter_asset_allowlist_pinned: "An Hash gebunden"
+  text_reporter_asset_pin_inactive: "Nur unter Extern"
   label_reporter_asset_inline_max_bytes: "Assets einbetten bis (Bytes)"
   text_reporter_asset_inline_max_bytes_info: "Größere Ressourcen werden neben dem Dokument statt darin übertragen. Eine Kosteneinstellung, kein Limit."
   label_reporter_asset_max_bytes: "Assets ablehnen \u00FCber (Bytes)"
   text_reporter_asset_max_bytes_info: "Größere Ressourcen werden abgelehnt: Der Bericht schlägt fehl und nennt die Ressource."
   text_reporter_asset_policy_collapsed: "Die Positivliste f\u00FCr Asset-Hosts ist leer, daher verh\u00E4lt sich %{mode} derzeit genau wie \u201EGeb\u00FCndelt\u201C und es wird nichts \u00FCber das Netzwerk geladen. F\u00FCgen Sie mindestens einen Hostnamen hinzu, damit die Einstellung wirksam wird."
+  text_reporter_asset_policy_collapsed_pins: "Die Positivliste für Asset-Hosts enthält keinen Hostnamen, und gebundene URLs gelten nur unter Extern. Daher verhält sich %{mode} derzeit genau wie „Gebündelt“, und es wird nichts über das Netzwerk abgerufen. Fügen Sie einen Hostnamen hinzu oder wählen Sie Extern."
   text_reporter_asset_settings_dropped: "Einige gespeicherte Werte konnten nicht verwendet werden; stattdessen gelten die Standardwerte:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

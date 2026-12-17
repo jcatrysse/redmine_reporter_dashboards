@@ -88,14 +88,16 @@ hu:
   label_reporter_asset_policy_external: "K\u00FCls\u0151 \u2014 let\u00F6lt\u00E9s csak az enged\u00E9lyez\u00E9si list\u00E1n szerepl\u0151 g\u00E9pekr\u0151l"
   text_reporter_asset_policy_info: "Honnan származnak a jelentés képei, stíluslapjai és betűtípusai. A „Beépített” a lemezről olvassa őket, így a renderelő motor soha nem használja a hálózatot. Ezt egy sablon nem módosíthatja."
   label_reporter_asset_allowlist: "Enged\u00E9lyezett er\u0151forr\u00E1s-g\u00E9pek list\u00E1ja"
-  text_reporter_asset_allowlist_info: "Soronként egy gépnév, séma, port, útvonal és helyettesítő karakter nélkül. Vagy egy teljes https URL, utána a hash-ével (sha256-…, sha384-… vagy sha512-…): ekkor csak ez a fájl engedélyezett, és elutasításra kerül, ha a tartalma megváltozik. Üresen minden szabályzat úgy viselkedik, mint a „Beépített”."
+  text_reporter_asset_allowlist_info: "Soronként egy gépnév, séma, port, útvonal és helyettesítő karakter nélkül. Vagy egy teljes https URL, utána a hash-ével (sha256-…, sha384-… vagy sha512-…): ekkor csak ez a fájl engedélyezett, és elutasításra kerül, ha a tartalma megváltozik. Üresen minden szabályzat úgy viselkedik, mint a „Beépített”. Ha egy géphez hash-hez kötött URL tartozik, onnan csak a kötött URL-ek tölthetők le, akkor is, ha a gép is szerepel a listán."
   label_reporter_asset_allowlist_entry: "Bejegyzés"
   label_reporter_asset_allowlist_pinned: "Hash-hez kötve"
+  text_reporter_asset_pin_inactive: "Csak Külső módban"
   label_reporter_asset_inline_max_bytes: "Er\u0151forr\u00E1sok be\u00E1gyaz\u00E1sa eddig (b\u00E1jt)"
   text_reporter_asset_inline_max_bytes_info: "A nagyobb erőforrások a dokumentum mellett kerülnek átadásra, nem abba beágyazva. Ez költségbeállítás, nem korlát."
   label_reporter_asset_max_bytes: "Er\u0151forr\u00E1sok elutas\u00EDt\u00E1sa e felett (b\u00E1jt)"
   text_reporter_asset_max_bytes_info: "A nagyobb erőforrásokat a rendszer elutasítja: a jelentés meghiúsul, és megnevezi az erőforrást."
   text_reporter_asset_policy_collapsed: "Az enged\u00E9lyezett g\u00E9pek list\u00E1ja \u00FCres, ez\u00E9rt a %{mode} jelenleg pontosan \u00FAgy m\u0171k\u00F6dik, mint a \u201EBe\u00E9p\u00EDtett\u201D, \u00E9s semmi sem t\u00F6lt\u0151dik le a h\u00E1l\u00F3zatr\u00F3l. Adjon meg legal\u00E1bb egy g\u00E9pnevet, hogy \u00E9rv\u00E9nybe l\u00E9pjen."
+  text_reporter_asset_policy_collapsed_pins: "Az engedélyezett gépek listáján nincs gépnév, a kötött URL-ek pedig csak Külső módban számítanak, ezért a(z) %{mode} jelenleg pontosan úgy viselkedik, mint a „Beépített”, és semmi sem töltődik le a hálózatról. Adjon meg egy gépnevet, vagy válassza a Külső módot."
   text_reporter_asset_settings_dropped: "N\u00E9h\u00E1ny mentett \u00E9rt\u00E9k nem haszn\u00E1lhat\u00F3; helyett\u00FCk az alap\u00E9rtelmez\u00E9sek vannak \u00E9rv\u00E9nyben:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

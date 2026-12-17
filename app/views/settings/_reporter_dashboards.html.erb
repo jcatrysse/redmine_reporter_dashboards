@@ -94,7 +94,8 @@
           <% policy.pins.each do |url, hash| %>
             <tr>
               <td class="name"><%= url %></td>
-              <td><%= l(:general_text_Yes) %> (<%= hash.split.map { |token| token[/\A[a-z0-9]+/] }.uniq.join(', ') %>)</td>
+              <%# Outside External a pin allows nothing, and the list says so (round 3b). %>
+              <td><% if policy.pins_active? %><%= l(:general_text_Yes) %> (<%= hash.split.map { |token| token[/\A[a-z0-9]+/] }.uniq.join(', ') %>)<% else %><%= l(:text_reporter_asset_pin_inactive) %><% end %></td>
             </tr>
           <% end %>
         </tbody>
@@ -349,7 +350,8 @@
 
 <% if policy.collapsed? %>
   <div class="warning">
-    <%= l(:text_reporter_asset_policy_collapsed, mode: l(:"label_reporter_asset_policy_#{policy.mode}")) %>
+    <%= l(policy.pins.empty? ? :text_reporter_asset_policy_collapsed : :text_reporter_asset_policy_collapsed_pins,
+          mode: l(:"label_reporter_asset_policy_#{policy.mode}")) %>
   </div>
 <% end %>
 
