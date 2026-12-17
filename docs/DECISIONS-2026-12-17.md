@@ -181,8 +181,6 @@ After a security review of round 3, asked by the coordinator:
   might otherwise refuse the integrity check on a file it serves under its own path. The rebuilt
   form cannot fail that way.
 
-## Open, for Jan
-
 ## Decided by Jan, 2026-12-17 (answers to round 3)
 
 - **External does NOT require pinned scripts.** Host lines keep admitting scripts.

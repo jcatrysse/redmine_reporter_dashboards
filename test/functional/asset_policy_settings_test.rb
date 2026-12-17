@@ -207,6 +207,16 @@ class AssetPolicySettingsTest < ActionController::TestCase
                                                                 host: 'cdn.example')
   end
 
+  def test_the_page_does_not_warn_outside_external_where_the_pin_does_nothing
+    Setting.send(:"plugin_#{PLUGIN_ID}=",
+                 @original.merge('asset_policy' => 'redmine', 'asset_allowlist' => "cdn.example\n#{PIN_LINE}"))
+
+    get :plugin, params: { id: PLUGIN_ID }
+
+    assert_select '#reporter-asset-allowlist-entries td', text: l(:text_reporter_asset_pin_inactive)
+    assert_select '#reporter-asset-pins-exposed', 0
+  end
+
   def test_the_page_does_not_warn_for_a_pin_whose_host_is_not_listed
     Setting.send(:"plugin_#{PLUGIN_ID}=",
                  @original.merge('asset_policy' => 'external', 'asset_allowlist' => "other.example\n#{PIN_LINE}"))

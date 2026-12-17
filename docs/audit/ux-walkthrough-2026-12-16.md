@@ -985,12 +985,15 @@ scrolls in its own box, as core's lists do. Records per browser and width:
 ### Found on the way, not part of this round
 
 - **A Tab manager who adds a tab gets "No data to display"** and cannot fill it: adding blocks
-  is `manage_reporter_project_page`. Core-consistent and outside UX-30; whether the empty state
-  should say who can add blocks is open.
+  is `manage_reporter_project_page`. Core-consistent and outside UX-30. Decided by Jan on
+  2026-12-17: the empty tab now says who adds blocks (see "Jan's decisions" below).
 - **The walk itself** needed core's scroll arrows at 1024 px (Settings sits under the arrow)
   and the avatar menu for My account; both are in `round3.mjs` now.
 
 ### Round 3b, after a security review (2026-12-17)
+
+**Superseded in part, see the next section:** P04 and P07 below show the refusal of unpinned
+URLs on a pinned host, which was reverted on Jan's answer of 2026-12-17.
 
 The round-3 walk again, plugin at `f47783dc`, Redmine `d69b485` with the same 44 plugins for the
 combined installation: Chromium and Firefox at 1366 and 400 px, both installations, 16 steps per
@@ -1001,3 +1004,19 @@ pin, so the refusal now gives that reason instead of "the asset policy does not 
 later commits (`85c347d1`, `ec6c5c0c`) change an escaped notice, two notice sentences, docs, a
 space in `zh.yml` and tests, none of which these steps show. Records:
 `round3/walk-records-{standalone,combined}-r3b.json`.
+
+### Jan's decisions of 2026-12-17, walked
+
+Plugin at `3b2212a1` on both installations (same Redmine and plugin heads as above), Chromium and
+Firefox at 1366 and 400 px, 16 steps per pair, all done, no JavaScript error, no sideways scroll.
+
+- **U03**: the Tab manager's new, empty tab reads "This tab has no blocks yet. Blocks are added by
+  members whose role may manage project dashboard widgets."
+- **P07a**: with `cdn.jsdelivr.net` listed as well as the pinned chart.js 4.4.1, the settings
+  page warns that the host line allows every file on that host and the pin protects only its
+  exact URL.
+- **P07**: chart.js 4.4.0 on that host is admitted by the host line and runs ("Chart.js 4.4.0").
+- **P04**: with only the pin listed, the unpinned 4.4.0 is refused by the policy, as in round 3.
+- P03, P05, P06, Q01 and N01 are as in round 3.
+
+Screenshots `round3/*-jan.png`, records `round3/walk-records-{standalone,combined}-jan.json`.

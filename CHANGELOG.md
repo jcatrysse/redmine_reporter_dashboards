@@ -18,7 +18,8 @@ template that can cover spent time.
   when its content has that hash; otherwise the report fails and names the file. A
   template's own `integrity` attribute is checked the same way. A host line still allows
   every file on its host; the settings page warns per pin whose host is also listed. The page
-  lists each entry and whether it is pinned, and the linter's CDN warning is silent for a pinned URL. Host lines work as before.
+  lists each entry and whether it is pinned, and the linter's CDN warning is silent for a
+  pinned URL.
 - **`| qr_code`** prints a text or URL as an inline SVG QR code, drawn on the server, so it
   works in the browser and in the PDF without network access. The "Issue document" starter
   shows one under each issue.
