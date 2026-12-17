@@ -113,6 +113,20 @@ class ReporterDashboardsTemplateHistoryTest < ActionController::TestCase
     assert_select 'pre.text-diff script', count: 0
   end
 
+  # A browser posts CRLF; a body stored with LF differs only in its line ends, which the diff
+  # must not mark (seen in the round-2 walk: every line marked after one added line).
+  def test_line_ends_alone_are_not_a_difference
+    template = created_through_the_editor("<p>one</p>\n  <p>two</p>")
+    save_body(template, "<p>one</p>\r\n  <p>two</p>\r\n<p>three</p>")
+    newer, older = template.reload.versions.to_a
+
+    get :diff, params: { project_id: @project.identifier, id: template.id,
+                         version: newer.id, version_from: older.id }
+
+    assert_select 'pre.text-diff span.diff_in', count: 1, text: '<p>three</p>'
+    assert_select 'pre.text-diff span.diff_out', count: 0
+  end
+
   def test_a_version_of_another_template_is_not_found
     template = created_through_the_editor
     other = Template.create!(project: @project, author: @jsmith, name: 'Other', content: 'x')

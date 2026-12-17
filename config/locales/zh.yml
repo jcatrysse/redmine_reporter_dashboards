@@ -239,7 +239,7 @@ zh:
   text_reporter_template_visibility_private_only: "只有拥有“管理公开的报表模板”权限的人才能更广泛地共享模板，因此此模板仅对您可见。"
   text_reporter_template_import_info: "从本插件导出的 JSON 文件（含一个或多个模板），或从 Reporter 插件导出的 YAML 模板。导入前您会看到每个模板将如何处理；导入的模板最初仅您可见。"
   text_reporter_template_import_plan_info: "尚未导入任何内容。请检查每个模板将如何处理，然后点击导入。"
-  text_reporter_template_import_owner: "导入的模板归您所有，新模板仅您可见。"
+  text_reporter_template_import_owner: "新模板归您所有且仅您可见；被覆盖的模板保留其作者和可见性。"
   text_reporter_template_import_reason_exists: "已存在同名模板。"
   text_reporter_template_import_reason_no_free_name: "未找到可用的名称。"
   text_reporter_template_import_reason_not_editable: "您无权编辑此处已存在的同名模板。"

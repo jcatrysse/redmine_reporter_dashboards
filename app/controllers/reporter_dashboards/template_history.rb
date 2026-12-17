@@ -43,7 +43,10 @@ module ReporterDashboards
       @diff_from = history_side(params[:version_from])
       return render_404 if @diff_to.nil? || @diff_from.nil?
 
-      @diff = Redmine::Helpers::Diff.new(@diff_to[:content], @diff_from[:content])
+      # A browser posts a textarea with CRLF line ends and a body written elsewhere has LF;
+      # unnormalised, the word diff marks the break of every line as changed.
+      @diff = Redmine::Helpers::Diff.new(@diff_to[:content].to_s.gsub("\r\n", "\n"),
+                                         @diff_from[:content].to_s.gsub("\r\n", "\n"))
     end
 
     def history_side(raw)
