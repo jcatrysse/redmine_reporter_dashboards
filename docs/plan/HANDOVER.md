@@ -66,8 +66,9 @@ they fool you.
 - **The walkthrough seed failed on a fresh database** (stale nested-set values of the project
   objects it held); it reloads them now. A second run had hidden it.
 - **A fragment loaded into a settings tab has no `content_for :header_tags`**, so core's
-  `context_menu` helper adds nothing there and `context_menu.js` is not bound; the template
-  list draws no bulk boxes when rendered in the tab (`bulk: false`).
+  `context_menu` helper adds nothing there. Since round 4 the template list includes
+  `context_menu.js` and its stylesheet inline when it is an XHR fragment
+  (`reporter_template_list_assets`), and draws the bulk boxes in the tab too.
 - **A browser posts a textarea with CRLF**; a body stored by a seed, an import or a rake task
   has LF. Anything comparing bodies word by word (the history diff) normalises first.
 - **Adding a templates action means four literal lists** in `spec/permissions/
