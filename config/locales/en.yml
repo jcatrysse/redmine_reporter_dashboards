@@ -257,6 +257,7 @@ en:
   text_reporter_failure_document_value_unavailable: "This value could not be shown in this document."
   error_reporter_template_import_no_file: "Please choose a file to import."
   error_reporter_template_import_many: "This file contains %{count} report templates, and this form imports one. Use the rake tasks reporter_dashboards:import:plan and reporter_dashboards:import:run to import a whole bundle."
+  error_reporter_template_move_blocked: "This template cannot move to that project: %{schedules} schedule(s) and %{share_links} share link(s) in other projects use it and would stop working. Delete those schedules and revoke those links first, or make the template global."
   error_reporter_template_page_furniture_slots: "At most %{max} parts separated by |."
   error_reporter_template_page_furniture_token: "Unknown token. Use: %{tokens}"
   error_reporter_template_import_too_large: "That file is too large to import. The limit is %{limit} bytes."

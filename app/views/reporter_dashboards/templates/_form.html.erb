@@ -124,6 +124,40 @@
       <em class="info"><%= l(:text_reporter_template_visibility_private_only) %></em>
     </p>
   <% end %>
+
+  <%# UX-04 — WHERE THE TEMPLATE LIVES, as core's saved-query form says it: "For all projects"
+      for an administrator, and on edit (or a new template in Administration, which has no
+      project of its own) the project, among those where this user may create templates.
+      Neither is a template attribute: `TemplateAuthoring#apply_scope` reads and checks them.
+      The select is disabled by script while the box is ticked; with JavaScript off both are
+      sent and the ticked box wins, so nothing is lost. %>
+  <% rrd_for_all = @template.project_id.nil? %>
+  <% if User.current.admin? %>
+    <p>
+      <label for="template_for_all"><%= l(:field_is_for_all) %></label>
+      <%= hidden_field_tag 'template_for_all', '0', id: nil %>
+      <%= check_box_tag 'template_for_all', '1', rrd_for_all %>
+    </p>
+  <% end %>
+  <% if (!@template.new_record? || @project.nil?) && (User.current.admin? || scope_projects.size > 1) %>
+    <p>
+      <%= label_tag 'template_project_id', l(:field_project) %>
+      <%= select_tag 'template[project_id]',
+                     project_tree_options_for_select(scope_projects,
+                                                     selected: @template.project || @project),
+                     id: 'template_project_id' %>
+    </p>
+    <%= javascript_tag do %>
+      (function () {
+        var box = document.getElementById('template_for_all');
+        var select = document.getElementById('template_project_id');
+        if (!box || !select) { return; }
+        function sync() { select.disabled = box.checked; }
+        box.addEventListener('change', sync);
+        sync();
+      })();
+    <% end %>
+  <% end %>
 </div>
 
 <%# BUILD H2 — "EXTRA LISTS (ADVANCED)", COLLAPSED, AND CLOSED BY DEFAULT (Jan, 2026-12-14).

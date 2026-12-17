@@ -130,6 +130,14 @@ Every template has one of three visibilities:
 Choosing anything wider than private needs the **Manage public report templates**
 permission. Without it, the field is fixed at private.
 
+### Where a template lives
+
+A template belongs to one project, or to all of them. On the edit page, **Project** moves it
+to another project where you may create templates. An administrator also sees **For all
+projects**, as on a saved query: a global template is listed in every project. A move is
+refused while schedules or share links in other projects use the template, because they
+would stop working; making it global strands nothing.
+
 ### Writing one
 
 **New** opens the editor. It offers starters — pick one rather than starting from a blank

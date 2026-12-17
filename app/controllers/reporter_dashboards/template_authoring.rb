@@ -44,6 +44,11 @@ module ReporterDashboards
       end
     end
 
+    # The editor's project select reads `scope_projects`.
+    def self.included(base)
+      base.helper_method :scope_projects
+    end
+
     private
 
     # Strong params. `visibility` and `role_ids` are NOT in the list — they are applied by
@@ -118,6 +123,91 @@ module ReporterDashboards
         raise ActiveRecord::Rollback unless saved
       end
       saved
+    end
+
+    # ------------------------------------------------------------------ UX-04, where it lives
+
+    # WHERE THE TEMPLATE LIVES, FROM THE FORM, CHECKED HERE FOR BOTH EDITORS. `project_id` is
+    # not in `template_params`, for the reason `create` gives; the place is read from two
+    # fields of its own, as core's saved-query form reads `query_is_for_all`:
+    #
+    #   template_for_all=1       "For all projects": no project. Administrators only, because
+    #                            Redmine has no role grant outside a project (§4.1)
+    #   template[project_id]=n   that project, for whoever may create templates there
+    #                            (`add_…` with the reports module on, which `allowed_to?`
+    #                            checks), administrators included
+    #   neither                  where it is now; a new template goes to `default_project`
+    #
+    # Called after the record is found and its own edit permission checked, so the source
+    # side is already decided. A target the form would not offer is refused with 403; a move
+    # that would strand schedules or share links is a validation error on the form
+    # (`Template#move_blockers`). Answers false when it has rendered or refused.
+    def apply_scope(template, default_project:)
+      target = requested_scope(template, default_project)
+      return deny_access_and_false if target == :refused
+
+      unless template.new_record? || target&.id == template.project_id
+        blockers = template.move_blockers(target)
+        if blockers.values.any?(&:positive?)
+          template.errors.add(:base, l(:error_reporter_template_move_blocked,
+                                       schedules: blockers[:schedules],
+                                       share_links: blockers[:share_links]))
+          return false
+        end
+      end
+
+      template.project = target
+      true
+    end
+
+    # THE PROJECT SELECT IS READ ONLY WHERE THE FORM DRAWS IT, so a field added to a request
+    # by hand moves nothing the form could not:
+    #
+    #   a new template in a project   no select: here, or "For all projects"
+    #   a template with no project    the select counts only with the box unticked ('0'),
+    #                                 exactly as the form sends it
+    #   a project template, on edit   the select, for whoever may author in that project
+    #
+    # A request that names nothing leaves the template where it is.
+    def requested_scope(template, default_project)
+      current = template.new_record? ? default_project : template.project
+      for_all = params[:template_for_all].to_s
+      return (current.nil? || User.current.admin?) ? nil : :refused if for_all == '1'
+      return current if template.new_record? && default_project
+      return current if current.nil? && for_all != '0'
+
+      raw = params[:template].respond_to?(:key?) ? params[:template][:project_id].to_s : ''
+      return current || :refused if raw.empty?
+
+      project = Project.find_by(id: raw)
+      return :refused if project.nil?
+      return project if project == current
+
+      User.current.allowed_to?(:add_reporter_dashboards_templates, project) ? project : :refused
+    end
+
+    # `apply_scope` said no: a refusal it rendered already, or a move it would not make,
+    # which the editor shows like any other validation error.
+    def render_editor_refusal(view)
+      return if performed?
+
+      lint_editor
+      render view, status: :unprocessable_entity
+    end
+
+    def deny_access_and_false
+      deny_access
+      false
+    end
+
+    # The projects the form's select offers: where this actor may create templates, plus the
+    # one the template is in now, so leaving it where it is is always a choice.
+    def scope_projects
+      @scope_projects ||= begin
+        projects = Project.allowed_to(User.current, :add_reporter_dashboards_templates).to_a
+        projects |= [@template.project] if @template&.project
+        projects.sort_by(&:lft)
+      end
     end
 
     # A saved template is previewed as a COPY carrying the editor's content, so the stored

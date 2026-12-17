@@ -257,6 +257,7 @@ it:
   text_reporter_failure_document_value_unavailable: "Non è stato possibile mostrare questo valore in questo documento."
   error_reporter_template_import_no_file: "Scegliere un file da importare."
   error_reporter_template_import_many: "Questo file contiene %{count} modelli di report e questo modulo ne importa uno solo. Usi i task rake reporter_dashboards:import:plan e reporter_dashboards:import:run per importare un intero pacchetto."
+  error_reporter_template_move_blocked: "Questo modello non può essere spostato in quel progetto: %{schedules} pianificazioni e %{share_links} link di condivisione in altri progetti lo usano e smetterebbero di funzionare. Elimina prima quelle pianificazioni e revoca quei link, oppure rendi il modello globale."
   error_reporter_template_page_furniture_slots: "Al massimo %{max} parti separate da |."
   error_reporter_template_page_furniture_token: "Segnaposto sconosciuto. Usare: %{tokens}"
   error_reporter_template_import_too_large: "Questo file è troppo grande per essere importato. Il limite è di %{limit} byte."

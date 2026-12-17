@@ -181,9 +181,10 @@ filter:
 
 - **Report templates**: project or *Global*, visibility, author, last update, and where each
   is used (project dashboard blocks, schedules, share links that still work). **Global
-  templates are created and edited here**, in the same editor as a project template; the
-  preview asks which project to take its data from. A project template opens on its project's
-  page.
+  templates are created and edited here**, in the same editor as a project template, or from
+  any project with **For all projects** ticked; the preview asks which project to take its
+  data from. Unticking the box and choosing a project moves a template into that project. A
+  project template opens on its project's page.
 - **Report schedules**: recipients, repeat, next and last run, consecutive failures, enabled.
   **Disable** pauses a schedule and **Activate** resumes it (the schedule's own *Enabled*
   setting; a resumed schedule runs from its next occurrence and does not catch up). **Delete**

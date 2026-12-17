@@ -257,6 +257,7 @@ pl:
   text_reporter_failure_document_value_unavailable: "Tej wartości nie można pokazać w tym dokumencie."
   error_reporter_template_import_no_file: "Wybierz plik do zaimportowania."
   error_reporter_template_import_many: "Ten plik zawiera %{count} szablonów raportów, a ten formularz importuje jeden. Aby zaimportować cały pakiet, użyj zadań rake reporter_dashboards:import:plan i reporter_dashboards:import:run."
+  error_reporter_template_move_blocked: "Tego szablonu nie można przenieść do tego projektu: %{schedules} harmonogramów i %{share_links} linków udostępniania w innych projektach go używa i przestałyby działać. Najpierw usuń te harmonogramy i unieważnij te linki albo ustaw szablon jako globalny."
   error_reporter_template_page_furniture_slots: "Najwyżej %{max} części oddzielone znakiem |."
   error_reporter_template_page_furniture_token: "Nieznany znacznik. Użyj: %{tokens}"
   error_reporter_template_import_too_large: "Ten plik jest za duży, aby go zaimportować. Limit to %{limit} bajtów."

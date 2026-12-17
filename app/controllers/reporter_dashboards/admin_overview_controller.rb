@@ -90,11 +90,13 @@ module ReporterDashboards
 
     def create_template
       @template = Template.new(template_params)
-      # NEVER FROM PARAMS. This page creates GLOBAL templates and nothing else, and
-      # `author_id` decides who `edit_own_…` would let through — the same two lines as
-      # `TemplatesController#create`, with the project fixed at none.
+      # NEVER FROM PARAMS. `author_id` decides who `edit_own_…` would let through — the same
+      # line as `TemplatesController#create`. The template is global unless "For all
+      # projects" is unticked and a project chosen, through the same check (UX-04).
       @template.project_id = nil
       @template.author_id = User.current.id
+      return render_editor_refusal(:new_template) unless apply_scope(@template, default_project: nil)
+
       if save_with_visibility(@template)
         flash[:notice] = l(:notice_successful_create)
         redirect_to reporter_dashboards_admin_path(tab: 'templates')
@@ -110,6 +112,8 @@ module ReporterDashboards
 
     def update_template
       @template.attributes = template_params
+      return render_editor_refusal(:edit_template) unless apply_scope(@template, default_project: nil)
+
       if save_with_visibility(@template)
         flash[:notice] = l(:notice_successful_update)
         redirect_to reporter_dashboards_admin_path(tab: 'templates')

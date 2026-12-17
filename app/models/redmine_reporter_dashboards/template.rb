@@ -453,6 +453,19 @@ module RedmineReporterDashboards
         user.allowed_to?(:edit_own_reporter_dashboards_templates, project)
     end
 
+    # UX-04 — WHAT A MOVE WOULD STRAND. Schedules and share links belong to a project and
+    # resolve their template among that project's own and the global ones, so a template
+    # moved to another project would leave them pointing at a template they can no longer
+    # use. Answers `{schedules: n, share_links: n}` for those outside `target` (a Project,
+    # or nil for "for all projects", where nothing is stranded). The move is refused while
+    # either is non-zero, rather than the rows being moved or cut loose silently.
+    def move_blockers(target)
+      return { schedules: 0, share_links: 0 } if target.nil?
+
+      { schedules: schedules.where.not(project_id: target.id).count,
+        share_links: share_links.live.where.not(project_id: target.id).count }
+    end
+
     # Deleting is the same grant as editing — §4.1's rows say "Edit **and delete**" for
     # both. An alias would hide that this is a decision; a method saying so does not.
     def deletable_by?(user)

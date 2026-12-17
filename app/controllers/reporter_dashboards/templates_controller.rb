@@ -95,9 +95,12 @@ module ReporterDashboards
       @template = Template.new(template_params)
       # NEVER FROM PARAMS, EITHER OF THEM. `author_id` decides who `edit_own_…` lets
       # through and `project_id` decides which project's permissions are checked, so a
-      # request able to set them could grant itself both.
+      # request able to set them could grant itself both. The project is this one unless an
+      # administrator ticked "For all projects" (UX-04), which `apply_scope` checks.
       @template.project_id = @project.id
       @template.author_id = User.current.id
+      return render_editor_refusal(:new) unless apply_scope(@template, default_project: @project)
+
       if save_with_visibility(@template)
         flash[:notice] = l(:notice_successful_create)
         redirect_to project_reporter_template_path(@project, @template)
@@ -117,9 +120,13 @@ module ReporterDashboards
 
     def update
       @template.attributes = template_params
+      return render_editor_refusal(:edit) unless apply_scope(@template, default_project: @project)
+
       if save_with_visibility(@template)
         flash[:notice] = l(:notice_successful_update)
-        redirect_to project_reporter_template_path(@project, @template)
+        # A template moved to another project is shown there (UX-04); a global one is in
+        # scope here as everywhere.
+        redirect_to project_reporter_template_path(@template.project || @project, @template)
       else
         lint_editor
         render :edit, status: :unprocessable_entity

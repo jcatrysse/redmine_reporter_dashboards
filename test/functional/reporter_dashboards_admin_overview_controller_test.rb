@@ -469,6 +469,26 @@ class ReporterDashboardsAdminOverviewControllerTest < ActionController::TestCase
     assert_equal Template::VISIBILITY_PUBLIC, created.visibility
   end
 
+  def test_unticking_for_all_projects_creates_the_template_in_the_chosen_project
+    as_admin
+    @onlinestore.enable_module!(:reporter_dashboards_reports)
+
+    post :create_template, params: { template: template_form(project_id: @onlinestore.id),
+                                     template_for_all: '0' }
+
+    assert_equal @onlinestore.id, Template.order(:id).last.project_id
+  end
+
+  def test_the_administration_form_offers_the_box_and_the_project
+    as_admin
+    @onlinestore.enable_module!(:reporter_dashboards_reports)
+
+    get :new_template
+
+    assert_select 'input#template_for_all[checked]'
+    assert_select 'select#template_project_id option[value=?]', @onlinestore.id.to_s
+  end
+
   def test_an_invalid_global_template_re_renders_the_editor
     as_admin
 
