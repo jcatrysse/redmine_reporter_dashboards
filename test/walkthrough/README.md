@@ -20,6 +20,8 @@ again after a fix and compare.
 | `walk.mjs` | The walk. Steps A (dashboard), B (My page), C (project settings tab), D (templates), E (Administration), F (share links), G (mail), H (schedules), N (Dutch). |
 | `lib.mjs` | The `Walker`: login, navigation, the per-page record, screenshots. |
 | `rake_walk.sh` | The administrator's rake workflows (migration from reporter, export, import, lint, schedules) with output and exit code per step. |
+| `round1.mjs` | The workflows round 1 of the UX fixes changed (R steps), at 1366, 1024 and 400 px. |
+| `round2.mjs` | The workflows round 2 changed (S steps, N for Dutch): bulk menu and form, move, history, copy, import plan, schedule form, dashboard empty states, Administration. Its header lists every scenario with its role. |
 
 ## What it needs
 

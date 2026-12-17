@@ -10,6 +10,41 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Usability fixes, round 2
+
+- **A template can be made global and moved** from its edit form: "For all projects" for an
+  administrator, as on a saved query, and a project select for whoever may create templates
+  in both projects. A move is refused while schedules, share links or dashboard blocks in
+  other projects use the template. Administration → Reports uses the same form.
+- **Templates are changed in bulk**, with check boxes and core's right-click menu on the
+  template list and on Administration → Reports: visibility, enabled, project or global, and
+  delete; a bulk edit form sets "to these roles only" and its roles. Every selected template
+  must be one the user may change, or nothing is.
+- **The template list imports bundles**: an upload of one template or many shows the plan
+  first (create, overwrite, rename or skip per template, with linter counts), for this project
+  or, for an administrator, for all projects, and Import applies it. New templates are
+  private to the importer, as before.
+- **A template has a history**: every save of a new body is a version; History on the edit
+  page lists them as a wiki page's history does, shows the differences between two, and rolls
+  back by saving an old body as a new version.
+- **A template can be copied**, from the list and the edit page.
+- **`migrate_from_reporter:run` accepts `RRD_VISIBILITY=public`** to create the copies visible
+  to any users; it names the owner instead of "you", ends by listing the copies that need
+  rework, and its advice is the bulk change. The plan speaks without internal risk ids;
+  `lint_templates` names each template's project.
+- Lists, refusals and Administration read as core's: names at the left, badges, icon-only row
+  actions that stay on screen at phone width, the batch limit said in one translated sentence,
+  Render preflight in the Administration menu, "New report template" at the top right.
+- Schedules: the time zone is a select, a schedule saved switched off says so, its heading
+  carries its rhythm, and its edit form says which stored recipients a save drops; the run's
+  skipped-recipients note is translated. The mail form picks issues with core's autocompleter.
+- Dashboard: an empty tab says how to fill it, the Issues block shows its query form open to a
+  manager and nothing to a reader, the default tab name follows the reader's language, and My
+  page names the report blocks as the dashboard does.
+- The template reference lists only objects this installation has.
+- Development mode no longer breaks after a code reload (the plugin's boot listener reloads
+  with it).
+
 ### Usability fixes, round 1
 
 - **Schedule recipients must be allowed to view reports, checked again at delivery.** The

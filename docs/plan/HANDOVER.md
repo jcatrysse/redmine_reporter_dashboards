@@ -18,6 +18,37 @@ messages, which carry the reasoning for every non-obvious decision.
 Each of these produced a green run that meant nothing. They are ordered by how easily
 they fool you.
 
+**LEARNED IN UX ROUND 2 (2026-12-17), SHORT, BECAUSE EACH COST TIME ONCE.**
+
+- **Core renders a flash as HTML** (`render_flash_messages` calls `v.html_safe` on Redmine 7).
+  A template name, a validation message quoting input, or an uploaded file's text put into
+  `flash` runs as markup in the reader's browser; the independent review of round 2 found
+  three such sinks in new code. Escape with `ERB::Util.html_escape` before assigning.
+- **Development mode works again.** A reload re-runs `init.rb`; the `after_plugins_loaded`
+  listener now lives in `lib/redmine_reporter_dashboards/boot_hook.rb`, which Zeitwerk reloads
+  with the rest of the plugin's `lib/`. A top-level class in `init.rb` kept the old
+  `Redmine::Hook::Listener` superclass and died with `superclass mismatch`. Do not move it back.
+- **The system suite in this image**: Chrome for Testing 158 is at
+  `/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`, but the chromedriver on `PATH`
+  (`/opt/node22/bin`) is 147. Fetch the matching driver
+  (`storage.googleapis.com/chrome-for-testing-public/<version>/linux64/chromedriver-linux64.zip`),
+  put it first on `PATH`, set `RRD_CHROME_PATH` to that chrome and
+  `GOOGLE_CHROME_OPTS_ARGS=--headless=new,--no-sandbox,--disable-dev-shm-usage,--disable-gpu`
+  (what `test_plugin.sh` defaults to), and `rm -rf public/assets` first (the stale-manifest
+  trap above). 49 of 49 green that way on base and head.
+- **The session's clone is shallow**: G7's baseline specs fail 9 of 9 until
+  `git fetch --unshallow origin redmine70-migration` (the shallow-clone entry below says why).
+- **The walkthrough seed failed on a fresh database** (stale nested-set values of the project
+  objects it held); it reloads them now. A second run had hidden it.
+- **A fragment loaded into a settings tab has no `content_for :header_tags`**, so core's
+  `context_menu` helper adds nothing there and `context_menu.js` is not bound; the template
+  list draws no bulk boxes when rendered in the tab (`bulk: false`).
+- **A browser posts a textarea with CRLF**; a body stored by a seed, an import or a rake task
+  has LF. Anything comparing bodies word by word (the history diff) normalises first.
+- **Adding a templates action means four literal lists** in `spec/permissions/
+  permission_map_spec.rb` (the action set, the registrations, the per-guard sets, `find`), on
+  purpose: they are an inventory, and changing them is the review moment.
+
 **A STALE `public/assets/.manifest.json` MAKES THE SYSTEM SUITE RUN YESTERDAY'S JAVASCRIPT.**
 2026-12-14, builds H1 and H3. `.codex/start_server.sh` precompiles assets for its production
 server, and Propshaft then serves `public/assets/.manifest.json` in EVERY environment that
