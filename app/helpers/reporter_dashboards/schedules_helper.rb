@@ -107,6 +107,13 @@ module ReporterDashboards
       "#{date} (#{l(:"label_reporter_schedule_status_#{status}", default: status)})"
     end
 
+    # A run row's message. The skipped-recipients note is stored in one fixed form and shown
+    # in the reader's language; anything else (an engine or render error) is shown as stored.
+    def reporter_schedule_run_error(text)
+      count = ::RedmineReporterDashboards::Reporting::ScheduledDelivery.skipped_count_in(text)
+      count ? l(:text_reporter_schedule_run_recipients_skipped, count: count) : text
+    end
+
     def reporter_schedule_recipients_label(schedule)
       users = schedule.recipient_users.to_a
       return content_tag(:em, l(:text_reporter_schedule_no_recipients)) if users.empty?

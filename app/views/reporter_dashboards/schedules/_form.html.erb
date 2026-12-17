@@ -115,6 +115,9 @@
                    options_from_collection_for_select(assignable_recipients, :id,
                                                       :name, reporter_selected_recipient_ids),
                    multiple: true, size: 8, id: 'schedule_recipient_user_ids' %>
+    <% if (dropped = reporter_schedule_recipients_dropped_on_save).positive? %>
+      <em class="info"><%= l(:text_reporter_schedule_recipients_dropped_on_save, count: dropped) %></em>
+    <% end %>
   </p>
 
   <p>

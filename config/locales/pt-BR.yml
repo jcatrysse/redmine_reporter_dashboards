@@ -308,6 +308,8 @@ pt-BR:
   text_reporter_schedule_never_run: "Este agendamento nunca foi executado."
   text_reporter_schedule_no_recipients: "Sem destinatários - nada seria enviado."
   text_reporter_schedule_recipients_skipped: "%{count} deles não podem ver relatórios neste projeto e serão ignorados."
+  text_reporter_schedule_recipients_dropped_on_save: "%{count} destinatários salvos não podem mais ver relatórios neste projeto e serão removidos ao salvar."
+  text_reporter_schedule_run_recipients_skipped: "%{count} destinatários ignorados: não podem mais ver relatórios neste projeto."
   text_reporter_schedule_template_missing: "O modelo de relatório para o qual este agendamento apontava não existe mais."
   text_reporter_schedule_identity_missing: "Sem identidade utilizável - este agendamento não pode ser executado."
   text_reporter_schedule_query_info: "Deixe vazio para relatar todas as tarefas deste projeto que a identidade de renderização puder ver."

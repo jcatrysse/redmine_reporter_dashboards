@@ -50,6 +50,17 @@ module RedmineReporterDashboards
       # not.
       MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
 
+      # The run row's note about skipped recipients, as stored. `skipped_count_in` reads it
+      # back so the schedule page can show it in the reader's language (UX audit, round 1).
+      SKIPPED_NOTE = '%<count>d recipient(s) skipped: no longer allowed to view reports in this project'
+      SKIPPED_NOTE_RE = /\A(\d+) recipient\(s\) skipped: no longer allowed to view reports in this project\z/
+
+      # The number of skipped recipients a stored run note names, or nil for any other text.
+      def self.skipped_count_in(text)
+        match = SKIPPED_NOTE_RE.match(text.to_s)
+        match && match[1].to_i
+      end
+
       attr_reader :mailer, :logger
 
       # mailer  injected so a test can drive the whole path without ActionMailer, and so
@@ -263,12 +274,12 @@ module RedmineReporterDashboards
         [permitted, reachable.length - permitted.length]
       end
 
-      # What the run row says about the recipients skipped above, or nil.
+      # What the run row says about the recipients skipped above, or nil. Stored in this one
+      # language-neutral form and translated where it is shown (`skipped_count_in`).
       def skipped_note
         return nil unless @skipped_recipients.to_i.positive?
 
-        "#{@skipped_recipients} recipient(s) skipped: no longer allowed to view reports " \
-          'in this project'
+        format(SKIPPED_NOTE, count: @skipped_recipients)
       end
 
       def deliver(schedule, occurrence_date, outcome, recipients, actor, correlation_id)

@@ -308,6 +308,8 @@ nl:
   text_reporter_schedule_never_run: "Deze planning is nog nooit uitgevoerd."
   text_reporter_schedule_no_recipients: "Geen ontvangers — er zou niets worden verstuurd."
   text_reporter_schedule_recipients_skipped: "%{count} van hen mogen in dit project geen rapporten zien en worden overgeslagen."
+  text_reporter_schedule_recipients_dropped_on_save: "%{count} opgeslagen ontvangers mogen in dit project geen rapporten meer zien en worden bij het opslaan verwijderd."
+  text_reporter_schedule_run_recipients_skipped: "%{count} ontvangers overgeslagen: mogen in dit project geen rapporten meer zien."
   text_reporter_schedule_template_missing: "Het rapportsjabloon waarnaar deze planning verwees bestaat niet meer."
   text_reporter_schedule_identity_missing: "Geen bruikbare identiteit — deze planning kan niet worden uitgevoerd."
   text_reporter_schedule_query_info: "Laat leeg om te rapporteren over elke issue van dit project die de renderidentiteit kan zien."

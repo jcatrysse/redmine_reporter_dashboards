@@ -849,6 +849,20 @@ class ReporterDashboardsScheduledDeliveryTest < ActiveSupport::TestCase
     assert_includes result.error, 'may view reports in this project any more (1 skipped)'
   end
 
+  # The note is read back by the schedule page to translate it, so writer and reader must
+  # agree on its one stored form.
+  def test_the_stored_note_reads_back_as_its_count
+    add_recipient(@author)
+    add_recipient(@recipient)
+    Role.find(2).remove_permission!(:view_reporter_dashboards_reports)
+
+    note = deliver.note
+
+    assert_equal 1, RedmineReporterDashboards::Reporting::ScheduledDelivery.skipped_count_in(note)
+    assert_nil RedmineReporterDashboards::Reporting::ScheduledDelivery.skipped_count_in('Timeout: 1 recipient(s) skipped')
+    assert_nil RedmineReporterDashboards::Reporting::ScheduledDelivery.skipped_count_in(nil)
+  end
+
   def test_nothing_is_noted_when_nobody_was_skipped
     add_recipient(@recipient)
 

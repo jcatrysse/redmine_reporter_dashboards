@@ -308,6 +308,8 @@ pl:
   text_reporter_schedule_never_run: "Ten harmonogram nigdy się nie wykonał."
   text_reporter_schedule_no_recipients: "Brak odbiorców - nic nie zostałoby wysłane."
   text_reporter_schedule_recipients_skipped: "%{count} z nich nie może wyświetlać raportów w tym projekcie i zostanie pominiętych."
+  text_reporter_schedule_recipients_dropped_on_save: "%{count} zapisanych odbiorców nie może już wyświetlać raportów w tym projekcie i zostanie usuniętych przy zapisie."
+  text_reporter_schedule_run_recipients_skipped: "Pominięto %{count} odbiorców: nie mogą już wyświetlać raportów w tym projekcie."
   text_reporter_schedule_template_missing: "Szablon raportu, na który wskazywał ten harmonogram, już nie istnieje."
   text_reporter_schedule_identity_missing: "Brak użytecznej tożsamości - ten harmonogram nie może się wykonać."
   text_reporter_schedule_query_info: "Pozostaw puste, aby raportować o wszystkich zagadnieniach tego projektu widocznych dla tożsamości renderującej."

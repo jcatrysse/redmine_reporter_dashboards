@@ -308,6 +308,8 @@ de:
   text_reporter_schedule_never_run: "Dieser Zeitplan wurde noch nie ausgeführt."
   text_reporter_schedule_no_recipients: "Keine Empfänger - es würde nichts gesendet."
   text_reporter_schedule_recipients_skipped: "%{count} davon dürfen in diesem Projekt keine Berichte sehen und werden übersprungen."
+  text_reporter_schedule_recipients_dropped_on_save: "%{count} gespeicherte Empfänger dürfen in diesem Projekt keine Berichte mehr sehen und werden beim Speichern entfernt."
+  text_reporter_schedule_run_recipients_skipped: "%{count} Empfänger übersprungen: dürfen in diesem Projekt keine Berichte mehr sehen."
   text_reporter_schedule_template_missing: "Die Berichtsvorlage, auf die dieser Zeitplan verwies, existiert nicht mehr."
   text_reporter_schedule_identity_missing: "Keine verwendbare Identität - dieser Zeitplan kann nicht laufen."
   text_reporter_schedule_query_info: "Leer lassen, um über alle Tickets dieses Projekts zu berichten, die die Render-Identität sehen kann."

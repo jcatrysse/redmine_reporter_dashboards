@@ -308,6 +308,8 @@ hu:
   text_reporter_schedule_never_run: "Ez az ütemezés még soha nem futott."
   text_reporter_schedule_no_recipients: "Nincs címzett - semmi sem kerülne elküldésre."
   text_reporter_schedule_recipients_skipped: "Közülük %{count} nem láthat jelentéseket ebben a projektben, ezért kimarad."
+  text_reporter_schedule_recipients_dropped_on_save: "%{count} tárolt címzett már nem láthat jelentéseket ebben a projektben, ezért mentéskor eltávolításra kerül."
+  text_reporter_schedule_run_recipients_skipped: "%{count} címzett kihagyva: már nem láthat jelentéseket ebben a projektben."
   text_reporter_schedule_template_missing: "A jelentéssablon, amelyre ez az ütemezés mutatott, már nem létezik."
   text_reporter_schedule_identity_missing: "Nincs használható azonosság - ez az ütemezés nem futhat."
   text_reporter_schedule_query_info: "Hagyja üresen, hogy a projekt minden olyan feladatáról jelentés készüljön, amelyet a megjelenítési azonosság lát."

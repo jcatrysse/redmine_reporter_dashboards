@@ -308,6 +308,8 @@ es:
   text_reporter_schedule_never_run: "Esta programación no se ha ejecutado nunca."
   text_reporter_schedule_no_recipients: "Sin destinatarios: no se enviaría nada."
   text_reporter_schedule_recipients_skipped: "%{count} de ellos no pueden ver informes en este proyecto y se omitirán."
+  text_reporter_schedule_recipients_dropped_on_save: "%{count} destinatarios guardados ya no pueden ver informes en este proyecto y se eliminarán al guardar."
+  text_reporter_schedule_run_recipients_skipped: "%{count} destinatarios omitidos: ya no pueden ver informes en este proyecto."
   text_reporter_schedule_template_missing: "La plantilla de informe a la que apuntaba esta programación ya no existe."
   text_reporter_schedule_identity_missing: "Sin identidad utilizable: esta programación no puede ejecutarse."
   text_reporter_schedule_query_info: "Déjelo vacío para informar sobre todas las peticiones de este proyecto que la identidad de renderizado pueda ver."

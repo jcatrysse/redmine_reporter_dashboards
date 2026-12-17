@@ -867,6 +867,44 @@ class ReporterDashboardsSchedulesControllerTest < Redmine::ControllerTest
                   text: '1 of them may not view reports in this project and will be skipped.'
   end
 
+  # The edit form says it too: its select cannot show such a recipient, so a save drops them.
+  def test_the_edit_form_says_how_many_stored_recipients_the_next_save_removes
+    RedmineReporterDashboards::ScheduleRecipient.create!(schedule_id: @schedule.id,
+                                                          user_id: @other.id)
+    Role.find(2).remove_permission!(:view_reporter_dashboards_reports)
+
+    get :edit, params: { project_id: @project.id, id: @schedule.id }
+
+    assert_select 'em.info', text: '1 stored recipient(s) may no longer view reports in this ' \
+                                   'project and will be removed when you save.'
+  end
+
+  def test_the_edit_form_says_nothing_when_every_stored_recipient_may_view_reports
+    RedmineReporterDashboards::ScheduleRecipient.create!(schedule_id: @schedule.id,
+                                                          user_id: @other.id)
+
+    get :edit, params: { project_id: @project.id, id: @schedule.id }
+
+    assert_select 'em.info', text: /will be removed when you save/, count: 0
+  end
+
+  # The run row's skipped-recipients note is stored in one form and shown in the reader's
+  # language; any other stored message is shown as it is.
+  def test_the_run_rows_skipped_note_is_shown_in_the_readers_language
+    run = ScheduleRun.claim(@schedule, Date.new(2026, 3, 10), status: ScheduleRun::STATUS_SUCCESS,
+                                                              correlation_id: 'cid-nl')
+    run.update_columns(error: '2 recipient(s) skipped: no longer allowed to view reports in this project')
+    other = ScheduleRun.claim(@schedule, Date.new(2026, 3, 11), status: ScheduleRun::STATUS_FAILED,
+                                                                correlation_id: 'cid-raw')
+    other.update_columns(error: 'Timeout: the engine did not answer')
+    @author.update!(language: 'nl')
+
+    get :show, params: { project_id: @project.id, id: @schedule.id }
+
+    assert_select 'table.list td', text: '2 ontvangers overgeslagen: mogen in dit project geen rapporten meer zien.'
+    assert_select 'table.list td', text: 'Timeout: the engine did not answer'
+  end
+
   # An administrator who is a member without a reports role may still receive the report
   # (`allowed_to?` lets an administrator through), so the form keeps them on a save.
   def test_an_administrator_member_without_the_role_is_offered_and_kept

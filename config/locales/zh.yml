@@ -308,6 +308,8 @@ zh:
   text_reporter_schedule_never_run: "此计划从未运行过。"
   text_reporter_schedule_no_recipients: "没有收件人 - 不会发送任何内容。"
   text_reporter_schedule_recipients_skipped: "其中 %{count} 人无权查看本项目的报表，将被跳过。"
+  text_reporter_schedule_recipients_dropped_on_save: "%{count} 个已保存的收件人已无权查看本项目的报表，保存时将被移除。"
+  text_reporter_schedule_run_recipients_skipped: "已跳过 %{count} 个收件人：已无权查看本项目的报表。"
   text_reporter_schedule_template_missing: "此计划指向的报表模板已不存在。"
   text_reporter_schedule_identity_missing: "没有可用的身份 - 此计划无法运行。"
   text_reporter_schedule_query_info: "留空则对该项目中渲染身份可见的所有问题生成报表。"

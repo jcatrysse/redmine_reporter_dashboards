@@ -308,6 +308,8 @@ ru:
   text_reporter_schedule_never_run: "Это расписание ещё ни разу не выполнялось."
   text_reporter_schedule_no_recipients: "Получателей нет — ничего не будет отправлено."
   text_reporter_schedule_recipients_skipped: "%{count} из них не могут просматривать отчёты в этом проекте и будут пропущены."
+  text_reporter_schedule_recipients_dropped_on_save: "%{count} сохранённых получателей больше не могут просматривать отчёты в этом проекте и будут удалены при сохранении."
+  text_reporter_schedule_run_recipients_skipped: "Пропущено получателей: %{count}, они больше не могут просматривать отчёты в этом проекте."
   text_reporter_schedule_template_missing: "Шаблон отчёта, на который ссылалось это расписание, больше не существует."
   text_reporter_schedule_identity_missing: "Нет пригодной учётной записи — это расписание не может выполняться."
   text_reporter_schedule_query_info: "Оставьте пустым, чтобы отчёт охватывал все задачи проекта, видимые учётной записи формирования."

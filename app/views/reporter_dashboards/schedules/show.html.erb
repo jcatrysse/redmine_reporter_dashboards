@@ -88,7 +88,7 @@
           <td><%= run.recipients_count || '-' %></td>
           <td><%= run.duration_ms ? "#{run.duration_ms} ms" : '-' %></td>
           <td><%= run.correlation_id %></td>
-          <td><%= run.error %></td>
+          <td><%= reporter_schedule_run_error(run.error) %></td>
         </tr>
       <% end %>
     </tbody>

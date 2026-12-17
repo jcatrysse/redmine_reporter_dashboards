@@ -407,5 +407,16 @@ module ReporterDashboards
     def reporter_selected_recipient_ids
       requested_recipient_ids || @schedule.recipients.map(&:user_id)
     end
+
+    # Stored recipients the select cannot show any more, because they may no longer view
+    # reports here. `save_with_recipients` keeps only listed ids, so the edit form says how
+    # many the next save removes, as the schedule page does.
+    helper_method :reporter_schedule_recipients_dropped_on_save
+
+    def reporter_schedule_recipients_dropped_on_save
+      return 0 unless @schedule&.persisted?
+
+      (@schedule.recipients.map(&:user_id) - assignable_recipient_ids).size
+    end
   end
 end

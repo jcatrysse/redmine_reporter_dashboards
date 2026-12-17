@@ -308,6 +308,8 @@ en:
   text_reporter_schedule_never_run: "This schedule has never run."
   text_reporter_schedule_no_recipients: "No recipients — nothing would be sent."
   text_reporter_schedule_recipients_skipped: "%{count} of them may not view reports in this project and will be skipped."
+  text_reporter_schedule_recipients_dropped_on_save: "%{count} stored recipient(s) may no longer view reports in this project and will be removed when you save."
+  text_reporter_schedule_run_recipients_skipped: "%{count} recipient(s) skipped: no longer allowed to view reports in this project."
   text_reporter_schedule_template_missing: "The report template this schedule pointed at no longer exists."
   text_reporter_schedule_identity_missing: "No usable identity — this schedule cannot run."
   text_reporter_schedule_query_info: "Leave empty to report on every issue of this project that the render identity can see."
