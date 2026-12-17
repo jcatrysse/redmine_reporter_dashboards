@@ -138,6 +138,8 @@ pt:
   label_reporter_template: "Modelo de relatório"
   label_reporter_template_plural: "Modelos de relatório"
   label_reporter_template_new: "Novo modelo de relatório"
+  label_reporter_templates_bulk_edit: "Editar modelos de relatório selecionados em conjunto"
+  notice_reporter_templates_failed_to_save: "Não foi possível guardar %{count} modelo(s) de relatório dos %{total} selecionados: %{names}."
   label_reporter_template_output_per_record: "Um documento por tarefa"
   label_reporter_template_output_combined: "Um documento para todo o conjunto"
   label_reporter_template_orientation_portrait: "Retrato"

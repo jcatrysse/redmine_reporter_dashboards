@@ -7,9 +7,22 @@
 %>
 <% reset_cycle('rrd_templates_list') %>
 <% if templates.any? %>
+  <%# UX-06 — CORE'S LIST BEHAVIOUR: a form carrying the menu's URL, a box per row this user
+      may edit, and `hascontextmenu`, which is all core's `context_menu.js` needs. No box and
+      no menu for a reader, who could change nothing with them. %>
+  <% rrd_editable = templates.select { |template| template.editable_by?(User.current) }.map(&:id) %>
+  <% rrd_boxes = rrd_editable.any? %>
+  <%= form_tag({}, data: { cm_url: project_reporter_templates_context_menu_path(project) }) do %>
+  <%= hidden_field_tag 'back_url', url_for(params: request.query_parameters), id: nil %>
   <table class="list">
     <thead>
       <tr>
+        <% if rrd_boxes %>
+          <th class="checkbox hide-when-print">
+            <%= check_box_tag 'check_all', '', false, class: 'toggle-selection',
+                              title: "#{l(:button_check_all)} / #{l(:button_uncheck_all)}" %>
+          </th>
+        <% end %>
         <th><%= l(:field_name) %></th>
         <th><%= l(:field_description) %></th>
         <th><%= l(:field_redmine_reporter_dashboards_template_output) %></th>
@@ -20,7 +33,14 @@
     </thead>
     <tbody>
       <% templates.each do |template| %>
-        <tr class="<%= cycle('odd', 'even', name: 'rrd_templates_list') %>">
+        <% rrd_row_editable = rrd_editable.include?(template.id) %>
+        <tr id="reporter-template-<%= template.id %>"
+            class="<%= cycle('odd', 'even', name: 'rrd_templates_list') %><%= ' hascontextmenu' if rrd_row_editable %>">
+          <% if rrd_boxes %>
+            <td class="checkbox hide-when-print">
+              <%= check_box_tag('ids[]', template.id, false, id: nil) if rrd_row_editable %>
+            </td>
+          <% end %>
           <td>
             <%= link_to template.name, project_reporter_template_path(project, template) %>
             <%# A DISABLED TEMPLATE IS STILL LISTED AND SAYS SO. Hiding it would leave its
@@ -42,7 +62,7 @@
           <td><%= reporter_template_visibility_label(template) %></td>
           <td><%= link_to_user(template.author) %></td>
           <td class="buttons">
-            <% if template.editable_by?(User.current) %>
+            <% if rrd_row_editable %>
               <%#
                 CORE'S OWN TWO HELPERS. `delete_link` carries the verb, the confirmation
                 and the class so this page cannot come to disagree with the rest of
@@ -60,6 +80,8 @@
       <% end %>
     </tbody>
   </table>
+  <% end %>
+  <%= context_menu if rrd_boxes %>
 <% else %>
   <p class="nodata"><%= l(:label_no_data) %></p>
 <% end %>

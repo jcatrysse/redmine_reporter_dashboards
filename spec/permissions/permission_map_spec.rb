@@ -440,8 +440,8 @@ module RedmineReporterDashboards
 
         expect(templates.exist?).to be(true)
         expect(templates.public_actions.sort)
-          .to eq(%i[create destroy document edit export import index new preview show
-                    update])
+          .to eq(%i[bulk_destroy bulk_edit bulk_update context_menu create destroy document
+                    edit export import index new preview show update])
       end
 
       it 'sees a controller in a SUBDIRECTORY, under its namespaced name' do
@@ -964,11 +964,13 @@ module RedmineReporterDashboards
              { require: :member }],
             [:edit_own_reporter_dashboards_templates,
              { :'reporter_dashboards/templates' => [:edit, :update, :destroy, :preview,
-                                                    :export] },
+                                                    :export, :context_menu, :bulk_edit,
+                                                    :bulk_update, :bulk_destroy] },
              { require: :member }],
             [:edit_reporter_dashboards_templates,
              { :'reporter_dashboards/templates' => [:edit, :update, :destroy, :preview,
-                                                    :export, :import] },
+                                                    :export, :import, :context_menu, :bulk_edit,
+                                                    :bulk_update, :bulk_destroy] },
              { require: :member }],
             [:manage_public_reporter_dashboards_templates,
              { :'reporter_dashboards/templates' => [:new, :create, :edit, :update] },

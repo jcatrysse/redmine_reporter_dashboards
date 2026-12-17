@@ -138,6 +138,8 @@ ru:
   label_reporter_template: "Шаблон отчёта"
   label_reporter_template_plural: "Шаблоны отчётов"
   label_reporter_template_new: "Новый шаблон отчёта"
+  label_reporter_templates_bulk_edit: "Редактировать все выбранные шаблоны отчётов"
+  notice_reporter_templates_failed_to_save: "Не удалось сохранить %{count} шаблон(ов) отчётов из %{total} выбранных: %{names}."
   label_reporter_template_output_per_record: "Один документ на каждую задачу"
   label_reporter_template_output_combined: "Один документ на весь набор"
   label_reporter_template_orientation_portrait: "Книжная"

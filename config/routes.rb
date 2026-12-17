@@ -44,6 +44,11 @@ get 'projects/:project_id/reporter/templates/new', to: 'reporter_dashboards/temp
 post 'projects/:project_id/reporter/templates', to: 'reporter_dashboards/templates#create'
 post 'projects/:project_id/reporter/templates/preview', to: 'reporter_dashboards/templates#preview', as: 'preview_project_reporter_templates'
 post 'projects/:project_id/reporter/templates/import', to: 'reporter_dashboards/templates#import', as: 'import_project_reporter_templates'
+# UX-06 — the template list's right-click menu and bulk changes, before the `:id` routes.
+match 'projects/:project_id/reporter/templates/context_menu', to: 'reporter_dashboards/templates#context_menu', via: [:get, :post], as: 'project_reporter_templates_context_menu'
+get 'projects/:project_id/reporter/templates/bulk_edit', to: 'reporter_dashboards/templates#bulk_edit', as: 'bulk_edit_project_reporter_templates'
+post 'projects/:project_id/reporter/templates/bulk_update', to: 'reporter_dashboards/templates#bulk_update', as: 'bulk_update_project_reporter_templates'
+delete 'projects/:project_id/reporter/templates', to: 'reporter_dashboards/templates#bulk_destroy', as: 'bulk_destroy_project_reporter_templates'
 get 'projects/:project_id/reporter/templates/:id', to: 'reporter_dashboards/templates#show', as: 'project_reporter_template'
 get 'projects/:project_id/reporter/templates/:id/edit', to: 'reporter_dashboards/templates#edit', as: 'edit_project_reporter_template'
 patch 'projects/:project_id/reporter/templates/:id', to: 'reporter_dashboards/templates#update'
@@ -75,6 +80,11 @@ post 'admin/reporter_dashboards/preflight', to: 'reporter_preflight#run', as: 'r
 # The two `preview` routes are declared before `templates/:id` so that a PATCH to
 # `templates/preview` is not read as an update of a template whose id is "preview".
 get 'admin/reporter_dashboards', to: 'reporter_dashboards/admin_overview#index', as: 'reporter_dashboards_admin'
+# UX-06 — the same menu and bulk changes on Administration -> Reports.
+match 'admin/reporter_dashboards/templates/context_menu', to: 'reporter_dashboards/admin_overview#templates_context_menu', via: [:get, :post], as: 'templates_context_menu_reporter_dashboards_admin'
+get 'admin/reporter_dashboards/templates/bulk_edit', to: 'reporter_dashboards/admin_overview#templates_bulk_edit', as: 'templates_bulk_edit_reporter_dashboards_admin'
+post 'admin/reporter_dashboards/templates/bulk_update', to: 'reporter_dashboards/admin_overview#templates_bulk_update', as: 'templates_bulk_update_reporter_dashboards_admin'
+delete 'admin/reporter_dashboards/templates', to: 'reporter_dashboards/admin_overview#templates_bulk_destroy', as: 'templates_bulk_destroy_reporter_dashboards_admin'
 get 'admin/reporter_dashboards/templates/new', to: 'reporter_dashboards/admin_overview#new_template', as: 'new_reporter_dashboards_admin_template'
 post 'admin/reporter_dashboards/templates', to: 'reporter_dashboards/admin_overview#create_template', as: 'reporter_dashboards_admin_templates'
 post 'admin/reporter_dashboards/templates/preview', to: 'reporter_dashboards/admin_overview#preview_template', as: 'preview_reporter_dashboards_admin_templates'

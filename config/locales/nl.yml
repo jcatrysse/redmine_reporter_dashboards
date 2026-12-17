@@ -138,6 +138,8 @@ nl:
   label_reporter_template: "Rapportsjabloon"
   label_reporter_template_plural: "Rapportsjablonen"
   label_reporter_template_new: "Nieuw rapportsjabloon"
+  label_reporter_templates_bulk_edit: "Geselecteerde rapportsjablonen in bulk bewerken"
+  notice_reporter_templates_failed_to_save: "Fout bij bewaren van %{count} rapportsjabloon/-sjablonen (%{total} geselecteerd): %{names}."
   label_reporter_template_output_per_record: "Eén document per issue"
   label_reporter_template_output_combined: "Eén document voor de hele set"
   label_reporter_template_orientation_portrait: "Staand"

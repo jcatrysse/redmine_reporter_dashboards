@@ -138,6 +138,8 @@ fr:
   label_reporter_template: "Modèle de rapport"
   label_reporter_template_plural: "Modèles de rapport"
   label_reporter_template_new: "Nouveau modèle de rapport"
+  label_reporter_templates_bulk_edit: "Modifier les modèles de rapport sélectionnés"
+  notice_reporter_templates_failed_to_save: "%{count} modèle(s) de rapport sur les %{total} sélectionnés n'ont pas pu être mis à jour : %{names}."
   label_reporter_template_output_per_record: "Un document par demande"
   label_reporter_template_output_combined: "Un seul document pour tout l'ensemble"
   label_reporter_template_orientation_portrait: "Portrait"

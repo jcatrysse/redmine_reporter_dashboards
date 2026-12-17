@@ -41,6 +41,9 @@ module ReporterDashboards
     # render, shared with Administration -> Reports, which edits global templates through
     # the same editor (Build G). See `TemplateAuthoring`.
     include TemplateAuthoring
+    # UX-06 — check boxes, the right-click menu and the bulk edit form on the template list.
+    include TemplateBulk
+    helper :context_menus
 
     # The pages are reached from the project settings tab, so Settings stays marked (UX-02),
     # as core's `RepositoriesController` and `IssueCategoriesController` do.
@@ -55,6 +58,8 @@ module ReporterDashboards
     before_action :require_edit_permission, only: [:edit, :update, :destroy, :export]
     before_action :require_import_permissions, only: [:import]
     before_action :find_preview_base, only: [:preview]
+    before_action :find_bulk_templates_here, only: [:context_menu, :bulk_edit, :bulk_update,
+                                                     :bulk_destroy]
     before_action :require_preview_permission, only: [:preview]
 
     # ------------------------------------------------------------------ consuming
@@ -168,6 +173,33 @@ module ReporterDashboards
       # serving the page. §9b.2 puts the diagnostics view "in the editor, next to the
       # code", and a 5xx would let a proxy or a fetch() wrapper replace it with its own.
       render :preview
+    end
+
+    # ------------------------------------------------------------------ UX-06, bulk
+
+    # The right-click menu: a fragment core's `context_menu.js` places, for selected rows this
+    # user may edit (the list draws a box only on those).
+    def context_menu
+      return deny_access unless bulk_editable?
+
+      @back = back_url
+      render :context_menu, layout: false
+    end
+
+    def bulk_edit
+      return deny_access unless bulk_editable?
+
+      @back = params[:back_url]
+    end
+
+    def bulk_update
+      bulk_update_templates
+      redirect_back_or_default project_reporter_templates_path(@project) unless performed?
+    end
+
+    def bulk_destroy
+      bulk_destroy_templates
+      redirect_back_or_default project_reporter_templates_path(@project) unless performed?
     end
 
     # ------------------------------------------------------------------ exchange
@@ -355,6 +387,23 @@ module ReporterDashboards
     def in_scope_project_ids
       [nil, @project.id]
     end
+
+    # The rows this list shows: this project's and the global ones this user may see.
+    def find_bulk_templates_here
+      find_bulk_templates(Template.visible(User.current).where(project_id: in_scope_project_ids))
+    end
+
+    # Where the menu's items and the bulk form go, on this page.
+    def bulk_url(kind, extra = {})
+      ids = @templates.map(&:id)
+      case kind
+      when :edit then edit_project_reporter_template_path(@project, @templates.first)
+      when :bulk_edit then bulk_edit_project_reporter_templates_path(@project, ids: ids, back_url: @back)
+      when :update then bulk_update_project_reporter_templates_path(@project, { ids: ids, back_url: @back }.merge(extra))
+      when :destroy then bulk_destroy_project_reporter_templates_path(@project, ids: ids, back_url: @back)
+      end
+    end
+    helper_method :bulk_url
 
     def find_template
       @template = Template.where(project_id: in_scope_project_ids).find(params[:id])

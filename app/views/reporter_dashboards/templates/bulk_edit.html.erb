@@ -1,0 +1,71 @@
+<%#
+  UX-06 — the bulk edit form of a template list, in the layout of core's issue bulk edit:
+  the selection as a list, then one box of fields that each default to "(No change)". It is
+  where the roles of "to these roles only" are ticked, which the right-click menu cannot do.
+  The same page serves a project's list and Administration -> Reports; `bulk_url` says where
+  it posts. Every field is checked again by `TemplateBulk` for every row.
+%>
+<% rrd_t = RedmineReporterDashboards::Template %>
+<% html_title l(:label_reporter_templates_bulk_edit) %>
+<h2><%= l(:label_reporter_templates_bulk_edit) %></h2>
+
+<ul id="bulk-selection">
+  <% @templates.each do |template| %>
+    <li>
+      <%= template.name %>
+      <% if template.project %>(<%= template.project.name %>)<% else %>(<%= l(:label_reporter_template_global) %>)<% end %>
+    </li>
+  <% end %>
+</ul>
+
+<%= form_tag(bulk_url(:update), id: 'reporter-template-bulk-form') do %>
+  <div class="box tabular">
+    <p id="reporter-template-visibility">
+      <label><%= l(:field_visible) %></label>
+      <label class="block"><%= radio_button_tag 'template[visibility]', '', true %> <%= l(:label_no_change_option) %></label>
+      <label class="block">
+        <%= radio_button_tag 'template[visibility]', rrd_t::VISIBILITY_PRIVATE %> <%= l(:label_visibility_private) %>
+      </label>
+      <% if bulk_may_publish? %>
+        <label class="block">
+          <%= radio_button_tag 'template[visibility]', rrd_t::VISIBILITY_PUBLIC %> <%= l(:label_visibility_public) %>
+        </label>
+        <label class="block">
+          <%= radio_button_tag 'template[visibility]', rrd_t::VISIBILITY_ROLES %> <%= l(:label_visibility_roles) %>:
+        </label>
+        <% reporter_template_role_options.each do |role| %>
+          <label class="block role-visibility">
+            <%= check_box_tag 'template[role_ids][]', role.id, false, id: nil %> <%= role.name %>
+          </label>
+        <% end %>
+      <% end %>
+    </p>
+    <p>
+      <%= label_tag 'template_enabled', l(:field_redmine_reporter_dashboards_template_enabled) %>
+      <%= select_tag 'template[enabled]',
+                     options_for_select([[l(:label_no_change_option), ''], [l(:general_text_Yes), '1'],
+                                         [l(:general_text_No), '0']]),
+                     id: 'template_enabled' %>
+    </p>
+    <% if bulk_may_move? %>
+      <% if User.current.admin? %>
+        <p>
+          <label for="template_for_all"><%= l(:field_is_for_all) %></label>
+          <%= check_box_tag 'template_for_all', '1', false %>
+        </p>
+      <% end %>
+      <p>
+        <%= label_tag 'template_project_id', l(:field_project) %>
+        <%= select_tag 'template[project_id]',
+                       content_tag('option', l(:label_no_change_option), value: '') +
+                         project_tree_options_for_select(bulk_scope_projects),
+                       id: 'template_project_id' %>
+      </p>
+    <% end %>
+  </div>
+  <p>
+    <%= submit_tag l(:button_submit) %>
+    <%= link_to l(:button_cancel),
+                @project ? project_reporter_templates_path(@project) : reporter_dashboards_admin_path(tab: 'templates') %>
+  </p>
+<% end %>

@@ -138,6 +138,8 @@ de:
   label_reporter_template: "Berichtsvorlage"
   label_reporter_template_plural: "Berichtsvorlagen"
   label_reporter_template_new: "Neue Berichtsvorlage"
+  label_reporter_templates_bulk_edit: "Alle ausgewählten Berichtsvorlagen bearbeiten"
+  notice_reporter_templates_failed_to_save: "%{count} von %{total} ausgewählten Berichtsvorlagen konnte(n) nicht gespeichert werden: %{names}."
   label_reporter_template_output_per_record: "Ein Dokument pro Ticket"
   label_reporter_template_output_combined: "Ein Dokument für die gesamte Menge"
   label_reporter_template_orientation_portrait: "Hochformat"

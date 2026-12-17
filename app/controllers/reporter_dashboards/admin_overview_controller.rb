@@ -31,6 +31,9 @@ module ReporterDashboards
   # so Redmine's CSRF check covers all of them and no link prefetcher can fire one.
   class AdminOverviewController < ApplicationController
     include TemplateAuthoring
+    # UX-06 — the same check boxes, menu and bulk form as a project's template list.
+    include TemplateBulk
+    helper :context_menus
 
     Schedule = RedmineReporterDashboards::Schedule
     ShareLink = RedmineReporterDashboards::ShareLink
@@ -67,6 +70,9 @@ module ReporterDashboards
     before_action :find_preview_base, only: [:preview_template]
     before_action :find_schedule, only: [:update_schedule, :destroy_schedule]
     before_action :find_share_link, only: [:revoke_share_link]
+    before_action :find_bulk_templates_anywhere, only: [:templates_context_menu, :templates_bulk_edit,
+                                                        :templates_bulk_update,
+                                                        :templates_bulk_destroy]
 
     # ------------------------------------------------------------------ the overview
 
@@ -150,6 +156,29 @@ module ReporterDashboards
       render_preview(:ok)
     end
 
+    # ------------------------------------------------------------------ UX-06, bulk
+
+    # Every template, global or in a project: an administrator edits them all.
+    def templates_context_menu
+      @back = back_url
+      render 'reporter_dashboards/templates/context_menu', layout: false
+    end
+
+    def templates_bulk_edit
+      @back = params[:back_url]
+      render 'reporter_dashboards/templates/bulk_edit'
+    end
+
+    def templates_bulk_update
+      bulk_update_templates
+      redirect_back_or_default reporter_dashboards_admin_path(tab: 'templates') unless performed?
+    end
+
+    def templates_bulk_destroy
+      bulk_destroy_templates
+      redirect_back_or_default reporter_dashboards_admin_path(tab: 'templates') unless performed?
+    end
+
     # ------------------------------------------------------------------ schedules
 
     # PAUSE AND RESUME ARE THE EXISTING `enabled` COLUMN, and nothing else in the request is
@@ -221,6 +250,29 @@ module ReporterDashboards
 
       @preview_base = Template.where(project_id: nil).find_by(id: params[:id])
       render_404 if @preview_base.nil?
+    end
+
+    def find_bulk_templates_anywhere
+      find_bulk_templates(Template.all)
+    end
+
+    # Where the menu's items and the bulk form go, on this page. One template opens in its own
+    # editor: here for a global one, on its project's page otherwise.
+    def bulk_url(kind, extra = {})
+      ids = @templates.map(&:id)
+      case kind
+      when :edit then reporter_admin_edit_path(@templates.first)
+      when :bulk_edit then templates_bulk_edit_reporter_dashboards_admin_path(ids: ids, back_url: @back)
+      when :update then templates_bulk_update_reporter_dashboards_admin_path({ ids: ids, back_url: @back }.merge(extra))
+      when :destroy then templates_bulk_destroy_reporter_dashboards_admin_path(ids: ids, back_url: @back)
+      end
+    end
+    helper_method :bulk_url
+
+    def reporter_admin_edit_path(template)
+      return edit_reporter_dashboards_admin_template_path(template) if template.project.nil?
+
+      edit_project_reporter_template_path(template.project, template)
     end
 
     def find_schedule

@@ -12,10 +12,17 @@
 </div>
 
 <% if @templates.any? %>
+  <%# UX-06 — the boxes and the right-click menu of a project's list, over every template. %>
+  <%= form_tag({}, data: { cm_url: templates_context_menu_reporter_dashboards_admin_path }) do %>
+  <%= hidden_field_tag 'back_url', url_for(params: request.query_parameters), id: nil %>
   <div class="autoscroll">
   <table class="list">
     <thead>
       <tr>
+        <th class="checkbox hide-when-print">
+          <%= check_box_tag 'check_all', '', false, class: 'toggle-selection',
+                            title: "#{l(:button_check_all)} / #{l(:button_uncheck_all)}" %>
+        </th>
         <th><%= l(:field_name) %></th>
         <th><%= l(:field_project) %></th>
         <th><%= l(:field_visible) %></th>
@@ -28,7 +35,8 @@
     </thead>
     <tbody>
       <% @templates.each do |template| %>
-        <tr id="reporter-admin-template-<%= template.id %>">
+        <tr id="reporter-admin-template-<%= template.id %>" class="hascontextmenu">
+          <td class="checkbox hide-when-print"><%= check_box_tag('ids[]', template.id, false, id: nil) %></td>
           <td class="name">
             <%= reporter_admin_template_link(template) %>
             <% unless template.enabled %>
@@ -47,6 +55,8 @@
     </tbody>
   </table>
   </div>
+  <% end %>
+  <%= context_menu %>
   <span class="pagination"><%= reporter_admin_pagination(@template_pages, 'templates') %></span>
 <% else %>
   <p class="nodata"><%= l(:label_no_data) %></p>

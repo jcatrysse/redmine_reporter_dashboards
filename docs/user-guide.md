@@ -138,6 +138,14 @@ projects**, as on a saved query: a global template is listed in every project. A
 refused while schedules or share links in other projects use the template, because they
 would stop working; making it global strands nothing.
 
+### Changing several at once
+
+Tick templates in the list (or the box in the header for all of them) and right-click, as in
+the issue list. The menu sets **Visible**, **Enabled** and **Project**, and deletes. **Edit**
+with several selected opens a form for what a menu cannot hold, such as the roles of *to these
+roles only*. Every selected template must be one you may edit, or nothing is changed; a
+template that cannot move is named in the message and left where it was.
+
 ### Writing one
 
 **New** opens the editor. It offers starters — pick one rather than starting from a blank

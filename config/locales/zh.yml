@@ -138,6 +138,8 @@ zh:
   label_reporter_template: "报表模板"
   label_reporter_template_plural: "报表模板"
   label_reporter_template_new: "新建报表模板"
+  label_reporter_templates_bulk_edit: "批量修改选中的报表模板"
+  notice_reporter_templates_failed_to_save: "%{count} 个报表模板保存失败（共选择 %{total} 个）：%{names}。"
   label_reporter_template_output_per_record: "每个问题一份文档"
   label_reporter_template_output_combined: "整个集合一份文档"
   label_reporter_template_orientation_portrait: "纵向"

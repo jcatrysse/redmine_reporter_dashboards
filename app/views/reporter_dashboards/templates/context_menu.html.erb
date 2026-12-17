@@ -1,0 +1,79 @@
+<%#
+  UX-06 — the right-click menu of a template list, in core's markup (`context_menus/users`):
+  `context_menu_link`, a `folder` per choice, `selected` for the value every selected row
+  already has. `bulk_url` is the page's own (a project's list or Administration -> Reports).
+  Roles need several ticks, so "to these roles only" opens the bulk edit form, as core's
+  issue menu opens its bulk edit for what a menu cannot hold.
+%>
+<% rrd_t = RedmineReporterDashboards::Template %>
+<% rrd_one = @templates.map(&:visibility).uniq.then { |values| values.size == 1 ? values.first : nil } %>
+<% rrd_enabled = @templates.map(&:enabled).uniq.then { |values| values.size == 1 ? values.first : nil } %>
+<ul>
+  <li>
+    <%= context_menu_link sprite_icon('edit', l(:button_edit)),
+                          @templates.size == 1 ? bulk_url(:edit) : bulk_url(:bulk_edit),
+                          class: 'icon icon-edit' %>
+  </li>
+  <li class="folder">
+    <a href="#" class="submenu"><%= l(:field_visible) %></a>
+    <span class="icon-only"><%= sprite_icon('angle-right', rtl: true) %></span>
+    <ul>
+      <li>
+        <%= context_menu_link l(:label_visibility_private),
+                              bulk_url(:update, template: { visibility: rrd_t::VISIBILITY_PRIVATE }),
+                              method: :post, selected: rrd_one == rrd_t::VISIBILITY_PRIVATE %>
+      </li>
+      <% if bulk_may_publish? %>
+        <li>
+          <%= context_menu_link l(:label_visibility_public),
+                                bulk_url(:update, template: { visibility: rrd_t::VISIBILITY_PUBLIC }),
+                                method: :post, selected: rrd_one == rrd_t::VISIBILITY_PUBLIC %>
+        </li>
+        <li>
+          <%= context_menu_link "#{l(:label_visibility_roles)}…", bulk_url(:bulk_edit),
+                                selected: rrd_one == rrd_t::VISIBILITY_ROLES %>
+        </li>
+      <% end %>
+    </ul>
+  </li>
+  <li class="folder">
+    <a href="#" class="submenu"><%= l(:field_redmine_reporter_dashboards_template_enabled) %></a>
+    <span class="icon-only"><%= sprite_icon('angle-right', rtl: true) %></span>
+    <ul>
+      <li>
+        <%= context_menu_link l(:general_text_Yes), bulk_url(:update, template: { enabled: '1' }),
+                              method: :post, selected: rrd_enabled == true %>
+      </li>
+      <li>
+        <%= context_menu_link l(:general_text_No), bulk_url(:update, template: { enabled: '0' }),
+                              method: :post, selected: rrd_enabled == false %>
+      </li>
+    </ul>
+  </li>
+  <% if bulk_may_move? %>
+    <% rrd_where = @templates.map(&:project_id).uniq.then { |values| values.size == 1 ? values.first : :mixed } %>
+    <li class="folder">
+      <a href="#" class="submenu"><%= l(:field_project) %></a>
+      <span class="icon-only"><%= sprite_icon('angle-right', rtl: true) %></span>
+      <ul>
+        <% if User.current.admin? %>
+          <li>
+            <%= context_menu_link l(:field_is_for_all), bulk_url(:update, template_for_all: '1'),
+                                  method: :post, selected: rrd_where.nil? %>
+          </li>
+        <% end %>
+        <% bulk_scope_projects.each do |project| %>
+          <li>
+            <%= context_menu_link project.name, bulk_url(:update, template: { project_id: project.id }),
+                                  method: :post, selected: rrd_where == project.id %>
+          </li>
+        <% end %>
+      </ul>
+    </li>
+  <% end %>
+  <li>
+    <%= context_menu_link sprite_icon('del', l(:button_delete)), bulk_url(:destroy),
+                          method: :delete, data: { confirm: l(:text_are_you_sure) },
+                          class: 'icon icon-del' %>
+  </li>
+</ul>

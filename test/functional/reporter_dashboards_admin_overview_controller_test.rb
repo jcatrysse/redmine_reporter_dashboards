@@ -489,6 +489,42 @@ class ReporterDashboardsAdminOverviewControllerTest < ActionController::TestCase
     assert_select 'select#template_project_id option[value=?]', @onlinestore.id.to_s
   end
 
+  # UX-06 — the boxes and the menu over every template, global and per project.
+  def test_the_template_tab_has_a_box_per_row_and_the_menu_url
+    template!('Global overview')
+    as_admin
+
+    get :index, params: { tab: 'templates' }
+
+    assert_select "form[data-cm-url='/admin/reporter_dashboards/templates/context_menu']"
+    assert_select 'tr.hascontextmenu input[name=?]', 'ids[]'
+  end
+
+  def test_an_administrator_makes_project_templates_global_in_bulk
+    one = template!('One', project: @ecookbook)
+    two = template!('Two', project: @ecookbook)
+    as_admin
+
+    get :templates_context_menu, params: { ids: [one.id, two.id] }
+    assert_select 'a[data-method=post][href*=?]', 'template_for_all=1'
+
+    post :templates_bulk_update, params: { ids: [one.id, two.id], template_for_all: '1' }
+
+    assert_redirected_to '/admin/reporter_dashboards?tab=templates'
+    assert_equal [nil, nil], [one.reload.project_id, two.reload.project_id]
+  end
+
+  def test_the_bulk_actions_are_for_administrators_only
+    one = template!('One', project: @ecookbook)
+    as_non_admin
+
+    get :templates_context_menu, params: { ids: [one.id] }
+    assert_response :forbidden
+    post :templates_bulk_update, params: { ids: [one.id], template: { enabled: '0' } }
+    assert_response :forbidden
+    assert one.reload.enabled
+  end
+
   def test_an_invalid_global_template_re_renders_the_editor
     as_admin
 

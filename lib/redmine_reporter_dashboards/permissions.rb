@@ -324,7 +324,8 @@ module RedmineReporterDashboards
         name: :edit_own_reporter_dashboards_templates,
         project_module: REPORTS_MODULE,
         actions: {
-          TEMPLATES_CONTROLLER => [:edit, :update, :destroy, :preview, :export]
+          TEMPLATES_CONTROLLER => [:edit, :update, :destroy, :preview, :export,
+                                   :context_menu, :bulk_edit, :bulk_update, :bulk_destroy]
         },
         read: false,
         group: :reports_author,
@@ -335,7 +336,8 @@ module RedmineReporterDashboards
         name: :edit_reporter_dashboards_templates,
         project_module: REPORTS_MODULE,
         actions: {
-          TEMPLATES_CONTROLLER => [:edit, :update, :destroy, :preview, :export, :import]
+          TEMPLATES_CONTROLLER => [:edit, :update, :destroy, :preview, :export, :import,
+                                   :context_menu, :bulk_edit, :bulk_update, :bulk_destroy]
         },
         read: false,
         group: :reports_author,
@@ -608,7 +610,8 @@ module RedmineReporterDashboards
       # only holder it can have is an administrator. Global templates are admin-only by the
       # same construction (`Template#editable_by?`).
       %w[index new_template create_template edit_template update_template preview_template
-         update_schedule destroy_schedule revoke_share_link].to_h do |action|
+         update_schedule destroy_schedule revoke_share_link templates_context_menu
+         templates_bulk_edit templates_bulk_update templates_bulk_destroy].to_h do |action|
         ["reporter_dashboards/admin_overview##{action}",
          { guard: :require_admin,
            why: 'Build G. The plugin across every project on one page: templates (and the ' \

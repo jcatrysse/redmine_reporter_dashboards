@@ -138,6 +138,8 @@ pl:
   label_reporter_template: "Szablon raportu"
   label_reporter_template_plural: "Szablony raportów"
   label_reporter_template_new: "Nowy szablon raportu"
+  label_reporter_templates_bulk_edit: "Masowa edycja szablonów raportów"
+  notice_reporter_templates_failed_to_save: "Błąd podczas zapisu szablonów raportów dla %{count} z %{total} zaznaczonych: %{names}."
   label_reporter_template_output_per_record: "Jeden dokument na zagadnienie"
   label_reporter_template_output_combined: "Jeden dokument dla całego zbioru"
   label_reporter_template_orientation_portrait: "Pionowa"
