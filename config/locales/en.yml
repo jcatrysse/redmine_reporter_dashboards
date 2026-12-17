@@ -7,6 +7,7 @@ en:
   label_reporter_dashboard_tabs_required: At least one dashboard tab is required
   label_reporter_items_limit: Items to display
   label_reporter_default_dashboard_tab: Overview
+  text_reporter_dashboard_empty_hint: "This tab has no blocks yet. Add one with the Add list at the top right."
   label_reporter_report_template: Report template
   label_reporter_export_report_pdf: Export report as PDF
   error_reporter_pdf_generation_failed: Could not generate the report PDF. Please try again or contact an administrator.
@@ -566,3 +567,9 @@ en:
   label_reporter_preview_with: "Preview with:"
   label_reporter_preview_project: "Preview with data from"
   error_reporter_preview_project_missing: "Choose the project the preview takes its data from."
+  # UX-25 — the names core's My page gives these two blocks in its Add list
+  # (`l("my.blocks.#{label}")`), the same words as on a project dashboard.
+  my:
+    blocks:
+      report_by_issues: "Issue report"
+      report_by_spent_time: "Spent time report"

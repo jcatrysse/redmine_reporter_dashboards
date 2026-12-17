@@ -26,6 +26,9 @@
   <%= call_hook(:view_reporter_project_page_contextual, project: @project, tab: @tab) %>
 </div>
 
+<%# UX-24 — a page heading, as core's My page has. %>
+<h2><%= l(:label_reporter_project_page) %></h2>
+
 <%# On a dashboard that has never been written to there is no tab row yet, and a GET
     does not create one. The unsaved default tab is still shown in the bar, so the page
     looks exactly as it did when the INSERT happened here — its link simply points at
@@ -54,7 +57,10 @@
 <% unless show_new_tab %>
   <div id="reporter-project-page">
     <% if @rows.blank? %>
-      <p class="nodata"><%= l(:label_no_data) %></p>
+      <%# UX-24 — for whoever may add blocks, the empty tab says how to fill it. %>
+      <p class="nodata">
+        <%= manage_reporter_project_page?(@project) ? l(:text_reporter_dashboard_empty_hint) : l(:label_no_data) %>
+      </p>
     <% else %>
       <% @rows.each do |row| %>
         <% row_content = render_reporter_project_blocks(row, @tab, @project) %>

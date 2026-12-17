@@ -7,6 +7,7 @@ de:
   label_reporter_dashboard_tabs_required: Mindestens ein Dashboard-Tab ist erforderlich
   label_reporter_items_limit: Anzahl der anzuzeigenden Einträge
   label_reporter_default_dashboard_tab: Übersicht
+  text_reporter_dashboard_empty_hint: "Dieser Reiter hat noch keine Blöcke. Fügen Sie oben rechts über die Liste „Hinzufügen“ einen hinzu."
   label_reporter_report_template: Berichtvorlage
   label_reporter_export_report_pdf: Bericht als PDF exportieren
   error_reporter_pdf_generation_failed: Der Bericht konnte nicht als PDF erstellt werden. Bitte versuchen Sie es erneut oder wenden Sie sich an einen Administrator.
@@ -566,3 +567,9 @@ de:
   label_reporter_preview_with: "Vorschau mit:"
   label_reporter_preview_project: "Vorschau mit Daten aus"
   error_reporter_preview_project_missing: "Wählen Sie das Projekt, aus dem die Vorschau ihre Daten nimmt."
+  # UX-25 — the names core's My page gives these two blocks in its Add list
+  # (`l("my.blocks.#{label}")`), the same words as on a project dashboard.
+  my:
+    blocks:
+      report_by_issues: "Ticketbericht"
+      report_by_spent_time: "Bericht über aufgewendete Zeit"

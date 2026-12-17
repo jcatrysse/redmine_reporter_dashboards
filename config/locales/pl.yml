@@ -7,6 +7,7 @@ pl:
   label_reporter_dashboard_tabs_required: Wymagana jest co najmniej jedna zakładka panelu
   label_reporter_items_limit: Liczba elementów do wyświetlenia
   label_reporter_default_dashboard_tab: Przegląd
+  text_reporter_dashboard_empty_hint: "Ta karta nie ma jeszcze bloków. Dodaj blok za pomocą listy Dodaj w prawym górnym rogu."
   label_reporter_report_template: Szablon raportu
   label_reporter_export_report_pdf: Eksportuj raport do PDF
   error_reporter_pdf_generation_failed: Nie można wygenerować pliku PDF raportu. Spróbuj ponownie lub skontaktuj się z administratorem.
@@ -567,3 +568,9 @@ pl:
   label_reporter_preview_with: "Podgląd z:"
   label_reporter_preview_project: "Podgląd z danymi z"
   error_reporter_preview_project_missing: "Wybierz projekt, z którego podgląd pobiera dane."
+  # UX-25 — the names core's My page gives these two blocks in its Add list
+  # (`l("my.blocks.#{label}")`), the same words as on a project dashboard.
+  my:
+    blocks:
+      report_by_issues: "Raport zagadnień"
+      report_by_spent_time: "Raport poświęconego czasu"

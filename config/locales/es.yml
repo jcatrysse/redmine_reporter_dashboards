@@ -7,6 +7,7 @@ es:
   label_reporter_dashboard_tabs_required: Se requiere al menos una pestaña del panel
   label_reporter_items_limit: Elementos a mostrar
   label_reporter_default_dashboard_tab: Resumen
+  text_reporter_dashboard_empty_hint: "Esta pestaña aún no tiene bloques. Añada uno con la lista Añadir de arriba a la derecha."
   label_reporter_report_template: Plantilla de informe
   label_reporter_export_report_pdf: Exportar informe como PDF
   error_reporter_pdf_generation_failed: No se pudo generar el PDF del informe. Inténtelo de nuevo o póngase en contacto con un administrador.
@@ -566,3 +567,9 @@ es:
   label_reporter_preview_with: "Vista previa con:"
   label_reporter_preview_project: "Vista previa con datos de"
   error_reporter_preview_project_missing: "Elija el proyecto del que la vista previa toma sus datos."
+  # UX-25 — the names core's My page gives these two blocks in its Add list
+  # (`l("my.blocks.#{label}")`), the same words as on a project dashboard.
+  my:
+    blocks:
+      report_by_issues: "Informe de peticiones"
+      report_by_spent_time: "Informe de tiempo dedicado"

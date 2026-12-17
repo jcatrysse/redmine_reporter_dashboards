@@ -1,16 +1,14 @@
+<%#
+  UX-23 — the Issues block before a query is chosen, as core's My page draws it
+  (`my/blocks/_issue_query_selection.html.erb`): the query form OPEN for whoever may set it
+  up, rather than behind a hover-only icon over "No data to display". A reader gets nothing
+  at all: an empty box only a manager can fix tells them nothing, and an empty partial makes
+  `render_reporter_project_block` draw no box.
+%>
 <% if editable %>
-  <div class="contextual">
-    <%= link_to_function reporter_dashboard_icon('settings', l(:label_options)),
-                         "$('##{block}-settings').toggle();",
-                         class: 'icon-only icon-settings',
-                         title: l(:label_options) %>
-  </div>
-<% end %>
+  <h3><%= l(:label_issue_plural) %></h3>
 
-<h3><%= l(:label_issue_plural) %></h3>
-
-<% if editable %>
-  <div id="<%= block %>-settings" style="display:none;">
+  <div id="<%= block %>-settings">
     <%= form_tag(project_reporter_page_path(project, tab: tab.id), method: :patch, remote: true) do %>
       <div class="box">
         <p>
@@ -27,12 +25,7 @@
           </label>
         </p>
       </div>
-      <p>
-        <%= submit_tag l(:button_save) %>
-        <%= link_to_function l(:button_cancel), "$('##{block}-settings').toggle();" %>
-      </p>
+      <p><%= submit_tag l(:button_save) %></p>
     <% end %>
   </div>
 <% end %>
-
-<p class="nodata"><%= l(:label_no_data) %></p>

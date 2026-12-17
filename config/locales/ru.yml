@@ -7,6 +7,7 @@ ru:
   label_reporter_dashboard_tabs_required: Требуется хотя бы одна вкладка панели
   label_reporter_items_limit: Количество отображаемых элементов
   label_reporter_default_dashboard_tab: Обзор
+  text_reporter_dashboard_empty_hint: "На этой вкладке пока нет блоков. Добавьте блок с помощью списка «Добавить» справа вверху."
   label_reporter_report_template: Шаблон отчёта
   label_reporter_export_report_pdf: Экспортировать отчёт в PDF
   error_reporter_pdf_generation_failed: Не удалось создать PDF-файл отчёта. Повторите попытку или обратитесь к администратору.
@@ -567,3 +568,9 @@ ru:
   label_reporter_preview_with: "Предпросмотр с:"
   label_reporter_preview_project: "Предпросмотр с данными из"
   error_reporter_preview_project_missing: "Выберите проект, из которого предпросмотр берёт данные."
+  # UX-25 — the names core's My page gives these two blocks in its Add list
+  # (`l("my.blocks.#{label}")`), the same words as on a project dashboard.
+  my:
+    blocks:
+      report_by_issues: "Отчёт по задачам"
+      report_by_spent_time: "Отчёт по трудозатратам"

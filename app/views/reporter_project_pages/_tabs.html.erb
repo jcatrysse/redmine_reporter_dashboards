@@ -2,7 +2,7 @@
   <ul>
     <% tabs.each do |tab| %>
       <li>
-        <%= link_to h(tab.title),
+        <%= link_to h(tab.display_title),
                     project_reporter_page_path(project, tab: tab.id),
                     id: "reporter-tab-#{tab.id}",
                     class: (tab == selected_tab && !show_new_tab ? 'selected' : nil) %>

@@ -7,6 +7,7 @@ fr:
   label_reporter_dashboard_tabs_required: Au moins un onglet de tableau de bord est requis
   label_reporter_items_limit: Nombre d'éléments à afficher
   label_reporter_default_dashboard_tab: Aperçu
+  text_reporter_dashboard_empty_hint: "Cet onglet n'a encore aucun bloc. Ajoutez-en un avec la liste Ajouter en haut à droite."
   label_reporter_report_template: Modèle de rapport
   label_reporter_export_report_pdf: Exporter le rapport en PDF
   error_reporter_pdf_generation_failed: Le PDF du rapport n'a pas pu être généré. Veuillez réessayer ou contacter un administrateur.
@@ -566,3 +567,9 @@ fr:
   label_reporter_preview_with: "Aperçu avec :"
   label_reporter_preview_project: "Aperçu avec les données de"
   error_reporter_preview_project_missing: "Choisissez le projet dont l'aperçu prend ses données."
+  # UX-25 — the names core's My page gives these two blocks in its Add list
+  # (`l("my.blocks.#{label}")`), the same words as on a project dashboard.
+  my:
+    blocks:
+      report_by_issues: "Rapport sur les demandes"
+      report_by_spent_time: "Rapport sur le temps passé"

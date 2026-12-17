@@ -1,6 +1,6 @@
 <div id="reporter-dashboard-settings" class="box" style="display: none;">
   <h3>
-    <%= show_new_tab ? l(:label_reporter_dashboard_tab_add) : l(:label_settings) + ': ' + tab.title %>
+    <%= show_new_tab ? l(:label_reporter_dashboard_tab_add) : l(:label_settings) + ': ' + tab.display_title %>
     <% unless show_new_tab %>
       <span class="reporter-dashboard-tab-order">
         <% unless tab.first? %>

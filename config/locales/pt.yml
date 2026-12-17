@@ -7,6 +7,7 @@ pt:
   label_reporter_dashboard_tabs_required: É necessário pelo menos um separador do painel
   label_reporter_items_limit: Itens a apresentar
   label_reporter_default_dashboard_tab: Visão geral
+  text_reporter_dashboard_empty_hint: "Este separador ainda não tem blocos. Adicione um com a lista Adicionar no canto superior direito."
   label_reporter_report_template: Modelo de relatório
   label_reporter_export_report_pdf: Exportar relatório como PDF
   error_reporter_pdf_generation_failed: Não foi possível gerar o PDF do relatório. Tente novamente ou contacte um administrador.
@@ -566,3 +567,9 @@ pt:
   label_reporter_preview_with: "Pré-visualizar com:"
   label_reporter_preview_project: "Pré-visualizar com dados de"
   error_reporter_preview_project_missing: "Escolha o projeto de onde a pré-visualização obtém os dados."
+  # UX-25 — the names core's My page gives these two blocks in its Add list
+  # (`l("my.blocks.#{label}")`), the same words as on a project dashboard.
+  my:
+    blocks:
+      report_by_issues: "Relatório de tarefas"
+      report_by_spent_time: "Relatório de tempo gasto"

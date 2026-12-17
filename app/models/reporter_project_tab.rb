@@ -37,6 +37,22 @@ class ReporterProjectTab < RedmineReporterDashboards::Compat.base_record
   validates :title, length: { maximum: MAX_TITLE_LENGTH }, if: :title_changed?
   validate :settings_within_size_limit
 
+  # UX-26 — THE DEFAULT TAB'S NAME IN THE READER'S LANGUAGE. The first tab is stored with
+  # the default label in the language of whoever opened the dashboard first, so a title that
+  # IS that label in one of the plugin's languages is shown in the reader's. A title anybody
+  # typed is shown as typed. (Storing no title would need the presence rule above dropped.)
+  def display_title
+    return title unless self.class.default_titles.include?(title.to_s)
+
+    ::I18n.t(:label_reporter_default_dashboard_tab)
+  end
+
+  def self.default_titles
+    @default_titles ||= ::I18n.available_locales.map do |locale|
+      ::I18n.t(:label_reporter_default_dashboard_tab, locale: locale, default: '')
+    end.reject(&:blank?).to_set
+  end
+
   before_validation :strip_title
   before_validation :set_defaults
   # Before validation, not before save: the size check below has to measure what will

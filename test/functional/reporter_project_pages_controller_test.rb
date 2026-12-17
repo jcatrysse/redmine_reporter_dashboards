@@ -50,6 +50,64 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     assert_select '#reporter-project-page .reporter-row', 0
   end
 
+  # UX-24 — a heading, and an empty tab that tells a manager how to fill it.
+  def test_an_empty_tab_has_a_heading_and_tells_a_manager_how_to_fill_it
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_select '#content > h2', text: I18n.t(:label_reporter_project_page)
+    assert_select '#reporter-project-page p.nodata', text: /Add list at the top right/
+  end
+
+  def test_an_empty_tab_says_no_data_to_a_reader
+    Role.find(1).remove_permission! :manage_reporter_project_page
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_select '#reporter-project-page p.nodata', text: I18n.t(:label_no_data)
+  end
+
+  # UX-23 — the Issues block without a query: the form open for a manager, nothing for a reader.
+  def test_an_issues_block_without_a_query_shows_its_form_open_to_a_manager
+    @tab.update!(layout: [['issuequery']])
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_select '#reporter-block-issuequery #issuequery-settings select[name=?]',
+                  'settings[issuequery][query_id]'
+    assert_select '#issuequery-settings[style*=none]', 0
+  end
+
+  def test_an_issues_block_without_a_query_is_not_drawn_for_a_reader
+    @tab.update!(layout: [['issuequery']])
+    Role.find(1).remove_permission! :manage_reporter_project_page
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_select '#reporter-block-issuequery', 0
+  end
+
+  # UX-26 — the default tab's name in the reader's language; a typed name as typed.
+  def test_the_default_tab_name_is_shown_in_the_readers_language
+    User.find_by!(login: 'jsmith').update!(language: 'nl')
+    typed = ReporterProjectTab.create!(project: @project, title: 'Budget')
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_select "#reporter-tab-#{@tab.id}", text: 'Overzicht'
+    assert_select "#reporter-tab-#{typed.id}", text: 'Budget'
+  end
+
+  # UX-25 — core's My page names these blocks `my.blocks.<name>`; the plugin's words, in
+  # every locale it ships.
+  def test_my_page_names_the_report_blocks_as_the_dashboard_does
+    %w[de en es fr hu it nl pl pt pt-BR ru zh].each do |locale|
+      assert_equal I18n.t(:label_reporter_widget_report_by_issues, locale: locale),
+                   I18n.t('my.blocks.report_by_issues', locale: locale, default: ''), locale
+      assert_equal I18n.t(:label_reporter_widget_report_by_spent_time, locale: locale),
+                   I18n.t('my.blocks.report_by_spent_time', locale: locale, default: ''), locale
+    end
+  end
+
   def test_show_renders_block_in_a_row
     @tab.update!(layout: [['activity']])
 

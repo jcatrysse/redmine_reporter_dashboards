@@ -7,6 +7,7 @@ zh:
   label_reporter_dashboard_tabs_required: 至少需要一个仪表板标签
   label_reporter_items_limit: 显示项目数
   label_reporter_default_dashboard_tab: 概览
+  text_reporter_dashboard_empty_hint: "此标签页还没有区块。请使用右上角的“添加”列表添加一个。"
   label_reporter_report_template: 报告模板
   label_reporter_export_report_pdf: 导出报告为 PDF
   error_reporter_pdf_generation_failed: 无法生成报表 PDF。请重试或联系管理员。
@@ -565,3 +566,9 @@ zh:
   label_reporter_preview_with: "预览使用："
   label_reporter_preview_project: "预览数据来源"
   error_reporter_preview_project_missing: "请选择预览从中获取数据的项目。"
+  # UX-25 — the names core's My page gives these two blocks in its Add list
+  # (`l("my.blocks.#{label}")`), the same words as on a project dashboard.
+  my:
+    blocks:
+      report_by_issues: "问题报告"
+      report_by_spent_time: "耗时报告"

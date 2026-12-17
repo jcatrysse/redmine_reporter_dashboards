@@ -7,6 +7,7 @@ it:
   label_reporter_dashboard_tabs_required: È richiesta almeno una scheda del dashboard
   label_reporter_items_limit: Elementi da visualizzare
   label_reporter_default_dashboard_tab: Panoramica
+  text_reporter_dashboard_empty_hint: "Questa scheda non ha ancora blocchi. Aggiungine uno con l'elenco Aggiungi in alto a destra."
   label_reporter_report_template: Modello di report
   label_reporter_export_report_pdf: Esporta report in PDF
   error_reporter_pdf_generation_failed: Impossibile generare il PDF del report. Riprova o contatta un amministratore.
@@ -566,3 +567,9 @@ it:
   label_reporter_preview_with: "Anteprima con:"
   label_reporter_preview_project: "Anteprima con i dati di"
   error_reporter_preview_project_missing: "Scegli il progetto da cui l'anteprima prende i dati."
+  # UX-25 — the names core's My page gives these two blocks in its Add list
+  # (`l("my.blocks.#{label}")`), the same words as on a project dashboard.
+  my:
+    blocks:
+      report_by_issues: "Report delle segnalazioni"
+      report_by_spent_time: "Report del tempo dedicato"
