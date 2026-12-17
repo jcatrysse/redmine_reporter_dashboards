@@ -270,8 +270,27 @@ class ReporterDashboardsBaseAccessorsTest < ActiveSupport::TestCase
   unless Batch.related_available?(:checklists)
     def test_without_redmine_checklists_there_are_no_checklists
       queries = statements { assert_equal '0', render(@admin, [1], each_issue('{{ issue.checklists | size }}')) }
-      assert_empty queries.grep(/checklists/)
+      assert_empty queries.grep(table_reference(:checklists))
     end
+  end
+
+  # A statement that reads or writes TABLE, as opposed to one that merely contains the word.
+  # `render` stores the template body first, and on MySQL the INSERT carries its values
+  # inline, so `{{ issue.checklists | size }}` matched a plain /checklists/ there while no
+  # statement touched the table (PostgreSQL binds the values, which is why only MySQL failed).
+  def table_reference(table)
+    name = /[`"]?#{table}[`"]?/
+    /(?:\b(?:FROM|JOIN|INTO|UPDATE)\s+#{name}(?=[\s(]|\z))|(?:#{name}\.[`"]?\w)/i
+  end
+
+  def test_table_reference_matches_a_use_of_the_table_and_not_the_word_in_a_value
+    pattern = table_reference(:checklists)
+    assert_match pattern, 'SELECT `checklists`.* FROM `checklists` WHERE `checklists`.`issue_id` IN (1)'
+    assert_match pattern, 'SELECT "issues".* FROM "issues" LEFT OUTER JOIN "checklists" ON 1=1'
+    assert_match pattern, 'SELECT 1 FROM checklists WHERE checklists.issue_id = 1'
+    assert_no_match pattern,
+                    "INSERT INTO `reporter_dashboards_templates` (`content`) " \
+                    "VALUES ('{% for issue in issues %}{{ issue.checklists | size }}{% endfor %}')"
   end
 
   unless Batch.related_available?(:helpdesk_ticket)
