@@ -519,9 +519,10 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
       get :show, params: { project_id: @project.identifier, id: template.id }
 
       assert_response :success
+      # Two or more left-out images are one notice with their count and names (round 4).
       notices = css_select('.reporter-degradations li').map(&:text)
-      assert_includes notices, 'An image could not be included and was left out of the document (https://cdn.example.net/remote.png).'
-      assert_includes notices, 'An image could not be included and was left out of the document (/files/relative.png).'
+      assert_equal ['2 images could not be included and were left out of the document: ' \
+                    'https://cdn.example.net/remote.png, /files/relative.png.'], notices
       refute_includes response.body, 'asset_unresolved'
     end
   end
