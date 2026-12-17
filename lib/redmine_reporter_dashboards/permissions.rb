@@ -312,7 +312,7 @@ module RedmineReporterDashboards
       Entry.new(
         name: :add_reporter_dashboards_templates,
         project_module: REPORTS_MODULE,
-        actions: { TEMPLATES_CONTROLLER => [:new, :create, :preview, :import] },
+        actions: { TEMPLATES_CONTROLLER => [:new, :create, :preview, :import, :import_apply] },
         read: false,
         group: :reports_author,
         authoring: true,
@@ -337,7 +337,8 @@ module RedmineReporterDashboards
         project_module: REPORTS_MODULE,
         actions: {
           TEMPLATES_CONTROLLER => [:edit, :update, :destroy, :preview, :export, :import,
-                                   :context_menu, :bulk_edit, :bulk_update, :bulk_destroy]
+                                   :import_apply, :context_menu, :bulk_edit, :bulk_update,
+                                   :bulk_destroy]
         },
         read: false,
         group: :reports_author,

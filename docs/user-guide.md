@@ -320,8 +320,13 @@ author, and by administrators.
 **Export** on a template downloads it as a file. The templates list can export all of them
 as one bundle.
 
-**Import** reads such a file back, into this project or another one. It reports what it would
-create or overwrite before it does anything.
+**Import**, under the template list, reads such a file back, with one template or several.
+It first shows the plan: for each template whether it will be created, overwritten, created
+under a new name or skipped, and its linter findings. Choose what happens when a name is
+taken (skip, which is the default, a new name, or overwrite) and, as an administrator,
+whether the templates go into this project or are for all projects. Nothing is written until
+you press **Import**; the page then says what was done. Imported templates are yours and new
+ones are private to you.
 
 This is how you move a report between a test and a production Redmine, and how you keep one
 in version control alongside your own code.

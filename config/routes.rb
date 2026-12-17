@@ -44,6 +44,7 @@ get 'projects/:project_id/reporter/templates/new', to: 'reporter_dashboards/temp
 post 'projects/:project_id/reporter/templates', to: 'reporter_dashboards/templates#create'
 post 'projects/:project_id/reporter/templates/preview', to: 'reporter_dashboards/templates#preview', as: 'preview_project_reporter_templates'
 post 'projects/:project_id/reporter/templates/import', to: 'reporter_dashboards/templates#import', as: 'import_project_reporter_templates'
+post 'projects/:project_id/reporter/templates/import/apply', to: 'reporter_dashboards/templates#import_apply', as: 'import_apply_project_reporter_templates'
 # UX-06 — the template list's right-click menu and bulk changes, before the `:id` routes.
 match 'projects/:project_id/reporter/templates/context_menu', to: 'reporter_dashboards/templates#context_menu', via: [:get, :post], as: 'project_reporter_templates_context_menu'
 get 'projects/:project_id/reporter/templates/bulk_edit', to: 'reporter_dashboards/templates#bulk_edit', as: 'bulk_edit_project_reporter_templates'

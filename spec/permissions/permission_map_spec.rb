@@ -441,7 +441,7 @@ module RedmineReporterDashboards
         expect(templates.exist?).to be(true)
         expect(templates.public_actions.sort)
           .to eq(%i[bulk_destroy bulk_edit bulk_update context_menu create destroy document
-                    edit export import index new preview show update])
+                    edit export import import_apply index new preview show update])
       end
 
       it 'sees a controller in a SUBDIRECTORY, under its namespaced name' do
@@ -960,7 +960,8 @@ module RedmineReporterDashboards
                projects: [:settings] },
              { read: true }],
             [:add_reporter_dashboards_templates,
-             { :'reporter_dashboards/templates' => [:new, :create, :preview, :import] },
+             { :'reporter_dashboards/templates' => [:new, :create, :preview, :import,
+                                                    :import_apply] },
              { require: :member }],
             [:edit_own_reporter_dashboards_templates,
              { :'reporter_dashboards/templates' => [:edit, :update, :destroy, :preview,
@@ -969,8 +970,9 @@ module RedmineReporterDashboards
              { require: :member }],
             [:edit_reporter_dashboards_templates,
              { :'reporter_dashboards/templates' => [:edit, :update, :destroy, :preview,
-                                                    :export, :import, :context_menu, :bulk_edit,
-                                                    :bulk_update, :bulk_destroy] },
+                                                    :export, :import, :import_apply,
+                                                    :context_menu, :bulk_edit, :bulk_update,
+                                                    :bulk_destroy] },
              { require: :member }],
             [:manage_public_reporter_dashboards_templates,
              { :'reporter_dashboards/templates' => [:new, :create, :edit, :update] },
@@ -1212,7 +1214,7 @@ module RedmineReporterDashboards
 
         it 'requires BOTH authoring permissions for import' do
           expect(templates.actions_guarded_by(:require_import_permissions))
-            .to eq([:import])
+            .to eq(%i[import import_apply])
         end
 
         it 'requires an authoring permission for preview, which executes the request body' do
@@ -1405,7 +1407,7 @@ module RedmineReporterDashboards
         expect(entry.registered?).to be(true)
         expect(entry.lands_in).to be_nil
         expect(entry.actions).to eq(:'reporter_dashboards/templates' =>
-                                      [:new, :create, :preview, :import])
+                                      [:new, :create, :preview, :import, :import_apply])
       end
 
       it 'answers nil for a name it does not have' do

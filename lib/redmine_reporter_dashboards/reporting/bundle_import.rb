@@ -63,8 +63,12 @@ module RedmineReporterDashboards
       #   :rename     it is here and the policy says rename
       #   :skip       it is here and the policy says skip
       #   :failed     it could not be applied — validation, permission, or a raise
+      #
+      # `reason_code` (UX-10) names the reason for the GUI, which shows it translated; the
+      # rake report keeps printing `reason`. One of :exists, :no_free_name, :not_editable,
+      # :not_creatable, :renamed, or nil (a failure's reason is its error message).
       Outcome = Struct.new(:name, :applied_name, :action, :reason, :template_id,
-                           :lint_errors, :lint_warnings, keyword_init: true) do
+                           :lint_errors, :lint_warnings, :reason_code, keyword_init: true) do
         def failed?
           action == :failed
         end
@@ -116,6 +120,7 @@ module RedmineReporterDashboards
 
           Outcome.new(name: entry['name'], applied_name: decision[:applied_name],
                       action: decision[:action], reason: decision[:reason],
+                      reason_code: decision[:reason_code],
                       template_id: decision[:existing]&.id,
                       lint_errors: lint[:errors], lint_warnings: lint[:warnings])
         end
@@ -178,12 +183,13 @@ module RedmineReporterDashboards
         case decision[:action]
         when :skip
           Outcome.new(name: entry['name'], action: :skip, reason: decision[:reason],
+                      reason_code: decision[:reason_code],
                       template_id: decision[:existing]&.id)
         when :update
           overwrite(decision[:existing], entry)
         when :rename
           create(entry, decision[:applied_name], action: :rename,
-                        reason: decision[:reason])
+                        reason: decision[:reason], reason_code: decision[:reason_code])
         when :create
           create(entry, entry['name'], action: :create)
         else
@@ -245,6 +251,7 @@ module RedmineReporterDashboards
         case on_conflict
         when CONFLICT_SKIP
           { action: :skip, existing: existing, applied_name: name,
+            reason_code: :exists,
             reason: "a template called #{name.inspect} was already in this project " \
                     'before this import started' }
         when CONFLICT_RENAME
@@ -252,10 +259,11 @@ module RedmineReporterDashboards
           state[:claimed][renamed] = true if renamed
           if renamed.nil?
             { action: :skip, existing: existing, applied_name: name,
+              reason_code: :no_free_name,
               reason: "no free name was found after #{MAX_RENAME_ATTEMPTS} attempts" }
           else
             { action: :rename, existing: existing, applied_name: renamed,
-              reason: "renamed from #{name.inspect}" }
+              reason_code: :renamed, reason: "renamed from #{name.inspect}" }
           end
         else
           decide_overwrite(existing, name, notes)
@@ -280,6 +288,7 @@ module RedmineReporterDashboards
       def decide_overwrite(existing, name, notes)
         unless existing.editable_by?(actor)
           return { action: :skip, existing: existing, applied_name: name,
+                   reason_code: :not_editable,
                    reason: 'you may not edit the template already in this project ' \
                            'under that name' }
         end
@@ -310,9 +319,10 @@ module RedmineReporterDashboards
         actor.allowed_to?(:add_reporter_dashboards_templates, project)
       end
 
-      def create(entry, name, action:, reason: nil)
+      def create(entry, name, action:, reason: nil, reason_code: nil)
         unless creatable?
           return Outcome.new(name: entry['name'], applied_name: name, action: :skip,
+                             reason_code: :not_creatable,
                              reason: 'you may not add report templates to this project')
         end
 
@@ -331,7 +341,7 @@ module RedmineReporterDashboards
         template.save!
 
         Outcome.new(name: entry['name'], applied_name: name, action: action,
-                    reason: reason, template_id: template.id)
+                    reason: reason, reason_code: reason_code, template_id: template.id)
       end
 
       def overwrite(existing, entry)

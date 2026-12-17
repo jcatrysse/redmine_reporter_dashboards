@@ -1,0 +1,99 @@
+<%#
+  UX-10 — the plan of a template import, and afterwards its result, on one page.
+
+  Before: what `Reporting::BundleImport#plan` says each template of the file would do, for
+  the target and the conflict policy on the form, with nothing written; "Show the plan
+  again" re-plans the same stored file, "Import" applies it. After: the same table, now
+  saying what was done, with a link to each template that exists. The words are the rake
+  task's (create, overwrite, rename, skip, failed) so an administrator meets one vocabulary.
+%>
+<% rrd_planned = @import_report.planned %>
+<% html_title l(:label_reporter_template_import), l(:label_reporter_template_plural) %>
+<h2>
+  <%= link_to l(:label_reporter_template_plural), project_reporter_templates_path(@project) %>
+  &#187; <%= l(:label_reporter_template_import) %>
+</h2>
+
+<% if (rrd_dropped = import_dropped_fields).any? %>
+  <p class="warning"><%= l(:warning_reporter_template_import_fields_dropped, fields: rrd_dropped.join(', ')) %></p>
+<% end %>
+
+<% if rrd_planned %>
+  <p><em class="info"><%= l(:text_reporter_template_import_plan_info) %></em></p>
+  <%= form_tag(import_project_reporter_templates_path(@project), id: 'reporter-import-form') do %>
+    <div class="box tabular">
+      <p>
+        <label><%= l(:label_reporter_template_import_target) %></label>
+        <label class="block">
+          <%= radio_button_tag 'import_target', 'project', !@import_global %> <%= @project.name %>
+        </label>
+        <% if User.current.admin? %>
+          <label class="block">
+            <%= radio_button_tag 'import_target', 'global', @import_global %> <%= l(:field_is_for_all) %>
+          </label>
+        <% end %>
+      </p>
+      <p>
+        <%= label_tag 'on_conflict', l(:label_reporter_template_import_on_conflict) %>
+        <%= select_tag 'on_conflict',
+                       options_for_select(RedmineReporterDashboards::Reporting::BundleImport::CONFLICT_POLICIES.map { |policy|
+                                            [l(:"label_reporter_template_import_conflict_#{policy}"), policy]
+                                          }, @import_policy) %>
+      </p>
+      <p>
+        <label><%= l(:field_author) %></label>
+        <%= User.current.name %>
+        <em class="info"><%= l(:text_reporter_template_import_owner) %></em>
+      </p>
+    </div>
+    <p>
+      <%= submit_tag l(:button_reporter_template_import_replan), name: nil %>
+      <%= submit_tag l(:button_reporter_template_import), name: nil, id: 'reporter-import-apply',
+                     formaction: import_apply_project_reporter_templates_path(@project) %>
+      <%= link_to l(:button_cancel), project_reporter_templates_path(@project) %>
+    </p>
+  <% end %>
+<% end %>
+
+<div class="autoscroll">
+<table class="list" id="reporter-import-plan">
+  <thead>
+    <tr>
+      <th><%= l(:field_name) %></th>
+      <th><%= l(:label_reporter_template_import_action) %></th>
+      <th><%= l(:label_reporter_template_import_result_name) %></th>
+      <th><%= l(:label_reporter_template_lint) %></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @import_report.outcomes.each do |outcome| %>
+      <tr class="<%= cycle('odd', 'even') %> reporter-import-<%= outcome.action %>">
+        <td class="name"><%= outcome.name %></td>
+        <td class="description">
+          <%= l(:"label_reporter_template_import_action_#{outcome.action}") %>
+          <%# A reason the importer names is said in the reader's language; a failure's reason
+              is its error message, said as it is. %>
+          <% rrd_reason = outcome.reason_code ? l(:"text_reporter_template_import_reason_#{outcome.reason_code}", name: outcome.name) : outcome.reason %>
+          <% if rrd_reason.present? %><br><em class="info"><%= rrd_reason %></em><% end %>
+        </td>
+        <td class="name">
+          <% if !rrd_planned && outcome.template_id && %i[create rename update].include?(outcome.action) %>
+            <%= link_to outcome.applied_name || outcome.name,
+                        project_reporter_template_path(@project, outcome.template_id) %>
+          <% else %>
+            <%= outcome.applied_name %>
+          <% end %>
+        </td>
+        <td>
+          <%= l(:text_reporter_template_lint_summary, errors: outcome.lint_errors.to_i,
+                                                      warnings: outcome.lint_warnings.to_i) %>
+        </td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+</div>
+
+<% unless rrd_planned %>
+  <p><%= link_to l(:label_reporter_template_plural), project_reporter_templates_path(@project) %></p>
+<% end %>

@@ -56,7 +56,7 @@ module ReporterDashboards
                                          :export]
     before_action :require_create_permission, only: [:new, :create]
     before_action :require_edit_permission, only: [:edit, :update, :destroy, :export]
-    before_action :require_import_permissions, only: [:import]
+    before_action :require_import_permissions, only: [:import, :import_apply]
     before_action :find_preview_base, only: [:preview]
     before_action :find_bulk_templates_here, only: [:context_menu, :bulk_edit, :bulk_update,
                                                      :bulk_destroy]
@@ -225,60 +225,58 @@ module ReporterDashboards
                 disposition: 'attachment'
     end
 
+    # UX-10 — A BUNDLE IS IMPORTED IN TWO STEPS, AS `import:plan` AND `import:run` DO.
+    #
+    # The upload is parsed (and refused here if it is not a bundle) and kept under a random
+    # name in `tmp/imports`, as core keeps an issue import; the name lives in the session
+    # only, so no path is ever read from a request. This action then shows the PLAN —
+    # `Reporting::BundleImport#plan`, the rake task's, writing nothing — for the target and
+    # conflict policy on the form, and shows it again when either is changed. `#import_apply`
+    # runs `#apply` on the same stored file and shows what happened.
+    #
+    # The target is this project, or "For all projects" for an administrator (UX-04's rule);
+    # never global by default (UX-37). The owner is the importer and every new template is
+    # private, whatever the file says: `BundleImport#create` decides both, as for the rake
+    # task. Overwriting needs edit rights on the template overwritten, per template.
     def import
       file = params[:file]
-      return refuse_import(l(:error_reporter_template_import_no_file)) if file.blank?
-      return refuse_import(l(:error_reporter_template_import_no_file)) unless file.respond_to?(:read)
+      if file.present?
+        content = read_upload(file)
+        return if performed?
 
-      # `Bundle.parse`, NOT `Exchange.parse`, AND THE DIFFERENCE WAS A SILENT DROP.
-      #
-      # `Exchange.parse` answers the FIRST template in a document. T-29 made
-      # `rake exchange:export` write multi-template bundles and left this action on the
-      # single-template reader — so uploading a bundle of twelve templates imported one and
-      # answered "created", which is the failure mode `Bundle.parse`'s own comment names:
-      # *"it would look exactly like a successful import of a smaller file."* Found by an
-      # independent review.
-      #
-      # A MULTI-TEMPLATE BUNDLE IS REFUSED HERE RATHER THAN IMPORTED. This form creates one
-      # template and redirects to its editor; importing twelve needs a conflict policy and a
-      # per-template report, which is what `import:plan` / `import:run` are. The
-      # refusal NAMES THE COUNT and points at the tasks, which is the shape T-15's cap
-      # refusal established — a refusal that says what you asked for and what to do instead.
-      # BOUNDED BEFORE IT IS PARSED, and before `#read` pulls the whole upload into this
-      # process. `Bundle::MAX_BYTES` bounds the parser, which is one `read` too late on a
-      # path where the size is knowable in advance — an uploaded file answers `#size`.
-      # T-29 introduced that bound and applied it only to the rake path; this is the same
-      # bound on the path an anonymous-ish request can reach.
-      if file.respond_to?(:size) && file.size.to_i > Reporting::Bundle::MAX_BYTES
-        return refuse_import(l(:error_reporter_template_import_too_large,
-                               limit: Reporting::Bundle::MAX_BYTES))
-      end
-
-      parsed = Reporting::Bundle.parse(file.read)
-      if parsed.entries.length > 1
-        return refuse_import(l(:error_reporter_template_import_many,
-                               count: parsed.entries.length))
-      end
-
-      @template = Template.new(importable_attributes(parsed.entries.first))
-      @template.project_id = @project.id
-      @template.author_id = User.current.id
-      # AN IMPORTED TEMPLATE IS PRIVATE TO ITS IMPORTER whatever the file said. A bundle is
-      # a file somebody was handed; letting it choose its own visibility would let the
-      # sender decide who in the receiving organisation can see it, and
-      # `manage_public_…` exists precisely so that decision is a role grant made here.
-      @template.visibility = Template::VISIBILITY_PRIVATE
-
-      if @template.save
-        flash[:notice] = l(:notice_successful_create)
-        redirect_to edit_project_reporter_template_path(@project, @template)
+        @import_bundle = Reporting::Bundle.parse(content)
+        store_import(content)
       else
-        refuse_import(@template.errors.full_messages.join(', '))
+        content = stored_import
+        return refuse_import(l(:error_reporter_template_import_no_file)) if content.nil?
+
+        @import_bundle = Reporting::Bundle.parse(content)
       end
+      importer = build_importer
+      return if performed?
+
+      @import_report = importer.plan(content)
+      render :import
     rescue Reporting::Bundle::InvalidBundle => e
       # NOT `rescue Exception`, and not a bare rescue either: the only thing caught here is
       # "this file is not a template bundle", which is a message for the person who chose
       # the file. Anything else is a defect and must reach the log as one.
+      refuse_import(e.message)
+    end
+
+    def import_apply
+      content = stored_import
+      return refuse_import(l(:error_reporter_template_import_no_file)) if content.nil?
+
+      importer = build_importer
+      return if performed?
+
+      @import_bundle = Reporting::Bundle.parse(content)
+      @import_report = importer.apply(content)
+      discard_stored_import
+      flash.now[:notice] = l(:notice_reporter_template_import_done) unless @import_report.failed?
+      render :import
+    rescue Reporting::Bundle::InvalidBundle => e
       refuse_import(e.message)
     end
 
@@ -691,25 +689,6 @@ module ReporterDashboards
       nil
     end
 
-    # §7 rule 5 on the import side — see `Reporting::Exchange.assignable`. Without it a
-    # bundle written by a current install and uploaded to one whose schema is a minor
-    # behind raised `ActiveModel::UnknownAttributeError` from `Template.new`.
-    def importable_attributes(attributes)
-      kept, dropped = Reporting::Exchange.assignable(attributes, Template.column_names)
-
-      unless dropped.empty?
-        # VISIBLE, NOT SILENT (INV-4). The template that arrived is not the template that
-        # was sent, and the person who chose the file is standing right here.
-        Rails.logger.warn("[exchange] this installation's schema has no " \
-                          "#{dropped.join(', ')} column, so the uploaded template was " \
-                          'imported without it')
-        flash[:warning] = l(:warning_reporter_template_import_fields_dropped,
-                            fields: dropped.join(', '))
-      end
-
-      kept
-    end
-
     # T-30 / FR-59 — the failure document, and the ONE place that decides whether there
     # is one.
     #
@@ -755,6 +734,85 @@ module ReporterDashboards
                 type: failure.content_type,
                 disposition: 'attachment',
                 status: status
+    end
+
+    # ------------------------------------------------------------------ UX-10, the stored upload
+
+    IMPORT_DIR = %w[tmp imports reporter_dashboards].freeze
+    IMPORT_SESSION_KEY = :reporter_dashboards_import
+    # A stored upload nobody applied is removed the next time anybody uploads, after a day.
+    IMPORT_MAX_AGE = 1.day
+
+    # BOUNDED BEFORE IT IS READ, and before `#read` pulls the whole upload into this process:
+    # an uploaded file answers `#size`, and `Bundle::MAX_BYTES` is the parser's own bound.
+    def read_upload(file)
+      return refuse_import(l(:error_reporter_template_import_no_file)) unless file.respond_to?(:read)
+
+      if file.respond_to?(:size) && file.size.to_i > Reporting::Bundle::MAX_BYTES
+        return refuse_import(l(:error_reporter_template_import_too_large,
+                               limit: Reporting::Bundle::MAX_BYTES))
+      end
+
+      file.read
+    end
+
+    def import_dir
+      Rails.root.join(*IMPORT_DIR)
+    end
+
+    def store_import(content)
+      FileUtils.mkdir_p(import_dir)
+      Dir.glob(import_dir.join('*.json')).each do |path|
+        File.delete(path) if File.mtime(path) < IMPORT_MAX_AGE.ago
+      end
+      discard_stored_import
+      token = SecureRandom.hex(16)
+      File.binwrite(import_dir.join("#{token}.json"), content)
+      session[IMPORT_SESSION_KEY] = { 'token' => token, 'project_id' => @project.id }
+    end
+
+    # The stored upload of THIS user's session for THIS project, or nil.
+    def stored_import
+      path = stored_import_path
+      path && File.file?(path) ? File.binread(path) : nil
+    end
+
+    def stored_import_path
+      stored = session[IMPORT_SESSION_KEY]
+      return nil unless stored.is_a?(Hash) && stored['project_id'] == @project.id
+
+      token = stored['token'].to_s
+      token.match?(/\A\h{32}\z/) ? import_dir.join("#{token}.json") : nil
+    end
+
+    def discard_stored_import
+      path = stored_import_path
+      File.delete(path) if path && File.file?(path)
+      session.delete(IMPORT_SESSION_KEY)
+    end
+
+    # The importer for the form's choices: target and conflict policy. "For all projects" is
+    # an administrator's (403 otherwise); an unknown policy is refused by `BundleImport`.
+    def build_importer
+      @import_global = params[:import_target] == 'global'
+      return deny_access if @import_global && !User.current.admin?
+
+      @import_policy = params[:on_conflict].presence || Reporting::BundleImport::DEFAULT_CONFLICT_POLICY
+      unless Reporting::BundleImport::CONFLICT_POLICIES.include?(@import_policy)
+        return refuse_import(l(:error_reporter_template_import_policy))
+      end
+
+      Reporting::BundleImport.new(project: @import_global ? nil : @project, actor: User.current,
+                                  on_conflict: @import_policy, logger: Rails.logger)
+    end
+    helper_method :import_dropped_fields
+
+    # VISIBLE, NOT SILENT (INV-4): fields of the file this installation's schema has no column
+    # for, which the import leaves out. Said on the plan and on the result.
+    def import_dropped_fields
+      @import_bundle.entries.flat_map do |entry|
+        Reporting::Exchange.assignable(entry, Template.column_names).last
+      end.uniq
     end
 
     def refuse_import(message)

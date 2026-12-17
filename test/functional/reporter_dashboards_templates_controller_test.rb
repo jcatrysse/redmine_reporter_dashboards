@@ -114,6 +114,14 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     end
   end
 
+  # UX-10 — an upload shows the plan; `import_apply` writes. Both in one test's session,
+  # which is where the stored upload's name lives.
+  def upload_and_apply(file, apply_params = {})
+    post :import, params: { project_id: @project.identifier, file: file }
+    assert_response :success, 'the upload shows the plan'
+    post :import_apply, params: { project_id: @project.identifier }.merge(apply_params)
+  end
+
   def uploaded_bundle(json = nil)
     json ||= { 'format_version' => 1,
                'template' => { 'name' => 'Imported', 'content' => '<p>i</p>' } }.to_json
@@ -1109,7 +1117,7 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
           :edit_reporter_dashboards_templates)
 
     assert_difference 'RedmineReporterDashboards::Template.count', 1 do
-      post :import, params: { project_id: @project.identifier, file: uploaded_bundle }
+      upload_and_apply(uploaded_bundle)
     end
 
     imported = Template.order(:id).last
@@ -1126,8 +1134,9 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
           :manage_public_reporter_dashboards_templates)
     json = { 'template' => { 'name' => 'Sneaky', 'content' => 'x', 'visibility' => 2 } }.to_json
 
-    post :import, params: { project_id: @project.identifier, file: uploaded_bundle(json) }
+    upload_and_apply(uploaded_bundle(json))
 
+    assert_equal 'Sneaky', Template.order(:id).last.name
     assert_equal Template::VISIBILITY_PRIVATE, Template.order(:id).last.visibility
   end
 
@@ -1195,21 +1204,24 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
              'templates' => [{ 'name' => 'From the future', 'content' => '<p>f</p>',
                                'failure_document' => true }] }.to_json
 
-    assert_difference 'RedmineReporterDashboards::Template.count', 1 do
-      post :import, params: { project_id: @project.identifier, file: uploaded_bundle(json) }
-    end
+    post :import, params: { project_id: @project.identifier, file: uploaded_bundle(json) }
+    # AND THE OPERATOR IS TOLD (INV-4), on the plan, before anything is written. The template
+    # that arrives is not the template that was sent, and the person who chose the file is
+    # standing right here.
+    assert_select 'p.warning', text: /failure_document/
 
-    assert_response :redirect
-    # AND THE OPERATOR IS TOLD (INV-4). The template that arrived is not the template that
-    # was sent, and the person who chose the file is standing right here.
-    assert_match(/failure_document/, flash[:warning].to_s)
+    assert_difference 'RedmineReporterDashboards::Template.count', 1 do
+      post :import_apply, params: { project_id: @project.identifier }
+    end
+    assert_response :success
+    assert_select 'p.warning', text: /failure_document/
   end
 
-  # A MULTI-TEMPLATE BUNDLE IS REFUSED, NOT SILENTLY REDUCED TO ITS FIRST TEMPLATE.
-  # `#import` used `Exchange.parse`, which answers the FIRST template of a document — while
-  # the same release taught `rake exchange:export` to write bundles of many. Uploading one
-  # imported a single template and said "created". Found by an independent review.
-  def test_uploading_a_multi_template_bundle_is_refused_naming_the_count
+  # UX-10 — A MULTI-TEMPLATE BUNDLE IS PLANNED AND THEN IMPORTED WHOLE. It used to be refused
+  # here (the form took one template) because `Exchange.parse` had silently reduced a bundle
+  # to its first template; the plan step shows every template the file holds, and the
+  # import writes all of them, never only the first.
+  def test_a_multi_template_bundle_is_planned_whole_and_imported_whole
     grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
           :edit_reporter_dashboards_templates)
     json = { 'format_version' => 1,
@@ -1220,13 +1232,16 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_no_difference 'RedmineReporterDashboards::Template.count' do
       post :import, params: { project_id: @project.identifier, file: uploaded_bundle(json) }
     end
+    assert_select 'table#reporter-import-plan tbody tr.reporter-import-create', count: 3
 
-    assert_response :unprocessable_entity
-    assert_include '3', flash[:error].to_s
+    assert_difference 'RedmineReporterDashboards::Template.count', 3 do
+      post :import_apply, params: { project_id: @project.identifier }
+    end
+    assert_equal %w[Alpha Beta Gamma],
+                 Template.where(project_id: @project.id).order(:name).pluck(:name) & %w[Alpha Beta Gamma]
   end
 
-  # AND A ONE-TEMPLATE BUNDLE — the shape the Export button now writes — still imports.
-  # Without this the refusal above could be refusing everything.
+  # AND A ONE-TEMPLATE BUNDLE — the shape the Export button writes — imports the same way.
   def test_uploading_a_single_template_bundle_still_imports_it
     grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
           :edit_reporter_dashboards_templates)
@@ -1235,11 +1250,74 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
              'templates' => [{ 'name' => 'Only one', 'content' => '<p>a</p>' }] }.to_json
 
     assert_difference 'RedmineReporterDashboards::Template.count', 1 do
-      post :import, params: { project_id: @project.identifier, file: uploaded_bundle(json) }
+      upload_and_apply(uploaded_bundle(json))
     end
 
-    assert_response :redirect
+    assert_response :success
     assert_equal 'Only one', RedmineReporterDashboards::Template.order(:id).last.name
+  end
+
+  # The conflict policy is the rake task's: skip by default, rename on request (UX-11's
+  # duplicate names), and the import goes where the form says, never global by default.
+  def test_a_taken_name_is_skipped_by_default_and_renamed_on_request
+    create_template(name: 'Imported')
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :edit_reporter_dashboards_templates)
+
+    assert_no_difference 'RedmineReporterDashboards::Template.count' do
+      upload_and_apply(uploaded_bundle)
+    end
+    assert_select 'tr.reporter-import-skip'
+
+    assert_difference 'RedmineReporterDashboards::Template.count', 1 do
+      upload_and_apply(uploaded_bundle, on_conflict: 'rename')
+    end
+    assert_equal 'Imported (2)', Template.order(:id).last.name
+    assert_equal @project.id, Template.order(:id).last.project_id
+  end
+
+  def test_only_an_administrator_may_import_for_all_projects
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :edit_reporter_dashboards_templates)
+    post :import, params: { project_id: @project.identifier, file: uploaded_bundle }
+    assert_select 'input[name=import_target][value=global]', count: 0
+
+    assert_no_difference 'RedmineReporterDashboards::Template.count' do
+      post :import_apply, params: { project_id: @project.identifier, import_target: 'global' }
+    end
+    assert_response :forbidden
+
+    @request.session[:user_id] = 1
+    post :import, params: { project_id: @project.identifier, file: uploaded_bundle }
+    assert_select 'input[name=import_target][value=global]'
+    post :import_apply, params: { project_id: @project.identifier, import_target: 'global' }
+    assert_nil Template.order(:id).last.project_id
+  end
+
+  # The stored upload is this session's, for this project, and gone once applied.
+  def test_applying_without_a_stored_upload_says_so
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :edit_reporter_dashboards_templates)
+
+    post :import_apply, params: { project_id: @project.identifier }
+    assert_response :unprocessable_entity
+
+    upload_and_apply(uploaded_bundle)
+    assert_no_difference 'RedmineReporterDashboards::Template.count' do
+      post :import_apply, params: { project_id: @project.identifier }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  def test_an_unknown_conflict_policy_is_refused
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :edit_reporter_dashboards_templates)
+    post :import, params: { project_id: @project.identifier, file: uploaded_bundle }
+
+    assert_no_difference 'RedmineReporterDashboards::Template.count' do
+      post :import_apply, params: { project_id: @project.identifier, on_conflict: 'merge' }
+    end
+    assert_response :unprocessable_entity
   end
 
   def test_export_sanitises_a_filename_that_would_be_a_path
@@ -1881,11 +1959,14 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
 
     file = Rack::Test::UploadedFile.new(StringIO.new(bundle), 'application/json',
                                         original_filename: 'round-trip.json')
+    # Into the project that holds the original, so under a new name (UX-10's conflict
+    # policy; the default would skip it).
     assert_difference 'RedmineReporterDashboards::Template.count', 1 do
-      post :import, params: { project_id: @project.identifier, file: file }
+      upload_and_apply(file, on_conflict: 'rename')
     end
 
     imported = RedmineReporterDashboards::Template.order(:id).last
+    assert_equal 'Round trip (2)', imported.name
     assert_equal true, imported.failure_document?, 'the flag did not survive the round trip'
   end
 
