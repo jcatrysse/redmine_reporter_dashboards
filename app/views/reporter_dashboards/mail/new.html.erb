@@ -83,6 +83,9 @@
     <p>
       <label for="issue_ids"><%= l(:label_reporter_adhoc_mail_issue_ids) %></label>
       <%= text_field_tag 'issue_ids', params[:issue_ids], size: 60, id: 'issue_ids' %>
+      <%# UX-60 — core's issue autocompleter for a list of ids, as an issue's related-issue
+          field uses: type part of a subject, pick, and the id is added to the list. %>
+      <%= javascript_tag "multipleAutocompleteField('issue_ids', '#{escape_javascript auto_complete_issues_path(project_id: @project)}')" %>
       <%# THE REFUSAL IS NAMED IN ADVANCE. An issue the requester cannot see refuses the
           whole send rather than being dropped from it, and somebody who does not know that
           would read the refusal as a bug. %>

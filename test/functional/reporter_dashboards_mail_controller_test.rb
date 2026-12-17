@@ -167,6 +167,14 @@ class ReporterDashboardsMailControllerTest < Redmine::ControllerTest
     assert_response :success
   end
 
+  # UX-60 — the issue ids are picked with core's autocompleter, not only typed.
+  def test_the_issue_ids_field_uses_cores_issue_autocompleter
+    get :new, params: { project_id: @project.id, template_id: @template.id }
+
+    assert_select 'input#issue_ids'
+    assert_includes response.body, "multipleAutocompleteField('issue_ids', '/issues/auto_complete?project_id="
+  end
+
   def test_a_project_without_the_reports_module_404s
     EnabledModule.where(project_id: @project.id,
                         name: 'reporter_dashboards_reports').delete_all

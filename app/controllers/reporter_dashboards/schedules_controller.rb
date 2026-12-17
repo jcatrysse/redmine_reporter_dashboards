@@ -101,6 +101,8 @@ module ReporterDashboards
 
       if save_with_recipients(@schedule)
         flash[:notice] = l(:notice_successful_create)
+        # UX-52 — a schedule saved switched off says so, and how to switch it on.
+        flash[:warning] = l(:text_reporter_schedule_created_off) unless @schedule.enabled
         redirect_to project_reporter_schedule_path(@project, @schedule)
       else
         render :new, status: :unprocessable_entity

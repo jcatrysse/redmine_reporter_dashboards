@@ -17,7 +17,7 @@
   <% end %>
 </div>
 
-<%= title [l(:label_reporter_schedule_plural), project_reporter_schedules_path(@project)], reporter_schedule_name(@schedule) %>
+<%= title [l(:label_reporter_schedule_plural), project_reporter_schedules_path(@project)], reporter_schedule_title(@schedule) %>
 
 <div class="box">
   <table class="attributes">
@@ -39,7 +39,14 @@
     </tr>
     <tr>
       <th><%= l(:label_reporter_schedule_next_run) %></th>
-      <td><%= format_date(@schedule.next_run_on_or_nil) || '-' %></td>
+      <%# UX-52 — a switched-off schedule says why it has no next run. %>
+      <td>
+        <% if @schedule.enabled %>
+          <%= format_date(@schedule.next_run_on_or_nil) || '-' %>
+        <% else %>
+          <em class="info"><%= l(:text_reporter_schedule_next_run_off) %></em>
+        <% end %>
+      </td>
     </tr>
     <tr>
       <%#

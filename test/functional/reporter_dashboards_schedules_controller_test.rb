@@ -867,6 +867,43 @@ class ReporterDashboardsSchedulesControllerTest < Redmine::ControllerTest
                   text: '1 of them may not view reports in this project and will be skipped.'
   end
 
+  # UX-51 — the time zone is a select of core's zones, keeping a stored name core lacks.
+  def test_the_time_zone_is_a_select_that_keeps_a_stored_iana_name
+    @schedule.update_columns(timezone: 'Europe/Brussels')
+
+    get :edit, params: { project_id: @project.id, id: @schedule.id }
+
+    assert_select 'select#schedule_timezone option[value=?]', 'Brussels'
+    assert_select 'select#schedule_timezone option[selected][value=?]', 'Europe/Brussels'
+    assert_select 'input#schedule_timezone', count: 0
+  end
+
+  # UX-52 — a schedule created switched off says so, and its page says why nothing runs.
+  def test_a_schedule_created_switched_off_says_so
+    post :create, params: { project_id: @project.id,
+                            schedule: { template_id: @template.id, repeat: 'daily',
+                                        start_date: '2026-03-01', enabled: '0' } }
+
+    assert_match(/switched off/, flash[:warning])
+    get :show, params: { project_id: @project.id, id: Schedule.order(:id).last.id }
+    assert_select 'table.attributes em.info', text: 'none: this schedule is switched off'
+  end
+
+  # UX-53 — the heading names the rhythm and the first day, so two schedules of one
+  # template do not share one.
+  def test_the_heading_tells_two_schedules_of_one_template_apart
+    other = Schedule.create!(project: @project, template_id: @template.id, author_id: @author.id,
+                             repeat: 'monthly', start_date: Date.new(2026, 2, 1))
+
+    get :show, params: { project_id: @project.id, id: @schedule.id }
+    first = css_select('#content h2').text
+    get :show, params: { project_id: @project.id, id: other.id }
+    second = css_select('#content h2').text
+
+    assert_match(/Weekly \(Weekly, from /, first)
+    assert_match(/Weekly \(Monthly, from /, second)
+  end
+
   # The edit form says it too: its select cannot show such a recipient, so a save drops them.
   def test_the_edit_form_says_how_many_stored_recipients_the_next_save_removes
     RedmineReporterDashboards::ScheduleRecipient.create!(schedule_id: @schedule.id,

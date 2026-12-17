@@ -60,7 +60,8 @@
   </p>
 
   <p>
-    <%= f.text_field :timezone, size: 30, maxlength: 255 %>
+    <%# UX-51 — a select, as My account's time zone is, instead of a name to type. %>
+    <%= f.select :timezone, reporter_schedule_timezone_options(@schedule) %>
     <em class="info"><%= l(:text_reporter_schedule_timezone_info) %></em>
   </p>
 

@@ -65,6 +65,27 @@ module ReporterDashboards
       link_to template.name, project_reporter_template_path(schedule.project, template)
     end
 
+    # UX-53 — A SCHEDULE'S HEADING says which one it is: the template's name (as above, only
+    # when visible) with its rhythm and first day, so two schedules of one template do not
+    # share a heading. Plain text: `title` escapes it.
+    def reporter_schedule_title(schedule)
+      repeat = schedule.repeat.to_s
+      detail = [repeat.empty? ? nil : l(:"label_reporter_schedule_repeat_#{repeat}", default: repeat),
+                schedule.start_date && l(:label_reporter_schedule_from, date: format_date(schedule.start_date))]
+               .compact
+      detail.empty? ? reporter_schedule_name(schedule) : "#{reporter_schedule_name(schedule)} (#{detail.join(', ')})"
+    end
+
+    # UX-51 — core's time zones, blank for the server's, and a stored name core does not list
+    # (an IANA name typed before this was a select) kept as the first choice, so saving the
+    # form does not quietly reset it.
+    def reporter_schedule_timezone_options(schedule)
+      zones = ActiveSupport::TimeZone.all.map { |zone| [zone.to_s, zone.name] }
+      current = schedule.timezone.to_s.strip
+      zones.unshift([current, current]) unless current.empty? || zones.any? { |_, name| name == current }
+      [['', '']] + zones
+    end
+
     def reporter_schedule_repeat_label(schedule)
       repeat = schedule.repeat.to_s
       return content_tag(:em, l(:label_reporter_schedule_repeat_unset)) if repeat.empty?
