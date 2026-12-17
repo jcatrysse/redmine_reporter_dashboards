@@ -18,6 +18,23 @@ messages, which carry the reasoning for every non-obvious decision.
 Each of these produced a green run that meant nothing. They are ordered by how easily
 they fool you.
 
+**LEARNED IN UX ROUND 3 (2026-12-17), SHORT.**
+
+- **MySQL in this image has empty time-zone tables**: `CONVERT_TZ(..., 'Europe/Brussels')` is
+  NULL and five `aggregate_options` unit tests fail on MySQL, on the base as well. Load them
+  once: `mysql_tzinfo_to_sql /usr/share/zoneinfo | sudo mysql mysql`. Then 0 failures.
+- **A copied Redmine carries the `db/schema.rb` its test run dumped**, plugin tables included;
+  a fresh development database then fails on plugin migration 2 ("relation already exists").
+  Remove `db/schema.rb` before migrating a new database in a copy.
+- **`Policy.from_settings('asset_policy' => …)` without braces raises** (`ArgumentError`, given
+  0): a braceless string-keyed hash is read as keywords next to `logger:`. Pass `{ … }`.
+- **The asset fetcher reaches cdn.jsdelivr.net from a cloud container** (direct DNS and https),
+  so a pinned script can be walked for real (`test/walkthrough/round3.mjs`, P03/P06).
+- **A changed starter needs its thumbnail redrawn**: `starter_gallery_spec` fails on the digest.
+  `RRD_PROJECT=harbour RRD_ACTOR=admin RRD_THUMBNAILS=1 rake reporter_dashboards:gallery:verify`
+  in a seeded development install with `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`; commit only
+  the changed starter's PNG and digest (it rewrites every passing one).
+
 **LEARNED IN UX ROUND 2 (2026-12-17), SHORT, BECAUSE EACH COST TIME ONCE.**
 
 - **Core renders a flash as HTML** (`render_flash_messages` calls `v.html_safe` on Redmine 7).
