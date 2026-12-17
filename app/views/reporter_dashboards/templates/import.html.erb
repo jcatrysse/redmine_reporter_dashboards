@@ -21,6 +21,8 @@
 <% if rrd_planned %>
   <p><em class="info"><%= l(:text_reporter_template_import_plan_info) %></em></p>
   <%= form_tag(import_project_reporter_templates_path(@project), id: 'reporter-import-form') do %>
+    <%# Which stored upload this plan is about; the controller applies nothing else. %>
+    <%= hidden_field_tag 'import_token', stored_import_token, id: nil %>
     <div class="box tabular">
       <p>
         <label><%= l(:label_reporter_template_import_target) %></label>
@@ -62,7 +64,7 @@
       <th><%= l(:field_name) %></th>
       <th><%= l(:label_reporter_template_import_action) %></th>
       <th><%= l(:label_reporter_template_import_result_name) %></th>
-      <th><%= l(:label_reporter_template_lint) %></th>
+      <% if rrd_planned %><th><%= l(:label_reporter_template_lint) %></th><% end %>
     </tr>
   </thead>
   <tbody>
@@ -84,10 +86,14 @@
             <%= outcome.applied_name %>
           <% end %>
         </td>
-        <td>
-          <%= l(:text_reporter_template_lint_summary, errors: outcome.lint_errors.to_i,
-                                                      warnings: outcome.lint_warnings.to_i) %>
-        </td>
+        <%# The linter's counts belong to the plan, which is read before importing; the
+            result's rows carry none, and "0 errors" there would be a claim. %>
+        <% if rrd_planned %>
+          <td>
+            <%= l(:text_reporter_template_lint_summary, errors: outcome.lint_errors.to_i,
+                                                        warnings: outcome.lint_warnings.to_i) %>
+          </td>
+        <% end %>
       </tr>
     <% end %>
   </tbody>

@@ -133,10 +133,36 @@ class ReporterDashboardsTemplateBulkTest < ActionController::TestCase
   def test_a_wider_visibility_without_manage_public_is_refused
     grant(:view_reporter_dashboards_reports, :edit_reporter_dashboards_templates)
 
-    bulk(visibility: Template::VISIBILITY_PUBLIC)
+    bulk(visibility: Template::VISIBILITY_PUBLIC, enabled: '0')
 
     assert_response :forbidden
-    assert_equal Template::VISIBILITY_PRIVATE, @one.reload.visibility
+    # Nothing of the request was written, the allowed half (enabled) included.
+    assert_equal [true, true], [@one, @two].map { |t| t.reload.enabled }
+    assert_equal Template::VISIBILITY_PRIVATE, @one.visibility
+  end
+
+  # Independent review — a template's name is anybody's text, and core renders a flash as
+  # HTML, so the name of a template that could not move is escaped there.
+  def test_a_name_in_the_failure_message_is_escaped
+    @two.update!(name: '<img src=x onerror=alert(1)>')
+    Schedule.create!(project: @project, template_id: @two.id, author_id: @jsmith.id,
+                     repeat: 'weekly', start_date: Date.new(2026, 1, 1))
+
+    bulk(project_id: @target.id)
+
+    assert_includes flash[:error], '&lt;img src=x onerror=alert(1)&gt;'
+    assert_not_includes flash[:error], '<img'
+  end
+
+  # Independent review — a dashboard block in the project a template leaves blocks the move.
+  def test_a_dashboard_block_in_the_project_it_leaves_blocks_a_move
+    ReporterProjectTab.create!(project: @project, title: 'Board', layout: [['report_by_issues']],
+                               settings: { 'report_by_issues' => { 'report_template_id' => @one.id.to_s } })
+
+    bulk(project_id: @target.id)
+
+    assert_equal @project.id, @one.reload.project_id
+    assert_match(/1 dashboard block\(s\)/, flash[:error])
   end
 
   def test_a_member_may_not_make_templates_global

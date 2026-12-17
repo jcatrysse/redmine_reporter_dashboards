@@ -30,8 +30,8 @@
                                 method: :post, selected: rrd_one == rrd_t::VISIBILITY_PUBLIC %>
         </li>
         <li>
-          <%= context_menu_link "#{l(:label_visibility_roles)}…", bulk_url(:bulk_edit),
-                                selected: rrd_one == rrd_t::VISIBILITY_ROLES %>
+          <%# Never `selected`: that would disable the one way to change which roles. %>
+          <%= context_menu_link "#{l(:label_visibility_roles)}…", bulk_url(:bulk_edit) %>
         </li>
       <% end %>
     </ul>

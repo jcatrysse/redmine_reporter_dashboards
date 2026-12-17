@@ -139,7 +139,7 @@ class ReporterDashboardsTemplateScopeTest < ActionController::TestCase
                              template: { name: 'Renamed', project_id: @target.id } }
 
     assert_response :unprocessable_entity
-    assert_select '#errorExplanation', text: /1 schedule\(s\) and 0 share link\(s\)/
+    assert_select '#errorExplanation', text: /1 schedule\(s\), 0 share link\(s\) and 0 dashboard block\(s\)/
     assert_equal [@project.id, 'Scoped'], record.reload.then { |r| [r.project_id, r.name] }
   end
 

@@ -9,7 +9,7 @@
 
 <% if @templates.any? %>
   <%# UX-06 — the boxes and the right-click menu of a project's list, over every template. %>
-  <%= form_tag({}, data: { cm_url: templates_context_menu_reporter_dashboards_admin_path }) do %>
+  <%= form_tag({}, data: { cm_url: reporter_admin_templates_context_menu_path }) do %>
   <%= hidden_field_tag 'back_url', url_for(params: request.query_parameters), id: nil %>
   <div class="autoscroll">
   <table class="list">

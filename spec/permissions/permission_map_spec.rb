@@ -1217,7 +1217,7 @@ module RedmineReporterDashboards
 
         it 'requires BOTH authoring permissions for import' do
           expect(templates.actions_guarded_by(:require_import_permissions))
-            .to eq(%i[import import_apply])
+            .to eq([:import, :import_apply])
         end
 
         it 'requires an authoring permission for preview, which executes the request body' do

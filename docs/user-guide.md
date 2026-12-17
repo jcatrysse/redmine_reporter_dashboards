@@ -135,8 +135,8 @@ permission. Without it, the field is fixed at private.
 A template belongs to one project, or to all of them. On the edit page, **Project** moves it
 to another project where you may create templates. An administrator also sees **For all
 projects**, as on a saved query: a global template is listed in every project. A move is
-refused while schedules or share links in other projects use the template, because they
-would stop working; making it global strands nothing.
+refused while schedules, share links or dashboard blocks in other projects use the template,
+because they would stop working; making it global strands nothing.
 
 ### Copying one
 
@@ -335,8 +335,9 @@ It first shows the plan: for each template whether it will be created, overwritt
 under a new name or skipped, and its linter findings. Choose what happens when a name is
 taken (skip, which is the default, a new name, or overwrite) and, as an administrator,
 whether the templates go into this project or are for all projects. Nothing is written until
-you press **Import**; the page then says what was done. Imported templates are yours and new
-ones are private to you.
+you press **Import**; the page then says what was done. New templates are yours and private
+to you; an overwritten template keeps its author and visibility, and its previous body stays
+in its history.
 
 This is how you move a report between a test and a production Redmine, and how you keep one
 in version control alongside your own code.

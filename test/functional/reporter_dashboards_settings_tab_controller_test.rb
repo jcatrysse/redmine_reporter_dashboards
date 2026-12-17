@@ -50,6 +50,16 @@ class ReporterDashboardsSettingsTabControllerTest < Redmine::ControllerTest
 
   # --- the content ---------------------------------------------------------------------
 
+  # Independent review — the fragment has no context-menu script, so it draws no boxes and no
+  # menu rows; the template list page has them.
+  def test_the_fragment_draws_no_bulk_boxes
+    fetch
+
+    assert_response :success
+    assert_select 'input[name=?]', 'ids[]', count: 0
+    assert_select 'tr.hascontextmenu', count: 0
+  end
+
   def test_a_member_with_every_permission_gets_both_lists_and_the_small_links_as_a_bare_fragment
     fetch
 

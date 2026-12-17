@@ -86,7 +86,7 @@ post 'admin/reporter_dashboards/preflight', to: 'reporter_preflight#run', as: 'r
 # `templates/preview` is not read as an update of a template whose id is "preview".
 get 'admin/reporter_dashboards', to: 'reporter_dashboards/admin_overview#index', as: 'reporter_dashboards_admin'
 # UX-06 — the same menu and bulk changes on Administration -> Reports.
-match 'admin/reporter_dashboards/templates/context_menu', to: 'reporter_dashboards/admin_overview#templates_context_menu', via: [:get, :post], as: 'templates_context_menu_reporter_dashboards_admin'
+match 'admin/reporter_dashboards/templates/context_menu', to: 'reporter_dashboards/admin_overview#templates_context_menu', via: [:get, :post], as: 'reporter_admin_templates_context_menu'
 get 'admin/reporter_dashboards/templates/bulk_edit', to: 'reporter_dashboards/admin_overview#templates_bulk_edit', as: 'templates_bulk_edit_reporter_dashboards_admin'
 post 'admin/reporter_dashboards/templates/bulk_update', to: 'reporter_dashboards/admin_overview#templates_bulk_update', as: 'templates_bulk_update_reporter_dashboards_admin'
 delete 'admin/reporter_dashboards/templates', to: 'reporter_dashboards/admin_overview#templates_bulk_destroy', as: 'templates_bulk_destroy_reporter_dashboards_admin'

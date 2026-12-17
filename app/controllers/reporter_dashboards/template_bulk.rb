@@ -143,7 +143,8 @@ module ReporterDashboards
           if blockers.values.any?(&:positive?)
             template.errors.add(:base, l(:error_reporter_template_move_blocked,
                                          schedules: blockers[:schedules],
-                                         share_links: blockers[:share_links]))
+                                         share_links: blockers[:share_links],
+                                         blocks: blockers[:blocks]))
             raise ActiveRecord::Rollback
           end
           template.project = target
@@ -175,9 +176,13 @@ module ReporterDashboards
       end
     end
 
+    # ESCAPED HERE, because core renders a flash as HTML (`render_flash_messages` marks it
+    # `html_safe`) and a template's name is anybody's text: a name carrying markup would run
+    # in the browser of whoever bulk-changes it, typically an administrator.
     def bulk_failure(template)
       reasons = template.errors.full_messages
-      reasons.empty? ? template.name_was.to_s : "#{template.name_was} (#{reasons.join(', ')})"
+      text = reasons.empty? ? template.name_was.to_s : "#{template.name_was} (#{reasons.join(', ')})"
+      ERB::Util.html_escape(text)
     end
 
     def bulk_destroy_templates

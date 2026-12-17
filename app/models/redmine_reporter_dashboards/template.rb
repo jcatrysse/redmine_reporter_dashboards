@@ -459,12 +459,59 @@ module RedmineReporterDashboards
     # use. Answers `{schedules: n, share_links: n}` for those outside `target` (a Project,
     # or nil for "for all projects", where nothing is stranded). The move is refused while
     # either is non-zero, rather than the rows being moved or cut loose silently.
+    #
+    # Dashboard blocks count too (independent review): a report block resolves its template
+    # among its own project's and the global ones (`WidgetReport.templates_for`), so a block
+    # in a project the template leaves would fall back to its settings form.
     def move_blockers(target)
-      return { schedules: 0, share_links: 0 } if target.nil?
+      return { schedules: 0, share_links: 0, blocks: 0 } if target.nil?
 
       { schedules: schedules.where.not(project_id: target.id).count,
-        share_links: share_links.live.where.not(project_id: target.id).count }
+        share_links: share_links.live.where.not(project_id: target.id).count,
+        blocks: self.class.dashboard_block_counts([self], outside_project_id: target.id)[id].to_i }
     end
+
+    # HOW MANY PROJECT DASHBOARD BLOCKS USE EACH OF `templates`, as Administration -> Reports
+    # shows it (Build G) and a move checks it (UX-04). With `outside_project_id`, only blocks
+    # on dashboards of other projects.
+    #
+    # The reference lives inside the YAML `settings` of `reporter_project_tabs`
+    # (`settings[block][:report_template_id]`, the key `WidgetReport` reads), so SQL cannot
+    # group it. The tabs whose settings mention the key are read in batches; a block counts
+    # when it is still on its tab's layout, is a report block (`WidgetReport.source_for`),
+    # and names a template the widget would actually resolve there: a global one, or one of
+    # the tab's own project (`WidgetReport.templates_for` scopes to `[nil, project]`). The
+    # cost grows with the number of dashboard tabs in the installation, not with issues.
+    # My-page widgets live in each user's preferences and are not counted here.
+    def self.dashboard_block_counts(templates, outside_project_id: nil)
+      return {} if templates.empty?
+
+      projects = templates.to_h { |template| [template.id, template.project_id] }
+      counts = Hash.new(0)
+      tabs = ::ReporterProjectTab.where('settings LIKE ?', '%report_template_id%')
+      tabs = tabs.where.not(project_id: outside_project_id) if outside_project_id
+      tabs.find_each do |tab|
+        settings = tab.settings || {}
+        tab.block_rows.flatten.each do |block|
+          next if ::RedmineReporterDashboards::WidgetReport.source_for(block).nil?
+
+          template_id = block_template_id(settings[block] || settings[block.to_sym])
+          next unless template_id && projects.key?(template_id)
+          next unless projects[template_id].nil? || projects[template_id] == tab.project_id
+
+          counts[template_id] += 1
+        end
+      end
+      counts
+    end
+
+    def self.block_template_id(block_settings)
+      return nil unless block_settings.respond_to?(:[])
+
+      raw = (block_settings[:report_template_id] || block_settings['report_template_id']).to_s
+      raw.match?(/\A\d+\z/) ? raw.to_i : nil
+    end
+    private_class_method :block_template_id
 
     # Deleting is the same grant as editing — §4.1's rows say "Edit **and delete**" for
     # both. An alias would hide that this is a decision; a method saying so does not.

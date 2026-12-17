@@ -362,41 +362,10 @@ module ReporterDashboards
       @share_link_pages, @share_links = paginate(scope, parameter: :share_links_page)
     end
 
-    # HOW MANY PROJECT DASHBOARD BLOCKS USE EACH TEMPLATE ON THIS PAGE.
-    #
-    # The reference lives inside the YAML `settings` of `reporter_project_tabs`
-    # (`settings[block][:report_template_id]`, the key `WidgetReport` reads), so SQL cannot
-    # group it. The tabs whose settings mention the key are read in batches; a block counts
-    # when it is still on its tab's layout, is a report block (`WidgetReport.source_for`),
-    # and names a template the widget would actually resolve there: a global one, or one of
-    # the tab's own project (`WidgetReport.templates_for` scopes to `[nil, project]`). The
-    # cost grows with the number of dashboard tabs in the installation, not with issues.
-    # My-page widgets live in each user's preferences and are not counted here.
+    # HOW MANY PROJECT DASHBOARD BLOCKS USE EACH TEMPLATE ON THIS PAGE: the rule lives on the
+    # model (`Template.dashboard_block_counts`), where a move asks the same question (UX-04).
     def dashboard_block_counts(templates)
-      return {} if templates.empty?
-
-      projects = templates.to_h { |template| [template.id, template.project_id] }
-      counts = Hash.new(0)
-      ReporterProjectTab.where('settings LIKE ?', '%report_template_id%').find_each do |tab|
-        settings = tab.settings || {}
-        tab.block_rows.flatten.each do |block|
-          next if WidgetReport.source_for(block).nil?
-
-          id = block_template_id(settings[block] || settings[block.to_sym])
-          next unless id && projects.key?(id)
-          next unless projects[id].nil? || projects[id] == tab.project_id
-
-          counts[id] += 1
-        end
-      end
-      counts
-    end
-
-    def block_template_id(block_settings)
-      return nil unless block_settings.respond_to?(:[])
-
-      raw = (block_settings[:report_template_id] || block_settings['report_template_id']).to_s
-      raw.match?(/\A\d+\z/) ? raw.to_i : nil
+      Template.dashboard_block_counts(templates)
     end
 
     # ------------------------------------------------------------------ rendering

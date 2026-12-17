@@ -11,7 +11,10 @@
       may edit, and `hascontextmenu`, which is all core's `context_menu.js` needs. No box and
       no menu for a reader, who could change nothing with them. %>
   <% rrd_editable = templates.select { |template| template.editable_by?(User.current) }.map(&:id) %>
-  <% rrd_boxes = rrd_editable.any? %>
+  <%# `bulk: false` where the list is a fragment loaded into the project settings tab: core's
+      context menu script is bound on page load and is not on that page, so boxes there would
+      do nothing (independent review). The template list page has them. %>
+  <% rrd_boxes = local_assigns.fetch(:bulk, true) && rrd_editable.any? %>
   <%= form_tag({}, data: { cm_url: project_reporter_templates_context_menu_path(project) }) do %>
   <%= hidden_field_tag 'back_url', url_for(params: request.query_parameters), id: nil %>
   <table class="list">
@@ -35,7 +38,7 @@
       <% templates.each do |template| %>
         <% rrd_row_editable = rrd_editable.include?(template.id) %>
         <tr id="reporter-template-<%= template.id %>"
-            class="<%= cycle('odd', 'even', name: 'rrd_templates_list') %><%= ' hascontextmenu' if rrd_row_editable %>">
+            class="<%= cycle('odd', 'even', name: 'rrd_templates_list') %><%= ' hascontextmenu' if rrd_boxes && rrd_row_editable %>">
           <% if rrd_boxes %>
             <td class="checkbox hide-when-print">
               <%= check_box_tag('ids[]', template.id, false, id: nil) if rrd_row_editable %>

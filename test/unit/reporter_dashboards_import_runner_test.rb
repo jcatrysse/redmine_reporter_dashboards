@@ -812,7 +812,7 @@ class ReporterDashboardsImportRunnerTest < ActiveSupport::TestCase
     assert_equal [Template::VISIBILITY_PUBLIC],
                  Template.where(source_template_id: result.outcomes.map(&:source_id)).pluck(:visibility).uniq
     assert_includes printed, 'visible to any users'
-    refute_includes printed, 'private to'
+    assert_not_includes printed, 'private to'
   end
 
   def test_the_default_run_still_creates_private_copies

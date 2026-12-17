@@ -184,7 +184,8 @@ module ReporterDashboards
         if blockers.values.any?(&:positive?)
           template.errors.add(:base, l(:error_reporter_template_move_blocked,
                                        schedules: blockers[:schedules],
-                                       share_links: blockers[:share_links]))
+                                       share_links: blockers[:share_links],
+                                       blocks: blockers[:blocks]))
           return false
         end
       end
@@ -225,7 +226,7 @@ module ReporterDashboards
       return if performed?
 
       lint_editor
-      render view, status: :unprocessable_entity
+      render view, status: :unprocessable_content
     end
 
     def deny_access_and_false

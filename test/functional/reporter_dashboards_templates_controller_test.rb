@@ -119,7 +119,13 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
   def upload_and_apply(file, apply_params = {})
     post :import, params: { project_id: @project.identifier, file: file }
     assert_response :success, 'the upload shows the plan'
-    post :import_apply, params: { project_id: @project.identifier }.merge(apply_params)
+    post :import_apply, params: { project_id: @project.identifier,
+                                  import_token: import_token }.merge(apply_params)
+  end
+
+  # The plan form's hidden field: which stored upload the plan on screen is about.
+  def import_token
+    session[:reporter_dashboards_import]&.fetch('token', nil)
   end
 
   def uploaded_bundle(json = nil)
@@ -1295,7 +1301,7 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_select 'p.warning', text: /failure_document/
 
     assert_difference 'RedmineReporterDashboards::Template.count', 1 do
-      post :import_apply, params: { project_id: @project.identifier }
+      post :import_apply, params: { project_id: @project.identifier, import_token: import_token }
     end
     assert_response :success
     assert_select 'p.warning', text: /failure_document/
@@ -1319,7 +1325,7 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_select 'table#reporter-import-plan tbody tr.reporter-import-create', count: 3
 
     assert_difference 'RedmineReporterDashboards::Template.count', 3 do
-      post :import_apply, params: { project_id: @project.identifier }
+      post :import_apply, params: { project_id: @project.identifier, import_token: import_token }
     end
     assert_equal %w[Alpha Beta Gamma],
                  Template.where(project_id: @project.id).order(:name).pluck(:name) & %w[Alpha Beta Gamma]
@@ -1367,14 +1373,16 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_select 'input[name=import_target][value=global]', count: 0
 
     assert_no_difference 'RedmineReporterDashboards::Template.count' do
-      post :import_apply, params: { project_id: @project.identifier, import_target: 'global' }
+      post :import_apply, params: { project_id: @project.identifier, import_token: import_token,
+                                    import_target: 'global' }
     end
     assert_response :forbidden
 
     @request.session[:user_id] = 1
     post :import, params: { project_id: @project.identifier, file: uploaded_bundle }
     assert_select 'input[name=import_target][value=global]'
-    post :import_apply, params: { project_id: @project.identifier, import_target: 'global' }
+    post :import_apply, params: { project_id: @project.identifier, import_token: import_token,
+                                    import_target: 'global' }
     assert_nil Template.order(:id).last.project_id
   end
 
@@ -1383,14 +1391,31 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
           :edit_reporter_dashboards_templates)
 
-    post :import_apply, params: { project_id: @project.identifier }
+    post :import_apply, params: { project_id: @project.identifier, import_token: import_token }
     assert_response :unprocessable_entity
 
     upload_and_apply(uploaded_bundle)
     assert_no_difference 'RedmineReporterDashboards::Template.count' do
-      post :import_apply, params: { project_id: @project.identifier }
+      post :import_apply, params: { project_id: @project.identifier, import_token: import_token }
     end
     assert_response :unprocessable_entity
+  end
+
+  # Independent review — a second upload (another tab) replaces the stored file; the first
+  # tab's Import must not then apply the second file under the first file's plan.
+  def test_a_plan_whose_file_was_replaced_applies_nothing
+    grant(:view_reporter_dashboards_reports, :add_reporter_dashboards_templates,
+          :edit_reporter_dashboards_templates)
+    post :import, params: { project_id: @project.identifier, file: uploaded_bundle }
+    first_tab = import_token
+    other = { 'format_version' => 1, 'templates' => [{ 'name' => 'Other', 'content' => 'x' }] }.to_json
+    post :import, params: { project_id: @project.identifier, file: uploaded_bundle(other) }
+
+    assert_no_difference 'RedmineReporterDashboards::Template.count' do
+      post :import_apply, params: { project_id: @project.identifier, import_token: first_tab }
+    end
+    assert_response :unprocessable_entity
+    assert_match(/Another file was uploaded/, flash[:error])
   end
 
   def test_an_unknown_conflict_policy_is_refused
@@ -1399,7 +1424,8 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     post :import, params: { project_id: @project.identifier, file: uploaded_bundle }
 
     assert_no_difference 'RedmineReporterDashboards::Template.count' do
-      post :import_apply, params: { project_id: @project.identifier, on_conflict: 'merge' }
+      post :import_apply, params: { project_id: @project.identifier, import_token: import_token,
+                                    on_conflict: 'merge' }
     end
     assert_response :unprocessable_entity
   end

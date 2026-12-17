@@ -64,7 +64,8 @@ module ReporterDashboards
       if save_recording_version(@template)
         flash[:notice] = l(:notice_reporter_template_version_restored)
       else
-        flash[:error] = @template.errors.full_messages.join(', ')
+        # Escaped: core renders a flash as HTML.
+        flash[:error] = ERB::Util.html_escape(@template.errors.full_messages.join(', '))
       end
     end
 

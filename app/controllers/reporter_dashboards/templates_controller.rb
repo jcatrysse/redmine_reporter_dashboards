@@ -29,6 +29,12 @@ module ReporterDashboards
     Template = RedmineReporterDashboards::Template
     StarterGallery = RedmineReporterDashboards::StarterGallery
 
+    # UX-10 — where an uploaded bundle waits between its plan and its import, and for how long.
+    IMPORT_DIR = %w[tmp imports reporter_dashboards].freeze
+    IMPORT_SESSION_KEY = :reporter_dashboards_import
+    # A stored upload nobody applied is removed the next time anybody uploads, after a day.
+    IMPORT_MAX_AGE = 1.day
+
     # DECLARED, because Redmine sets `include_all_helpers = false`
     # (`config/application.rb:73`) — a controller sees its OWN helper and nothing else,
     # which is why every core controller lists what it needs. `reporter_dashboard_icon`
@@ -62,7 +68,7 @@ module ReporterDashboards
     before_action :require_import_permissions, only: [:import, :import_apply]
     before_action :find_preview_base, only: [:preview]
     before_action :find_bulk_templates_here, only: [:context_menu, :bulk_edit, :bulk_update,
-                                                     :bulk_destroy]
+                                                    :bulk_destroy]
     before_action :require_preview_permission, only: [:preview]
 
     # ------------------------------------------------------------------ consuming
@@ -263,18 +269,15 @@ module ReporterDashboards
       if file.present?
         content = read_upload(file)
         return if performed?
-
-        @import_bundle = Reporting::Bundle.parse(content)
-        store_import(content)
       else
         content = stored_import
-        return refuse_import(l(:error_reporter_template_import_no_file)) if content.nil?
-
-        @import_bundle = Reporting::Bundle.parse(content)
+        return if performed?
       end
+      @import_bundle = Reporting::Bundle.parse(content)
       importer = build_importer
       return if performed?
 
+      store_import(content) if file.present?
       @import_report = importer.plan(content)
       render :import
     rescue Reporting::Bundle::InvalidBundle => e
@@ -286,7 +289,7 @@ module ReporterDashboards
 
     def import_apply
       content = stored_import
-      return refuse_import(l(:error_reporter_template_import_no_file)) if content.nil?
+      return if performed?
 
       importer = build_importer
       return if performed?
@@ -484,8 +487,8 @@ module ReporterDashboards
     # ------------------------------------------------------------------ UX-17, copy
 
     # `?copy=<id>` prefills the form from a template in scope, as core's Copy does for roles
-    # and trackers: the exported fields (the bundle's set, so a copy is what an export and an
-    # import would give) and the extra lists, named "<name> (copy)", private, this project's.
+    # and trackers: the exported fields and the extra lists, named "<name> (copy)", private,
+    # this project's. `engine_hint` is not a field of the form, so Create does not keep it.
     # Nothing is saved until Create. Copying reveals the body, so it needs the edit rights an
     # export needs on the source; a template this user cannot see is a 404, as on `#show`.
     def apply_copy
@@ -788,11 +791,6 @@ module ReporterDashboards
 
     # ------------------------------------------------------------------ UX-10, the stored upload
 
-    IMPORT_DIR = %w[tmp imports reporter_dashboards].freeze
-    IMPORT_SESSION_KEY = :reporter_dashboards_import
-    # A stored upload nobody applied is removed the next time anybody uploads, after a day.
-    IMPORT_MAX_AGE = 1.day
-
     # BOUNDED BEFORE IT IS READ, and before `#read` pulls the whole upload into this process:
     # an uploaded file answers `#size`, and `Bundle::MAX_BYTES` is the parser's own bound.
     def read_upload(file)
@@ -821,11 +819,29 @@ module ReporterDashboards
       session[IMPORT_SESSION_KEY] = { 'token' => token, 'project_id' => @project.id }
     end
 
-    # The stored upload of THIS user's session for THIS project, or nil.
+    # The stored upload of THIS user's session for THIS project, and only when the form names
+    # it (`import_token`): a second upload in another tab replaces the stored file, and the
+    # plan on screen must not then apply the other file (independent review). Refuses, and
+    # answers nil, otherwise.
     def stored_import
       path = stored_import_path
-      path && File.file?(path) ? File.binread(path) : nil
+      if path.nil? || !File.file?(path)
+        refuse_import(l(:error_reporter_template_import_no_file))
+        return nil
+      end
+      unless ActiveSupport::SecurityUtils.secure_compare(params[:import_token].to_s, stored_import_token)
+        refuse_import(l(:error_reporter_template_import_stale))
+        return nil
+      end
+
+      File.binread(path)
     end
+
+    def stored_import_token
+      stored = session[IMPORT_SESSION_KEY]
+      stored.is_a?(Hash) ? stored['token'].to_s : ''
+    end
+    helper_method :stored_import_token
 
     def stored_import_path
       stored = session[IMPORT_SESSION_KEY]
@@ -865,8 +881,9 @@ module ReporterDashboards
       end.uniq
     end
 
+    # Escaped: core renders a flash as HTML, and a refusal can quote the uploaded file.
     def refuse_import(message)
-      flash.now[:error] = message
+      flash.now[:error] = ERB::Util.html_escape(message)
       index
       render :index, status: :unprocessable_entity
     end
