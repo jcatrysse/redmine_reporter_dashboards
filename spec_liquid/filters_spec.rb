@@ -457,7 +457,7 @@ module RedmineReporterDashboards
           expect(svg).to include('aria-label="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"')
         end
 
-        it 'draws a text of 500 characters and prints, escaped, one of 501 with a notice' do
+        it 'draws a text of 500 bytes and prints, escaped, one of 501 with a notice' do
           skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
 
           at_limit, = render_with_diagnostics('{{ u | qr_code }}', u: 'x' * 500)
@@ -466,6 +466,46 @@ module RedmineReporterDashboards
           expect(at_limit).to start_with('<svg ')
           expect(out).to eq(%(<span class="rrd-qr-code-unavailable">&lt;b&gt;#{'x' * 498}</span>))
           expect(diagnostics).to be_include(:qr_code_unavailable)
+        end
+
+        # The cost follows the bytes, so 126 four-byte characters (504 bytes) are refused
+        # although they are far fewer than 500 characters.
+        it 'counts bytes, not characters' do
+          skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
+
+          emoji = [0x1F600].pack('U')
+          at_limit, = render_with_diagnostics('{{ u | qr_code }}', u: emoji * 125)
+          past, diagnostics = render_with_diagnostics('{{ u | qr_code }}', u: emoji * 126)
+
+          expect(at_limit).to start_with('<svg ')
+          expect(past).to start_with('<span class="rrd-qr-code-unavailable">')
+          expect(diagnostics).to be_include(:qr_code_unavailable)
+        end
+
+        it 'stops drawing once the codes of one render took 2 seconds' do
+          skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
+
+          clock = [0.0]
+          allow(Filters::QrCode).to receive(:monotonic_ms) { clock[0] += 1_001.0 }
+          out, diagnostics = render_with_diagnostics('{% for u in us %}{{ u | qr_code }}|{% endfor %}',
+                                                     us: %w[a b c])
+          parts = out.split('|')
+
+          expect(parts.map { |part| part.start_with?('<svg ') }).to eq([true, true, false])
+          expect(diagnostics).to be_include(:qr_code_unavailable)
+        end
+
+        it "asks the render's own deadline before drawing" do
+          skip 'rqrcode is not installed for this Ruby' unless Filters::QrCode.available?
+
+          readings = [0.0]
+          spent = Budget.new(deadline_ms: 1, clock: -> { readings.shift || 10.0 })
+          context = ::Liquid::Context.new([{ 'u' => 'x' }], {}, { Budget::REGISTER_KEY => spent }, true)
+          context.add_filters(Filters.modules)
+          context.exception_renderer = ->(e) { raise e } if context.respond_to?(:exception_renderer=)
+
+          expect { ::Liquid::Template.parse('{{ u | qr_code }}').render!(context) }
+            .to raise_error(Budget::DeadlineExceeded, /qr_code/)
         end
 
         it 'draws 100 codes in one render and prints the text from the 101st on' do

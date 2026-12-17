@@ -1447,8 +1447,9 @@ starter puts one under each issue.
 
 The value is data: it becomes the pattern of the code and, escaped, the label a screen reader
 reads, never markup. Where `rqrcode` cannot be loaded (an older Redmine), or the text is too
-long for a printed QR code (over 500 characters), or a report draws more than 100 codes,
-the text itself is printed and the report's notice says why; the render does not fail.
+long for a printed QR code (over 500 bytes), or a report draws more than 100 codes or spends
+more than 2 seconds on them, the text itself is printed and the report's notice says why; the
+render does not fail. Each code also counts against the report's own time limit.
 
 ## Page header and footer (PDF)
 
