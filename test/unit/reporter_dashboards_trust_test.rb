@@ -137,6 +137,14 @@ other.example.org")) do
     assert_not with_settings(protocol: 'http', host_name: 'redmine.example') { @template.reload.trusted? }
   end
 
+  # An install with no host name fetches nothing of its own and still keeps a trust.
+  def test_a_trust_holds_while_the_host_name_stays_unset
+    with_settings(host_name: '') { @template.trust!(@admin) }
+
+    assert with_settings(host_name: '') { @template.reload.trusted? }
+    assert_not with_settings(host_name: 'redmine.example') { @template.reload.trusted? }
+  end
+
   # ------------------------------------------------------------------ render time
 
   def test_a_section_that_inlined_an_unpinned_fetched_asset_is_never_trusted

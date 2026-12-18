@@ -238,11 +238,12 @@ module RedmineReporterDashboards
             .to eq([[1, 0], [1, 0], [1, 1]])
         end
 
-        # This Redmine's own image, font or stylesheet cannot run code in a trusted frame and its
-        # own origin is in the trust's digest; its own script can, and its bytes can change.
-        it "counts this Redmine's own script as fetched unpinned, and its own image and stylesheet not" do
-          answers = { '.png' => ["\x89PNG".b, 'image/png'], '.css' => ['p { color: red }', 'text/css'],
-                      '.js' => [PIN_LIBRARY, 'text/javascript'] }
+        # Only a raster image of this Redmine itself is neither code nor able to restyle the
+        # report's controls; its own origin is in the trust's digest. Everything else that is
+        # fetched unpinned can change after the trust and counts.
+        it "counts every unpinned fetch but this Redmine's own raster image as fetched unpinned" do
+          answers = { '.png' => ["\x89PNG".b, 'image/png'], '.svg' => ['<svg/>', 'image/svg+xml'],
+                      '.css' => ['p { color: red }', 'text/css'], '.js' => [PIN_LIBRARY, 'text/javascript'] }
           fetcher = Class.new do
             define_method(:fetch) do |reference|
               bytes, type = answers.fetch(File.extname(reference.url))
@@ -251,19 +252,26 @@ module RedmineReporterDashboards
           end.new
           counts = lambda do |html, policy|
             resolution = Resolver.new(policy: policy, local_store: LocalStore.new(roots: {}),
-                                      engine_capabilities: [:asset_inline], fetcher: fetcher, origin: origin)
-                                 .call(html)
+                                      engine_capabilities: [:asset_inline], fetcher: fetcher,
+                                      origin: policy.origin).call(html)
             expect(resolution.refusals).to eq([])
             resolution.counts.values_at(:fetched, :fetched_unpinned)
           end
           own = 'https://redmine.example/projects/p/repository/raw'
           redmine = Policy.new(mode: :redmine, origin: origin)
+          sub = Policy.new(mode: :redmine, origin: Origin.parse('https://redmine.example/redmine'))
 
-          expect(counts.call(%(<img src="#{own}/logo.png"><link rel="stylesheet" href="#{own}/look.css">), redmine))
-            .to eq([2, 0])
+          expect(counts.call(%(<img src="#{own}/logo.png"><img src="/projects/p/logo.png">), redmine)).to eq([2, 0])
+          expect(counts.call(%(<img src="#{own}/logo.svg">), redmine)).to eq([1, 1])
+          expect(counts.call(%(<svg><use href="#{own}/icons.svg"/></svg>), redmine)).to eq([1, 1])
+          expect(counts.call(%(<link rel="stylesheet" href="#{own}/look.css">), redmine)).to eq([1, 1])
           expect(counts.call(%(<script src="#{own}/app.js"></script>), redmine)).to eq([1, 1])
           expect(counts.call(%(<script src="#{own}/app.js" integrity="#{sri(PIN_LIBRARY)}"></script>), redmine))
             .to eq([1, 0])
+          expect(counts.call('<img src="https://redmine.example/redmine/logo.png">', sub)).to eq([1, 0])
+          expect(counts.call('<img src="https://redmine.example/other-app/logo.png">', sub)).to eq([1, 1])
+          expect(counts.call('<img src="https://redmine.example/redmine/../other-app/logo.png">', sub))
+            .to eq([1, 1])
           expect(counts.call('<img src="https://cdn.example/logo.png">',
                              Policy.new(mode: :external, allowlist: %w[cdn.example], origin: origin)))
             .to eq([1, 1])

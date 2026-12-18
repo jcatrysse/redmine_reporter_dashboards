@@ -155,7 +155,7 @@ pt-BR:
   label_reporter_trusted_templates: "Permitir modelos confiáveis"
   text_reporter_trusted_templates_info: "Desligado: nenhum modelo é executado com os direitos do seu leitor. A confiança dada antes é mantida, mas ignorada."
   text_reporter_trusted_templates_warning: "Um modelo confiável é executado no navegador do leitor com a própria sessão Redmine do leitor. Ele pode ler todas as páginas que o leitor pode ler e alterar tudo o que o leitor pode alterar, sem perguntar ao leitor. Ligue isto somente se você confia em todos que podem tornar modelos confiáveis: os administradores e os membros do projeto com a permissão Tornar confiáveis os modelos de relatório."
-  text_reporter_trusted_templates_sudo_mode_off: "O modo sudo está desligado neste Redmine. Com o modo sudo ligado, o Redmine pede a senha de novo antes que uma chave de API, usuários, papéis ou configurações sejam alterados, a menos que a senha tenha sido digitada nos últimos minutos, inclusive no login."
+  text_reporter_trusted_templates_sudo_mode_off: "O modo sudo está desligado neste Redmine. Com o modo sudo ligado, o Redmine pede a senha de novo antes de mostrar a chave de API ou de alterar usuários, papéis ou configurações, a menos que ela tenha sido digitada nos últimos minutos, no login ou em outra página que a peça; requisições à própria API nunca a pedem."
   label_reporter_template_trust: "Modelo confiável"
   field_reporter_template_stays_trusted: "Continua confiável"
   text_reporter_template_stays_trusted_info: "Salvar retira a confiança deste modelo, a menos que isto esteja marcado. Marcado, você vê primeiro as alterações desde a versão confiável."

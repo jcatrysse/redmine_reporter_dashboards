@@ -155,7 +155,7 @@ es:
   label_reporter_trusted_templates: "Permitir plantillas de confianza"
   text_reporter_trusted_templates_info: "Desactivado: ninguna plantilla se ejecuta con los derechos de su lector. La confianza dada antes se conserva, pero se ignora."
   text_reporter_trusted_templates_warning: "Una plantilla de confianza se ejecuta en el navegador del lector con la propia sesión de Redmine del lector. Puede leer todas las páginas que el lector puede leer y cambiar todo lo que el lector puede cambiar, sin preguntarle. Actívelo solo si confía en todos los que pueden marcar plantillas como de confianza: los administradores y los miembros del proyecto con el permiso Marcar plantillas de informe como de confianza."
-  text_reporter_trusted_templates_sudo_mode_off: "El modo sudo está desactivado en este Redmine. Con el modo sudo activado, Redmine vuelve a pedir la contraseña antes de que se cambie una clave de API, usuarios, roles o configuración, salvo que la contraseña se haya introducido en los últimos minutos, también al iniciar sesión."
+  text_reporter_trusted_templates_sudo_mode_off: "El modo sudo está desactivado en este Redmine. Con el modo sudo activado, Redmine vuelve a pedir la contraseña antes de que se muestre la clave de API o se cambien usuarios, roles o configuración, salvo que se haya introducido en los últimos minutos, al iniciar sesión o en otra página que la pida; las solicitudes a la propia API nunca la piden."
   label_reporter_template_trust: "Plantilla de confianza"
   field_reporter_template_stays_trusted: "Sigue siendo de confianza"
   text_reporter_template_stays_trusted_info: "Guardar quita la confianza de esta plantilla, salvo que esto esté marcado. Marcado, primero se le muestran los cambios desde la versión de confianza."

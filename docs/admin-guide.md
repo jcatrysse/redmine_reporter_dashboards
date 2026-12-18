@@ -272,8 +272,9 @@ addresses) by API key, never by the session cookie, so a call that carries only 
 session is anonymous. That does not keep a trusted template out of the API: while the REST
 API is on, it can read the reader's API key from Redmine's own pages, as the reader can, and
 use the API with the reader's rights. Sudo mode asks for the password before the key is shown,
-but not in the minutes after the reader logged in or last gave the password. Count the API as
-reachable by a trusted template, like every page the reader can open.
+but not in the minutes after the reader logged in or last used a page that asks for it, and
+requests to the API itself are never asked for it. Count the API as reachable by a trusted
+template, like every page the reader can open.
 
 **Security note.** Trusting a template gives its content the rights of every person who reads
 it. Before you switch this on, know what that means:
@@ -294,20 +295,22 @@ it. Before you switch this on, know what that means:
   (host name and protocol in Administration » Settings), whose files the Redmine and External
   policies fetch: changing the asset policy, a host, a pin or that address leaves every
   trusted template not in force (Administration » Reports shows "Not in force") until it is
-  trusted again. A report that loads a file from another host, or a script from this Redmine,
-  without a pin or an `integrity` attribute is shown untrusted, because that file can change
-  without anyone trusting it again. Images, fonts and stylesheets from this Redmine itself
-  cannot run code and do not stop the trusted run. Pin the exact files a trusted template
-  uses.
+  trusted again. A report that loads a file without a pin or an `integrity` attribute is
+  shown untrusted, because that file can change without anyone trusting it again. The one
+  exception is an image other than SVG from this Redmine itself, under its own address: it
+  can neither run code nor restyle the report's own buttons and forms, as SVG, stylesheets
+  and fonts can. Pin the exact files a trusted template uses.
 - A trust is in force only while whoever gave it may still trust: a locked account, or a role
   that lost *Trust report templates*, leaves the trust recorded but not in force. So does
   closing the project of a template a project member trusted, because Redmine grants no
   write permission in a closed project; a trust an administrator gave stays in force.
 - Keep Redmine's **sudo mode** on (`sudo_mode` in `config/configuration.yml`, on unless it is
   set to false). Redmine then asks for the password again before the API key is shown or
-  users, roles or settings are changed, but not in the minutes after logging in or after the
-  password was last given. It narrows what a trusted template can do with an administrator's
-  session; it does not prevent it. The settings tab warns while sudo mode is off.
+  users, roles or settings are changed, but not in the minutes after logging in or after a
+  page that asks for it was last used, and never for a request to the API itself. Outside
+  those minutes it stops a trusted template from reading an administrator's key or changing
+  settings through the pages; it does not stop what a key already read can do. The settings
+  tab warns while sudo mode is off.
 
 ### After a fresh install, check who can author
 

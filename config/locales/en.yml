@@ -155,7 +155,7 @@ en:
   label_reporter_trusted_templates: "Allow trusted templates"
   text_reporter_trusted_templates_info: "Off: no template runs with its reader's rights. Trust given earlier is kept, but ignored."
   text_reporter_trusted_templates_warning: "A trusted template runs in the reader's browser with the reader's own Redmine session. It can read every page the reader can read and change everything the reader may change, without asking the reader. Turn this on only if you trust everyone who can trust templates: administrators, and project members with the permission Trust report templates."
-  text_reporter_trusted_templates_sudo_mode_off: "Sudo mode is off in this Redmine. With sudo mode on, Redmine asks for the password again before an API key, users, roles or settings are changed, unless the password was entered in the last few minutes, logging in included."
+  text_reporter_trusted_templates_sudo_mode_off: "Sudo mode is off in this Redmine. With sudo mode on, Redmine asks for the password again before the API key is shown or users, roles or settings are changed, unless it was given in the last few minutes, at login or on another page that asks for it; requests to the API itself are never asked for it."
   label_reporter_template_trust: "Trusted template"
   field_reporter_template_stays_trusted: "Stays trusted"
   text_reporter_template_stays_trusted_info: "Saving removes the trust of this template unless this is ticked. Ticked, you are first shown the changes since the trusted version."

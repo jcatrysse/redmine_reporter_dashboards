@@ -110,6 +110,18 @@ module RedmineReporterDashboards
 
       NETWORKED = %i[local_path same_origin third_party].freeze
 
+      # Whether a same-origin reference is under this install's mount prefix, and so this
+      # Redmine's own file rather than another application's on the same host and port. A
+      # dot segment, spelled or percent-encoded, could leave the prefix and is answered no.
+      def within_install?
+        return false unless fetch_classification == :same_origin
+
+        raw = strip_query(classification == :local_path ? @url : after_authority)
+        return false if raw.include?('..') || raw.match?(/%2e/i)
+
+        origin.prefix.empty? || raw.start_with?("#{origin.prefix}/")
+      end
+
       # The absolute URL, for a message a human reads. Length-capped and stripped of
       # control characters, because it lands in `Failure#message`, which is shown to a
       # user — and a message is not a place to relay 4 KB of author-controlled bytes.
