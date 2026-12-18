@@ -180,11 +180,13 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
     end
   end
 
-  # THE EMPTY-ALLOWLIST COLLAPSE, which T-33 calls the fail-closed clause most likely to be
-  # got wrong — and it decides whether a fetcher is built, so it is asserted HERE and not
-  # only against `Policy`.
-  def test_an_upgraded_mode_with_an_empty_allowlist_still_gets_no_fetcher
-    with_settings plugin_redmine_reporter_dashboards: { 'asset_policy' => 'external',
+  # THE COLLAPSE, which T-33 calls the fail-closed clause most likely to be got wrong — and it
+  # decides whether a fetcher is built, so it is asserted HERE and not only against `Policy`.
+  # Since 2026-12-18 an empty list collapses External only when this Redmine's own URLs cannot
+  # be fetched either, so the http protocol is set rather than inherited from the test DB.
+  def test_external_with_an_empty_list_on_an_http_redmine_gets_no_fetcher
+    with_settings host_name: 'redmine.example', protocol: 'http',
+                  plugin_redmine_reporter_dashboards: { 'asset_policy' => 'external',
                                                         'asset_allowlist' => '' } do
       # THE ASSERTION THIS TEST'S NAME PROMISES, and the first version did not make it.
       # It checked only the refusal WORDING — which `Resolver#fetched` decides by consulting

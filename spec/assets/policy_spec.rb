@@ -98,6 +98,11 @@ module RedmineReporterDashboards
         let(:https) { Origin.from_settings('https', 'redmine.example') }
         let(:http) { Origin.from_settings('http', 'redmine.example') }
 
+        it 'refuses an origin that is not an Origin at construction, not at render time' do
+          expect { described_class.new(mode: :redmine, origin: 'https://redmine.example') }
+            .to raise_error(described_class::InvalidPolicy, /origin must be an Origin, not String/)
+        end
+
         it 'is fetched under :redmine without being listed, and nothing else is' do
           policy = described_class.new(mode: :redmine, origin: https)
 

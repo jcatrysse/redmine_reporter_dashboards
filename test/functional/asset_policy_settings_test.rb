@@ -237,8 +237,10 @@ class AssetPolicySettingsTest < ActionController::TestCase
     assert_select '#tab-content-scripts select#settings_asset_policy'
     assert_select '#tab-content-scripts div.warning', 0
 
-    show_scripts_tab('redmine', 'cdn.example')
-    assert_select '#reporter-asset-allowlist-unused', text: l(:text_reporter_asset_allowlist_unused_redmine)
+    with_settings host_name: 'redmine.example', protocol: 'https' do
+      show_scripts_tab('redmine', 'cdn.example')
+      assert_select '#reporter-asset-allowlist-unused', text: l(:text_reporter_asset_allowlist_unused_redmine)
+    end
 
     show_scripts_tab('external', 'cdn.example')
     assert_select '#reporter-asset-allowlist-unused', 0
@@ -293,9 +295,11 @@ class AssetPolicySettingsTest < ActionController::TestCase
       assert_select '#reporter-asset-own-host-http', text: l(:text_reporter_asset_own_host_http)
       assert_select '#tab-content-scripts div.warning', 1
 
-      show_scripts_tab('redmine', 'redmine.example')
+      # A saved list adds no notice that would say Redmine fetches from this Redmine.
+      show_scripts_tab('redmine', 'cdn.example')
       assert_select '#reporter-asset-own-host-http', text: l(:text_reporter_asset_own_host_http)
-      assert_select '#reporter-asset-allowlist-unused', text: l(:text_reporter_asset_allowlist_unused_redmine)
+      assert_select '#reporter-asset-allowlist-unused', 0
+      assert_select '#tab-content-scripts div.warning', 1
 
       show_scripts_tab('external', 'cdn.example')
       assert_select '#reporter-asset-own-host-http', text: l(:text_reporter_asset_own_host_http_external)

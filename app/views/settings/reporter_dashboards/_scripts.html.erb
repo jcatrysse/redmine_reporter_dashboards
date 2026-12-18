@@ -106,8 +106,10 @@
   </div>
 <% end %>
 
-<%# Only External uses the list, so under the other two a saved list is kept but has no effect. %>
-<% if policy.mode != :external && (policy.allowlist.any? || policy.pins.any?) %>
+<%# Only External uses the list, so under the other two a saved list is kept but has no effect.
+    Not said under a Redmine that fetches nothing: the notice above already says so, and this
+    one would claim it fetches from this Redmine. %>
+<% if policy.mode != :external && !policy.collapsed? && (policy.allowlist.any? || policy.pins.any?) %>
   <div class="warning" id="reporter-asset-allowlist-unused">
     <%= l(policy.mode == :bundled ? :text_reporter_asset_allowlist_unused : :text_reporter_asset_allowlist_unused_redmine) %>
   </div>

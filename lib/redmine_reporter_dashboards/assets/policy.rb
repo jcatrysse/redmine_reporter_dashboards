@@ -120,6 +120,8 @@ module RedmineReporterDashboards
 
         @dropped = Array(dropped).freeze
         @origin = origin || Origin.new
+        raise InvalidPolicy, "origin must be an Origin, not #{@origin.class}" unless @origin.is_a?(Origin)
+
         freeze
       end
 

@@ -923,8 +923,11 @@ document, or template authoring (already a code-execution privilege, INV-9) woul
 become a network privilege.
 
 **Conditions on `:external`, all mechanical, none advisory.** `asset_allowlist` is a list of
-**hosts, not patterns**, empty by default, and an empty allowlist makes `:external` behave exactly
-as `:bundled` — misconfiguration fails closed. Resolution happens **in the plugin, never in the
+**hosts, not patterns**, empty by default, and an empty allowlist means nothing external is
+fetched. **Amended 2026-12-18 (Jan):** the list holds external hosts only; this install's own
+https origin is fetched under `:redmine` and `:external` without being listed. Misconfiguration
+still fails closed: with the own host unknown, not a host name or not https, `:redmine` (and
+`:external` with an empty list) behaves exactly as `:bundled`. Resolution happens **in the plugin, never in the
 engine**: the plugin fetches, validates and hands over bytes via `:asset_upload`, so
 `:asset_http` stays off even in `:external` mode wherever the engine supports upload. That single
 inversion is what keeps INV-8 true — *the renderer is never the thing holding the network* — and

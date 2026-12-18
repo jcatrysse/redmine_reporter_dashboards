@@ -415,10 +415,12 @@ fetched: Redmine then works as Bundled, External fetches only the hosts you list
 says which of the two applies.
 
 **Files of this Redmine are read from disk first, in every mode.** This plugin's own files
-(`/plugin_assets/redmine_reporter_dashboards/…`) and attachment downloads
-(`/attachments/download/…`, only those the reader may see) are read from disk and never
-fetched. Fetching is only for other URLs, and it refuses private and loopback addresses
-(10.x, 172.16-31.x, 192.168.x, 127.x, ::1 and the like) after the name is resolved. So on a
+(`/plugin_assets/redmine_reporter_dashboards/…`) and the attachment downloads the reader may
+see (`/attachments/download/…`) are read from disk. Any other URL of this Redmine (a
+thumbnail, an attachment the reader may not see, a file missing from disk) is refused under
+Bundled, and under Redmine and External it is fetched anonymously, so it only comes through
+when anonymous users may open it. Fetching refuses private and loopback addresses (10.x,
+172.16-31.x, 192.168.x, 127.x, ::1 and the like) after the name is resolved. So on a
 Redmine whose host name resolves to an internal address, Redmine mode fetches nothing over the
 network: such a URL is refused with "resolves to a private, loopback or link-local address",
 and only what is on disk is used.

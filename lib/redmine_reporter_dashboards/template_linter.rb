@@ -1143,7 +1143,8 @@ module RedmineReporterDashboards
         return nil unless defined?(::Setting) && RedmineReporterDashboards.respond_to?(:plugin_settings)
 
         require_relative 'assets/policy'
-        policy = RedmineReporterDashboards::Assets::Policy.from_settings(RedmineReporterDashboards.plugin_settings)
+        policy = RedmineReporterDashboards::Assets::Policy.from_settings(RedmineReporterDashboards.plugin_settings,
+                                                                         origin: RedmineReporterDashboards.asset_origin)
         ->(url) { policy.pins_active? && !policy.pin_for(url).nil? }
       end
 
