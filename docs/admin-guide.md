@@ -295,12 +295,17 @@ it. Before you switch this on, know what that means:
   (host name and protocol in Administration » Settings), whose files the Redmine and External
   policies fetch: changing the asset policy, a host, a pin or that address leaves every
   trusted template not in force (Administration » Reports shows "Not in force") until it is
-  trusted again. A report that loads a file without a pin or an `integrity` attribute is
-  shown untrusted, because that file can change without anyone trusting it again. The one
-  exception is an image other than SVG from this Redmine itself, under its own address: it
-  can neither run code nor restyle the report's own buttons and forms, as SVG, stylesheets
-  and fonts can, though what the picture shows can still change. Pin the exact files a
-  trusted template uses.
+  trusted again.
+- Files a trusted report loads: images, stylesheets and fonts from this Redmine itself, under
+  its own address, need nothing, though they can change how the report looks without anyone
+  trusting it again. Scripts and SVG images fetched from this Redmine's address, and every
+  file from another host, need a pin or an `integrity` attribute; without one the report is
+  shown untrusted. Attachments and the plugin's own files are read from disk, not fetched,
+  and need nothing: a script in an attachment the template loads runs with the trust, so
+  look at it before you trust the template.
+- When a trusted template is shown untrusted to a logged-in reader, a line above the report
+  says why: it changed after it was trusted, whoever trusted it may no longer trust, or it
+  loads a script or SVG without a pin. Whoever may trust the template also gets a link to it.
 - A trust is in force only while whoever gave it may still trust: a locked account, or a role
   that lost *Trust report templates*, leaves the trust recorded but not in force. So does
   closing the project of a template a project member trusted, because Redmine grants no

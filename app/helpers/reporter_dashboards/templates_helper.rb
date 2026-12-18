@@ -346,13 +346,16 @@ module ReporterDashboards
                               state: nil)
       # `request:` gives the frame its font directory's origin (UX decision 2c) and Redmine's
       # root path for the link bridge (build A); see `ReportFrame.frame`.
+      lapse = (::RedmineReporterDashboards::Trust.lapse(template, User.current, section) if template)
       ::RedmineReporterDashboards::ReportFrame.frame(
         section.body, title: l(:label_reporter_report_frame), css_class: css_class,
                       request: request, refresh: refresh, context_menu: context_menu,
                       refused: l(:text_reporter_link_refused),
                       identity: (::RedmineReporterDashboards::ReportFrame.identity(template, section, place: place) if template),
                       state: state, template: template,
-                      trust: (::RedmineReporterDashboards::Trust.frame_mode(template, User.current, section) if template)
+                      trust: (::RedmineReporterDashboards::Trust.frame_mode(template, User.current, section) if template),
+                      lapse: lapse,
+                      lapse_url: (::RedmineReporterDashboards::ReportFrame.lapse_url(self, template, lapse) if lapse)
       )
     end
 

@@ -22,7 +22,16 @@
 //   T09 admin    Administration > Reports: no Trust in the row; from the row to the template,
 //                Trust there; Trusted column, Trusted only, Revoke, Trust again.
 //   T10 reader   in Dutch: the label on the dashboard.
-//   T11 admin    setting off: no Trust link, the reader's dashboard untrusted.
+//   T12 admin    Configure > Scripts: External with cdn.jsdelivr.net, Apply. reader: the
+//                dashboard says it changed after it was trusted, no link. trustpm: the same
+//                line with Open the template; there, Trust: trusted again.
+//   T13 admin    Users > trustpm > Lock. reader: the line names Paula, no link. admin: the
+//                line with the link. (Paula is unlocked again afterwards.)
+//   T14 trustpm  Settings > Reports > Script probe > Trust: the line names the unpinned
+//                script, no link on its own page. reader, Scripts tab: the line, no link.
+//                trustpm, Scripts tab: the line and the link to the template.
+//   T11 admin    setting off: no Trust link, the reader's dashboard untrusted, no line.
+//                (Run last; T12-T14 run before it.)
 //
 // Output: <WALK_OUT>/<browser>-<width>/<step>.png, <browser>-<width>.json (records with
 // `expect` and `actual`), and summary.json with every step whose actual differs.
@@ -95,13 +104,29 @@ async function openProject(w) {
   await w.settle();
 }
 
-async function openTemplate(w) {
+async function openTemplate(w, name = 'Pump probe') {
   await openProject(w);
   await menu(w, 'Settings');
   await w.page.locator('#content .tabs').getByRole('link', { name: 'Reports and dashboards' }).click();
   await w.settle();
-  await w.page.locator('#content').getByRole('link', { name: 'Pump probe', exact: true }).first().click();
+  await w.page.locator('#content').getByRole('link', { name, exact: true }).first().click();
   await w.settle();
+}
+
+async function openDashboard(w, tab) {
+  await openProject(w);
+  await menu(w, 'Project dashboard');
+  if (tab) {
+    await w.page.locator('#reporter-dashboard-tabs').getByRole('link', { name: tab, exact: true }).click();
+    await w.settle();
+  }
+}
+
+// The "Not running as trusted" line above a frame, and the links in it.
+async function lapse(w) {
+  const line = w.page.locator('.reporter-untrusted-report .reporter-trusted-notice').first();
+  if (await line.count() === 0) return { line: null, links: 0 };
+  return { line: (await line.innerText()).trim(), links: await line.locator('a').count() };
 }
 
 function record(w, step, expect, actual) {
@@ -285,6 +310,80 @@ async function walk(browserName, width) {
     await w.shot('T10', 'the label in Dutch');
     runner("User.find_by!(login: 'trustreader').update!(language: 'en')");
     record(w, 'T10', { notice: /Vertrouwd sjabloon: draait met uw rechten/ }, { notice });
+  });
+
+  await w.step('T12', 'asset settings changed: the reason, and the way back', async () => {
+    await w.login('admin');
+    await adminMenu(w, 'Plugins');
+    await w.page.locator('tr', { hasText: 'Redmine Reporter Dashboards plugin' }).getByRole('link', { name: 'Configure' }).click();
+    await w.settle();
+    await w.page.locator('#tab-scripts').click();
+    await w.page.selectOption('#settings_asset_policy', 'external');
+    await w.page.fill('#settings_asset_allowlist', 'cdn.jsdelivr.net');
+    await w.page.getByRole('button', { name: 'Apply' }).click();
+    await w.settle();
+    await w.login('trustreader');
+    await openDashboard(w);
+    const reader = await lapse(w);
+    const a = await probe(w, 'a');
+    await w.shot('T12a', 'reader: changed after it was trusted, no link');
+    await w.login('trustpm');
+    await openDashboard(w);
+    const pm = await lapse(w);
+    await w.shot('T12b', 'trustpm: the line with the link');
+    await w.page.locator('.reporter-untrusted-report .reporter-trusted-notice').getByRole('link', { name: 'Open the template' }).click();
+    await w.settle();
+    const landed = await w.page.locator('#content h2').first().innerText();
+    await w.page.locator('#content .contextual').getByRole('link', { name: 'Trust', exact: true }).click();
+    await w.settle();
+    const notice = await w.page.locator('.reporter-trusted-notice').first().innerText();
+    await w.shot('T12', 'trusted again from the link');
+    record(w, 'T12', { reader: /^Not running as trusted: the template, its asset settings or this Redmine's address changed after it was trusted\.$/,
+                       readerLinks: 0, a: /^blocked/, pm: /changed after it was trusted\. Open the template$/, pmLinks: 1,
+                       landed: /Pump probe/, notice: /runs with your rights/ },
+           { reader: reader.line, readerLinks: reader.links, a, pm: pm.line, pmLinks: pm.links, landed, notice });
+  });
+
+  await w.step('T13', 'whoever trusted it is locked', async () => {
+    await w.login('admin');
+    await adminMenu(w, 'Users');
+    await w.page.locator('#content table').getByRole('link', { name: 'trustpm', exact: true }).click();
+    await w.settle();
+    await w.page.locator('#content .contextual').getByRole('link', { name: 'Lock', exact: true }).click();
+    await w.settle();
+    await w.shot('T13a', 'Paula locked');
+    await w.login('trustreader');
+    await openDashboard(w);
+    const reader = await lapse(w);
+    await w.shot('T13b', 'reader: the line names Paula');
+    await w.login('admin');
+    await openDashboard(w);
+    const admin = await lapse(w);
+    await w.shot('T13', 'admin: the line with the link');
+    runner("User.find_by!(login: 'trustpm').update!(status: User::STATUS_ACTIVE)");
+    record(w, 'T13', { reader: /^Not running as trusted: Paula Manager, who trusted it, may no longer trust templates\.$/,
+                       readerLinks: 0, admin: /may no longer trust templates\. Open the template$/, adminLinks: 1 },
+           { reader: reader.line, readerLinks: reader.links, admin: admin.line, adminLinks: admin.links });
+  });
+
+  await w.step('T14', 'a script without a pin', async () => {
+    await w.login('trustpm');
+    await openTemplate(w, 'Script probe');
+    await w.page.locator('#content .contextual').getByRole('link', { name: 'Trust', exact: true }).click();
+    await w.settle();
+    const own = await lapse(w);
+    await w.shot('T14a', 'its own page: the script named, no link');
+    await w.login('trustreader');
+    await openDashboard(w, 'Scripts');
+    const reader = await lapse(w);
+    await w.shot('T14b', 'reader, Scripts tab: the line, no link');
+    await w.login('trustpm');
+    await openDashboard(w, 'Scripts');
+    const pm = await lapse(w);
+    await w.shot('T14', 'trustpm, Scripts tab: the line and the link');
+    const unpinned = /^Not running as trusted: it loads https:\/\/cdn\.jsdelivr\.net\/npm\/canvas-confetti@1\.9\.3\/dist\/confetti\.browser\.min\.js without a pin to a hash or an integrity attribute\./;
+    record(w, 'T14', { own: unpinned, ownLinks: 0, reader: unpinned, readerLinks: 0, pm: unpinned, pmLinks: 1 },
+           { own: own.line, ownLinks: own.links, reader: reader.line, readerLinks: reader.links, pm: pm.line, pmLinks: pm.links });
   });
 
   await w.step('T11', 'setting off: no trust anywhere', async () => {

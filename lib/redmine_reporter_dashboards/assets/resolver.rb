@@ -97,6 +97,9 @@ module RedmineReporterDashboards
       # circular import is a degradation rather than a stack overflow.
       MAX_CSS_DEPTH = 3
 
+      # What this Redmine's own files may be used as, unpinned, in a trusted run.
+      OWN_UNPINNED = [:image, :stylesheet, :font].freeze
+
       # Why this Redmine's own URLs may not be fetched, per `Policy#own_origin_problem`.
       OWN_ORIGIN_CAUSES = {
         unknown: "this Redmine's host name (Setting.host_name) is not set or is not a host name",
@@ -161,7 +164,8 @@ module RedmineReporterDashboards
           degradations: state.degradations,
           refusals: state.refusals,
           models_used: state.models_used,
-          counts: state.counts
+          counts: state.counts,
+          unpinned: state.unpinned
         )
       end
 
@@ -225,7 +229,7 @@ module RedmineReporterDashboards
       # into the next, and a resolver is exactly the kind of object somebody will reuse.
       class State
         attr_reader :replacements, :assets, :degradations, :refusals, :models_used, :counts,
-                    :encoded, :embedded_bytes
+                    :encoded, :embedded_bytes, :unpinned
 
         def initialize
           @replacements = []
@@ -235,6 +239,7 @@ module RedmineReporterDashboards
           @models_used = []
           @counts = { passthrough: 0, inlined: 0, uploaded: 0, fetched: 0, fetched_unpinned: 0,
                       refused: 0 }
+          @unpinned = []
           @encoded = {}
           @embedded_bytes = 0
           @references_spent = 0
@@ -509,19 +514,22 @@ module RedmineReporterDashboards
         end
 
         state.count(:fetched)
-        state.count(:fetched_unpinned) if outside_trust?(reference, result.content_type, state)
+        if outside_trust?(reference, result.content_type, state)
+          state.count(:fetched_unpinned)
+          state.unpinned << reference.display.split(/[?#]/, 2).first
+        end
         [result.bytes, result.content_type]
       end
 
       # Trusted templates: bytes fetched at render time without a pin or an integrity
       # attribute are not part of a trust's digest, so `ReportRun` renders them untrusted.
-      # Only a raster image of this Redmine itself does not count: it can neither run code
-      # nor restyle or relabel the report's own controls, as SVG (through `<use>`), a
-      # stylesheet or a font can.
+      # This Redmine's own images, stylesheets and fonts do not count (Jan, 2026-12-18): only
+      # its scripts, and SVG, which `<use>` brings into the document as markup, need a pin.
       def outside_trust?(reference, content_type, state)
         return false if policy.pin_for(reference.url) || state.verified?(reference)
+        return true unless reference.within_install? && OWN_UNPINNED.include?(reference.usage)
 
-        !(reference.usage == :image && reference.within_install? && !ContentTypes.svg?(content_type))
+        ContentTypes.svg?(content_type)
       end
 
       # PINNED BYTES (round 3, Jan 2026-12-17). A fetched file whose URL is pinned in

@@ -2,7 +2,8 @@
 
 # Trusted templates walk (Jan, 2026-12-18): its own synthetic data, standalone (no other
 # seed first). Development only: it resets passwords to the public walk default, turns the
-# "Allow trusted templates" setting off and deletes the plugin data of its own project.
+# "Allow trusted templates" setting off, puts the asset policy back to Bundled with an empty
+# list and deletes the plugin data of its own project.
 #
 #   bundle exec rails runner plugins/redmine_reporter_dashboards/test/walkthrough/trusted_seed.rb -e development
 #
@@ -20,7 +21,9 @@
 # - `trustviewer` (Vic Viewer): "Report reader" only: may view issues, not edit them;
 # - `trustauthor` (Andy Author): "Report author" (edit report templates, no trust);
 # - the probe template (test/system/trusted_template_probe.html), untrusted, on a dashboard
-#   tab and on Rita's and Vic's My page.
+#   tab and on Rita's and Vic's My page;
+# - "Script probe", which loads a script from cdn.jsdelivr.net without a pin, untrusted, on a
+#   second dashboard tab "Scripts".
 abort 'trusted_seed.rb runs in the development environment only.' unless Rails.env.development?
 
 PASSWORD = ENV.fetch('WALK_PASSWORD', 'Walkthrough1!')
@@ -106,6 +109,13 @@ RedmineReporterDashboards::TemplateVersion.create!(template_id: template.id, con
 ReporterProjectTab.create!(project: project, title: 'Pumps', layout: [['report_by_issues']],
                            settings: { 'report_by_issues' => { 'report_template_id' => template.id.to_s } })
 
+script = Template.create!(project: project, author: users.keys.first, name: 'Script probe', source: 'issues',
+                          output: 'combined', visibility: Template::VISIBILITY_PUBLIC,
+                          content: '<p id="script-probe">Script probe</p>' \
+                                   '<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>')
+ReporterProjectTab.create!(project: project, title: 'Scripts', layout: [['report_by_issues']],
+                           settings: { 'report_by_issues' => { 'report_template_id' => script.id.to_s } })
+
 %w[trustreader trustviewer].each do |login|
   pref = User.find_by!(login: login).pref
   pref.my_page_layout = { 'top' => ['report_by_issues'], 'left' => [], 'right' => [] }
@@ -114,6 +124,7 @@ ReporterProjectTab.create!(project: project, title: 'Pumps', layout: [['report_b
 end
 
 settings = (Setting.plugin_redmine_reporter_dashboards || {}).to_h.stringify_keys
-Setting.plugin_redmine_reporter_dashboards = settings.merge(RedmineReporterDashboards::Trust::SETTING => '0')
+Setting.plugin_redmine_reporter_dashboards = settings.merge(RedmineReporterDashboards::Trust::SETTING => '0',
+                                                            'asset_policy' => 'bundled', 'asset_allowlist' => '')
 
 puts "trusted_seed: project #{project.identifier}, template #{template.id}, issue #{issues.first.id}"

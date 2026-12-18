@@ -80,6 +80,51 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
 
   # ------------------------------------------------------------------ Administration
 
+  # A reader who may trust the template gets a way to it from the line; one who may not, none.
+  def test_a_project_dashboard_block_says_why_and_links_only_whoever_may_trust
+    Role.find(1).add_permission!(Trust::PERMISSION)
+    Role.find(2).add_permission!(:view_issues, :view_reporter_project_page, :view_reporter_dashboards_reports)
+    tab = ReporterProjectTab.create!(project: @project, title: 'Overview', layout: [[BLOCK]],
+                                     settings: { BLOCK => { 'report_template_id' => @template.id } })
+    @template.update_column(:content, '<p>changed</p>')
+    reason = l(:text_reporter_trust_not_running, reason: l(:text_reporter_trust_lapse_changed))
+    line = "#reporter-block-#{BLOCK} .reporter-untrusted-report p.reporter-trusted-notice em.info"
+
+    log_user('jsmith', 'jsmith')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
+    end
+    assert_select line, text: "#{reason} #{l(:label_reporter_trust_lapse_open)}"
+    assert_select "#{line} a[href=?]", "/projects/#{@project.identifier}/reporter/templates/#{@template.id}",
+                  text: l(:label_reporter_trust_lapse_open)
+
+    reset!
+    log_user('dlopper', 'foo')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
+    end
+    assert_select line, text: reason
+    assert_select "#{line} a", 0
+  end
+
+  def test_a_my_page_block_of_a_global_template_links_an_administrator_to_its_editor
+    global = Template.create!(project: nil, author: @admin, name: 'Global widget',
+                              content: '<p>ISSUES={{ issues.size }}</p>', source: 'issues',
+                              output: 'combined', visibility: Template::VISIBILITY_PUBLIC)
+    global.trust!(@admin)
+    global.update_column(:content, '<p>changed</p>')
+    pref = @admin.pref
+    pref.my_page_layout = { 'left' => [BLOCK], 'right' => [] }
+    pref.my_page_settings = { BLOCK => { report_template_id: global.id } }
+    pref.save!
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) { get '/my/page' }
+
+    assert_response :success
+    assert_select "#block-#{BLOCK} .reporter-untrusted-report p.reporter-trusted-notice a[href=?]",
+                  "/admin/reporter_dashboards/templates/#{global.id}/edit"
+  end
+
   def test_administration_lists_filters_and_revokes_trusted_templates
     other = Template.create!(project: @project, author: @admin, name: 'Plain', content: '<p>p</p>')
     log_user('admin', 'admin')
@@ -187,11 +232,12 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
 
   # Share links, mail, schedules and PDF have no reader session: they serve stored bytes or
   # a PDF and build no screen frame. What keeps it so is that only the three screen surfaces
-  # ask `Trust.frame_mode`; a fourth caller is the review moment this inventory forces.
+  # ask `Trust.frame_mode` or `Trust.lapse`; a fourth caller is the review moment this
+  # inventory forces.
   def test_only_the_three_screen_surfaces_ask_for_a_trusted_frame
     root = Redmine::Plugin.find(:redmine_reporter_dashboards).directory
     callers = Dir[File.join(root, '{app,lib}', '**', '*.{rb,erb}')].select do |path|
-      File.read(path).include?('Trust.frame_mode(')
+      File.read(path).include?('Trust.frame_mode(') || File.read(path).include?('Trust.lapse(')
     end
     assert_equal %w[app/helpers/reporter_dashboards/templates_helper.rb
                     app/views/reporter_dashboards/widgets/_my_report.html.erb],

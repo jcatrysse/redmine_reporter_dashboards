@@ -67,14 +67,42 @@ module RedmineReporterDashboards
 
     # nil, :run (the frame is trusted) or :offer (an administrator gets the untrusted frame
     # and a bar to run it trusted for this page visit). `section` is the rendered section, and
-    # only one whose assets were bound and found pinned (`unpinned_assets == false`) can be
+    # only one whose assets were bound and found pinned (`unpinned_assets == []`) can be
     # trusted: a section from a path that never asked is not.
     def frame_mode(template, user, section)
       return nil if template.nil? || user.nil? || !user.logged?
-      return nil unless section.respond_to?(:unpinned_assets) && section.unpinned_assets == false
+      return nil unless bound?(section) && section.unpinned_assets.empty?
       return nil unless enabled? && template.trust_in_force?
 
       user.admin? ? :offer : :run
+    end
+
+    # Why a template with a trust record does not run trusted for this reader and section,
+    # or nil when it does or no reason is owed: the setting is off, the reader is anonymous,
+    # the template was never trusted or the section was never bound. `editable` says whether
+    # this reader may trust it, and so gets a way to the template.
+    Lapse = Struct.new(:reason, :detail, :editable, keyword_init: true)
+
+    def lapse(template, user, section)
+      return nil if template.nil? || user.nil? || !user.logged? || !bound?(section)
+      return nil unless enabled? && template.trust_stored?
+
+      reason, detail =
+        if !template.trusted? then [:changed, nil]
+        elsif !may_trust?(template, template.trusted_by) then [:truster, template.trusted_by&.name]
+        elsif section.unpinned_assets.any? then [:unpinned, listed(section.unpinned_assets)]
+        else return nil
+        end
+      Lapse.new(reason: reason, detail: detail, editable: may_trust?(template, user))
+    end
+
+    # The first few files, so one line stays one line.
+    def listed(files, limit = 3)
+      files.size > limit ? "#{files.first(limit).join(', ')}, …" : files.join(', ')
+    end
+
+    def bound?(section)
+      section.respond_to?(:unpinned_assets) && section.unpinned_assets.is_a?(Array)
     end
 
     # A digest over everything that decides what the template does for a reader: every

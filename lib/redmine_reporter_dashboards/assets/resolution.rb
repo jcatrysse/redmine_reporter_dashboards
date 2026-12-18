@@ -74,12 +74,13 @@ module RedmineReporterDashboards
         end
       end
 
-      attr_reader :body, :assets, :degradations, :refusals, :models_used, :counts, :droppable_body
+      attr_reader :body, :assets, :degradations, :refusals, :models_used, :counts, :droppable_body,
+                  :unpinned
 
       # `droppable_body`: the body with every droppable image replaced by a transparent pixel, or
       # nil when there is none. Used only when every refusal is droppable (`images_only?`).
       def initialize(body:, assets: {}, degradations: [], refusals: [], models_used: [],
-                     counts: {}, droppable_body: nil)
+                     counts: {}, droppable_body: nil, unpinned: [])
         @body = body.to_s.freeze
         @droppable_body = droppable_body&.to_s&.freeze
         @assets = assets.freeze
@@ -87,6 +88,9 @@ module RedmineReporterDashboards
         @refusals = Array(refusals).freeze
         @models_used = Array(models_used).map(&:to_sym).uniq.freeze
         @counts = counts.freeze
+        # Trusted templates: the fetched files no pin fixes, as shown to a reader (`display`,
+        # without the query or fragment, which can carry a token).
+        @unpinned = Array(unpinned).uniq.freeze
         freeze
       end
 

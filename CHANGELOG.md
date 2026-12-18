@@ -22,6 +22,9 @@ template that can cover spent time.
   trusted what. Administrators choose per page visit to run a trusted report with their
   rights. Anonymous readers, share links, mail, schedules and PDF are unchanged. Migration 014
   adds the trust columns and history table and reverses with the others.
+- **A trusted template that is shown untrusted says why**, in one line above the report:
+  changed after it was trusted, its truster may no longer trust, or it loads a script or SVG
+  without a pin. This Redmine's own images, stylesheets and fonts no longer need a pin.
 
 ### External hosts (2026-12-18)
 

@@ -138,7 +138,8 @@ class ReporterDashboardsTrustedTemplatesControllerTest < ActionController::TestC
     login_as(@developer)
     with_trust { get :show, params: ids }
     assert_equal UNTRUSTED, frame['sandbox']
-    assert_select '.reporter-trusted-notice', 0
+    assert_select '.reporter-trusted-report', 0
+    assert_select '.reporter-untrusted-report .reporter-trusted-notice', text: lapse_line(:truster, @manager.name)
 
     login_as(@admin)
     with_trust do
@@ -258,6 +259,76 @@ class ReporterDashboardsTrustedTemplatesControllerTest < ActionController::TestC
 
     assert_equal UNTRUSTED, frame['sandbox']
     assert_not_includes response.body, 'allow-same-origin'
+  end
+
+  # ------------------------------------------------------------------ why it is not trusted
+
+  def lapse_line(reason, detail = nil)
+    l(:text_reporter_trust_not_running, reason: l(:"text_reporter_trust_lapse_#{reason}", detail: detail))
+  end
+
+  def test_a_reader_is_told_that_the_template_changed_after_it_was_trusted
+    @template.trust!(@admin)
+    @template.update_column(:content, '<p id="body">changed</p>')
+    login_as(@developer)
+    with_trust { get :show, params: ids }
+
+    assert_equal UNTRUSTED, frame['sandbox']
+    assert_select '.reporter-untrusted-report p.reporter-trusted-notice em.info', text: lapse_line(:changed)
+    assert_select '.reporter-untrusted-report a', 0
+  end
+
+  # The name is the truster's own text, and stays text.
+  def test_a_reader_is_told_who_trusted_it_may_no_longer_trust
+    grant_trust_to_manager
+    @manager.update_columns(firstname: '<b>John</b>', status: User::STATUS_LOCKED)
+    @template.trust!(@manager)
+    login_as(@developer)
+    with_trust { get :show, params: ids }
+
+    assert_select '.reporter-untrusted-report p.reporter-trusted-notice em.info',
+                  text: lapse_line(:truster, @manager.reload.name)
+    assert_select '.reporter-untrusted-report b', 0
+  end
+
+  # On the template's own page the Trust button is at hand; the line does not link to it.
+  def test_on_the_template_page_itself_the_line_has_no_link
+    @template.trust!(@admin)
+    @template.update_column(:content, '<p id="body">changed</p>')
+    login_as(@admin)
+    with_trust { get :show, params: ids }
+
+    assert_select '.reporter-untrusted-report p.reporter-trusted-notice em.info', text: lapse_line(:changed)
+    assert_select '.reporter-untrusted-report a', 0
+  end
+
+  def test_no_line_with_the_setting_off_for_a_never_trusted_template_or_while_trusted
+    @template.update_column(:content, '<p id="body">changed</p>')
+    login_as(@developer)
+    with_trust { get :show, params: ids }
+    assert_select '.reporter-trusted-notice', 0
+
+    @template.trust!(@admin)
+    with_trust { get :show, params: ids }
+    assert_select '.reporter-untrusted-report', 0
+    assert_select '.reporter-trusted-report .reporter-trusted-notice', 1
+
+    @template.update_column(:content, '<p id="body">changed again</p>')
+    get :show, params: ids
+    assert_select '.reporter-trusted-notice', 0
+  end
+
+  def test_no_line_for_an_anonymous_reader
+    Role.anonymous.add_permission!(:view_issues, :view_reporter_dashboards_reports)
+    @template.trust!(@admin)
+    @template.update_column(:content, '<p id="body">changed</p>')
+    @request.session[:user_id] = nil
+    User.current = nil
+    with_trust { get :show, params: ids }
+
+    assert_response :success
+    assert_equal UNTRUSTED, frame['sandbox']
+    assert_select '.reporter-trusted-notice', 0
   end
 
   # ------------------------------------------------------------------ the editor

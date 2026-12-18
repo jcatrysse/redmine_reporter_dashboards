@@ -35,7 +35,11 @@ class ReporterDashboardsTrustTest < ActiveSupport::TestCase
 
   # A section whose assets were bound and found pinned: the only kind a frame is trusted for.
   def bound
-    RedmineReporterDashboards::Reporting::ReportRun::Section.new(body: 'x', unpinned_assets: false)
+    RedmineReporterDashboards::Reporting::ReportRun::Section.new(body: 'x', unpinned_assets: [])
+  end
+
+  def unpinned(*files)
+    RedmineReporterDashboards::Reporting::ReportRun::Section.new(body: 'x', unpinned_assets: files)
   end
 
   def grant_trust(role_id = 1)
@@ -151,8 +155,8 @@ other.example.org")) do
     section = RedmineReporterDashboards::Reporting::ReportRun::Section
     @template.trust!(@admin)
     on do
-      assert_equal :run, Trust.frame_mode(@template, @developer, section.new(body: 'x', unpinned_assets: false))
-      assert_nil Trust.frame_mode(@template, @developer, section.new(body: 'x', unpinned_assets: true))
+      assert_equal :run, Trust.frame_mode(@template, @developer, section.new(body: 'x', unpinned_assets: []))
+      assert_nil Trust.frame_mode(@template, @developer, section.new(body: 'x', unpinned_assets: ['/rrd/x.js']))
     end
   end
 
@@ -306,6 +310,73 @@ other.example.org")) do
 
   def test_an_untrusted_template_gets_no_trusted_frame
     on { assert_nil Trust.frame_mode(@template, @developer, bound) }
+  end
+
+  # ------------------------------------------------------------------ why it does not run trusted
+
+  def test_no_reason_is_given_while_the_trust_is_in_force
+    @template.trust!(@admin)
+    on do
+      assert_nil Trust.lapse(@template, @developer, bound)
+      assert_nil Trust.lapse(@template, @admin, bound)
+    end
+  end
+
+  def test_a_template_changed_after_it_was_trusted_says_so
+    @template.trust!(@admin)
+    @template.update_column(:content, '<p>changed</p>')
+    lapse = on { Trust.lapse(Template.find(@template.id), @developer, bound) }
+
+    assert_equal :changed, lapse.reason
+    assert_nil lapse.detail
+    assert_not lapse.editable
+  end
+
+  def test_a_truster_who_may_no_longer_trust_is_named
+    grant_trust
+    @template.trust!(@manager)
+    @manager.update_column(:status, User::STATUS_LOCKED)
+    lapse = on { Trust.lapse(Template.find(@template.id), @developer, bound) }
+
+    assert_equal :truster, lapse.reason
+    assert_equal @manager.name, lapse.detail
+  end
+
+  def test_the_unpinned_files_are_named_the_first_three_of_them
+    @template.trust!(@admin)
+    on do
+      lapse = Trust.lapse(@template, @developer, unpinned('/rrd/a.js', '/rrd/b.svg'))
+      assert_equal :unpinned, lapse.reason
+      assert_equal '/rrd/a.js, /rrd/b.svg', lapse.detail
+
+      lapse = Trust.lapse(@template, @developer, unpinned('/1.js', '/2.js', '/3.js', '/4.js'))
+      assert_equal '/1.js, /2.js, /3.js, …', lapse.detail
+    end
+  end
+
+  def test_a_reader_who_may_trust_it_may_be_sent_to_it_others_not
+    grant_trust
+    @template.trust!(@admin)
+    on do
+      assert Trust.lapse(@template, @admin, unpinned('/rrd/a.js')).editable
+      assert Trust.lapse(@template, @manager, unpinned('/rrd/a.js')).editable
+      assert_not Trust.lapse(@template, @developer, unpinned('/rrd/a.js')).editable
+    end
+  end
+
+  def test_no_reason_with_the_setting_off_for_a_never_trusted_template_or_an_anonymous_reader
+    assert_nil on { Trust.lapse(@template, @developer, unpinned('/rrd/a.js')) }
+
+    @template.trust!(@admin)
+    assert_nil Trust.lapse(@template, @developer, unpinned('/rrd/a.js'))
+    on do
+      assert_nil Trust.lapse(@template, User.anonymous, unpinned('/rrd/a.js'))
+      assert_nil Trust.lapse(@template, nil, unpinned('/rrd/a.js'))
+      assert_nil Trust.lapse(nil, @developer, unpinned('/rrd/a.js'))
+      # A path that never bound its assets (mail, schedules, PDF, share links) owes none.
+      assert_nil Trust.lapse(@template, @developer, RedmineReporterDashboards::Reporting::ReportRun::Section.new(body: 'x'))
+      assert_nil Trust.lapse(@template, @developer, nil)
+    end
   end
 
   def test_deleting_the_template_deletes_its_trust_history

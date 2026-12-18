@@ -150,9 +150,9 @@ module RedmineReporterDashboards
       # whether this run ends in `html_only` or in `with_pdf`, and that is not known while
       # Liquid is running. Re-rendering per output would double every query the template
       # makes, so the specs ride along instead.
-      # `unpinned_assets`: the body inlines a fetched asset that no pin or integrity attribute
-      # fixes and that can run code (`Resolver#outside_trust?`), so a trusted template's frame
-      # is not trusted for it (`Trust.frame_mode`).
+      # `unpinned_assets`: the fetched files the body inlines that no pin or integrity
+      # attribute fixes and that can change what the frame runs (`Resolver#outside_trust?`),
+      # as shown to a reader; a trusted template's frame is trusted only when it is `[]`.
       Section = Struct.new(:job, :body, :duration_ms, :charts, :unpinned_assets, keyword_init: true)
 
       # What a run answers. One shape whether it succeeded, failed or was refused, so a
@@ -1129,7 +1129,7 @@ module RedmineReporterDashboards
 
           resolved << Section.new(job: section.job, body: resolution.drawable_body,
                                   duration_ms: section.duration_ms, charts: section.charts,
-                                  unpinned_assets: resolution.counts[:fetched_unpinned].to_i.positive?)
+                                  unpinned_assets: resolution.unpinned)
           degradations.concat(
             ::RedmineReporterDashboards::Render::AssetBinding.degradations(resolution)
           )

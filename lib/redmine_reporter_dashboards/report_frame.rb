@@ -477,8 +477,12 @@ module RedmineReporterDashboards
       #
       # With `trust:`, the answer is the notice and the frame in one `div`, so the button
       # finds its own frame. `template` is needed then, for who trusted it and when.
+      #
+      # `lapse:` is `Trust.lapse` for a frame that is not trusted: the line above it says why,
+      # and `lapse_url:` (`lapse_url`, for a reader who may trust) links to where it is trusted.
       def frame(body, title:, css_class: PAGE_CHROME, request: nil, refresh: nil, refused: nil,
-                identity: nil, context_menu: false, state: nil, trust: nil, template: nil)
+                identity: nil, context_menu: false, state: nil, trust: nil, template: nil,
+                lapse: nil, lapse_url: nil)
         trusted = trust == :run
         attributes = {
           srcdoc: document(body, request: request, trusted: trusted),
@@ -505,6 +509,9 @@ module RedmineReporterDashboards
           attributes[:data][:rrd_trusted_sandbox] = Trust::SANDBOX
         end
         iframe = view.content_tag(:iframe, '', **attributes)
+        if lapse && !trust
+          return view.content_tag(:div, lapse_notice(lapse, lapse_url) + iframe, class: 'reporter-untrusted-report')
+        end
         return iframe unless [:run, :offer].include?(trust) && template
 
         view.content_tag(:div, trust_notice(template, trust) + iframe, class: 'reporter-trusted-report')
@@ -531,6 +538,31 @@ module RedmineReporterDashboards
         else
           view.content_tag(:p, view.content_tag(:em, label, class: 'info'), class: 'reporter-trusted-notice')
         end
+      end
+
+      # Where `context` (a view) sends a reader who may trust `template` to trust it again:
+      # a project template's page, with its Trust button, or a global template's editor.
+      # nil for a reader who may not, or who is on that page already.
+      def lapse_url(context, template, lapse)
+        return nil unless lapse&.editable
+
+        url = if template.project
+                context.project_reporter_template_path(template.project, template)
+              else
+                context.edit_reporter_dashboards_admin_template_path(template)
+              end
+        url unless context.current_page?(url)
+      end
+
+      # "Not running as trusted: <reason>", in the trusted notice's own style. Escaped by
+      # `content_tag`; the detail (a name, the unpinned files) is text.
+      def lapse_notice(lapse, url)
+        reason = i18n.l(:"text_reporter_trust_lapse_#{lapse.reason}",
+                        detail: lapse.detail || i18n.l(:label_user_anonymous))
+        parts = [i18n.l(:text_reporter_trust_not_running, reason: reason)]
+        parts += [' ', view.link_to(i18n.l(:label_reporter_trust_lapse_open), url)] if url
+        view.content_tag(:p, view.content_tag(:em, view.safe_join(parts), class: 'info'),
+                         class: 'reporter-trusted-notice')
       end
 
       # The path and query of this request, or nil when it is not plainly one: a slash, no
