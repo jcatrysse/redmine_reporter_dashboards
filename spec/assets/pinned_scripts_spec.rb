@@ -272,6 +272,8 @@ module RedmineReporterDashboards
           expect(counts.call('<img src="https://redmine.example/other-app/logo.png">', sub)).to eq([1, 1])
           expect(counts.call('<img src="https://redmine.example/redmine/../other-app/logo.png">', sub))
             .to eq([1, 1])
+          expect(counts.call('<img src="https://redmine.example/redmine/%2E%2e/other-app/logo.png">', sub))
+            .to eq([1, 1])
           expect(counts.call('<img src="https://cdn.example/logo.png">',
                              Policy.new(mode: :external, allowlist: %w[cdn.example], origin: origin)))
             .to eq([1, 1])

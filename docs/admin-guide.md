@@ -299,7 +299,8 @@ it. Before you switch this on, know what that means:
   shown untrusted, because that file can change without anyone trusting it again. The one
   exception is an image other than SVG from this Redmine itself, under its own address: it
   can neither run code nor restyle the report's own buttons and forms, as SVG, stylesheets
-  and fonts can. Pin the exact files a trusted template uses.
+  and fonts can, though what the picture shows can still change. Pin the exact files a
+  trusted template uses.
 - A trust is in force only while whoever gave it may still trust: a locked account, or a role
   that lost *Trust report templates*, leaves the trust recorded but not in force. So does
   closing the project of a template a project member trusted, because Redmine grants no
