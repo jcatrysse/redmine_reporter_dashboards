@@ -573,8 +573,8 @@ module RedmineReporterDashboards
     #   syntax_check ->(body) { nil | [line, message] }, or nil when no parser is loaded
     #
     # A field that is nil switches its rule off. The specs inject their own.
-    # The filter names the renderer accepts. `include?` also asks the strainer class, which is
-    # where a filter another plugin registered globally lives, when Liquid exposes one.
+    # The filter names the renderer accepts. `include?` also asks the strainer class the render
+    # uses (`Liquid::IsolatedEnvironment.strainer_class`), when Liquid exposes one.
     class FilterSet
       def initialize(names, strainer)
         @names    = names.to_set

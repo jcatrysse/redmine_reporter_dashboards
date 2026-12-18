@@ -354,8 +354,8 @@ module RedmineReporterDashboards
         all_registers[RenderContext::REGISTER_KEY] = render_context
         # NO PARTIALS. `{% include %}` and `{% render %}` parse their partial inside Liquid, at
         # render time, past the escaping pass in `parse`. Liquid's default file system refuses
-        # already, but that default is process-wide (`Template.file_system` on 4,
-        # `Environment.default` on 5) and another plugin may set it; the register wins on both.
+        # already, but that default can be set by another plugin (`Template.file_system` before
+        # 5.5, the environment's file system after); the register wins on both.
         all_registers[:file_system] = NO_PARTIALS
 
         IsolatedEnvironment.context(

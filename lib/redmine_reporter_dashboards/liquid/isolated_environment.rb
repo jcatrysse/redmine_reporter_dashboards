@@ -23,7 +23,8 @@ module RedmineReporterDashboards
     #                 parser reads `Template.tags` and nothing else, so this plugin's tags are
     #                 still registered there as well (`Compat.register_global_liquid_tag`),
     #                 and `verify_tags!` refuses a parsed template holding any tag that is not
-    #                 Liquid's own or this plugin's: a syntax error, as on 5.5+.
+    #                 Liquid's own or this plugin's: a syntax error, as on 5.5+. Liquid has
+    #                 already built such a tag by then (its parse ran); its render never runs.
     #
     # The filter set is unchanged by this: this plugin's own filters were already added per
     # render (`TemplateRenderer#render`, `filters:`) and never registered globally.
@@ -31,6 +32,18 @@ module RedmineReporterDashboards
       @tags = {}.freeze
       @strainers = {}
       @lock = Mutex.new
+
+      # Liquid's own tags on the versions without an Environment (4.x, 5.0 .. 5.4), by name.
+      # Matched by name and constant, not by a `Liquid::` class-name pattern: another plugin
+      # can define its tag inside `module Liquid`.
+      CORE_TAGS = {
+        'assign' => :Assign, 'break' => :Break, 'capture' => :Capture, 'case' => :Case,
+        'comment' => :Comment, 'continue' => :Continue, 'cycle' => :Cycle,
+        'decrement' => :Decrement, 'echo' => :Echo, 'for' => :For, 'if' => :If,
+        'ifchanged' => :Ifchanged, 'include' => :Include, 'increment' => :Increment,
+        'raw' => :Raw, 'render' => :Render, 'tablerow' => :TableRow, 'unless' => :Unless,
+        '#' => :InlineComment
+      }.freeze
 
       # A `Liquid::Context` whose filters are this environment's rather than the process's.
       # Only used where Liquid has no Environment; there `Context#strainer` would build its
@@ -73,7 +86,7 @@ module RedmineReporterDashboards
         def strainer_class(filters)
           return environment.create_strainer(nil, filters).class if Compat.liquid_environments?
 
-          @lock.synchronize do
+          @strainers[filters] || @lock.synchronize do
             @base_strainer ||= base_strainer
             @strainers[filters] ||= subclass_strainer(@base_strainer, filters)
           end
@@ -81,14 +94,11 @@ module RedmineReporterDashboards
 
         # Without an Environment the parser looked every tag up in `Template.tags`, where any
         # plugin can register. A tag node whose class is neither this plugin's for that name
-        # nor one of Liquid's own is refused with the error Liquid gives an unknown tag.
+        # nor Liquid's own for that name is refused as a syntax error.
         def verify_tags!(template)
           return template if Compat.liquid_environments?
 
-          visitor = ::Liquid::ParseTreeVisitor.for(
-            template.root, Hash.new(->(node, _) { verify_tag!(node) })
-          )
-          visitor.visit
+          ::Liquid::ParseTreeVisitor.for(template.root, Hash.new(method(:verify_tag))).visit
           template
         end
 
@@ -116,17 +126,36 @@ module RedmineReporterDashboards
           end
         end
 
-        def verify_tag!(node)
+        # A `ParseTreeVisitor` callback: returns [item, context]. Nothing below Liquid's own
+        # `comment` renders, so what Liquid parsed there is not checked: on 5.5+ it is not
+        # parsed at all, and a template should not fail on one install and not on another.
+        def verify_tag(node, context)
+          return [nil, :comment] if context == :comment
           return unless node.is_a?(::Liquid::Tag)
-          return if @tags[node.tag_name] ? @tags[node.tag_name] == node.class : liquid_own?(node.class)
 
-          error = ::Liquid::SyntaxError.new("Unknown tag '#{node.tag_name}'")
-          error.line_number = node.line_number if node.respond_to?(:line_number)
-          raise error
+          name = node.tag_name
+          expected = @tags[name] || core_tag(name)
+          raise tag_error(node, expected) unless expected && node.instance_of?(expected)
+
+          [nil, :comment] if expected.equal?(core_tag('comment'))
         end
 
-        def liquid_own?(klass)
-          klass.name.to_s.match?(/\ALiquid::\w+\z/)
+        def core_tag(name)
+          constant = CORE_TAGS[name]
+          ::Liquid.const_get(constant, false) if constant && ::Liquid.const_defined?(constant, false)
+        end
+
+        def tag_error(node, expected)
+          error = ::Liquid::SyntaxError.new(
+            if expected
+              "Liquid's tag '#{node.tag_name}' is replaced by another plugin; reports do not " \
+                'run the replacement'
+            else
+              "Unknown tag '#{node.tag_name}'"
+            end
+          )
+          error.line_number = node.line_number if node.respond_to?(:line_number)
+          error
         end
       end
     end

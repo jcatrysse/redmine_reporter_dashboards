@@ -391,8 +391,46 @@ module RedmineReporterDashboards
             expect(result.body).to eq('ab')
           else
             expect(result).to be_failure
-            expect(result.detail).to include("Unknown tag 'comment'")
+            expect(result.detail).to include("Liquid's tag 'comment' is replaced by another plugin")
           end
+        end
+
+        # Another plugin's tag class defined inside `module Liquid`, under a new name and over
+        # one of Liquid's own: neither may pass for Liquid's because of its class name.
+        it 'refuses another plugin\'s tag even when its class is named like Liquid\'s' do
+          stub_const('Liquid::RrdSpecForeignTag', Class.new(ForeignLiquid::TAG))
+          stub_const('Liquid::RrdSpecForeignIf', Class.new(::Liquid::If) do
+            def render(_context)
+              'FOREIGN'
+            end
+
+            def render_to_output_buffer(_context, output)
+              output << 'FOREIGN'
+            end
+          end)
+
+          named = ForeignLiquid.with_global_tag('rrd_spec_named', ::Liquid::RrdSpecForeignTag) do
+            render('a{% rrd_spec_named %}b')
+          end
+          replaced = ForeignLiquid.with_global_tag('if', ::Liquid::RrdSpecForeignIf) do
+            render('a{% if true %}x{% endif %}b')
+          end
+
+          expect(named.success? ? named.body : '').not_to include('FOREIGN')
+          expect(replaced.success? ? replaced.body : '').not_to include('FOREIGN')
+          next if Compat.liquid_environments?
+
+          expect(named.detail).to include("Unknown tag 'rrd_spec_named'")
+          expect(replaced.detail).to include("Liquid's tag 'if' is replaced by another plugin")
+        end
+
+        # Nothing inside Liquid's own comment renders, so a tag there is not refused: on 5.5+
+        # it is not even parsed, and the template must not depend on which plugins exist.
+        it 'does not refuse another plugin\'s tag inside a comment' do
+          result = render('{% comment %}{% rrd_spec_foreign_tag %}{% endcomment %}ok')
+
+          expect(result).to be_success
+          expect(result.body).to eq('ok')
         end
 
         it 'still renders the standard tags and this plugin\'s own' do
@@ -427,7 +465,7 @@ module RedmineReporterDashboards
           ::Liquid::Template.register_tag(name, klass)
           yield
         ensure
-          ::Liquid::Template.register_tag(name, previous)
+          previous ? ::Liquid::Template.register_tag(name, previous) : ::Liquid::Template.tags.delete(name)
         end
       end
 

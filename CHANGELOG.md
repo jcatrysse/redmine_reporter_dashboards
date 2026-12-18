@@ -21,8 +21,8 @@ template that can cover spent time.
   that only another plugin provides is now an unknown filter or tag here, and the lint panel
   says so before you render.
 - **This plugin's tags stay out of other plugins' templates** where Liquid 5.5 or newer is
-  installed. With Liquid 4, which the RedmineUP plugins require, Liquid offers no way to keep
-  them private, so they are still registered for every template, as before.
+  installed. Before Liquid 5.5 (the RedmineUP plugins require Liquid 4), Liquid offers no way
+  to keep them private, so they are still registered for every template, as before.
 
 ### Usability fixes, round 4
 

@@ -739,13 +739,15 @@ therefore safe; `issues.all` still is not, and the template editor still warns a
 ### One thing that will not work
 
 **This plugin's tags do not resolve inside a template that `redmine_reporter` renders.** With
-Liquid 5.5 or newer they are not even known there. With Liquid 4, which the RedmineUP plugins
-require, tag names can only be registered process-wide, so `{% sql_aggregate %}` and friends
+Liquid 5.5 or newer they are not even known there. Before Liquid 5.5 (the RedmineUP plugins
+require Liquid 4), tag names can only be registered process-wide, so `{% sql_aggregate %}` and friends
 *parse* there: and then return zeros and empty lists, with a warning in the log.
 
 The other way round holds on every Liquid version: filters and tags another plugin adds to
 Liquid are not available in this plugin's templates, and do not change how Liquid's own
-filters behave in them.
+filters behave in them. Before Liquid 5.5 a plugin that replaces one of Liquid's own tags
+makes a template using that tag fail with a message that says so, rather than run the
+replacement.
 
 That is on purpose. These tags need to know whose visibility the report is for before they
 may count anything; issue counts, spent hours and custom-field values are all
