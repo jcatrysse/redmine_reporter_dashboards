@@ -1,5 +1,5 @@
 <%# The External scripts tab: where a report may load images, stylesheets, fonts and scripts
-    from (technical-spec.md §5.1). The two warnings at the end are the ones this page must
+    from (technical-spec.md §5.1). The warnings at the end are the ones this page must
     show when a choice did not take: see the main partial's history. %>
 <% policy = tab[:policy]; raw_allowlist = tab[:raw_allowlist] %>
   <p>
@@ -81,7 +81,29 @@
 <% if policy.collapsed? %>
   <div class="warning">
     <%= l(policy.pins.empty? ? :text_reporter_asset_policy_collapsed : :text_reporter_asset_policy_collapsed_pins,
-          mode: l(:"label_reporter_asset_policy_#{policy.mode}")) %>
+          mode: l(:"label_reporter_asset_policy_name_#{policy.mode}")) %>
+  </div>
+<% end %>
+
+<%# Bundled fetches nothing, so a saved list is kept but has no effect (Jan, 2026-12-18). %>
+<% if policy.mode == :bundled && (policy.allowlist.any? || policy.pins.any?) %>
+  <div class="warning" id="reporter-asset-allowlist-unused">
+    <%= l(:text_reporter_asset_allowlist_unused) %>
+  </div>
+<% end %>
+
+<%# Under Redmine only this Redmine's own URLs are fetched, and only when its host is listed:
+    the list stays explicit, so the host is named here rather than added (policy.rb). %>
+<%# Only https is fetched, so over http listing the host does not help either (fetcher.rb). %>
+<% own_origin = RedmineReporterDashboards.asset_origin; own_host = own_origin.host %>
+<% if policy.effective_mode == :redmine && own_host && own_origin.scheme != RedmineReporterDashboards::Assets::Policy::FETCH_SCHEME %>
+  <div class="warning" id="reporter-asset-own-host-http">
+    <%= l(:text_reporter_asset_own_host_http) %>
+  </div>
+<% elsif policy.effective_mode == :redmine && own_host.to_s.match?(RedmineReporterDashboards::Assets::Policy::HOST_RE) &&
+         !policy.allows_host?(own_host) %>
+  <div class="warning" id="reporter-asset-own-host-missing">
+    <%= l(:text_reporter_asset_own_host_missing, host: own_host) %>
   </div>
 <% end %>
 
