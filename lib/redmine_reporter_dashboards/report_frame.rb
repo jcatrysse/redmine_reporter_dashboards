@@ -115,6 +115,18 @@ module RedmineReporterDashboards
       "default-src 'none'; img-src data:; style-src 'unsafe-inline' data:; " \
       "script-src 'unsafe-inline' data:; worker-src 'none'; child-src 'none'"
 
+    # A TRUSTED template's document (Jan, 2026-12-18; `Trust`). The frame has the reader's
+    # origin, and this policy lets the DOCUMENT'S OWN requests, frames, form posts and images
+    # reach this Redmine ('self', and the origin by name for Firefox) and no other host.
+    # Scripts and stylesheets stay inline, exactly as for every other report: an external
+    # library still reaches the document only through the asset policy, which inlines it.
+    # This policy is not a boundary for a trusted document: being same-origin, it can script
+    # the page around it, which this policy does not govern (see `Trust::SANDBOX`).
+    TRUSTED_CONTENT_SECURITY_POLICY =
+      "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline' data:; " \
+      "script-src 'unsafe-inline' data:; connect-src 'self'; frame-src 'self'; " \
+      "child-src 'self'; form-action 'self'; worker-src 'none'"
+
     # --- `font-src`, PER REQUEST, AND ONLY FOR ONE DIRECTORY — UX decision 2c ------------
     #
     # Jan, 2026-12-12: the report on screen is set in Redmine's own Noto Sans. The constant
@@ -451,11 +463,26 @@ module RedmineReporterDashboards
       #                          my-page block). Absent, the parent answers `shown: false`.
       #   data-rrd-back-url      this page's own path and query, which core's menu uses as the
       #                          way back; absent unless the path is plainly a path.
+      #
+      # TRUSTED TEMPLATES — `trust:` is `Trust.frame_mode` for this reader and template:
+      #
+      #   nil     the frame above, unchanged
+      #   :run    the trusted document under `Trust::SANDBOX`, with a label saying so
+      #   :offer  (an administrator) the untrusted frame, with a bar whose button reruns it
+      #           trusted for this page visit: the trusted document and its sandbox wait in
+      #           `data-rrd-trusted-srcdoc` / `data-rrd-trusted-sandbox`
+      #
+      # Both carry the digest the trust is pinned to in `data-rrd-trust`, so a refresh that
+      # finds another one (or none) reloads the page rather than carry a consent over.
+      #
+      # With `trust:`, the answer is the notice and the frame in one `div`, so the button
+      # finds its own frame. `template` is needed then, for who trusted it and when.
       def frame(body, title:, css_class: PAGE_CHROME, request: nil, refresh: nil, refused: nil,
-                identity: nil, context_menu: false, state: nil)
+                identity: nil, context_menu: false, state: nil, trust: nil, template: nil)
+        trusted = trust == :run
         attributes = {
-          srcdoc: document(body, request: request),
-          sandbox: SANDBOX,
+          srcdoc: document(body, request: request, trusted: trusted),
+          sandbox: trusted ? Trust::SANDBOX : SANDBOX,
           frameborder: '0',
           class: css_class,
           title: title,
@@ -472,7 +499,38 @@ module RedmineReporterDashboards
           attributes[:data][:rrd_back_url] = back if back
         end
         attributes[:data][:rrd_state] = state if state.present?
-        view.content_tag(:iframe, '', **attributes)
+        attributes[:data][:rrd_trust] = template.trusted_digest if trust && template
+        if trust == :offer
+          attributes[:data][:rrd_trusted_srcdoc] = document(body, request: request, trusted: true)
+          attributes[:data][:rrd_trusted_sandbox] = Trust::SANDBOX
+        end
+        iframe = view.content_tag(:iframe, '', **attributes)
+        return iframe unless [:run, :offer].include?(trust) && template
+
+        view.content_tag(:div, trust_notice(template, trust) + iframe, class: 'reporter-trusted-report')
+      end
+
+      # The line above a trusted report: what it is and who trusted it, and for an
+      # administrator the button that runs it with their rights. Escaped by `content_tag`.
+      # `l` and `format_date` for the notice, which is drawn outside any view's helpers. Built
+      # on first use, so this file still loads where Redmine does not (the DB-less specs).
+      def i18n
+        @i18n ||= Object.new.extend(::Redmine::I18n)
+      end
+
+      def trust_notice(template, trust)
+        name = template.trusted_by&.name || i18n.l(:label_user_anonymous)
+        date = template.trusted_at ? i18n.format_date(template.trusted_at) : ''
+        label = i18n.l(:text_reporter_trusted_template, name: name, date: date)
+        if trust == :offer
+          view.content_tag(:p, class: 'warning reporter-trusted-notice', data: { rrd_trusted_label: label }) do
+            view.safe_join([i18n.l(:text_reporter_trusted_template_offer, name: name, date: date), ' ',
+                            view.button_tag(i18n.l(:button_reporter_trusted_run), type: 'button',
+                                                                                  class: 'reporter-trusted-run')])
+          end
+        else
+          view.content_tag(:p, view.content_tag(:em, label, class: 'info'), class: 'reporter-trusted-notice')
+        end
       end
 
       # The path and query of this request, or nil when it is not plainly one: a slash, no
@@ -534,10 +592,10 @@ module RedmineReporterDashboards
       #
       # The SCREEN stylesheet (UX decisions 2d/2e) is chosen here for the same reason the
       # height script is: the frame is the screen surface. The PDF binding keeps the print one.
-      def document(body, request: nil)
+      def document(body, request: nil, trusted: false)
         source = font_source(request)
         ReportDocument.wrap(body,
-                            head: csp_meta(source) + font_faces(source) + AUTO_HEIGHT_SCRIPT +
+                            head: csp_meta(source, trusted: trusted) + font_faces(source) + AUTO_HEIGHT_SCRIPT +
                                   LINK_BRIDGE_SCRIPT,
                             stylesheet: ReportStylesheet.screen_style_element)
       end
@@ -545,17 +603,18 @@ module RedmineReporterDashboards
       # The whole policy for one frame: the fixed one, plus `font-src` for the font directory
       # when there is a valid one. `source` is re-checked here rather than trusted, because
       # this is the method that writes it into a security policy.
-      def policy(source = nil)
-        return CONTENT_SECURITY_POLICY unless valid_font_source?(source)
+      def policy(source = nil, trusted: false)
+        base = trusted ? trusted_policy(source) : CONTENT_SECURITY_POLICY
+        return base unless valid_font_source?(source)
 
-        "#{CONTENT_SECURITY_POLICY}; font-src #{source}"
+        "#{base}; font-src #{source}"
       end
 
       # The policy, as the element that carries it. One method so the string appears
       # once and the `document` above reads as what it is: a policy plus a body.
-      def csp_meta(source = nil)
+      def csp_meta(source = nil, trusted: false)
         %(<meta http-equiv="Content-Security-Policy" ) +
-          %(content="#{policy(source)}">\n)
+          %(content="#{policy(source, trusted: trusted)}">\n)
       end
 
       # `<base_url><script_name>/reporter_dashboards/fonts/` for this request, or nil when
@@ -585,6 +644,15 @@ module RedmineReporterDashboards
       end
 
       private
+
+      # Firefox resolves `'self'` in an `about:srcdoc` document against `about:srcdoc`, not
+      # against the origin the frame inherits, so the trusted policy also names this
+      # Redmine's origin, taken from the request the same way the font directory is.
+      def trusted_policy(source)
+        return TRUSTED_CONTENT_SECURITY_POLICY unless valid_font_source?(source)
+
+        TRUSTED_CONTENT_SECURITY_POLICY.gsub("'self'", "'self' #{source[%r{\Ahttps?://[^/]*}]}")
+      end
 
       # The shape `font_source` builds and nothing else, so a value that did not come from it
       # cannot reach the policy or the CSS.

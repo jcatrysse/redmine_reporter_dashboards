@@ -7,6 +7,20 @@
   `load_templates`): project dashboard blocks, schedules, and share links that still work.
 %>
 
+<%# Trusted templates: all templates, or only those with a recorded trust. %>
+<% if RedmineReporterDashboards::Template.trust_supported? && RedmineReporterDashboards::Trust.enabled? %>
+  <p id="reporter-admin-trusted-filter">
+    <% rrd_filter_params = { tab: 'templates', project_id: params[:project_id].presence } %>
+    <% if @trusted_filter %>
+      <%= link_to l(:label_reporter_template_all), reporter_dashboards_admin_path(rrd_filter_params) %> |
+      <strong><%= l(:label_reporter_template_trusted_only) %></strong>
+    <% else %>
+      <strong><%= l(:label_reporter_template_all) %></strong> |
+      <%= link_to l(:label_reporter_template_trusted_only), reporter_dashboards_admin_path(rrd_filter_params.merge(trusted: 1)) %>
+    <% end %>
+  </p>
+<% end %>
+
 <% if @templates.any? %>
   <%# UX-06 — the boxes and the right-click menu of a project's list, over every template. %>
   <%= form_tag({}, data: { cm_url: reporter_admin_templates_context_menu_path }) do %>
@@ -27,6 +41,10 @@
         <th><%= l(:label_reporter_project_page) %></th>
         <th><%= l(:label_reporter_schedule_plural) %></th>
         <th><%= "#{l(:label_reporter_share_link_plural)} (#{l(:label_reporter_share_link_state_live)})" %></th>
+        <% if RedmineReporterDashboards::Template.trust_supported? && RedmineReporterDashboards::Trust.enabled? %>
+          <th><%= l(:label_reporter_template_trusted) %></th>
+          <th></th>
+        <% end %>
       </tr>
     </thead>
     <tbody>
@@ -46,6 +64,17 @@
           <td><%= @template_block_counts[template.id].to_i %></td>
           <td><%= @template_schedule_counts[template.id].to_i %></td>
           <td><%= @template_link_counts[template.id].to_i %></td>
+          <% if RedmineReporterDashboards::Template.trust_supported? && RedmineReporterDashboards::Trust.enabled? %>
+            <td class="reporter-template-trusted"><%= reporter_template_trust_cell(template) %></td>
+            <td class="buttons">
+              <% if template.trust_stored? %>
+                <%= link_to reporter_dashboard_icon('cancel', l(:button_reporter_template_revoke_trust)),
+                            revoke_template_trust_reporter_dashboards_admin_path(template, back_url: url_for(params: request.query_parameters)),
+                            method: :post, class: 'icon icon-cancel',
+                            data: { confirm: l(:text_are_you_sure) } %>
+              <% end %>
+            </td>
+          <% end %>
         </tr>
       <% end %>
     </tbody>

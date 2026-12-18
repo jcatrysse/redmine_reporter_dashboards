@@ -168,6 +168,7 @@ Treat templates from sources you do not trust accordingly.
 | `edit_own_reporter_dashboards_templates` | Edit and delete the templates you authored |
 | `edit_reporter_dashboards_templates` | Edit and delete any template in the project |
 | `manage_public_reporter_dashboards_templates` | Give a template a visibility wider than yourself |
+| `trust_reporter_dashboards_templates` | Trust a template of the project and revoke that trust (see [Trusted templates](#trusted-templates)) |
 | `mail_reporter_dashboards_reports` | Send a report by e-mail |
 | `view_reporter_dashboards_schedules` | See schedules and their run history |
 | `manage_reporter_dashboards_schedules` | Create and edit schedules |
@@ -195,6 +196,10 @@ filter:
   external addresses. Read only.
 - **Share links**: creator, public or not, expiry, opens, state. **Revoke** stops a link, the
   same as on the project page.
+
+With trusted templates switched on, the **Report templates** tab also shows who trusted each
+template, when and which saved version, a **Trusted only** filter, and **Revoke trust** per
+row.
 
 My-page widgets are not counted under "where used": they live in each user's preferences.
 
@@ -228,6 +233,72 @@ date; a navigation guard was not built, because it cannot stop the first request
 **`render_reporter_dashboards_reports_as_others` grants access to everything that user can
 see.** It lets somebody schedule a report produced with a colleague's access rights and
 mailed to themselves. Grant it deliberately.
+
+### Trusted templates
+
+Off by default: **Administration » Plugins » Redmine Reporter Dashboards » Configure »
+Trusted templates**. Off, there is no trust anywhere in the interface, and trust given earlier
+is kept but ignored.
+
+**What it does.** On screen, a trusted template's report runs with the reader's own Redmine
+session instead of in the locked frame described above. Its scripts can open the Redmine pages
+the reader can open, read them, and submit Redmine's forms as the reader, without asking the
+reader. Redmine's own permissions still decide: what the reader may not see or change, Redmine
+refuses. The report's own requests go to this Redmine only. A template is never trusted for an
+anonymous reader, and never for a share link, a mail, a scheduled run or a PDF: those render
+exactly as an untrusted template.
+
+**Who may trust.** Administrators, every template. Project members whose role has *Trust report
+templates*, the templates of their own project. Global templates, administrators only. Trust is
+given on the template's page, or in **Administration » Reports**.
+
+**What keeps it trusted.** The trust is pinned to the template as it was trusted: its content
+and settings, its roles, and the pinned files of the External scripts allowlist it names. Any
+saved change removes the trust, also a change by an administrator, and so does moving the
+template to another project. Somebody who may trust sees a **Stays trusted** box when saving;
+ticked, the editor first shows the changes since the trusted version and keeps the trust only
+when that person saves again. Every trust, kept trust and revocation is listed on the
+template's **History** page. **Trust** on a template's page trusts the template as that page
+showed it: if somebody saved it in the meantime, you are asked to look again. Administration »
+Reports offers only **Revoke trust**; a global template is trusted from its editor there.
+Readers see "Trusted template: runs with your rights", with who
+trusted it and when.
+
+**Administrators** first get the locked frame and a **Run with my rights** button above the
+report. It runs that one report trusted for this page visit only.
+
+**Redmine's API stays anonymous.** Redmine answers its REST API (the `.json` and `.xml`
+addresses) by API key, never by the session cookie, so a trusted template calling it is
+Anonymous there. Read the HTML pages instead. The plugin does not work around this.
+
+**Security note.** Trusting a template gives its content the rights of every person who reads
+it. Before you switch this on, know what that means:
+
+- Trust only a template whose content you have read, and only for authors you would let act
+  in your name. A project manager who trusts a template gives it the rights of every reader of
+  that project, administrators included when they choose Run with my rights.
+- For a trusted template the frame is no boundary. A trusted frame can reach the Redmine page
+  around it, and browsers warn about exactly this combination. What protects your readers is
+  the trust decision and the pinning above, not the sandbox.
+- Keep text written by others escaped. Everything a template prints is escaped by default;
+  a trusted template that marks issue text or notes as raw HTML would run that text with each
+  reader's rights.
+- The report's own requests cannot reach other hosts, but through the page around it, by
+  navigating or by opening a window, a trusted report can still send what the reader may read
+  to another site.
+- The trust also covers the **External scripts** settings: changing the asset policy, a host
+  or a pin leaves every trusted template not in force (Administration » Reports shows "Not in
+  force") until it is trusted again. A report that loads a file from an allowlisted
+  host without a pin or an `integrity` attribute is shown untrusted, because that file can
+  change without anyone trusting it again. Pin the exact files a trusted template uses.
+- A trust is in force only while whoever gave it may still trust: a locked account, or a role
+  that lost *Trust report templates*, leaves the trust recorded but not in force. So does
+  closing the project of a template a project member trusted, because Redmine grants no
+  write permission in a closed project; a trust an administrator gave stays in force.
+- Turn on Redmine's **sudo mode** (`sudo_mode: true` in `config/configuration.yml`). With it,
+  Redmine asks for the password again before an API key, users, roles or settings are
+  changed, also when a script running with an administrator's session tries. The settings tab
+  warns while sudo mode is off.
 
 ### After a fresh install, check who can author
 

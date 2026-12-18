@@ -580,6 +580,18 @@ origin. **Named regression to handle rather than discover:** the height-fit scri
 shell posts its height via `postMessage`; the parent listens with an
 `event.source === frame.contentWindow` check and a numeric-range guard.
 
+**AMENDED 2026-12-18 (curator decision, Jan): never `allow-same-origin`, except a trusted
+template.** With the plugin setting *Allow trusted templates* on (default off), a template an
+administrator, or for a project template a holder of `trust_reporter_dashboards_templates`,
+has trusted runs on screen, for a logged-in reader, in a frame that keeps the sandbox and adds
+`allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals
+allow-downloads`, with a CSP that opens requests, frames, form posts and images to this
+Redmine's origin only. The trust is pinned to a digest over the template's columns, roles and
+the pinned assets it names; any saved change or move revokes it unless a person who may trust
+confirms the changes. Administrators get the opaque frame first and opt in per page visit.
+Share links, mail, schedules and PDF never use it. Every untrusted template keeps the opaque
+origin above unchanged, and its tests stay as they are. `Trust`, `ReportFrame`.
+
 **INV-9 as an enforced boundary — five mechanisms + three reductions.** **AMENDED 2026-12-12 (curator decision, Jan; reverses D3):** the permission
 *labels* no longer carry "(executes server-side code)" or an inline warning on the permissions
 screen: they are the short labels "Create report templates", "Edit own report templates", "Edit all
@@ -636,6 +648,7 @@ asks that question). `Req` is Redmine's `require:`; `read` is Redmine's `read: t
 | **`edit_own_reporter_dashboards_templates`** | R | — | `member` | **Edit and delete the templates you authored** | **live** |
 | **`edit_reporter_dashboards_templates`** | R | — | `member` | **Edit and delete any template in the project** | **live** |
 | **`manage_public_reporter_dashboards_templates`** | R | — | `member` | **Give a template a visibility wider than its author** — Redmine's `manage_public_queries` decision, for templates | **live** |
+| `trust_reporter_dashboards_templates` | R | — | `member` | Trust a template of the project, so it runs with each reader's own Redmine session, and revoke that trust (*2026-12-18, Jan's decision on trusted templates: a row added after the freeze below. A project manager trusts the templates of their own project without being an administrator; global templates stay administrator-only. Without the plugin setting "Allow trusted templates" it does nothing*) | **live** |
 | `manage_reporter_dashboards_schedules` | R | — | `member` | **See**, create, edit, disable and delete schedules, choose recipients, send a test run. It maps `#index`/`#show` as well as the writing actions — a permission that can change a thing it cannot look at is broken rather than milder, and leaving them out made a role holding this one alone get a 403 on the redirect after its own successful create | **live** |
 | `render_reporter_dashboards_reports_as_others` | R | — | `member` | **Bind a schedule to another user's render identity, and test-send one. Grants access to everything that user can see** (*2026-12-12, curator decision: the roles-screen label is the short "Render reports as another user"; this sentence is no longer in it*) — added 2026-08-08 by the curator's answer to S-10, after T-25's UI review turned an unfiltered `render_as_user_id` into a working privilege escalation. It maps NO action: it widens a field behind `manage_…_schedules` rather than opening a door, so holding it alone lets you do nothing | **live** |
 | `mail_reporter_dashboards_reports` | R | — | `loggedin` | Send a report by e-mail on demand, to Redmine users. It maps `#index` as well as the sending actions — an audit nobody may open is not an audit — and mapping it is **not** sufficient: `MailController` additionally requires `view_…_reports`, because mailing a report is a way of reading it | **live** |
@@ -649,7 +662,8 @@ that fact rather than typed on each row (`Entry#requires`), so the two cannot co
 wouldn't expand unless really necessary"*. It is the contract, not a starting point: a later task
 wanting a fourteenth argues for it against that sentence, and after T-23 registers these, splitting
 or renaming one costs a migration and an upgrade note because permission names are a public contract
-(§1). The cheap moment to disagree was before this line.
+(§1). The cheap moment to disagree was before this line. `trust_reporter_dashboards_templates` is a later row, added by the curator's own decision of
+2026-12-18 (trusted templates).
 
 **A `visibility` column on the template model is a consequence of row 9** and belongs to **T-22**,
 the tables task — not to T-23 and not to a later retrofit. `manage_public_…` has nothing to govern
@@ -1773,7 +1787,7 @@ sidebar. Neither is load-bearing for phases 0–2.
 | **INV-6** | unsaved-default-tab pattern retained + `assert_no_writes` on every read action | `minitest` |
 | **INV-7** | the matrix + `support_matrix.rb` + the `StandardFilters` spec + the wkhtmltopdf removal being a *CI* condition | `gates` |
 | **INV-8** | `AssetResolver` reaches the network in **no** code path under the default `asset_policy: :bundled`; Chromium denies name resolution; `DocumentRequest` cannot carry a credential. **Amended 2026-08-04 (§5.1):** an HTTP client now exists for `:redmine`/`:external`, so the gate is no longer "no client in the tree" — it is that the client is unreachable under `:bundled`, that it is anonymous by construction (the request builder has no parameter for a credential), and that `:asset_http` stays off wherever the engine supports `:asset_upload`. **A weaker gate than before, and named as such** | `layer_purity` grep + the route-less-namespace render + T-33's negative tests (empty allowlist ≡ `:bundled`; post-DNS private-range refusal; no credential header) |
-| **INV-9** | §4's five mechanisms + three privilege reductions | `no_html_safe`; a functional test asserting the CSP `sandbox` header **without** `allow-same-origin` |
+| **INV-9** | §4's five mechanisms + three privilege reductions | `no_html_safe`; a functional test asserting the CSP `sandbox` header **without** `allow-same-origin`, for every untrusted template (the trusted exception of 2026-12-18 has its own tests: `reporter_dashboards_trust_test`, `…_trusted_templates_controller_test`, the integration inventory of the three screen surfaces) |
 
 ## 11. Risks carried from `04-risks.md`
 

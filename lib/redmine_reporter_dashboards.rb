@@ -17,6 +17,8 @@ require File.dirname(__FILE__) + '/redmine_reporter_dashboards/permissions/autho
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/settings_tab'
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/positioned'
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/report_frame'
+# Trusted templates: the setting, who may trust, the digest a trust is pinned to.
+require File.dirname(__FILE__) + '/redmine_reporter_dashboards/trust'
 # Called from a my-page partial, which core renders through its OWN helper set
 # (`include_all_helpers = false`), so neither can live in one of this plugin's helpers.
 # `TemplatesHelper` delegates to both instead.

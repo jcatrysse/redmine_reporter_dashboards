@@ -1,0 +1,38 @@
+<%#
+  Trusted templates (Jan, 2026-12-18) — on the editor of a template that is trusted now.
+
+  ANY SAVED CHANGE REMOVES THE TRUST (`Template#settle_trust`). Somebody who may trust this
+  template gets "Stays trusted"; ticked, the first save does not save but shows the changes
+  since the trusted version, and the second save keeps the trust over exactly those changes
+  (`TemplateAuthoring#trust_confirmation_missing?`). Everybody else is told that saving
+  removes the trust.
+%>
+<fieldset class="box tabular" id="reporter-template-trust">
+  <legend><%= l(:label_reporter_template_trust) %></legend>
+  <% if trust[:keepable] %>
+    <p>
+      <%= label_tag 'stays_trusted', l(:field_reporter_template_stays_trusted) %>
+      <%= hidden_field_tag 'stays_trusted', '0', id: nil %>
+      <%= check_box_tag 'stays_trusted', '1', trust[:stays] %>
+      <em class="info"><%= l(:text_reporter_template_stays_trusted_info) %></em>
+    </p>
+    <% if trust[:confirm] %>
+      <%= hidden_field_tag 'trust_confirm', trust[:confirm] %>
+      <p class="warning"><%= l(:text_reporter_template_trust_changes) %></p>
+      <% if trust[:changes][:fields].any? %>
+        <p>
+          <label><%= l(:label_reporter_template_trust_changed_fields) %></label>
+          <%= trust[:changes][:fields].join(', ') %>
+        </p>
+      <% end %>
+      <% trust[:changes][:diffs].each do |change| %>
+        <p><label><%= change[:label] %></label>
+          <% if change[:spacing_only] %><em class="info"><%= l(:text_reporter_template_trust_spacing_only) %></em><% end %>
+        </p>
+        <pre class="text-diff"><%= change[:diff].to_html %></pre>
+      <% end %>
+    <% end %>
+  <% else %>
+    <p class="warning"><%= l(:text_reporter_template_trust_removed_on_save) %></p>
+  <% end %>
+</fieldset>

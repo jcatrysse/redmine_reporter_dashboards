@@ -10,6 +10,19 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Trusted templates (2026-12-18)
+
+- **A report template can be trusted to run with its reader's own Redmine rights**, so its
+  scripts can open, read and submit Redmine pages as the reader, with Redmine's permissions
+  still applying. Off by default behind the new setting *Allow trusted templates*, which
+  warns what it means. Administrators trust any template, project members with the new
+  permission *Trust report templates* the templates of their own project. Any saved change or
+  a move removes the trust unless the person who may trust confirms the changes; history,
+  a Trusted column and filter in Administration » Reports, and a label for readers show who
+  trusted what. Administrators choose per page visit to run a trusted report with their
+  rights. Anonymous readers, share links, mail, schedules and PDF are unchanged. Migration 014
+  adds the trust columns and history table and reverses with the others.
+
 ### Reports render in their own Liquid environment (build AN, 2026-12-18)
 
 - **Filters and tags another plugin adds to Liquid no longer change a report.** The RedmineUP

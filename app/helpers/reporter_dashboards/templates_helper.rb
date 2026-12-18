@@ -26,6 +26,27 @@ module ReporterDashboards
        ["#{l(:label_visibility_roles)}:", RedmineReporterDashboards::Template::VISIBILITY_ROLES]]
     end
 
+    # Trusted templates: one line of the trust history.
+    def reporter_trust_event_text(event)
+      key = event.action == 'revoked' ? "label_reporter_trust_event_revoked_#{event.reason || 'manual'}" : "label_reporter_trust_event_#{event.action}"
+      l(key)
+    end
+
+    # Trusted templates: the Trusted cell of Administration » Reports. Who, when and which
+    # body version for a trust that holds; a short warning for one that no longer matches the
+    # template or is no longer in force (the asset settings changed, or whoever trusted it may
+    # no longer trust); nothing otherwise.
+    def reporter_template_trust_cell(template)
+      return '' unless template.trust_stored?
+      return content_tag(:span, l(:label_reporter_template_trust_lapsed), class: 'warning') unless template.trust_in_force?
+
+      version = template.trusted_version
+      parts = [template.trusted_by ? link_to_user(template.trusted_by) : l(:label_user_anonymous),
+               format_time(template.trusted_at)]
+      parts << "##{history_number(version)}" if version
+      safe_join(parts, ', ')
+    end
+
     def reporter_template_visibility_label(template)
       case template.visibility
       when RedmineReporterDashboards::Template::VISIBILITY_ROLES then l(:label_visibility_roles)
@@ -330,7 +351,8 @@ module ReporterDashboards
                       request: request, refresh: refresh, context_menu: context_menu,
                       refused: l(:text_reporter_link_refused),
                       identity: (::RedmineReporterDashboards::ReportFrame.identity(template, section, place: place) if template),
-                      state: state
+                      state: state, template: template,
+                      trust: (::RedmineReporterDashboards::Trust.frame_mode(template, User.current, section) if template)
       )
     end
 

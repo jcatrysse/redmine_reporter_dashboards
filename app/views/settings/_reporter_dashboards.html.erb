@@ -52,11 +52,12 @@
 <%# NO WRAPPER AROUND THE WHOLE PARTIAL. Redmine already renders it inside
     `<div class="box tabular settings">` (`app/views/settings/plugin.html.erb`), and inside its
     settings form, so the three tabs share that form and its Apply button. %>
-<% rrd_data = { policy: policy, raw_allowlist: raw_allowlist, engine_pref: engine_pref,
+<% rrd_data = { trusted: RedmineReporterDashboards::Trust.enabled?(raw), policy: policy, raw_allowlist: raw_allowlist, engine_pref: engine_pref,
                 mail_policy: mail_policy, raw_domains: raw_domains, output_limits: output_limits,
                 preflight: RedmineReporterDashboards::PreflightStatus.last } %>
 <%= render_tabs [
       { name: 'pdf', partial: 'settings/reporter_dashboards/pdf', label: :label_reporter_settings_tab_pdf },
       { name: 'scripts', partial: 'settings/reporter_dashboards/scripts', label: :label_reporter_settings_tab_scripts },
-      { name: 'mail', partial: 'settings/reporter_dashboards/mail', label: :label_reporter_settings_tab_mail }
+      { name: 'mail', partial: 'settings/reporter_dashboards/mail', label: :label_reporter_settings_tab_mail },
+      { name: 'trusted', partial: 'settings/reporter_dashboards/trusted', label: :label_reporter_settings_tab_trusted }
     ].map { |tab| tab.merge(rrd_data) } %>

@@ -19,6 +19,9 @@ module ReporterDashboards
     # The pseudo-version that stands for the template's current body in a diff.
     CURRENT = 'current'
 
+    # The trust history on the history page is bounded: a history page is not an audit export.
+    TRUST_EVENT_LIMIT = 100
+
     # The diff page names its two sides by number.
     def self.included(base)
       base.helper_method :history_number
@@ -35,6 +38,21 @@ module ReporterDashboards
                        .preload(:author).order(created_at: :desc, id: :desc)
                        .limit(@version_pages.per_page).offset(@version_pages.offset).to_a
       @current_digest = TemplateVersion.digest_for(@template.content)
+      load_trust_events
+    end
+
+    # Trusted templates: who trusted, kept and revoked the trust, newest first, with the body
+    # version each concerned.
+    def load_trust_events
+      return unless RedmineReporterDashboards::Template.trust_supported? && RedmineReporterDashboards::Trust.enabled?
+
+      @trust_events = RedmineReporterDashboards::TrustEvent.where(template_id: @template.id)
+                                                           .preload(:user)
+                                                           .order(created_at: :desc, id: :desc)
+                                                           .limit(TRUST_EVENT_LIMIT).to_a
+      @trust_event_versions = TemplateVersion.where(template_id: @template.id,
+                                                    id: @trust_events.filter_map(&:version_id))
+                                             .select(:id, :template_id, :created_at).index_by(&:id)
     end
 
     # Two sides of a diff: a version of THIS template by id, or `current`.

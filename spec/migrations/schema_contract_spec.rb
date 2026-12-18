@@ -102,7 +102,8 @@ RSpec.describe 'the migration schema contract (technical-spec.md §7)' do
     # The six §7 marks "new", plus the visibility join table 002 creates with them, plus
     # the one §7 marks "exists", plus the two §7b.5 needs (T-32) and the two §7b.1 names
     # explicitly (T-28: `reporter_dashboards_share_links` and its access log), plus build
-    # H1's per-user report state (migration 012). Listed
+    # H1's per-user report state (migration 012), plus the trust history of trusted
+    # templates (migration 014). Listed
     # rather than derived: a migration silently not running should be a failure, not a
     # shorter list.
     def expected_tables
@@ -120,6 +121,7 @@ RSpec.describe 'the migration schema contract (technical-spec.md §7)' do
         reporter_dashboards_share_links
         reporter_dashboards_share_link_accesses
         reporter_dashboards_user_states
+        reporter_dashboards_trust_events
       ]
     end
 
@@ -192,9 +194,14 @@ RSpec.describe 'the migration schema contract (technical-spec.md §7)' do
         # `extra_lists` is migration 013's nullable text column (build H2): the saved-query
         # slots a dashboard block fills. Rule 5 again, read through
         # `Template.extra_lists_supported?`.
+        #
+        # `trusted_*` are migration 014's four nullable columns (trusted templates, Jan,
+        # 2026-12-18): the digest the trust is pinned to, who gave it, when, and which saved
+        # version it was. Rule 5 again, read through `Template.trust_supported?`.
         'reporter_dashboards_templates' => %w[extra_lists failure_document output page_footer
                                               page_header source source_digest
-                                              source_template_id visibility],
+                                              source_template_id trusted_at trusted_by_id
+                                              trusted_digest trusted_version_id visibility],
         'reporter_dashboards_schedules' => %w[author_id render_as_user_id],
         'reporter_dashboards_schedule_recipients' => %w[schedule_id]
       )
@@ -231,6 +238,15 @@ RSpec.describe 'the migration schema contract (technical-spec.md §7)' do
 
       expect(column_names('reporter_dashboards_mail_send_recipients')).to contain_exactly(
         'id', 'mail_send_id', 'user_id', 'address', 'created_at'
+      )
+    end
+
+    # Migration 014's trust history, pinned whole like T-32's audit tables: what was done,
+    # by whom, when, why, and to which content and saved version. A history row is never
+    # updated, so it has no `updated_at`.
+    it 'pins the trust history to exactly the columns it records' do
+      expect(column_names('reporter_dashboards_trust_events')).to contain_exactly(
+        'id', 'template_id', 'user_id', 'action', 'reason', 'digest', 'version_id', 'created_at'
       )
     end
 

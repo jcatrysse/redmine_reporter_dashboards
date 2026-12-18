@@ -227,7 +227,8 @@ module RedmineReporterDashboards
           @degradations = []
           @refusals = []
           @models_used = []
-          @counts = { passthrough: 0, inlined: 0, uploaded: 0, fetched: 0, refused: 0 }
+          @counts = { passthrough: 0, inlined: 0, uploaded: 0, fetched: 0, fetched_unpinned: 0,
+                      refused: 0 }
           @encoded = {}
           @embedded_bytes = 0
           @references_spent = 0
@@ -302,12 +303,14 @@ module RedmineReporterDashboards
         end
 
         # References whose own `integrity` attribute this process has checked against the bytes.
+        # By the reference itself, not its offset: a reference inside a fetched stylesheet has
+        # offsets in that stylesheet, which can equal a top-level one's.
         def verify(reference)
-          (@verified ||= []) << reference.span.first
+          (@verified ||= []) << reference
         end
 
         def verified?(reference)
-          @verified ? @verified.include?(reference.span.first) : false
+          @verified ? @verified.any? { |checked| checked.equal?(reference) } : false
         end
 
         # Stylesheets whose bytes `resolve_stylesheet` changed.
@@ -500,6 +503,9 @@ module RedmineReporterDashboards
         end
 
         state.count(:fetched)
+        # Trusted templates: bytes fetched at render time without a pin or an integrity
+        # attribute are not part of a trust's digest, so `ReportRun` renders them untrusted.
+        state.count(:fetched_unpinned) unless policy.pin_for(reference.url) || state.verified?(reference)
         [result.bytes, result.content_type]
       end
 

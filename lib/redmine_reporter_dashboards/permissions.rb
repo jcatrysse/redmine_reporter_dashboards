@@ -364,6 +364,22 @@ module RedmineReporterDashboards
         covers: 'Give a report template a visibility wider than its author: the same ' \
                 "decision Redmine's manage_public_queries governs for saved queries"
       ),
+      # Trusted templates (Jan, 2026-12-18). Only the project's own templates: a global
+      # template is trusted by administrators only, which `Trust.may_trust?` enforces. Off
+      # unless the plugin setting "Allow trusted templates" is on. Not an authoring
+      # permission: it writes no template, so the authoring audit does not list it; but it
+      # hands a template every reader's rights, so it is for members only.
+      Entry.new(
+        name: :trust_reporter_dashboards_templates,
+        project_module: REPORTS_MODULE,
+        actions: { TEMPLATES_CONTROLLER => [:trust, :revoke_trust] },
+        read: false,
+        requires: :member,
+        group: :reports_author,
+        authoring: false,
+        covers: "Trust a report template of the project, so it runs with each reader's own " \
+                'Redmine rights, and revoke that trust'
+      ),
       # --- scheduling ------------------------------------------------------------------
       Entry.new(
         name: :manage_reporter_dashboards_schedules,
@@ -612,7 +628,7 @@ module RedmineReporterDashboards
       %w[index new_template create_template edit_template update_template preview_template
          update_schedule destroy_schedule revoke_share_link templates_context_menu
          templates_bulk_edit templates_bulk_update templates_bulk_destroy template_history
-         template_diff template_restore].to_h do |action|
+         template_diff template_restore trust_template revoke_template_trust].to_h do |action|
         ["reporter_dashboards/admin_overview##{action}",
          { guard: :require_admin,
            why: 'Build G. The plugin across every project on one page: templates (and the ' \

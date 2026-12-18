@@ -220,6 +220,18 @@ module RedmineReporterDashboards
           expect(failure.message).to include('does not match the hash it must have', PIN_URL)
         end
 
+        # Trusted templates (2026-12-18): bytes fetched at render time that neither a pin nor an
+        # integrity attribute fixes are counted, because no trust digest can cover them.
+        it 'counts a script a host line admits as fetched unpinned, and a pinned or checked one not' do
+          pinned = resolve(%(<script src="#{PIN_URL}"></script>), policy: policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}"))
+          checked = resolve(%(<script src="#{PIN_URL}" integrity="#{sri(PIN_LIBRARY)}"></script>),
+                            policy: policy_from('cdn.example'))
+          hosted = resolve(%(<script src="#{PIN_URL}"></script>), policy: policy_from('cdn.example'))
+
+          expect([pinned, checked, hosted].map { |r| r.counts.values_at(:fetched, :fetched_unpinned) })
+            .to eq([[1, 0], [1, 0], [1, 1]])
+        end
+
         it "refuses a script whose bytes do not match the template's own integrity attribute" do
           resolution = resolve(%(<script src="#{PIN_URL}" integrity="#{sri(PIN_OTHER)}"></script>),
                                policy: policy_from('cdn.example'))

@@ -1,0 +1,97 @@
+<!--
+  Trusted templates, the acceptance probe (Jan, 2026-12-18). Saved as a template's body by
+  reporter_dashboards_trusted_templates_test.rb and by test/walkthrough/trusted.mjs. Each
+  line says what the frame could do as the reader; the same body untrusted can do none of it.
+
+    a  fetch /issues/new and read the project select's options
+    b  keep a value in localStorage
+    c  window.open a Redmine page (on a click, as a popup blocker wants)
+    d  show an issue page in an inner frame and read its title
+    e  post the issue's HTML form with the CSRF token read from the page, setting status
+       id 2 (In Progress in the default data), then read the status back from the issue page
+-->
+<h2>Trusted probe</h2>
+<ul>
+  <li>a: <span id="probe-a">pending</span></li>
+  <li>b: <span id="probe-b">pending</span></li>
+  <li>c: <span id="probe-c">pending</span> <button type="button" id="probe-open">Open</button></li>
+  <li>d: <span id="probe-d">pending</span></li>
+  <li>e: <span id="probe-e">pending</span></li>
+</ul>
+<div id="probe-frames"></div>
+<script>
+(function () {
+  'use strict';
+  var issue = '/issues/1';
+  function set(id, value) { document.getElementById('probe-' + id).textContent = value; }
+  function failed(id) { return function (error) { set(id, 'blocked: ' + (error && error.name ? error.name : error)); }; }
+  function page(url) {
+    return fetch(url, { credentials: 'same-origin' }).then(function (response) {
+      if (!response.ok) { throw response.status; }
+      return response.text();
+    }).then(function (text) { return new DOMParser().parseFromString(text, 'text/html'); });
+  }
+
+  try {
+    page('/issues/new').then(function (doc) {
+      var options = doc.querySelectorAll('select#issue_project_id option');
+      set('a', options.length ? Array.prototype.map.call(options, function (o) { return o.textContent.trim(); }).join('|') : 'no select');
+    }).catch(failed('a'));
+  } catch (error) { failed('a')(error); }
+
+  try {
+    window.localStorage.setItem('rrd-trusted-probe', 'kept');
+    set('b', window.localStorage.getItem('rrd-trusted-probe'));
+  } catch (error) { failed('b')(error); }
+
+  document.getElementById('probe-open').addEventListener('click', function () {
+    try {
+      var opened = window.open('/my/page', 'rrd-trusted-probe');
+      set('c', opened ? 'opened' : 'blocked: null');
+    } catch (error) { failed('c')(error); }
+  });
+
+  try {
+    var inner = document.createElement('iframe');
+    inner.src = issue;
+    inner.addEventListener('load', function () {
+      try { set('d', inner.contentDocument.title); } catch (error) { failed('d')(error); }
+    });
+    document.getElementById('probe-frames').appendChild(inner);
+  } catch (error) { failed('d')(error); }
+
+  function statusOf(doc) {
+    var cell = doc.querySelector('.issue .status.attribute .value');
+    return cell ? cell.textContent.trim() : 'no status';
+  }
+  try {
+    page(issue).then(function (doc) {
+      // The token Redmine put in the page. A Redmine without forgery protection (the test
+      // environment) prints none, and the post goes without it.
+      var token = doc.querySelector('meta[name="csrf-token"]');
+      var sink = document.createElement('iframe');
+      sink.name = 'probe-sink';
+      sink.style.display = 'none';
+      document.getElementById('probe-frames').appendChild(sink);
+      var form = document.createElement('form');
+      form.method = 'post';
+      form.action = issue;
+      form.target = 'probe-sink';
+      var fields = [['_method', 'patch'], ['issue[status_id]', '2']];
+      if (token) { fields.push(['authenticity_token', token.getAttribute('content')]); }
+      fields.forEach(function (pair) {
+        var input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = pair[0];
+        input.value = pair[1];
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      sink.addEventListener('load', function () {
+        page(issue).then(function (after) { set('e', 'status ' + statusOf(after)); }).catch(failed('e'));
+      });
+      form.submit();
+    }).catch(failed('e'));
+  } catch (error) { failed('e')(error); }
+}());
+</script>

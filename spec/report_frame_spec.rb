@@ -235,4 +235,56 @@ RSpec.describe RedmineReporterDashboards::ReportFrame do
       expect(RedmineReporterDashboards::ReportDocument.wrap('<p>x</p>')).not_to include('rrdOpen')
     end
   end
+  # ------------------------------------------------------------------------------------
+  # Trusted templates (Jan, 2026-12-18). The examples above still hold for every untrusted
+  # frame: `SANDBOX` and `CONTENT_SECURITY_POLICY` are unchanged and `document` without
+  # `trusted:` carries the untrusted policy. A trusted document gets a policy of its own,
+  # and that policy reaches this Redmine and nothing else.
+  describe 'a trusted document' do
+    def trusted_policy
+      RedmineReporterDashboards::ReportFrame::TRUSTED_CONTENT_SECURITY_POLICY
+    end
+
+    def trusted_directive(name)
+      trusted_policy.split(';').map(&:strip).find { |part| part.start_with?("#{name} ") }.to_s
+    end
+
+    it 'lets the document use its own origin for requests, frames, forms and images' do
+      expect(trusted_directive('connect-src')).to eq("connect-src 'self'")
+      expect(trusted_directive('frame-src')).to eq("frame-src 'self'")
+      expect(trusted_directive('child-src')).to eq("child-src 'self'")
+      expect(trusted_directive('form-action')).to eq("form-action 'self'")
+      expect(trusted_directive('img-src')).to eq("img-src 'self' data:")
+    end
+
+    it 'names no other host, no wildcard, no eval and no worker' do
+      expect(trusted_policy).to start_with("default-src 'none'")
+      expect(trusted_policy).not_to include('http')
+      expect(trusted_policy).not_to include('*')
+      expect(trusted_policy).not_to include("'unsafe-eval'")
+      expect(trusted_directive('worker-src')).to eq("worker-src 'none'")
+      expect(trusted_directive('script-src')).to eq("script-src 'unsafe-inline' data:")
+    end
+
+    # Firefox reads `'self'` in an `about:srcdoc` document as `about:srcdoc`, so with a
+    # request the policy names this Redmine's origin beside every `'self'`, and only it.
+    it 'names the request origin beside every self, and no path or other host' do
+      request = Struct.new(:base_url, :script_name).new('https://redmine.example.com', '/redmine')
+      source = described_class.font_source(request)
+      with_origin = described_class.policy(source, trusted: true)
+
+      expect(with_origin).to start_with(
+        trusted_policy.gsub("'self'", "'self' https://redmine.example.com")
+      )
+      expect(with_origin.scan('https://redmine.example.com').size).to eq(trusted_policy.scan("'self'").size + 1)
+      expect(with_origin).to end_with("; font-src #{source}")
+      expect(described_class.policy(source)).not_to include("'self'")
+    end
+
+    it 'goes only into a document asked for as trusted' do
+      expect(described_class.document('<p>x</p>', trusted: true)).to include(trusted_policy)
+      expect(described_class.document('<p>x</p>')).not_to include("'self'")
+      expect(described_class.document('<p>x</p>', trusted: false)).to include(policy)
+    end
+  end
 end

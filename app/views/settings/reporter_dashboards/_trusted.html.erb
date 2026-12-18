@@ -1,0 +1,35 @@
+<%#
+  Trusted templates (Jan, 2026-12-18). One switch, off by default, and the plain warning
+  that goes with it, in the manner of Confluence's HTML macro or Grafana's
+  `disable_sanitize_html`. Off: no trust UI anywhere, and recorded trust is ignored, not
+  deleted. The sudo-mode line is there because a trusted template acts with an
+  administrator's session too, and sudo mode is what still asks for a password then.
+  The notice rule of this page (2026-12-12) keeps a default install free of yellow: while
+  the switch is off the warning is the field's grey hint, and once it is on it is the yellow
+  box, because then it is in force.
+%>
+<% sudo_mode_off = !Redmine::SudoMode.enabled? %>
+<% if tab[:trusted] %>
+  <div class="warning">
+    <p><%= l(:text_reporter_trusted_templates_warning) %></p>
+  </div>
+  <% if sudo_mode_off %>
+    <div class="warning" id="reporter-trusted-sudo-mode">
+      <p><%= l(:text_reporter_trusted_templates_sudo_mode_off) %></p>
+    </div>
+  <% end %>
+<% end %>
+<p>
+  <label for="settings_trusted_templates"><%= l(:label_reporter_trusted_templates) %></label>
+  <%= hidden_field_tag('settings[trusted_templates]', '0', id: nil) %>
+  <%= check_box_tag('settings[trusted_templates]', '1', tab[:trusted], id: 'settings_trusted_templates') %>
+  <em class="info">
+    <%= l(:text_reporter_trusted_templates_info) %>
+    <% unless tab[:trusted] %>
+      <%= l(:text_reporter_trusted_templates_warning) %>
+      <% if sudo_mode_off %>
+        <span id="reporter-trusted-sudo-mode"><%= l(:text_reporter_trusted_templates_sudo_mode_off) %></span>
+      <% end %>
+    <% end %>
+  </em>
+</p>

@@ -75,6 +75,7 @@ module ReporterDashboards
     before_action :find_preview_base, only: [:preview_template]
     before_action :find_schedule, only: [:update_schedule, :destroy_schedule]
     before_action :find_share_link, only: [:revoke_share_link]
+    before_action :find_any_template, only: [:trust_template, :revoke_template_trust]
     before_action :find_bulk_templates_anywhere, only: [:templates_context_menu, :templates_bulk_edit,
                                                         :templates_bulk_update,
                                                         :templates_bulk_destroy]
@@ -119,10 +120,12 @@ module ReporterDashboards
     end
 
     def edit_template
+      load_trust_editor(@template)
       lint_editor
     end
 
     def update_template
+      load_trust_editor(@template)
       @template.attributes = template_params
       return render_editor_refusal(:edit_template) unless apply_scope(@template, default_project: nil)
 
@@ -131,7 +134,7 @@ module ReporterDashboards
         redirect_to reporter_dashboards_admin_path(tab: 'templates')
       else
         lint_editor
-        render :edit_template, status: :unprocessable_entity
+        render :edit_template, status: trust_confirmation_pending? ? :ok : :unprocessable_entity
       end
     end
 
@@ -232,6 +235,21 @@ module ReporterDashboards
     # `ShareLink#revoke!`, the call the project page makes, so the trail is the same one:
     # `revoked_at` stamped once and never moved. An already-revoked link is left alone by
     # `revoke!` itself.
+    # Trusted templates, for any template: an administrator may trust and revoke every one.
+    # Trusting needs the setting on; revoking does not, so trust stored while the setting was
+    # on can always be cleared.
+    def trust_template
+      return deny_access unless RedmineReporterDashboards::Trust.may_trust?(@template, User.current)
+
+      trust_as_seen(@template)
+      redirect_back_or_default reporter_dashboards_admin_path(tab: 'templates')
+    end
+
+    def revoke_template_trust
+      flash[:notice] = l(:notice_reporter_template_trust_revoked) if @template.revoke_trust!(User.current)
+      redirect_back_or_default reporter_dashboards_admin_path(tab: 'templates')
+    end
+
     def revoke_share_link
       @link.revoke!
       flash[:notice] = l(:notice_reporter_share_link_revoked)
@@ -261,6 +279,11 @@ module ReporterDashboards
 
       @filter_project = Project.find_by(id: params[:project_id])
       render_404 if @filter_project.nil?
+    end
+
+    def find_any_template
+      @template = Template.find_by(id: params[:id])
+      render_404 if @template.nil?
     end
 
     def find_global_template
@@ -335,6 +358,11 @@ module ReporterDashboards
 
     def load_templates
       scope = filtered(Template.preload(:project, :author)).order(:name, :id)
+      if Template.trust_supported? && RedmineReporterDashboards::Trust.enabled?
+        scope = scope.preload(:trusted_by, :roles)
+        @trusted_filter = params[:trusted].to_s == '1'
+        scope = scope.where.not(trusted_digest: nil) if @trusted_filter
+      end
       @template_pages, @templates = paginate(scope, parameter: :templates_page)
 
       ids = @templates.map(&:id)

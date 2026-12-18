@@ -442,7 +442,7 @@ module RedmineReporterDashboards
         expect(templates.public_actions.sort)
           .to eq(%i[bulk_destroy bulk_edit bulk_update context_menu create destroy diff
                     document edit export history import import_apply index new preview
-                    restore show update])
+                    restore revoke_trust show trust update])
       end
 
       it 'sees a controller in a SUBDIRECTORY, under its namespaced name' do
@@ -977,6 +977,11 @@ module RedmineReporterDashboards
              { require: :member }],
             [:manage_public_reporter_dashboards_templates,
              { :'reporter_dashboards/templates' => [:new, :create, :edit, :update] },
+             { require: :member }],
+            # Trusted templates (Jan, 2026-12-18): a project manager trusts the templates of
+            # their own project. Not an authoring row, so `require: :member` is typed on it.
+            [:trust_reporter_dashboards_templates,
+             { :'reporter_dashboards/templates' => [:trust, :revoke_trust] },
              { require: :member }],
             # T-25. `#test_send` is here and not in the viewing set: it is the only action
             # in the plugin that puts mail on the wire without a schedule firing, and a

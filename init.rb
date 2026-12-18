@@ -95,7 +95,9 @@ Redmine::Plugin.register :redmine_reporter_dashboards do
              'render_engine' => RedmineReporterDashboards::Render::EnginePreference::NO_PREFERENCE,
              # The output limits in MB, bounded on the way out by `Liquid::OutputLimits`.
              'widget_output_limit_mb' => RedmineReporterDashboards::Liquid::OutputLimits.default_megabytes(:widget).to_s,
-             'report_output_limit_mb' => RedmineReporterDashboards::Liquid::OutputLimits.default_megabytes(:report).to_s
+             'report_output_limit_mb' => RedmineReporterDashboards::Liquid::OutputLimits.default_megabytes(:report).to_s,
+             # Trusted templates (Jan, 2026-12-18): off until an administrator turns it on.
+             RedmineReporterDashboards::Trust::SETTING => '0'
            },
            partial: 'settings/reporter_dashboards'
 

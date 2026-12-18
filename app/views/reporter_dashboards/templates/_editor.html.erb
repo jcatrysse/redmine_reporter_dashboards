@@ -43,6 +43,8 @@
                       url: url,
                       html: { method: method, id: 'reporter-template-form' } do |f| %>
   <%= render partial: 'form', locals: { f: f } %>
+  <%# Trusted templates: set by the edit and update actions only, for a template trusted now. %>
+  <%= render partial: 'reporter_dashboards/templates/trust_fields', locals: { trust: @trust_editor } if @trust_editor %>
   <p>
     <%= submit_tag submit_label %>
     <%= submit_tag l(:label_preview),

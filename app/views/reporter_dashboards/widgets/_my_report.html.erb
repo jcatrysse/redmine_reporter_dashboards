@@ -90,7 +90,8 @@
           css_class: RedmineReporterDashboards::ReportFrame::WIDGET_CHROME,
           request: request, refresh: :page, context_menu: user.logged?,
           identity: RedmineReporterDashboards::ReportFrame.identity(widget.template, section, place: block),
-          refused: l(:text_reporter_link_refused), state: rrd_state_url) %>
+          refused: l(:text_reporter_link_refused), state: rrd_state_url, template: widget.template,
+          trust: RedmineReporterDashboards::Trust.frame_mode(widget.template, user, section)) %>
   <% end %>
   <%= render partial: 'reporter_dashboards/widgets/user_state_reset',
              locals: { user: user, scope: rrd_state, url: rrd_state_url } %>

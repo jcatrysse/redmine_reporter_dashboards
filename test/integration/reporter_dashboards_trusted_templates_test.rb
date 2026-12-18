@@ -1,0 +1,219 @@
+# frozen_string_literal: true
+
+require File.expand_path('../test_helper', __dir__)
+
+# Trusted templates (Jan, 2026-12-18) on the other surfaces: a project dashboard block, a
+# my-page block, Administration » Reports and the settings page. Share links, mail, schedules
+# and PDF build no screen frame and are not touched; the share-link case is asserted here.
+class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
+  include Redmine::I18n
+
+  fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles,
+           :enabled_modules, :issues, :issue_statuses, :trackers, :enumerations,
+           :projects_trackers, :queries
+
+  Template = RedmineReporterDashboards::Template
+  Trust = RedmineReporterDashboards::Trust
+  BLOCK = 'report_by_issues'
+
+  def setup
+    @project = Project.find(1)
+    @project.enable_module!(:reporter_dashboards_reports)
+    @project.enable_module!(:reporter_project_dashboards)
+    Role.find(1).add_permission!(:view_issues, :view_reporter_project_page,
+                                 :view_reporter_dashboards_reports)
+    @admin = User.find(1)
+    @jsmith = User.find(2)
+    @template = Template.create!(project: @project, author: @admin, name: 'Trusted widget',
+                                 content: '<p>ISSUES={{ issues.size }}</p>', source: 'issues',
+                                 output: 'combined', visibility: Template::VISIBILITY_PUBLIC)
+    @template.trust!(@admin)
+    @settings = RedmineReporterDashboards.plugin_settings.merge(Trust::SETTING => '1')
+    User.current = nil
+  end
+
+  def teardown
+    User.current = nil
+  end
+
+  def frame_in(selector)
+    css_select("#{selector} iframe.reporter-report-frame").first
+  end
+
+  def test_a_project_dashboard_block_runs_a_trusted_template_trusted
+    tab = ReporterProjectTab.create!(project: @project, title: 'Overview', layout: [[BLOCK]],
+                                     settings: { BLOCK => { 'report_template_id' => @template.id } })
+    log_user('jsmith', 'jsmith')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
+    end
+
+    assert_response :success
+    frame = frame_in("#reporter-block-#{BLOCK}")
+    assert_equal Trust::SANDBOX, frame['sandbox']
+    assert_select "#reporter-block-#{BLOCK} .reporter-trusted-notice em.info"
+  end
+
+  def test_a_my_page_block_runs_a_trusted_template_trusted
+    pref = @jsmith.pref
+    pref.my_page_layout = { 'left' => [BLOCK], 'right' => [] }
+    pref.my_page_settings = { BLOCK => { report_template_id: @template.id } }
+    pref.save!
+    log_user('jsmith', 'jsmith')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) { get '/my/page' }
+
+    assert_response :success
+    assert_equal Trust::SANDBOX, frame_in("#block-#{BLOCK}")['sandbox']
+  end
+
+  def test_the_my_page_block_is_untrusted_with_the_setting_off
+    pref = @jsmith.pref
+    pref.my_page_layout = { 'left' => [BLOCK], 'right' => [] }
+    pref.my_page_settings = { BLOCK => { report_template_id: @template.id } }
+    pref.save!
+    log_user('jsmith', 'jsmith')
+    get '/my/page'
+
+    assert_equal RedmineReporterDashboards::ReportFrame::SANDBOX, frame_in("#block-#{BLOCK}")['sandbox']
+    assert_select '.reporter-trusted-notice', 0
+  end
+
+  # ------------------------------------------------------------------ Administration
+
+  def test_administration_lists_filters_and_revokes_trusted_templates
+    other = Template.create!(project: @project, author: @admin, name: 'Plain', content: '<p>p</p>')
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get '/admin/reporter_dashboards', params: { tab: 'templates' }
+      assert_select "#reporter-admin-template-#{@template.id} td.reporter-template-trusted a", text: @admin.name
+      assert_select "#reporter-admin-template-#{other.id} td.reporter-template-trusted", text: ''
+
+      get '/admin/reporter_dashboards', params: { tab: 'templates', trusted: 1 }
+      assert_select "#reporter-admin-template-#{@template.id}"
+      assert_select "#reporter-admin-template-#{other.id}", 0
+
+      post "/admin/reporter_dashboards/templates/#{@template.id}/revoke_trust"
+      assert_response :redirect
+    end
+    assert_not @template.reload.trust_stored?
+    assert_equal 'revoked', @template.trust_events.first.action
+  end
+
+  # The list offers Revoke only: trusting needs the template in front of you, so a global
+  # template is trusted from its editor, as saved, and a project template from its page.
+  def test_administration_trusts_a_global_template_from_its_editor_only
+    global = Template.create!(project: nil, author: @admin, name: 'Global', content: '<p>g</p>',
+                              visibility: Template::VISIBILITY_PUBLIC)
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get '/admin/reporter_dashboards', params: { tab: 'templates' }
+      assert_select "#reporter-admin-template-#{global.id} a[href*='/trust']", 0
+
+      get "/admin/reporter_dashboards/templates/#{global.id}/edit"
+      link = css_select("#content .contextual a[href*='/templates/#{global.id}/trust']").first
+      assert link
+      post link['href']
+      assert_redirected_to "/admin/reporter_dashboards/templates/#{global.id}/edit"
+    end
+    assert global.reload.trusted?
+    assert_equal @admin.id, global.trusted_by_id
+  end
+
+  # The editor's form, sent back exactly as the browser would send it untouched, is no
+  # change: blank fields the form posts as "" must not count as a change against nil.
+  def test_saving_the_editor_untouched_keeps_the_trust
+    @template.update_columns(page_header: nil, page_footer: nil, description: nil)
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get "/projects/#{@project.identifier}/reporter/templates/#{@template.id}/edit"
+      form = css_select('form#reporter-template-form').first
+      patch form['action'], params: URI.encode_www_form(untouched_fields(form)),
+                            headers: { 'CONTENT_TYPE' => 'application/x-www-form-urlencoded' }
+      assert_response :redirect
+    end
+    assert @template.reload.trusted?, 'an untouched save is no change'
+    assert_equal %w[trusted], @template.trust_events.map(&:action), 'and records nothing'
+  end
+
+  def test_administration_has_no_trust_column_with_the_setting_off
+    log_user('admin', 'admin')
+    get '/admin/reporter_dashboards', params: { tab: 'templates' }
+
+    assert_select 'td.reporter-template-trusted', 0
+    assert_select '#reporter-admin-trusted-filter', 0
+  end
+
+  def test_a_non_administrator_cannot_reach_the_admin_trust_actions
+    @template.revoke_trust!(@admin)
+    log_user('jsmith', 'jsmith')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      post "/admin/reporter_dashboards/templates/#{@template.id}/trust"
+    end
+
+    assert_response :forbidden
+    assert_not @template.reload.trust_stored?
+  end
+
+  # ------------------------------------------------------------------ the settings page
+
+  def test_the_settings_page_offers_the_switch_and_warns_when_sudo_mode_is_off
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get '/settings/plugin/redmine_reporter_dashboards'
+    end
+
+    assert_response :success
+    assert_select 'input[type=checkbox][name=?][checked=checked]', 'settings[trusted_templates]'
+    assert_select 'div.warning', text: l(:text_reporter_trusted_templates_warning)
+    assert_select 'div.warning#reporter-trusted-sudo-mode', Redmine::SudoMode.enabled? ? 0 : 1
+  end
+
+  # Off, the same warning is the field's grey hint: the page's notice rule keeps a default
+  # install free of yellow, and the administrator still reads it before switching it on.
+  def test_the_settings_page_gives_the_warning_as_a_hint_while_the_switch_is_off
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings.merge('trusted_templates' => '0')) do
+      get '/settings/plugin/redmine_reporter_dashboards'
+    end
+
+    assert_response :success
+    assert_select 'input[type=checkbox][name=?]:not([checked])', 'settings[trusted_templates]'
+    assert_select '.warning', count: 0
+    assert_select 'p > em.info', text: /#{Regexp.escape(l(:text_reporter_trusted_templates_warning))}/
+    assert_select 'em.info #reporter-trusted-sudo-mode', Redmine::SudoMode.enabled? ? 0 : 1
+  end
+
+  # ------------------------------------------------------------------ never without a reader
+
+  # Share links, mail, schedules and PDF have no reader session: they serve stored bytes or
+  # a PDF and build no screen frame. What keeps it so is that only the three screen surfaces
+  # ask `Trust.frame_mode`; a fourth caller is the review moment this inventory forces.
+  def test_only_the_three_screen_surfaces_ask_for_a_trusted_frame
+    root = Redmine::Plugin.find(:redmine_reporter_dashboards).directory
+    callers = Dir[File.join(root, '{app,lib}', '**', '*.{rb,erb}')].select do |path|
+      File.read(path).include?('Trust.frame_mode(')
+    end
+    assert_equal %w[app/helpers/reporter_dashboards/templates_helper.rb
+                    app/views/reporter_dashboards/widgets/_my_report.html.erb],
+                 callers.map { |path| path.delete_prefix("#{root}/") }.sort
+  end
+
+  private
+
+  # The name/value pairs a browser posts for this form when nothing in it was touched.
+  def untouched_fields(form)
+    form.css('input[name], textarea[name], select[name]').filter_map do |field|
+      next if field['type'] == 'submit' || (%w[checkbox radio].include?(field['type']) && !field['checked'])
+
+      [field['name'], untouched_value(field).to_s]
+    end
+  end
+
+  def untouched_value(field)
+    case field.name
+    when 'select' then (field.at_css('option[selected]') || field.at_css('option'))&.[]('value')
+    when 'textarea' then field.text.delete_prefix("\n")
+    else field['value']
+    end
+  end
+end

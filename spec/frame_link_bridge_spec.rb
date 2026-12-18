@@ -72,7 +72,8 @@ RSpec.describe 'the report frame link bridge' do
       function element(tag) {
         return { tagName: tag, style: {}, attributes: {}, className: '',
                  setAttribute: function (n, v) { if (n === 'srcdoc') { out.srcdocWrites = (out.srcdocWrites || 0) + 1; } this.attributes[n] = String(v); },
-                 getAttribute: function (n) { return this.attributes.hasOwnProperty(n) ? this.attributes[n] : null; } };
+                 getAttribute: function (n) { return this.attributes.hasOwnProperty(n) ? this.attributes[n] : null; },
+                 removeAttribute: function (n) { delete this.attributes[n]; } };
       }
 
       var frame = element('iframe');
@@ -131,12 +132,19 @@ RSpec.describe 'the report frame link bridge' do
             var match;
             while ((match = pattern.exec(html))) {
               found.push((function (key, srcdoc) {
-                return { getAttribute: function (n) { return n === 'data-rrd-key' ? (key === undefined ? null : key) : srcdoc; } };
+                // As a DOM element: an attribute the fake page does not carry is null.
+                return { getAttribute: function (n) {
+                  if (n === 'data-rrd-key') { return key === undefined ? null : key; }
+                  return n === 'srcdoc' ? srcdoc : null;
+                } };
               })(match[2], match[3]));
             }
             var plain = /data-srcdoc="([^"]*)"/.exec(html);
             if (!found.length && plain) {
-              found.push({ getAttribute: function (n) { return n === 'data-rrd-key' ? 'template-7:combined' : plain[1]; } });
+              found.push({ getAttribute: function (n) {
+                if (n === 'data-rrd-key') { return 'template-7:combined'; }
+                return n === 'srcdoc' ? plain[1] : null;
+              } });
             }
             return { querySelectorAll: function () { return found; } };
           };

@@ -156,6 +156,15 @@ module RedmineReporterDashboards
                             foreign_key: 'template_id',
                             association_foreign_key: 'role_id'
 
+    # Trusted templates (migration 014): the trust history, and who pinned the current trust.
+    has_many :trust_events,
+             -> { order(created_at: :desc, id: :desc) },
+             class_name: 'RedmineReporterDashboards::TrustEvent',
+             foreign_key: 'template_id',
+             dependent: :delete_all,
+             inverse_of: :template
+    belongs_to :trusted_by, class_name: 'User', optional: true
+
     # LENGTHS ARE VALIDATED ON EVERY STRING COLUMN, and that is a cross-engine requirement
     # rather than politeness. `t.string` is `character varying` with NO limit on PostgreSQL
     # and `varchar(255)` on MySQL and MariaDB, so an over-long value VALIDATES AND SAVES on
@@ -200,6 +209,8 @@ module RedmineReporterDashboards
     # core's case. The extra cost is one `EXISTS` on a save that changed nothing else, and
     # the divergence is written down here rather than left for a reader to notice.
     after_save :clear_roles_unless_visible_to_roles
+    # After the roles: the digest covers them, and the line above can still change them.
+    after_save :settle_trust, if: -> { self.class.trust_supported? }
 
     def visibility_private?
       visibility == VISIBILITY_PRIVATE
@@ -608,6 +619,69 @@ module RedmineReporterDashboards
       extra_lists.map(&:name)
     end
 
+    # ------------------------------------------------------------------ trusted templates
+
+    # Set by a controller, after it checked `Trust.may_trust?`, when the person saving ticked
+    # "Stays trusted" and confirmed the changes: the save then re-pins the trust instead of
+    # revoking it. Never set from params.
+    attr_accessor :keep_trust_by
+
+    def self.trust_supported?
+      RedmineReporterDashboards::Compat.column_present?(table_name, :trusted_digest)
+    end
+
+    def trust_digest
+      RedmineReporterDashboards::Trust.digest(self)
+    end
+
+    # A trust was recorded and not revoked. Whether it still holds is `trusted?`.
+    def trust_stored?
+      self.class.trust_supported? && self[:trusted_digest].present?
+    end
+
+    # The recorded trust still matches the template as it is now. Says nothing about the
+    # setting or the reader; `Trust.frame_mode` asks those.
+    def trusted?
+      trust_stored? && ActiveSupport::SecurityUtils.secure_compare(self[:trusted_digest], trust_digest)
+    end
+
+    # What a screen frame asks: the trust matches and whoever gave it still may. Remembered
+    # for the instance, because a page asks once per section and the answer cannot change
+    # while it renders; `reload` and a save forget it.
+    def trust_in_force?
+      return @trust_in_force if defined?(@trust_in_force)
+
+      @trust_in_force = trusted? && RedmineReporterDashboards::Trust.may_trust?(self, trusted_by)
+    end
+
+    def reload(*)
+      remove_instance_variable(:@trust_in_force) if defined?(@trust_in_force)
+      super
+    end
+
+    def trusted_version
+      return nil unless trust_stored? && self[:trusted_version_id]
+
+      RedmineReporterDashboards::TemplateVersion.find_by(id: self[:trusted_version_id], template_id: id)
+    end
+
+    # Pins the trust to the template as it is now. `update_columns`: trusting changes nothing
+    # in the template, so it is no version, no `updated_at` and no revocation.
+    def trust!(user)
+      pin_trust!(user, 'trusted')
+    end
+
+    def revoke_trust!(user, reason = 'manual')
+      return false unless trust_stored?
+
+      remove_instance_variable(:@trust_in_force) if defined?(@trust_in_force)
+      transaction do
+        record_trust_event(user, 'revoked', reason: reason)
+        update_columns(trusted_digest: nil, trusted_by_id: nil, trusted_at: nil, trusted_version_id: nil)
+      end
+      true
+    end
+
     # The two texts as `PageFurniture` for a `DocumentRequest`, nil for "none". `values`
     # resolves `{{project}}` and `{{template}}`. A text that no longer parses (a token set
     # narrowed by a later release, a row written around validation) yields nil rather
@@ -621,6 +695,55 @@ module RedmineReporterDashboards
     end
 
     private
+
+    def pin_trust!(user, action)
+      remove_instance_variable(:@trust_in_force) if defined?(@trust_in_force)
+      digest = trust_digest
+      version = RedmineReporterDashboards::TemplateVersion
+                .where(template_id: id, content_digest: RedmineReporterDashboards::TemplateVersion.digest_for(content))
+                .order(created_at: :desc, id: :desc).pick(:id)
+      transaction do
+        update_columns(trusted_digest: digest, trusted_by_id: user&.id, trusted_at: Time.zone.now,
+                       trusted_version_id: version)
+        record_trust_event(user, action, digest: digest)
+      end
+      true
+    end
+
+    def record_trust_event(user, action, reason: nil, digest: self[:trusted_digest])
+      RedmineReporterDashboards::TrustEvent.create!(
+        template_id: id, user_id: (user.id if user&.logged?), action: action, reason: reason,
+        digest: digest, version_id: self[:trusted_version_id]
+      )
+    end
+
+    # ANY SAVED CHANGE REVOKES THE TRUST, by whoever, through whichever path: the editor, the
+    # bulk edit, a restore, an import. A move always does. Only a save whose controller set
+    # `keep_trust_by` (the person may trust and confirmed the changes) keeps it, pinned anew.
+    def settle_trust
+      keeper = keep_trust_by
+      self.keep_trust_by = nil
+      remove_instance_variable(:@trust_in_force) if defined?(@trust_in_force)
+      reload_trust_columns
+      return unless trust_stored?
+      return if trusted?
+
+      if saved_change_to_project_id?
+        revoke_trust!(User.current, 'moved')
+      elsif keeper
+        pin_trust!(keeper, 'kept')
+      else
+        revoke_trust!(User.current, 'changed')
+      end
+    end
+
+    # The trust as stored NOW: one given after this instance was loaded (`update_columns`
+    # moves no `lock_version`) must still be revoked by this save.
+    def reload_trust_columns
+      columns = %w[trusted_digest trusted_by_id trusted_at trusted_version_id]
+      self.class.where(id: id).pick(*columns)&.each_with_index { |value, i| self[columns[i]] = value }
+      clear_attribute_changes(columns)
+    end
 
     def furniture_from(text, values)
       RedmineReporterDashboards::Render::PageFurniture.parse(text, values: values)

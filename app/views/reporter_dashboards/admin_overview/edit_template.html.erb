@@ -6,6 +6,24 @@
 <div class="contextual">
   <%= link_to reporter_dashboard_icon('history', l(:label_history)),
               template_history_reporter_dashboards_admin_path(@template), class: 'icon icon-history' %>
+  <%# Trusted templates: a global template is trusted here, from the editor that shows it, and
+      only as saved: the digest is of the stored template, so unsaved edits are not trusted. %>
+  <% if !@template.changed? && RedmineReporterDashboards::Trust.may_trust?(@template, User.current) %>
+    <% unless @template.trust_in_force? %>
+      <%= link_to reporter_dashboard_icon('shield-check', l(:button_reporter_template_trust)),
+                  trust_template_reporter_dashboards_admin_path(@template, digest: @template.trust_digest,
+                                                                back_url: edit_reporter_dashboards_admin_template_path(@template)),
+                  method: :post, class: 'icon icon-shield-check',
+                  data: { confirm: l(:text_reporter_template_trust_confirm) } %>
+    <% end %>
+    <% if @template.trust_stored? %>
+      <%= link_to reporter_dashboard_icon('cancel', l(:button_reporter_template_revoke_trust)),
+                  revoke_template_trust_reporter_dashboards_admin_path(@template,
+                                                                       back_url: edit_reporter_dashboards_admin_template_path(@template)),
+                  method: :post, class: 'icon icon-cancel',
+                  data: { confirm: l(:text_are_you_sure) } %>
+    <% end %>
+  <% end %>
 </div>
 
 <h2><%= link_to l(:label_reporter_admin_overview), reporter_dashboards_admin_path(tab: 'templates') %>

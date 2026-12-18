@@ -547,6 +547,72 @@
     if (frame.getAttribute(WRITES_ATTRIBUTE) !== null) { frame.setAttribute(WRITES_ATTRIBUTE, 0); }
   }
 
+  // ------------------------------------------------------------------------------------
+  // TRUSTED TEMPLATES (Jan, 2026-12-18; `RedmineReporterDashboards::Trust`).
+  //
+  // The server decides whether a frame is trusted; this file never makes a frame trusted on
+  // its own. Two things happen here:
+  //
+  //   * AN ADMINISTRATOR'S "RUN WITH MY RIGHTS". Their frame arrives untrusted, with the
+  //     trusted document and its sandbox in two data attributes. The button puts those in
+  //     place, for this page visit only: nothing is stored, a reload starts untrusted again.
+  //     The sandbox is set BEFORE the document, because a frame takes new sandbox flags at
+  //     its next navigation, and setting `srcdoc` is that navigation.
+  //   * A REFRESH TAKES THE FRAME AS THE SERVER NOW DRAWS IT, sandbox included. Without this
+  //     a refresh after a revocation would load the untrusted document into a frame still
+  //     carrying the trusted sandbox, which is the one combination that must not exist.
+  //     A frame an administrator chose to run trusted stays so while the server still offers it.
+  //   * A REFRESH THAT FINDS ANOTHER TRUST RELOADS THE PAGE. `data-rrd-trust` is the digest
+  //     the trust is pinned to; when the fresh page has another one, or none where there was
+  //     one, or one where there was none, an administrator's consent was given to other
+  //     content and the notice above the frame is wrong, so the page is drawn anew.
+  var TRUSTED_SRCDOC = 'data-rrd-trusted-srcdoc';
+  var TRUSTED_SANDBOX = 'data-rrd-trusted-sandbox';
+  var TRUST_DIGEST = 'data-rrd-trust';
+
+  function adoptTrust(frame, fresh) {
+    var offered = fresh.getAttribute(TRUSTED_SRCDOC);
+    if (offered !== null) {
+      frame.setAttribute(TRUSTED_SRCDOC, offered);
+      frame.setAttribute(TRUSTED_SANDBOX, fresh.getAttribute(TRUSTED_SANDBOX) || '');
+    } else {
+      frame.removeAttribute(TRUSTED_SRCDOC);
+      frame.removeAttribute(TRUSTED_SANDBOX);
+      frame.rrdTrustedRun = false;
+    }
+    var sandbox = frame.rrdTrustedRun ? frame.getAttribute(TRUSTED_SANDBOX)
+                                      : (fresh.getAttribute('sandbox') || 'allow-scripts');
+    frame.setAttribute('sandbox', sandbox);
+    // No longer trusted at all: the line saying it is goes with it.
+    var wrapper = frame.parentNode;
+    if (offered === null && sandbox === 'allow-scripts' && wrapper && wrapper.className === 'reporter-trusted-report') {
+      var notice = wrapper.querySelector('.reporter-trusted-notice');
+      if (notice) { wrapper.removeChild(notice); }
+    }
+  }
+
+  function runTrusted(button) {
+    var wrapper = button.closest ? button.closest('.reporter-trusted-report') : null;
+    var frame = wrapper ? wrapper.querySelector(FRAME_SELECTOR) : null;
+    if (!frame || frame.getAttribute(TRUSTED_SRCDOC) === null) { return; }
+    frame.rrdTrustedRun = true;
+    resetDocumentState(frame);
+    frame.setAttribute('sandbox', frame.getAttribute(TRUSTED_SANDBOX));
+    frame.setAttribute('srcdoc', frame.getAttribute(TRUSTED_SRCDOC));
+    var notice = button.parentNode;
+    var label = document.createElement('em');
+    label.className = 'info';
+    label.textContent = notice.getAttribute('data-rrd-trusted-label') || '';
+    notice.className = 'reporter-trusted-notice';
+    notice.textContent = '';
+    notice.appendChild(label);
+  }
+
+  $(document).on('click', 'button.reporter-trusted-run', function (event) {
+    event.preventDefault();
+    runTrusted(this);
+  });
+
   function rerun(frame) {
     resetDocumentState(frame);
     frame.setAttribute('srcdoc', frame.getAttribute('srcdoc') || '');
@@ -582,8 +648,13 @@
         warn('refresh failed: this report is no longer on the page; reload the page', frame);
         return;
       }
+      if (frame.getAttribute(TRUST_DIGEST) !== matches[0].getAttribute(TRUST_DIGEST)) {
+        window.location.reload();
+        return;
+      }
       resetDocumentState(frame);
-      frame.setAttribute('srcdoc', srcdoc);
+      adoptTrust(frame, matches[0]);
+      frame.setAttribute('srcdoc', frame.rrdTrustedRun ? frame.getAttribute(TRUSTED_SRCDOC) : srcdoc);
     };
     request.onerror = function () {
       state.busy = false;

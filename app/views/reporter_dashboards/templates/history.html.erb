@@ -64,3 +64,28 @@
   <% end %>
   <span class="pagination"><%= pagination_links_full @version_pages, @version_count %></span>
 <% end %>
+
+<%# Trusted templates: the trust history, under the body history it refers to. %>
+<% if @trust_events.present? %>
+  <h3><%= l(:label_reporter_template_trust_history) %></h3>
+  <table class="list" id="reporter-template-trust-history">
+    <thead>
+      <tr>
+        <th><%= l(:field_created_on) %></th>
+        <th><%= l(:field_user) %></th>
+        <th><%= l(:field_reporter_trust_event_action) %></th>
+        <th>#</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @trust_events.each do |event| %>
+        <tr class="<%= cycle('odd', 'even') %>">
+          <td><%= format_time(event.created_at) %></td>
+          <td><%= event.user ? link_to_user(event.user) : '' %></td>
+          <td><%= reporter_trust_event_text(event) %></td>
+          <td class="id"><%= (rrd_version = @trust_event_versions[event.version_id]) ? history_number(rrd_version) : '' %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% end %>

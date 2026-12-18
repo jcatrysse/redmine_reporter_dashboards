@@ -122,6 +122,8 @@ module ReporterDashboards
       saved = false
       Template.transaction(requires_new: true) do
         apply_visibility(template)
+        raise ActiveRecord::Rollback if trust_confirmation_missing?(template)
+
         saved = save_recording_version(template)
         raise ActiveRecord::Rollback unless saved
       end
@@ -159,6 +161,84 @@ module ReporterDashboards
         end
       end
       versions.create!(content: template.content, author_id: User.current.id)
+    end
+
+    # ------------------------------------------------------------------ trusted templates
+
+    # Before the edit is applied: whether the template is trusted now and this person may keep
+    # that trust, for the editor's "Stays trusted" box. The roles are read here because
+    # `role_ids=` writes the join rows at once and the confirmation lists a change of them.
+    def load_trust_editor(template)
+      return unless Template.trust_supported? && template.persisted? &&
+                    RedmineReporterDashboards::Trust.enabled? && template.trusted?
+
+      @trust_editor = {
+        keepable: RedmineReporterDashboards::Trust.may_trust?(template, User.current),
+        roles_before: template.role_ids.sort,
+        stays: false
+      }
+    end
+
+    # Inside the save's transaction, after the visibility was applied and before the save.
+    # True when "Stays trusted" was ticked and the person has not yet seen and confirmed the
+    # changes the trust would cover: the caller rolls back and shows them. The confirmation
+    # is the digest of exactly what was shown, so a second save with anything else in it
+    # asks again rather than keeping the trust over changes nobody looked at.
+    def trust_confirmation_missing?(template)
+      editor = @trust_editor
+      return false unless editor && editor[:keepable] && params[:stays_trusted].to_s == '1'
+
+      editor[:stays] = true
+      return false if template.project_id_changed? # a move revokes the trust, ticked or not
+
+      proposed = template.trust_digest
+      return false if proposed == template[:trusted_digest]
+
+      if ActiveSupport::SecurityUtils.secure_compare(params[:trust_confirm].to_s, proposed)
+        template.keep_trust_by = User.current
+        return false
+      end
+      editor[:confirm] = proposed
+      editor[:changes] = trust_changes(template, editor)
+      true
+    end
+
+    # What the person keeping the trust is shown: the body as a word diff against the
+    # trusted body, and the names of the other fields that changed.
+    # Every changed text column as a diff, flagged when only spacing or line breaks changed
+    # (the word diff shows nothing then, and in a script a line break can change what it
+    # does); every other changed column by name.
+    def trust_changes(template, editor)
+      text, other = (template.changed - %w[updated_at]).partition do |name|
+        [:string, :text].include?(Template.columns_hash[name]&.type)
+      end
+      other << 'role_ids' if template.role_ids.sort != editor[:roles_before]
+      diffs = text.filter_map do |name|
+        before, after = template.changes[name].map { |value| value.to_s.gsub("\r\n", "\n") }
+        next if before == after
+
+        { label: Template.human_attribute_name(name), diff: Redmine::Helpers::Diff.new(after, before),
+          spacing_only: before != after && before.split == after.split }
+      end
+      { diffs: diffs, fields: other.map { |name| Template.human_attribute_name(name == 'role_ids' ? :roles : name) } }
+    end
+
+    # The trust goes to the template as the person saw it: the page that offered "Trust"
+    # carried its digest, and a template changed since then is refused, not trusted unseen.
+    def trust_as_seen(template)
+      if template.trust_in_force?
+        flash[:notice] = l(:notice_reporter_template_trusted)
+      elsif ActiveSupport::SecurityUtils.secure_compare(params[:digest].to_s, template.trust_digest)
+        template.trust!(User.current)
+        flash[:notice] = l(:notice_reporter_template_trusted)
+      else
+        flash[:error] = l(:error_reporter_template_trust_changed)
+      end
+    end
+
+    # The editor after a "Stays trusted" save that still needs its confirmation.
+    def trust_confirmation_pending?
+      @trust_editor&.key?(:confirm)
     end
 
     # ------------------------------------------------------------------ UX-04, where it lives

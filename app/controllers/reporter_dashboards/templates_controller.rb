@@ -61,11 +61,13 @@ module ReporterDashboards
     before_action :require_reports_module
     before_action :authorize
     before_action :find_template, only: [:show, :document, :edit, :update, :destroy,
-                                         :export, :history, :diff, :restore]
+                                         :export, :history, :diff, :restore, :trust,
+                                         :revoke_trust]
     before_action :require_create_permission, only: [:new, :create]
     before_action :require_edit_permission, only: [:edit, :update, :destroy, :export, :history,
                                                    :diff, :restore]
     before_action :require_import_permissions, only: [:import, :import_apply]
+    before_action :require_trust_permission, only: [:trust, :revoke_trust]
     before_action :find_preview_base, only: [:preview]
     before_action :find_bulk_templates_here, only: [:context_menu, :bulk_edit, :bulk_update,
                                                     :bulk_destroy]
@@ -131,10 +133,12 @@ module ReporterDashboards
     end
 
     def edit
+      load_trust_editor(@template)
       lint_editor
     end
 
     def update
+      load_trust_editor(@template)
       @template.attributes = template_params
       return render_editor_refusal(:edit) unless apply_scope(@template, default_project: @project)
 
@@ -145,8 +149,19 @@ module ReporterDashboards
         redirect_to project_reporter_template_path(@template.project || @project, @template)
       else
         lint_editor
-        render :edit, status: :unprocessable_entity
+        render :edit, status: trust_confirmation_pending? ? :ok : :unprocessable_entity
       end
+    end
+
+    # Trusted templates: pin the trust to the template the person saw, or revoke it.
+    def trust
+      trust_as_seen(@template)
+      redirect_to project_reporter_template_path(@project, @template)
+    end
+
+    def revoke_trust
+      flash[:notice] = l(:notice_reporter_template_trust_revoked) if @template.revoke_trust!(User.current)
+      redirect_to project_reporter_template_path(@project, @template)
     end
 
     def destroy
@@ -329,6 +344,13 @@ module ReporterDashboards
     # exactly that case because it is the one that looks right until it is tried.
     def require_edit_permission
       deny_access unless @template.editable_by?(User.current)
+    end
+
+    # `authorize` let through a holder of the permission somewhere in this project; this asks
+    # the template's own question: the setting is on, and a global template needs an
+    # administrator.
+    def require_trust_permission
+      deny_access unless RedmineReporterDashboards::Trust.may_trust?(@template, User.current)
     end
 
     # THE CONJUNCTION REDMINE CANNOT EXPRESS. §4.1: *"Import **is** authoring… a weaker
