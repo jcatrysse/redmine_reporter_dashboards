@@ -182,6 +182,7 @@ class AssetPolicySettingsTest < ActionController::TestCase
 
   # Jan, 2026-12-18: each mode builds on the one before, and the labels say so.
   def test_the_mode_labels_say_each_mode_adds_to_the_one_before
+    User.find(1).update!(language: 'en')
     get :plugin, params: { id: PLUGIN_ID }
 
     assert_select 'select#settings_asset_policy option', count: 3
@@ -230,6 +231,29 @@ class AssetPolicySettingsTest < ActionController::TestCase
         show_scripts_tab(mode, list)
         assert_select '#reporter-asset-own-host-missing', 0, "#{mode} #{list.inspect}"
       end
+    end
+  end
+
+  # The host part only: no port, no scheme. With pins beside a host, Redmine does not collapse,
+  # so this notice shows and the collapsed one does not. The same over http, where nothing of
+  # this Redmine is fetched even once listed; the info text says only https is fetched.
+  def test_the_own_host_notice_names_the_host_without_its_port
+    %w[https http].each do |protocol|
+      with_settings host_name: 'redmine.example:8443', protocol: protocol do
+        show_scripts_tab('redmine', "cdn.example\n#{PIN_LINE}")
+        assert_select '#reporter-asset-own-host-missing',
+                      text: l(:text_reporter_asset_own_host_missing, host: 'redmine.example')
+        assert_select '#tab-content-scripts div.warning', 1
+      end
+    end
+  end
+
+  # A host that cannot be listed (an IPv6 literal) gets no advice to list it.
+  def test_no_own_host_notice_for_a_host_the_list_cannot_hold
+    with_settings host_name: '[::1]:3000', protocol: 'https' do
+      show_scripts_tab('redmine', 'cdn.example')
+      assert_select '#tab-content-scripts select#settings_asset_policy'
+      assert_select '#reporter-asset-own-host-missing', 0
     end
   end
 
