@@ -94,9 +94,14 @@
 
 <%# Under Redmine only this Redmine's own URLs are fetched, and only when its host is listed:
     the list stays explicit, so the host is named here rather than added (policy.rb). %>
-<% own_host = RedmineReporterDashboards.asset_origin.host %>
-<% if policy.effective_mode == :redmine && own_host.to_s.match?(RedmineReporterDashboards::Assets::Policy::HOST_RE) &&
-      !policy.allows_host?(own_host) %>
+<%# Only https is fetched, so over http listing the host does not help either (fetcher.rb). %>
+<% own_origin = RedmineReporterDashboards.asset_origin; own_host = own_origin.host %>
+<% if policy.effective_mode == :redmine && own_host && own_origin.scheme != RedmineReporterDashboards::Assets::Policy::FETCH_SCHEME %>
+  <div class="warning" id="reporter-asset-own-host-http">
+    <%= l(:text_reporter_asset_own_host_http) %>
+  </div>
+<% elsif policy.effective_mode == :redmine && own_host.to_s.match?(RedmineReporterDashboards::Assets::Policy::HOST_RE) &&
+         !policy.allows_host?(own_host) %>
   <div class="warning" id="reporter-asset-own-host-missing">
     <%= l(:text_reporter_asset_own_host_missing, host: own_host) %>
   </div>

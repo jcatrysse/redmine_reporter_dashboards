@@ -107,6 +107,7 @@ en:
   text_reporter_asset_policy_collapsed_pins: "The host allowlist has no host, and pinned URLs count only under External, so %{mode} works as Bundled: nothing is fetched. Add a host, or choose External."
   text_reporter_asset_allowlist_unused: "Bundled fetches nothing, so the host allowlist is kept but not used."
   text_reporter_asset_own_host_missing: "This Redmine's host, %{host}, is not in the host allowlist, so Redmine works as Bundled: nothing is fetched. Add %{host} to use it."
+  text_reporter_asset_own_host_http: "This Redmine uses http, and only https URLs are fetched, so Redmine works as Bundled: nothing is fetched."
   text_reporter_asset_settings_dropped: "Some saved values could not be used, and the defaults are in force instead:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

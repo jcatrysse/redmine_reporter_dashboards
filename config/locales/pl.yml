@@ -107,6 +107,7 @@ pl:
   text_reporter_asset_policy_collapsed_pins: "Lista dozwolonych hostów nie ma hosta, a przypięte adresy URL liczą się tylko w trybie zewnętrznym, więc %{mode} działa jak tryb wbudowany: nic nie jest pobierane. Dodaj hosta albo wybierz tryb zewnętrzny."
   text_reporter_asset_allowlist_unused: "Tryb Wbudowane niczego nie pobiera, więc lista dozwolonych hostów jest zachowana, ale nieużywana."
   text_reporter_asset_own_host_missing: "Host tej instancji Redmine, %{host}, nie jest na liście dozwolonych hostów, więc tryb Redmine działa jak tryb wbudowany: nic nie jest pobierane. Dodaj %{host}, aby używać tego trybu."
+  text_reporter_asset_own_host_http: "Ta instancja Redmine używa http, a pobierane są tylko adresy URL https, więc tryb Redmine działa jak tryb wbudowany: nic nie jest pobierane."
   text_reporter_asset_settings_dropped: "Niekt\u00F3rych zapisanych warto\u015Bci nie uda\u0142o si\u0119 u\u017Cy\u0107; obowi\u0105zuj\u0105 warto\u015Bci domy\u015Blne:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

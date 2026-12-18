@@ -107,6 +107,7 @@ it:
   text_reporter_asset_policy_collapsed_pins: "L'elenco degli host consentiti non contiene host, e gli URL fissati valgono solo con Esterno, quindi %{mode} funziona come Incorporate: non viene scaricato nulla. Aggiungi un host, oppure scegli Esterno."
   text_reporter_asset_allowlist_unused: "Incorporate non recupera nulla, quindi l'elenco degli host consentiti viene conservato ma non usato."
   text_reporter_asset_own_host_missing: "L'host di questo Redmine, %{host}, non è nell'elenco degli host consentiti, quindi Redmine funziona come Incorporate: non viene recuperato nulla. Aggiungi %{host} per usarlo."
+  text_reporter_asset_own_host_http: "Questo Redmine usa http, e vengono recuperati solo URL https, quindi Redmine funziona come Incorporate: non viene recuperato nulla."
   text_reporter_asset_settings_dropped: "Alcuni valori salvati non sono utilizzabili; sono in vigore i valori predefiniti:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

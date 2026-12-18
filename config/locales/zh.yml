@@ -107,6 +107,7 @@ zh:
   text_reporter_asset_policy_collapsed_pins: "主机允许列表没有主机，固定 URL 只在外部模式下计入，所以 %{mode} 会按内置模式工作: 不会获取任何内容。添加主机，或选择外部模式。"
   text_reporter_asset_allowlist_unused: "内置模式不获取任何内容，所以主机允许列表会保留但不使用。"
   text_reporter_asset_own_host_missing: "此 Redmine 的主机 %{host} 不在主机允许列表中，所以 Redmine 模式会按内置模式工作: 不会获取任何内容。添加 %{host} 后才能使用它。"
+  text_reporter_asset_own_host_http: "此 Redmine 使用 http，而只会获取 https URL，所以 Redmine 模式会按内置模式工作: 不会获取任何内容。"
   text_reporter_asset_settings_dropped: "\u90E8\u5206\u5DF2\u4FDD\u5B58\u7684\u503C\u65E0\u6CD5\u4F7F\u7528\uFF0C\u73B0\u6309\u9ED8\u8BA4\u503C\u751F\u6548\uFF1A"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

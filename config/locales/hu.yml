@@ -107,6 +107,7 @@ hu:
   text_reporter_asset_policy_collapsed_pins: "Az engedélyezett hostok listájában nincs host, és a rögzített URL-ek csak külső módban számítanak, ezért a %{mode} úgy működik, mint a beépített mód: semmit nem tölt le. Adjon hozzá egy hostot, vagy válassza a külső módot."
   text_reporter_asset_allowlist_unused: "Beépített módban semmi sem töltődik le, ezért az engedélyezett hosztok listája megmarad, de nincs használva."
   text_reporter_asset_own_host_missing: "Ennek a Redmine-nak a hosztja (%{host}) nincs az engedélyezett hosztok listáján, ezért a Redmine mód úgy működik, mint a beépített mód: semmit nem tölt le. Adja hozzá a(z) %{host} hosztot a használatához."
+  text_reporter_asset_own_host_http: "Ez a Redmine http-t használ, és csak https URL-ek töltődnek le, ezért a Redmine mód úgy működik, mint a beépített mód: semmit nem tölt le."
   text_reporter_asset_settings_dropped: "N\u00E9h\u00E1ny mentett \u00E9rt\u00E9k nem haszn\u00E1lhat\u00F3; helyett\u00FCk az alap\u00E9rtelmez\u00E9sek vannak \u00E9rv\u00E9nyben:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

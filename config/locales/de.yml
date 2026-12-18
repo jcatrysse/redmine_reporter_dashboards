@@ -107,6 +107,7 @@ de:
   text_reporter_asset_policy_collapsed_pins: "Die Positivliste enthält keinen Host, und festgelegte URLs zählen nur bei „Extern“, daher arbeitet %{mode} wie „Gebündelt“: Es wird nichts geladen. Fügen Sie einen Host hinzu, oder wählen Sie „Extern“."
   text_reporter_asset_allowlist_unused: "„Gebündelt“ lädt nichts, daher wird die Positivliste für Hosts gespeichert, aber nicht verwendet."
   text_reporter_asset_own_host_missing: "Der Host dieses Redmine, %{host}, steht nicht in der Positivliste für Hosts, daher arbeitet Redmine wie „Gebündelt“: Es wird nichts geladen. Fügen Sie %{host} hinzu, um es zu nutzen."
+  text_reporter_asset_own_host_http: "Dieses Redmine verwendet http, und nur https-URLs werden geladen, daher arbeitet Redmine wie „Gebündelt“: Es wird nichts geladen."
   text_reporter_asset_settings_dropped: "Einige gespeicherte Werte konnten nicht verwendet werden; stattdessen gelten die Standardwerte:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

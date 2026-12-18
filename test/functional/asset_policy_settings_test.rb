@@ -235,16 +235,30 @@ class AssetPolicySettingsTest < ActionController::TestCase
   end
 
   # The host part only: no port, no scheme. With pins beside a host, Redmine does not collapse,
-  # so this notice shows and the collapsed one does not. The same over http, where nothing of
-  # this Redmine is fetched even once listed; the info text says only https is fetched.
+  # so this notice shows and the collapsed one does not.
   def test_the_own_host_notice_names_the_host_without_its_port
-    %w[https http].each do |protocol|
-      with_settings host_name: 'redmine.example:8443', protocol: protocol do
-        show_scripts_tab('redmine', "cdn.example\n#{PIN_LINE}")
-        assert_select '#reporter-asset-own-host-missing',
-                      text: l(:text_reporter_asset_own_host_missing, host: 'redmine.example')
-        assert_select '#tab-content-scripts div.warning', 1
+    with_settings host_name: 'redmine.example:8443', protocol: 'https' do
+      show_scripts_tab('redmine', "cdn.example\n#{PIN_LINE}")
+      assert_select '#reporter-asset-own-host-missing',
+                    text: l(:text_reporter_asset_own_host_missing, host: 'redmine.example')
+      assert_select '#tab-content-scripts div.warning', 1
+    end
+  end
+
+  # Only https is fetched, so over http Redmine fetches nothing of its own, listed or not, and the
+  # page says that instead of asking to list the host. Not under External, which still fetches
+  # third-party https URLs.
+  def test_redmine_over_http_says_nothing_of_this_redmine_is_fetched
+    with_settings host_name: 'redmine.example', protocol: 'http' do
+      ['redmine.example', 'cdn.example'].each do |list|
+        show_scripts_tab('redmine', list)
+        assert_select '#reporter-asset-own-host-http', text: l(:text_reporter_asset_own_host_http)
+        assert_select '#tab-content-scripts div.warning', 1, list
       end
+
+      show_scripts_tab('external', 'cdn.example')
+      assert_select '#tab-content-scripts select#settings_asset_policy'
+      assert_select '#reporter-asset-own-host-http', 0
     end
   end
 

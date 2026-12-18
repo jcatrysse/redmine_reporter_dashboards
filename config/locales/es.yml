@@ -107,6 +107,7 @@ es:
   text_reporter_asset_policy_collapsed_pins: "La lista de equipos permitidos no tiene ningún equipo, y las URL fijadas solo cuentan con «Externo», así que %{mode} funciona como «Incluidos»: no se descarga nada. Añada un equipo, o elija «Externo»."
   text_reporter_asset_allowlist_unused: "«Incluidos» no descarga nada, así que la lista de equipos permitidos se guarda pero no se usa."
   text_reporter_asset_own_host_missing: "El equipo de este Redmine, %{host}, no está en la lista de equipos permitidos, así que Redmine funciona como «Incluidos»: no se descarga nada. Añada %{host} para usarlo."
+  text_reporter_asset_own_host_http: "Este Redmine usa http, y solo se descargan URL https, así que Redmine funciona como «Incluidos»: no se descarga nada."
   text_reporter_asset_settings_dropped: "Algunos valores guardados no se pudieron usar; en su lugar se aplican los predeterminados:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

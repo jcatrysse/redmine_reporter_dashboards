@@ -107,6 +107,7 @@ fr:
   text_reporter_asset_policy_collapsed_pins: "La liste des hôtes autorisés ne contient aucun hôte, et les URL épinglées ne comptent qu'avec Externes : %{mode} fonctionne donc comme Embarquées et rien n'est récupéré. Ajoutez un hôte, ou choisissez Externes."
   text_reporter_asset_allowlist_unused: "Embarquées ne récupère rien : la liste des hôtes autorisés est conservée mais pas utilisée."
   text_reporter_asset_own_host_missing: "L'hôte de ce Redmine, %{host}, ne figure pas dans la liste des hôtes autorisés : Redmine fonctionne donc comme Embarquées et rien n'est récupéré. Ajoutez %{host} pour l'utiliser."
+  text_reporter_asset_own_host_http: "Ce Redmine utilise http, et seules les URL https sont récupérées : Redmine fonctionne donc comme Embarquées et rien n'est récupéré."
   text_reporter_asset_settings_dropped: "Certaines valeurs enregistrées n'ont pas pu être utilisées ; les valeurs par défaut s'appliquent à la place :"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

@@ -107,6 +107,7 @@ pt-BR:
   text_reporter_asset_policy_collapsed_pins: "A lista de hosts permitidos não tem host, e URLs fixadas contam apenas em Externo, então %{mode} funciona como Empacotados: nada é baixado. Adicione um host, ou escolha Externo."
   text_reporter_asset_allowlist_unused: "Empacotados não obtém nada, então a lista de hosts permitidos é mantida, mas não é usada."
   text_reporter_asset_own_host_missing: "O host deste Redmine, %{host}, não está na lista de hosts permitidos, então Redmine funciona como Empacotados: nada é obtido. Adicione %{host} para usá-lo."
+  text_reporter_asset_own_host_http: "Este Redmine usa http, e apenas URLs https são obtidas, então Redmine funciona como Empacotados: nada é obtido."
   text_reporter_asset_settings_dropped: "Alguns valores salvos n\u00E3o puderam ser usados; os padr\u00F5es est\u00E3o em vigor:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

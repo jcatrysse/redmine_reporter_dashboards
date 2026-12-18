@@ -107,6 +107,7 @@ nl:
   text_reporter_asset_policy_collapsed_pins: "De lijst met toegestane hosts bevat geen host, en vastgezette URL's tellen alleen bij Extern, dus %{mode} werkt als Gebundeld: er wordt niets opgehaald. Voeg een host toe, of kies Extern."
   text_reporter_asset_allowlist_unused: "Gebundeld haalt niets op, dus de lijst met toegestane hosts wordt bewaard maar niet gebruikt."
   text_reporter_asset_own_host_missing: "De host van deze Redmine, %{host}, staat niet in de lijst met toegestane hosts, dus Redmine werkt als Gebundeld: er wordt niets opgehaald. Voeg %{host} toe om het te gebruiken."
+  text_reporter_asset_own_host_http: "Deze Redmine gebruikt http, en alleen https-URL's worden opgehaald, dus Redmine werkt als Gebundeld: er wordt niets opgehaald."
   text_reporter_asset_settings_dropped: "Sommige opgeslagen waarden konden niet worden gebruikt; in plaats daarvan gelden de standaardwaarden:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries

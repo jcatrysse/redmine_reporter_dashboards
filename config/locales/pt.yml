@@ -107,6 +107,7 @@ pt:
   text_reporter_asset_policy_collapsed_pins: "A lista de anfitriões permitidos não tem anfitriões, e os URLs fixados só contam com Externos, por isso %{mode} funciona como Incorporados: nada é obtido. Adicione um anfitrião, ou escolha Externos."
   text_reporter_asset_allowlist_unused: "Incorporados não obtém nada, por isso a lista de anfitriões permitidos é guardada mas não é usada."
   text_reporter_asset_own_host_missing: "O anfitrião deste Redmine, %{host}, não está na lista de anfitriões permitidos, por isso Redmine funciona como Incorporados: nada é obtido. Adicione %{host} para o usar."
+  text_reporter_asset_own_host_http: "Este Redmine usa http, e só são obtidos URLs https, por isso Redmine funciona como Incorporados: nada é obtido."
   text_reporter_asset_settings_dropped: "Alguns valores guardados não puderam ser usados, e em vez deles vigoram as predefinições:"
 
 # T-22 - model attribute labels. Redmine's human_attribute_name tries
