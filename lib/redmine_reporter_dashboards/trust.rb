@@ -79,7 +79,8 @@ module RedmineReporterDashboards
 
     # A digest over everything that decides what the template does for a reader: every
     # column but bookkeeping, the roles it is visible to, and the asset settings that decide
-    # what it may load (mode, hosts, pins). All of the settings rather than the pins its body
+    # what it may load (mode, hosts, pins, and this Redmine's own origin, whose URLs are
+    # fetched without a host line). All of the settings rather than the pins its body
     # names: a URL can be spelled many ways or built by Liquid, and a new host line can turn
     # a refused script into an inlined one. Changing them leaves every trust not in force.
     def digest(template)
@@ -100,9 +101,10 @@ module RedmineReporterDashboards
     end
 
     def asset_settings
-      policy = Assets::Policy.from_settings(RedmineReporterDashboards.plugin_settings)
+      policy = Assets::Policy.from_settings(RedmineReporterDashboards.plugin_settings,
+                                            origin: RedmineReporterDashboards.asset_origin)
       { 'mode' => policy.mode.to_s, 'hosts' => policy.allowlist.map(&:to_s).sort,
-        'pins' => policy.pins.sort }
+        'pins' => policy.pins.sort, 'origin' => policy.origin.to_s }
     rescue Assets::Policy::InvalidPolicy
       { 'invalid' => true }
     end

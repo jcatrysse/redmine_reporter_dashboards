@@ -155,7 +155,7 @@ pl:
   label_reporter_trusted_templates: "Zezwalaj na zaufane szablony"
   text_reporter_trusted_templates_info: "Wyłączone: żaden szablon nie działa z uprawnieniami swojego czytelnika. Wcześniej nadane zaufanie zostaje zachowane, ale jest pomijane."
   text_reporter_trusted_templates_warning: "Zaufany szablon działa w przeglądarce czytelnika z jego własną sesją Redmine. Może czytać każdą stronę, którą czytelnik może czytać, i zmieniać wszystko, co czytelnik może zmieniać, bez pytania czytelnika. Włącz to tylko wtedy, gdy ufasz wszystkim, którzy mogą oznaczać szablony jako zaufane: administratorom oraz członkom projektu z uprawnieniem Oznaczanie szablonów raportów jako zaufanych."
-  text_reporter_trusted_templates_sudo_mode_off: "Tryb sudo jest wyłączony w tym Redmine. Przy włączonym trybie sudo Redmine ponownie pyta o hasło, zanim zostanie zmieniony klucz API, użytkownicy, role lub ustawienia, także gdy próbuje tego zaufany szablon z sesją administratora."
+  text_reporter_trusted_templates_sudo_mode_off: "Tryb sudo jest wyłączony w tym Redmine. Przy włączonym trybie sudo Redmine ponownie pyta o hasło, zanim zostanie zmieniony klucz API, użytkownicy, role lub ustawienia, chyba że hasło podano w ciągu ostatnich kilku minut, także przy logowaniu."
   label_reporter_template_trust: "Zaufany szablon"
   field_reporter_template_stays_trusted: "Pozostaje zaufany"
   text_reporter_template_stays_trusted_info: "Zapisanie odbiera temu szablonowi zaufanie, chyba że to pole jest zaznaczone. Po zaznaczeniu najpierw zobaczysz zmiany od zaufanej wersji."

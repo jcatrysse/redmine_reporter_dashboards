@@ -155,7 +155,7 @@ nl:
   label_reporter_trusted_templates: "Vertrouwde sjablonen toestaan"
   text_reporter_trusted_templates_info: "Uit: geen enkel sjabloon draait met de rechten van de lezer. Eerder gegeven vertrouwen blijft bewaard, maar wordt genegeerd."
   text_reporter_trusted_templates_warning: "Een vertrouwd sjabloon draait in de browser van de lezer met diens eigen Redmine-sessie. Het kan elke pagina lezen die de lezer kan lezen en alles wijzigen wat de lezer mag wijzigen, zonder het de lezer te vragen. Zet dit alleen aan als u iedereen vertrouwt die sjablonen kan vertrouwen: beheerders, en projectleden met de permissie Rapportsjablonen vertrouwen."
-  text_reporter_trusted_templates_sudo_mode_off: "Sudo-modus staat uit in deze Redmine. Met sudo-modus aan vraagt Redmine opnieuw het wachtwoord voordat een API-sleutel, gebruikers, rollen of instellingen gewijzigd worden, ook wanneer een vertrouwd sjabloon dat probeert met de sessie van een beheerder."
+  text_reporter_trusted_templates_sudo_mode_off: "Sudo-modus staat uit in deze Redmine. Met sudo-modus aan vraagt Redmine opnieuw het wachtwoord voordat een API-sleutel, gebruikers, rollen of instellingen gewijzigd worden, tenzij het wachtwoord de laatste minuten is ingegeven, ook bij het aanmelden."
   label_reporter_template_trust: "Vertrouwd sjabloon"
   field_reporter_template_stays_trusted: "Blijft vertrouwd"
   text_reporter_template_stays_trusted_info: "Opslaan haalt het vertrouwen van dit sjabloon weg, tenzij dit aangevinkt is. Aangevinkt krijgt u eerst de wijzigingen sinds de vertrouwde versie te zien."

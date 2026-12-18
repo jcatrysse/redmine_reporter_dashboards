@@ -253,7 +253,7 @@ templates*, the templates of their own project. Global templates, administrators
 given on the template's page, or in **Administration » Reports**.
 
 **What keeps it trusted.** The trust is pinned to the template as it was trusted: its content
-and settings, its roles, and the pinned files of the External scripts allowlist it names. Any
+and settings, its roles, and the asset settings it loads with (see the security note). Any
 saved change removes the trust, also a change by an administrator, and so does moving the
 template to another project. Somebody who may trust sees a **Stays trusted** box when saving;
 ticked, the editor first shows the changes since the trusted version and keeps the trust only
@@ -267,9 +267,13 @@ trusted it and when.
 **Administrators** first get the locked frame and a **Run with my rights** button above the
 report. It runs that one report trusted for this page visit only.
 
-**Redmine's API stays anonymous.** Redmine answers its REST API (the `.json` and `.xml`
-addresses) by API key, never by the session cookie, so a trusted template calling it is
-Anonymous there. Read the HTML pages instead. The plugin does not work around this.
+**Redmine's API and the API key.** Redmine answers its REST API (the `.json` and `.xml`
+addresses) by API key, never by the session cookie, so a call that carries only the reader's
+session is anonymous. That does not keep a trusted template out of the API: while the REST
+API is on, it can read the reader's API key from Redmine's own pages, as the reader can, and
+use the API with the reader's rights. Sudo mode asks for the password before the key is shown,
+but not in the minutes after the reader logged in or last gave the password. Count the API as
+reachable by a trusted template, like every page the reader can open.
 
 **Security note.** Trusting a template gives its content the rights of every person who reads
 it. Before you switch this on, know what that means:
@@ -286,19 +290,24 @@ it. Before you switch this on, know what that means:
 - The report's own requests cannot reach other hosts, but through the page around it, by
   navigating or by opening a window, a trusted report can still send what the reader may read
   to another site.
-- The trust also covers the **External scripts** settings: changing the asset policy, a host
-  or a pin leaves every trusted template not in force (Administration » Reports shows "Not in
-  force") until it is trusted again. A report that loads a file from an allowlisted
-  host without a pin or an `integrity` attribute is shown untrusted, because that file can
-  change without anyone trusting it again. Pin the exact files a trusted template uses.
+- The trust also covers the **External scripts** settings and this Redmine's own address
+  (host name and protocol in Administration » Settings), whose files the Redmine and External
+  policies fetch: changing the asset policy, a host, a pin or that address leaves every
+  trusted template not in force (Administration » Reports shows "Not in force") until it is
+  trusted again. A report that loads a file from another host, or a script from this Redmine,
+  without a pin or an `integrity` attribute is shown untrusted, because that file can change
+  without anyone trusting it again. Images, fonts and stylesheets from this Redmine itself
+  cannot run code and do not stop the trusted run. Pin the exact files a trusted template
+  uses.
 - A trust is in force only while whoever gave it may still trust: a locked account, or a role
   that lost *Trust report templates*, leaves the trust recorded but not in force. So does
   closing the project of a template a project member trusted, because Redmine grants no
   write permission in a closed project; a trust an administrator gave stays in force.
-- Turn on Redmine's **sudo mode** (`sudo_mode: true` in `config/configuration.yml`). With it,
-  Redmine asks for the password again before an API key, users, roles or settings are
-  changed, also when a script running with an administrator's session tries. The settings tab
-  warns while sudo mode is off.
+- Keep Redmine's **sudo mode** on (`sudo_mode` in `config/configuration.yml`, on unless it is
+  set to false). Redmine then asks for the password again before the API key is shown or
+  users, roles or settings are changed, but not in the minutes after logging in or after the
+  password was last given. It narrows what a trusted template can do with an administrator's
+  session; it does not prevent it. The settings tab warns while sudo mode is off.
 
 ### After a fresh install, check who can author
 

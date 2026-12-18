@@ -155,7 +155,7 @@ zh:
   label_reporter_trusted_templates: "允许受信任的模板"
   text_reporter_trusted_templates_info: "关闭：任何模板都不会以读者的权限运行。之前给予的信任会保留，但被忽略。"
   text_reporter_trusted_templates_warning: "受信任的模板在读者的浏览器中以读者自己的 Redmine 会话运行。它可以读取读者能读取的每个页面，并更改读者有权更改的一切，且不会询问读者。只有当您信任所有能将模板设为受信任的人时才打开此项：管理员，以及拥有“将报表模板设为受信任”权限的项目成员。"
-  text_reporter_trusted_templates_sudo_mode_off: "此 Redmine 的 sudo 模式已关闭。打开 sudo 模式后，在更改 API 密钥、用户、角色或设置之前，Redmine 会再次要求输入密码，即使是受信任的模板以管理员的会话尝试这样做时也是如此。"
+  text_reporter_trusted_templates_sudo_mode_off: "此 Redmine 的 sudo 模式已关闭。打开 sudo 模式后，在更改 API 密钥、用户、角色或设置之前，Redmine 会再次要求输入密码，除非最近几分钟内（包括登录时）已输入过密码。"
   label_reporter_template_trust: "受信任的模板"
   field_reporter_template_stays_trusted: "保持受信任"
   text_reporter_template_stays_trusted_info: "保存会取消此模板的信任，除非勾选此项。勾选后，会先向您显示自受信任版本以来的更改。"

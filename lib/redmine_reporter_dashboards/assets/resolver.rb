@@ -97,6 +97,9 @@ module RedmineReporterDashboards
       # circular import is a degradation rather than a stack overflow.
       MAX_CSS_DEPTH = 3
 
+      # What a fetch of this Redmine's own origin may be used as without ending a trusted run.
+      OWN_ORIGIN_INERT = [:image, :font, :media, :stylesheet].freeze
+
       # Why this Redmine's own URLs may not be fetched, per `Policy#own_origin_problem`.
       OWN_ORIGIN_CAUSES = {
         unknown: "this Redmine's host name (Setting.host_name) is not set or is not a host name",
@@ -509,10 +512,18 @@ module RedmineReporterDashboards
         end
 
         state.count(:fetched)
-        # Trusted templates: bytes fetched at render time without a pin or an integrity
-        # attribute are not part of a trust's digest, so `ReportRun` renders them untrusted.
-        state.count(:fetched_unpinned) unless policy.pin_for(reference.url) || state.verified?(reference)
+        state.count(:fetched_unpinned) if outside_trust?(reference, state)
         [result.bytes, result.content_type]
+      end
+
+      # Trusted templates: bytes fetched at render time without a pin or an integrity
+      # attribute are not part of a trust's digest, so `ReportRun` renders them untrusted.
+      # This Redmine's own images, fonts, media and stylesheets cannot run code in the frame
+      # and do not count; its scripts and frames do, as their bytes can change after the trust.
+      def outside_trust?(reference, state)
+        return false if policy.pin_for(reference.url) || state.verified?(reference)
+
+        !(reference.fetch_classification == :same_origin && OWN_ORIGIN_INERT.include?(reference.usage))
       end
 
       # PINNED BYTES (round 3, Jan 2026-12-17). A fetched file whose URL is pinned in

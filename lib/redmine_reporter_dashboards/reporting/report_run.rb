@@ -151,7 +151,8 @@ module RedmineReporterDashboards
       # Liquid is running. Re-rendering per output would double every query the template
       # makes, so the specs ride along instead.
       # `unpinned_assets`: the body inlines a fetched asset that no pin or integrity attribute
-      # fixes, so a trusted template's frame is not trusted for it (`Trust.frame_mode`).
+      # fixes and that can run code (`Resolver#outside_trust?`), so a trusted template's frame
+      # is not trusted for it (`Trust.frame_mode`).
       Section = Struct.new(:job, :body, :duration_ms, :charts, :unpinned_assets, keyword_init: true)
 
       # What a run answers. One shape whether it succeeded, failed or was refused, so a

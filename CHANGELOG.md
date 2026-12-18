@@ -13,8 +13,8 @@ template that can cover spent time.
 ### Trusted templates (2026-12-18)
 
 - **A report template can be trusted to run with its reader's own Redmine rights**, so its
-  scripts can open, read and submit Redmine pages as the reader, with Redmine's permissions
-  still applying. Off by default behind the new setting *Allow trusted templates*, which
+  scripts can open, read and submit Redmine pages as the reader, and with the REST API on use
+  the API with the reader's API key, with Redmine's permissions still applying. Off by default behind the new setting *Allow trusted templates*, which
   warns what it means. Administrators trust any template, project members with the new
   permission *Trust report templates* the templates of their own project. Any saved change or
   a move removes the trust unless the person who may trust confirms the changes; history,
@@ -22,6 +22,10 @@ template that can cover spent time.
   trusted what. Administrators choose per page visit to run a trusted report with their
   rights. Anonymous readers, share links, mail, schedules and PDF are unchanged. Migration 014
   adds the trust columns and history table and reverses with the others.
+
+### External hosts (2026-12-18)
+
+- **The asset host allowlist is now "External hosts", and this Redmine is never listed.** Under the Redmine asset policy, this Redmine's own https URLs are fetched without a line in the list; the list holds external hosts and pinned URLs only, and the settings page shows an example of each entry. When this Redmine's host name is not set, is not a host name or uses http, Redmine mode fetches nothing and the settings page says why.
 
 ### Reports render in their own Liquid environment (build AN, 2026-12-18)
 

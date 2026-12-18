@@ -127,6 +127,16 @@ other.example.org")) do
     assert_equal 3, [bundled, listed, more].uniq.size
   end
 
+  # Redmine and External fetch this Redmine's own https URLs without a host line, so its
+  # host name and protocol decide what a template loads like a host line does.
+  def test_a_new_host_name_or_protocol_leaves_the_trust_not_in_force
+    with_settings(protocol: 'https', host_name: 'redmine.example') { @template.trust!(@admin) }
+
+    assert with_settings(protocol: 'https', host_name: 'redmine.example') { @template.reload.trusted? }
+    assert_not with_settings(protocol: 'https', host_name: 'other.example') { @template.reload.trusted? }
+    assert_not with_settings(protocol: 'http', host_name: 'redmine.example') { @template.reload.trusted? }
+  end
+
   # ------------------------------------------------------------------ render time
 
   def test_a_section_that_inlined_an_unpinned_fetched_asset_is_never_trusted

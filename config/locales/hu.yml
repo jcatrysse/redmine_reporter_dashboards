@@ -155,7 +155,7 @@ hu:
   label_reporter_trusted_templates: "Megbízható sablonok engedélyezése"
   text_reporter_trusted_templates_info: "Kikapcsolva: egyetlen sablon sem fut az olvasója jogaival. A korábban adott bizalom megmarad, de figyelmen kívül marad."
   text_reporter_trusted_templates_warning: "A megbízható sablon az olvasó böngészőjében fut, az olvasó saját Redmine-munkamenetével. Elolvashat minden oldalt, amelyet az olvasó olvashat, és megváltoztathat mindent, amit az olvasó megváltoztathat, az olvasó megkérdezése nélkül. Csak akkor kapcsolja be, ha mindenkiben megbízik, aki sablonokat megbízhatóvá tehet: az adminisztrátorokban és a Jelentéssablonok megbízhatóvá tétele jogosultsággal rendelkező projekttagokban."
-  text_reporter_trusted_templates_sudo_mode_off: "A sudo mód ki van kapcsolva ebben a Redmine-ban. Bekapcsolt sudo móddal a Redmine újra kéri a jelszót, mielőtt egy API-kulcs, felhasználók, szerepkörök vagy beállítások megváltoznának, akkor is, ha egy megbízható sablon próbálja ezt egy adminisztrátor munkamenetével."
+  text_reporter_trusted_templates_sudo_mode_off: "A sudo mód ki van kapcsolva ebben a Redmine-ban. Bekapcsolt sudo móddal a Redmine újra kéri a jelszót, mielőtt egy API-kulcs, felhasználók, szerepkörök vagy beállítások megváltoznának, kivéve, ha a jelszót az elmúlt néhány percben megadták, a bejelentkezést is beleértve."
   label_reporter_template_trust: "Megbízható sablon"
   field_reporter_template_stays_trusted: "Megbízható marad"
   text_reporter_template_stays_trusted_info: "A mentés megszünteti a sablon megbízhatóságát, hacsak ez nincs bejelölve. Bejelölve először a megbízható verzió óta történt változásokat látja."

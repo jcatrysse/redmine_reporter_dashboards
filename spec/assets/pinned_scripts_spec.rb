@@ -238,6 +238,37 @@ module RedmineReporterDashboards
             .to eq([[1, 0], [1, 0], [1, 1]])
         end
 
+        # This Redmine's own image, font or stylesheet cannot run code in a trusted frame and its
+        # own origin is in the trust's digest; its own script can, and its bytes can change.
+        it "counts this Redmine's own script as fetched unpinned, and its own image and stylesheet not" do
+          answers = { '.png' => ["\x89PNG".b, 'image/png'], '.css' => ['p { color: red }', 'text/css'],
+                      '.js' => [PIN_LIBRARY, 'text/javascript'] }
+          fetcher = Class.new do
+            define_method(:fetch) do |reference|
+              bytes, type = answers.fetch(File.extname(reference.url))
+              Fetcher::Fetched.new(bytes: bytes, content_type: type, size: bytes.bytesize)
+            end
+          end.new
+          counts = lambda do |html, policy|
+            resolution = Resolver.new(policy: policy, local_store: LocalStore.new(roots: {}),
+                                      engine_capabilities: [:asset_inline], fetcher: fetcher, origin: origin)
+                                 .call(html)
+            expect(resolution.refusals).to eq([])
+            resolution.counts.values_at(:fetched, :fetched_unpinned)
+          end
+          own = 'https://redmine.example/projects/p/repository/raw'
+          redmine = Policy.new(mode: :redmine, origin: origin)
+
+          expect(counts.call(%(<img src="#{own}/logo.png"><link rel="stylesheet" href="#{own}/look.css">), redmine))
+            .to eq([2, 0])
+          expect(counts.call(%(<script src="#{own}/app.js"></script>), redmine)).to eq([1, 1])
+          expect(counts.call(%(<script src="#{own}/app.js" integrity="#{sri(PIN_LIBRARY)}"></script>), redmine))
+            .to eq([1, 0])
+          expect(counts.call('<img src="https://cdn.example/logo.png">',
+                             Policy.new(mode: :external, allowlist: %w[cdn.example], origin: origin)))
+            .to eq([1, 1])
+        end
+
         it "refuses a script whose bytes do not match the template's own integrity attribute" do
           resolution = resolve(%(<script src="#{PIN_URL}" integrity="#{sri(PIN_OTHER)}"></script>),
                                policy: policy_from('cdn.example'))

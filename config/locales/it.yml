@@ -155,7 +155,7 @@ it:
   label_reporter_trusted_templates: "Consenti modelli attendibili"
   text_reporter_trusted_templates_info: "Disattivato: nessun modello viene eseguito con i diritti del suo lettore. L'attendibilità concessa prima viene conservata, ma ignorata."
   text_reporter_trusted_templates_warning: "Un modello attendibile viene eseguito nel browser del lettore con la sessione Redmine del lettore stesso. Può leggere ogni pagina che il lettore può leggere e modificare tutto ciò che il lettore può modificare, senza chiederglielo. Attivalo solo se ti fidi di tutti coloro che possono rendere attendibili i modelli: gli amministratori e i membri del progetto con il permesso Rendere attendibili i modelli di report."
-  text_reporter_trusted_templates_sudo_mode_off: "La modalità sudo è disattivata in questo Redmine. Con la modalità sudo attiva, Redmine chiede di nuovo la password prima che vengano modificati una chiave API, utenti, ruoli o impostazioni, anche quando ci prova un modello attendibile con la sessione di un amministratore."
+  text_reporter_trusted_templates_sudo_mode_off: "La modalità sudo è disattivata in questo Redmine. Con la modalità sudo attiva, Redmine chiede di nuovo la password prima che vengano modificati una chiave API, utenti, ruoli o impostazioni, a meno che la password non sia stata inserita negli ultimi minuti, accesso compreso."
   label_reporter_template_trust: "Modello attendibile"
   field_reporter_template_stays_trusted: "Resta attendibile"
   text_reporter_template_stays_trusted_info: "Il salvataggio toglie l'attendibilità a questo modello, a meno che questa casella sia selezionata. Se selezionata, vengono prima mostrate le modifiche dalla versione attendibile."
