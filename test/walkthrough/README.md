@@ -23,6 +23,7 @@ again after a fix and compare.
 | `round1.mjs` | The workflows round 1 of the UX fixes changed (R steps), at 1366, 1024 and 400 px. |
 | `round2.mjs` | The workflows round 2 changed (S steps, N for Dutch): bulk menu and form, move, history, copy, import plan, schedule form, dashboard empty states, Administration. Its header lists every scenario with its role. |
 | `round3_seed.rb`, `round3.mjs` | Round 3 (U, P, Q, N steps): the "Tab manager" role without Settings (UX-30), pinned external scripts through the plugin settings and a real CDN fetch, `\| qr_code` from the starter gallery, the settings list in Dutch. The seed runs before every browser and width; P03 and P06 need the Redmine host to reach cdn.jsdelivr.net. |
+| `asset_policy_seed.rb`, `asset_policy.mjs` | The asset policy on the plugin settings' Scripts tab (Jan, 2026-12-18): each mode with an empty list, this Redmine's host, a third-party host and a pinned URL; saved, reloaded, then a report with four images (a file of this Redmine, a URL of this Redmine that is not a file, a listed host, a pinned URL) to show what the render did. In Dutch at the end. Needs the Redmine host to reach cdn.jsdelivr.net. |
 
 ## What it needs
 
