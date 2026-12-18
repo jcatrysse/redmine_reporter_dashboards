@@ -6,17 +6,24 @@
 //   WALK_URL=http://127.0.0.1:3000 WALK_REDMINE_DIR=/path/to/redmine WALK_OUT=tmp/asset_policy \
 //     node test/walkthrough/asset_policy.mjs
 //
+// Since Jan's decision of 2026-12-18 this Redmine's own https origin needs no list line, so the
+// walk runs on three own origins, set by the seed (WALK_ORIGIN): https, http and an unknown host
+// name. Over https on 127.0.0.1 the own URL that is not a file (B) is fetched and refused as a
+// loopback address, which is what an internal Redmine sees.
+//
 // The scenarios (admin; start: Administration » Plugins » Configure » Scripts tab):
-//   A00          the tab as it opens: the three mode labels and the two info lines
-//   <mode>-<list> for each mode (bundled, redmine, external) and each list (empty; only this
+//   A00          the tab as it opens: the three mode labels, the info lines and the example
+//   <mode>-<list> on the https origin, for each mode (bundled, redmine, external) and each list (empty; only this
 //                Redmine's host; only a third-party host; one pinned URL): choose the mode, type
 //                the list, Apply, open the Scripts tab again, reload; then Projects » Harbour »
 //                Settings » Reports and dashboards » "Asset policy images", and record which of
 //                its four images were drawn and which notices the report shows:
 //                A a file of this Redmine, B a URL of this Redmine that is not a file,
 //                C an image on the listed host, D the pinned URL.
-//   N01..N03     admin in Dutch: the collapsed notice, the unused-list notice and the own-host
-//                notice, then back to English.
+//   O-<origin>-<mode>-<list>  on the http and the unknown origin: Redmine and External with an
+//                empty list, External with a listed host, and the report for each.
+//   N01..N06     admin in Dutch: the unused-list notices, External with an empty list, and the
+//                own-host notices on http and on an unknown host name, then back to English.
 //
 // Renders are walked at the first width only: the width changes the page, not the render.
 // WALK_WIDTHS defaults to 1366,1024.
@@ -28,15 +35,19 @@ const OUT = process.env.WALK_OUT || 'tmp/asset_policy';
 const BROWSERS = (process.env.WALK_BROWSERS || 'chromium,firefox').split(',');
 const WIDTHS = (process.env.WALK_WIDTHS || '1366,1024').split(',').map(Number);
 const OWN_HOST = new URL(process.env.WALK_URL || 'http://127.0.0.1:3000').hostname;
+const OWN_HOST_PORT = new URL(process.env.WALK_URL || 'http://127.0.0.1:3000').host;
 const PIN = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72/1f601.png ' +
             'sha384-buN0x9REosD5b6Ebd61xho8LRKp7ReSOSoKbFUa5wwFjkg2T106vVOcR4nurybwj';
 const LISTS = { empty: '', own: OWN_HOST, third: 'cdn.jsdelivr.net', pin: PIN };
 const MODES = ['bundled', 'redmine', 'external'];
 
-function seed() {
+function seed(origin = 'https', keepLanguage = false) {
   const dir = process.env.WALK_REDMINE_DIR || '/opt/redmine70';
   const here = path.dirname(new URL(import.meta.url).pathname);
-  execSync(`bundle exec rails runner ${here}/asset_policy_seed.rb -e development`, { cwd: dir, stdio: 'inherit' });
+  execSync(`bundle exec rails runner ${here}/asset_policy_seed.rb -e development`,
+           { cwd: dir, stdio: 'inherit',
+             env: { ...process.env, WALK_ORIGIN: origin, WALK_HOST: OWN_HOST_PORT,
+                    WALK_KEEP_LANGUAGE: keepLanguage ? '1' : '' } });
 }
 
 // A menu link by its class where a person finds it (round3.mjs, without the phone flyout:
@@ -77,6 +88,7 @@ async function scriptsFacts(t) {
       policy: document.querySelector('#settings_asset_policy')?.value,
       labels: [...document.querySelectorAll('#settings_asset_policy option')].map(text),
       info: [...tab.querySelectorAll('em.info')].slice(0, 2).map(text),
+      example: [...tab.querySelectorAll('em.info code')].map(text),
       entries: [...tab.querySelectorAll('#reporter-asset-allowlist-entries tbody tr')].map(text),
       warnings: [...tab.querySelectorAll('.warning')].map(text)
     };
@@ -134,20 +146,38 @@ async function walk(t, render) {
       });
     }
   }
+  for (const origin of ['http', 'unknown']) {
+    await t.step(`O-${origin}`, `Own origin ${origin}`, async () => seed(origin));
+    for (const [mode, name] of [['redmine', 'empty'], ['external', 'empty'], ['external', 'third']]) {
+      const id = `O-${origin}-${mode}-${name}`;
+      await t.step(id, `${mode} with list ${name} on an ${origin} own origin`, async () => {
+        await openPluginSettings(t);
+        await saveScripts(t, mode, LISTS[name]);
+        await openScriptsTab(t);
+        await t.shot(id, `${mode} / ${name} on ${origin}`, await scriptsFacts(t));
+        if (render) await t.shot(`${id}-r`, `The report under ${mode} / ${name} on ${origin}`, await openReport(t));
+      });
+    }
+  }
+  await t.step('O-https', 'Own origin https again', async () => seed('https'));
   await t.step('N00', 'Admin in Dutch', async () => {
     await menuLink(t, 'my-account');
     await t.page.selectOption('#user_language', 'nl');
     await t.page.locator('#my_account_form input[type=submit]:visible').first().click();
     await t.settle();
   });
-  for (const [id, mode, list] of [['N01', 'redmine', ''], ['N02', 'bundled', LISTS.third], ['N03', 'redmine', LISTS.third]]) {
-    await t.step(id, `In Dutch: ${mode} / ${list || 'empty'}`, async () => {
+  for (const [id, mode, list, origin] of [['N01', 'redmine', '', 'https'], ['N02', 'bundled', LISTS.third, 'https'],
+                                          ['N03', 'redmine', LISTS.third, 'https'], ['N04', 'external', '', 'https'],
+                                          ['N05', 'redmine', '', 'http'], ['N06', 'external', '', 'unknown']]) {
+    await t.step(id, `In Dutch: ${mode} / ${list || 'empty'} on ${origin}`, async () => {
+      if (origin !== 'https') seed(origin, true);
       await openPluginSettings(t);
       await saveScripts(t, mode, list);
       await openScriptsTab(t);
       await t.shot(id, `In Dutch: ${mode} / ${list || 'empty'}`, await scriptsFacts(t));
     });
   }
+  await t.step('N98', 'Own origin https again', async () => seed('https', true));
   await t.step('N99', 'Back to English', async () => {
     await menuLink(t, 'my-account');
     await t.page.selectOption('#user_language', 'en');
