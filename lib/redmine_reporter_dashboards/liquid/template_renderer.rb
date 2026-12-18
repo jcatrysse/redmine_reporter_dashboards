@@ -2,6 +2,7 @@
 
 require_relative 'execution_policy'
 require_relative 'filters'
+require_relative 'isolated_environment'
 require_relative 'output_escaping'
 require_relative 'render_context'
 
@@ -295,9 +296,13 @@ module RedmineReporterDashboards
         # ESCAPE BY DEFAULT is applied HERE, to the parsed tree, so that no render path can
         # reach a template that was not marked: `OutputEscaping` explains the seam and why it is
         # not `Context#global_filter`.
-        OutputEscaping.mark!(
-          ::Liquid::Template.parse(source.to_s, error_mode: policy.error_mode, line_numbers: true)
-        )
+        #
+        # AGAINST THIS PLUGIN'S OWN ENVIRONMENT, never the process-wide one other plugins
+        # register into (`IsolatedEnvironment`).
+        template = ::Liquid::Template.parse(source.to_s, error_mode: policy.error_mode,
+                                                         line_numbers: true,
+                                                         **IsolatedEnvironment.parse_options)
+        OutputEscaping.mark!(IsolatedEnvironment.verify_tags!(template))
       rescue ::Liquid::SyntaxError => e
         # An authoring mistake, and it is worth its own code: a syntax error is fixed by
         # the person editing the template, and telling them "the render failed" when the
@@ -317,7 +322,7 @@ module RedmineReporterDashboards
         return if self.class.escaping_verified?
 
         probe = parse('{{ x }}')
-        context = ::Liquid::Context.new([{ 'x' => '<' }], {}, {}, true)
+        context = IsolatedEnvironment.context([{ 'x' => '<' }], {}, true, nil)
         printed = probe.is_a?(Failure) ? nil : probe.render!(context)
         # Both passes must have happened: pass 1 printed a token, not the value; pass 2 made it
         # `&lt;`.
@@ -337,10 +342,10 @@ module RedmineReporterDashboards
         end
       end
 
-      # Positional, because that is the signature Liquid 4 and Liquid 5 share. The
-      # fourth argument is `rethrow_errors` and it is the whole of "errors never enter
-      # the document"; the fifth is the per-render resource limits, which is the only
-      # non-global channel either version offers.
+      # Positional, as `Liquid::Context.new` is on Liquid 4 and 5 (`IsolatedEnvironment.context`
+      # adds this plugin's environment). The `true` is `rethrow_errors` and it is the whole of
+      # "errors never enter the document"; the last argument is the per-render resource
+      # limits, which is the only non-global channel either version offers.
       def build_context(assigns, registers, budget, render_context)
         all_registers = registers.dup
         all_registers[Budget::REGISTER_KEY] = budget
@@ -353,9 +358,8 @@ module RedmineReporterDashboards
         # `Environment.default` on 5) and another plugin may set it; the register wins on both.
         all_registers[:file_system] = NO_PARTIALS
 
-        ::Liquid::Context.new(
+        IsolatedEnvironment.context(
           [stringify(assigns)],
-          {},
           all_registers,
           true,
           policy.resource_limits

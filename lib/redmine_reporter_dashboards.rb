@@ -395,6 +395,13 @@ module RedmineReporterDashboards
     Rails.logger.warn("[reporter_dashboards] load_patches failed: #{e.message}")
   end
 
+  # Into this plugin's own Liquid environment, not the process-wide registry other plugins
+  # parse with (`Liquid::IsolatedEnvironment`).
+  def register_liquid_tag(name, klass)
+    require File.join(lib_root, 'redmine_reporter_dashboards/liquid/isolated_environment')
+    RedmineReporterDashboards::Liquid::IsolatedEnvironment.register_tag(name, klass)
+  end
+
   # Primary Liquid tag name; the legacy name is kept as a backward-compatible
   # alias so report templates written against the old plugin keep working.
   TAG_NAME = 'sql_aggregate'
@@ -415,8 +422,8 @@ module RedmineReporterDashboards
     return unless defined?(::Liquid::Tag)
 
     require File.join(lib_root, 'sql_aggregation/liquid_aggregate_tag')
-    Compat.register_liquid_tag(TAG_NAME, SqlAggregation::LiquidAggregateTag)
-    Compat.register_liquid_tag(TAG_ALIAS, SqlAggregation::LiquidAggregateTag)
+    register_liquid_tag(TAG_NAME, SqlAggregation::LiquidAggregateTag)
+    register_liquid_tag(TAG_ALIAS, SqlAggregation::LiquidAggregateTag)
   rescue => e
     Rails.logger.warn("[reporter_dashboards] sql_aggregate tag registration failed: #{e.message}")
   end
@@ -433,7 +440,7 @@ module RedmineReporterDashboards
     return unless defined?(::Liquid::Tag)
 
     require File.join(lib_root, 'sql_aggregation/liquid_version_rollup_tag')
-    Compat.register_liquid_tag(VERSION_ROLLUP_TAG_NAME, SqlAggregation::LiquidVersionRollupTag)
+    register_liquid_tag(VERSION_ROLLUP_TAG_NAME, SqlAggregation::LiquidVersionRollupTag)
   rescue => e
     Rails.logger.warn("[reporter_dashboards] version_rollup tag registration failed: #{e.message}")
   end
@@ -450,7 +457,7 @@ module RedmineReporterDashboards
     return unless defined?(::Liquid::Tag)
 
     require File.join(lib_root, 'version_mapping/liquid_version_map_tag')
-    Compat.register_liquid_tag(VERSION_MAP_TAG_NAME, VersionMapping::LiquidVersionMapTag)
+    register_liquid_tag(VERSION_MAP_TAG_NAME, VersionMapping::LiquidVersionMapTag)
   rescue => e
     Rails.logger.warn("[reporter_dashboards] geo_version_map tag registration failed: #{e.message}")
   end
@@ -465,8 +472,8 @@ module RedmineReporterDashboards
     return unless defined?(::Liquid::Tag)
 
     require File.join(lib_root, 'redmine_reporter_dashboards/liquid/tags/chart_tag')
-    Compat.register_liquid_tag(CHART_TAG_NAME,
-                               RedmineReporterDashboards::Liquid::Tags::ChartTag)
+    register_liquid_tag(CHART_TAG_NAME,
+                        RedmineReporterDashboards::Liquid::Tags::ChartTag)
   rescue => e
     Rails.logger.warn("[reporter_dashboards] chart tag registration failed: #{e.message}")
   end
@@ -476,8 +483,8 @@ module RedmineReporterDashboards
     return unless defined?(::Liquid::Tag)
 
     require File.join(lib_root, 'redmine_reporter_dashboards/liquid/tags/mermaid_tag')
-    Compat.register_liquid_tag(MERMAID_TAG_NAME,
-                               RedmineReporterDashboards::Liquid::Tags::MermaidTag)
+    register_liquid_tag(MERMAID_TAG_NAME,
+                        RedmineReporterDashboards::Liquid::Tags::MermaidTag)
   rescue => e
     Rails.logger.warn("[reporter_dashboards] mermaid tag registration failed: #{e.message}")
   end

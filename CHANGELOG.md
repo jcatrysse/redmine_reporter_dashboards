@@ -10,6 +10,20 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Reports render in their own Liquid environment (build AN, 2026-12-18)
+
+- **Filters and tags another plugin adds to Liquid no longer change a report.** The RedmineUP
+  plugins (through the `redmineup` gem) replace several of Liquid's own filters for every
+  template in Redmine, among them `first`, `sort`, `where`, `concat`, `default`, `round`,
+  `ceil`, `floor` and `modulo`. Reports, widgets, previews, the test list and mails now parse
+  and render with Liquid's standard filters and tags plus this plugin's own, and nothing else,
+  so a template gives the same output with or without other plugins installed. A filter or tag
+  that only another plugin provides is now an unknown filter or tag here, and the lint panel
+  says so before you render.
+- **This plugin's tags stay out of other plugins' templates** where Liquid 5.5 or newer is
+  installed. With Liquid 4, which the RedmineUP plugins require, Liquid offers no way to keep
+  them private, so they are still registered for every template, as before.
+
 ### Usability fixes, round 4
 
 - **A report with accents, euro signs or dashes renders as fast as one without.** One

@@ -1648,7 +1648,7 @@ it. Four checks stop the faults that only show up when a report renders:
 | Finding | What it means | Write instead |
 |---|---|---|
 | `liquid.parse_error` | The template does not parse the way reports are rendered (strict mode), so the render stops and there is no document. The line is the parser's. | Fix the construct it names |
-| `liquid.unknown_filter` | `{{ x \| nl2br }}`: a filter neither Liquid nor this plugin has. Filters are strict, so the whole report fails at that line. | `newline_to_br`; the panel suggests the nearest name |
+| `liquid.unknown_filter` | `{{ x \| nl2br }}`: a filter neither Liquid nor this plugin has. A filter another plugin adds to Liquid does not count: reports render with Liquid's standard filters and this plugin's only. Filters are strict, so the whole report fails at that line. | `newline_to_br`; the panel suggests the nearest name |
 | `liquid.unknown_accessor` | `issue.assigned_to`: not on the issue drop. It renders as nothing, silently, and every figure built on it is wrong. | `issue.assignee`; the drop reference lists what exists |
 | `liquid.contains_reference` | `{% if closed_statuses contains issue.status %}`: `contains` compares with the object itself, and `issue.status` is never equal to a name or an id, so this is false for every issue. | `closed_names contains issue.status.name`, or `closed_ids contains issue.status_id` |
 

@@ -1826,6 +1826,17 @@ refuses to resolve and the whole application will not start — not just that pl
 so a fresh `bundle install` reproduces it. `redmine_contacts_helpdesk` depends on contacts and
 goes with it.
 
+**WITH THE REDMINEUP PLUGINS INSTALLED, REDMINE 7.0 RUNS LIQUID 4.0.4, NOT 5.14.** Measured
+2026-12-18 (build AN) on the combined GEOxyz set: `redmineup` 1.1.19 declares
+`liquid (> 4.0, < 5.0)`, so the bundle resolves 4.0.4, while a plain install resolves 5.14.x.
+The same gem registers seven filter modules with `Template.register_filter` at require time
+(overriding `first`, `sort`, `where`, `concat`, `default`, `round`, `ceil`, `floor`,
+`modulo`) and prepends a private `to_number` into `StandardFilters`. That is why this plugin
+parses and renders in `Liquid::IsolatedEnvironment`, and why that class has a Liquid 4 path:
+the path the production combination takes is the one without `Liquid::Environment`. A
+"green on 5.14" for anything Liquid-shaped says nothing about that installation; run
+`spec_liquid` on 4.0.4 too (§2c).
+
 **`redmine_questions` CHANGES `transliterate` FOR THE WHOLE PROCESS, FROM ITS `en.yml`.**
 It ships an `i18n.transliterate.rule` mapping Cyrillic characters — inside `en.yml`, and also
 cs/de/hu/it/pt-BR/zh. I18n merges locale files, so the rule is global and

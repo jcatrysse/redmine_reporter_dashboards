@@ -172,7 +172,7 @@ module RedmineReporterDashboards
               'never reached'
             end
           end
-          ::Liquid::Template.register_tag('rrd_spec_slow', slow_tag)
+          IsolatedEnvironment.register_tag('rrd_spec_slow', slow_tag)
 
           policy = ExecutionPolicy.widget(deadline_ms: 0)
           result = described_class.new(policy: policy)
@@ -191,7 +191,7 @@ module RedmineReporterDashboards
               ''
             end
           end
-          ::Liquid::Template.register_tag('rrd_spec_probe', probe_tag)
+          IsolatedEnvironment.register_tag('rrd_spec_probe', probe_tag)
 
           described_class.new(policy: ExecutionPolicy.report)
                         .render('{% rrd_spec_probe %}', render_context: render_context)
@@ -261,7 +261,7 @@ module RedmineReporterDashboards
               ''
             end
           end
-          ::Liquid::Template.register_tag('rrd_spec_ctx', probe)
+          IsolatedEnvironment.register_tag('rrd_spec_ctx', probe)
 
           actor = Struct.new(:login).new('jsmith')
           context = RenderContext.new(actor: actor)
@@ -292,7 +292,7 @@ module RedmineReporterDashboards
               ''
             end
           end
-          ::Liquid::Template.register_tag('rrd_spec_budget_ctx', probe)
+          IsolatedEnvironment.register_tag('rrd_spec_budget_ctx', probe)
 
           context = RenderContext.new(actor: Struct.new(:login).new('jsmith'))
           expect(context.budget).to equal(Budget::NULL)
@@ -337,6 +337,125 @@ module RedmineReporterDashboards
 
           expect(result).to be_success
           expect(result.body).to eq('[]')
+        end
+      end
+
+      # BUILD AN (2026-12-18). The `redmineup` gem behind the RedmineUP plugins registers
+      # filter modules process-wide, overriding Liquid's own `first`, `sort`, `where`,
+      # `round` and others, and any plugin can register a tag the same way. A render here
+      # reads none of it: it parses and renders in `IsolatedEnvironment`.
+      describe 'what other plugins register process-wide' do
+        around do |example|
+          ForeignLiquid.install!
+          ForeignLiquid.active = true
+          example.run
+        ensure
+          ForeignLiquid.active = false
+        end
+
+        it 'renders Liquid\'s own `first`, not a global override of it' do
+          result = render('{{ list | first }}', assigns: { 'list' => %w[a b] })
+
+          expect(result).to be_success
+          expect(result.body).to eq('a')
+        end
+
+        it 'does not offer a filter only another plugin registered' do
+          result = render('{{ "a" | rrd_spec_foreign }}')
+
+          expect(result).to be_failure
+          expect(result.detail).to include('rrd_spec_foreign')
+        end
+
+        it 'refuses a tag only another plugin registered, nested or not, at its line' do
+          result = render("a\n{% if true %}{% for i in (1..2) %}{% rrd_spec_foreign_tag %}" \
+                          '{% endfor %}{% endif %}')
+
+          expect(result).to be_failure
+          expect(result.code).to eq(:syntax_error)
+          expect(result.detail).to include("Unknown tag 'rrd_spec_foreign_tag'")
+          expect(result.line).to eq(2)
+        end
+
+        # A global override of one of Liquid's own tags. With an Environment the render
+        # simply never sees it; without one the parser can only read the global registry,
+        # so the override is refused rather than run.
+        it 'never runs a global override of one of Liquid\'s own tags' do
+          result = ForeignLiquid.with_global_tag('comment', ForeignLiquid::BLOCK) do
+            render('a{% comment %}hidden{% endcomment %}b')
+          end
+
+          expect(result.success? ? result.body : '').not_to include('FOREIGN')
+          if Compat.liquid_environments?
+            expect(result).to be_success
+            expect(result.body).to eq('ab')
+          else
+            expect(result).to be_failure
+            expect(result.detail).to include("Unknown tag 'comment'")
+          end
+        end
+
+        it 'still renders the standard tags and this plugin\'s own' do
+          IsolatedEnvironment.register_tag('rrd_spec_own', ForeignLiquid::OWN_TAG)
+
+          result = render('{% assign n = 2 %}{% if n > 1 %}{% rrd_spec_own %}{% endif %}' \
+                          '{% for i in (1..2) %}{{ i }}{% endfor %}{% raw %}{{ x }}{% endraw %}')
+
+          expect(result).to be_success
+          expect(result.body).to eq('own12{{ x }}')
+        end
+      end
+    end
+
+    # What another plugin registers process-wide, as the spec above needs it. Liquid offers
+    # no way to unregister a filter, so the module is registered once per process and its
+    # override only answers while `active`; outside the examples above it is Liquid's own.
+    module ForeignLiquid
+      class << self
+        attr_accessor :active
+
+        def install!
+          return if @installed
+
+          ::Liquid::Template.register_filter(FILTERS)
+          ::Liquid::Template.register_tag('rrd_spec_foreign_tag', TAG)
+          @installed = true
+        end
+
+        def with_global_tag(name, klass)
+          previous = ::Liquid::Template.tags[name]
+          ::Liquid::Template.register_tag(name, klass)
+          yield
+        ensure
+          ::Liquid::Template.register_tag(name, previous)
+        end
+      end
+
+      FILTERS = Module.new do
+        def first(*args)
+          ForeignLiquid.active ? 'X' : super
+        end
+
+        def rrd_spec_foreign(_input)
+          'foreign'
+        end
+      end
+
+      TAG = Class.new(::Liquid::Tag) do
+        def render(_context)
+          'FOREIGN'
+        end
+      end
+
+      BLOCK = Class.new(::Liquid::Block) do
+        def render(_context)
+          'FOREIGN'
+        end
+      end
+
+      OWN_TAG = Class.new(::Liquid::Tag) do
+        def render(_context)
+          'own'
         end
       end
     end

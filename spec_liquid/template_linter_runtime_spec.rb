@@ -60,6 +60,22 @@ module RedmineReporterDashboards
         expect(findings('{{ x | newline_to_br }}', 'liquid.unknown_filter')).to eq([])
       end
 
+      # Build AN: what another plugin registers process-wide is not a filter here, because
+      # the renderer does not see it either (`Liquid::IsolatedEnvironment`).
+      it 'flags a filter only another plugin registered globally, which the renderer refuses' do
+        foreign = Module.new do
+          def rrd_lint_foreign(input)
+            input
+          end
+        end
+        ::Liquid::Template.register_filter(foreign)
+        renderer = Liquid::TemplateRenderer.new(policy: Liquid::ExecutionPolicy.preview)
+        context  = Liquid::RenderContext.new(actor: Object.new)
+
+        expect(renderer.render('{{ "a" | rrd_lint_foreign }}', render_context: context)).to be_failure
+        expect(findings('{{ x | rrd_lint_foreign }}', 'liquid.unknown_filter').length).to eq(1)
+      end
+
       it 'does not flag every filter the plugin ships' do
         names = Liquid::Filters::OWNED.keys - Liquid::Filters::REMOVED.keys
         body  = names.map { |name| "{{ x | #{name} }}" }.join("\n")

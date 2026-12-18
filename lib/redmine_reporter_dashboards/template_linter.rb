@@ -1119,19 +1119,21 @@ module RedmineReporterDashboards
                       syntax_check: runtime_syntax_check, pinned_script: runtime_pinned_script)
       end
 
-      # Every name the renderer will accept as a filter: Liquid's own, this plugin's owned
-      # modules (added per render, `Filters.modules`) and whatever another plugin registered
-      # globally, which Liquid answers through the strainer class. nil — not an empty set —
-      # when Liquid is not the real gem or one of the modules is not loaded, because an empty
-      # set would call every filter in the template unknown.
+      # Every name the renderer will accept as a filter: Liquid's own and this plugin's owned
+      # modules (added per render, `Filters.modules`), asked of the strainer class the render
+      # uses. Not what another plugin registered globally: the renderer does not see that
+      # either (`Liquid::IsolatedEnvironment`). nil — not an empty set — when Liquid is not
+      # the real gem or one of the modules is not loaded, because an empty set would call
+      # every filter in the template unknown.
       def runtime_filters
         return nil unless defined?(::Liquid::StandardFilters) &&
                           ::Liquid::StandardFilters.respond_to?(:public_instance_methods)
         return nil unless defined?(::Liquid::Context) && ::Liquid::Context.method_defined?(:strainer)
 
+        require_relative 'liquid/isolated_environment'
         modules = RedmineReporterDashboards::Liquid::Filters.modules
         names = ([::Liquid::StandardFilters] + modules).flat_map { |mod| mod.public_instance_methods.map(&:to_s) }
-        strainer = ::Liquid::Context.new.strainer.class
+        strainer = RedmineReporterDashboards::Liquid::IsolatedEnvironment.strainer_class(modules)
         FilterSet.new(names, strainer.respond_to?(:invokable?) ? strainer : nil)
       end
 

@@ -106,27 +106,30 @@ module RedmineReporterDashboards
       false
     end
 
-    # Where a Liquid tag is registered. A LIQUID divergence, not a Rails one, but the same
-    # rule applies: one home.
+    # Whether Liquid has environments. LIQUID divergences, not Rails ones, but the same rule
+    # applies: one home. `Liquid::IsolatedEnvironment` is what branches on these.
     #
-    #   Liquid 5.5+   `Liquid::Environment.default.register_tag`. `Template.register_tag`
-    #                 still works there, but only as a wrapper that calls exactly this and
-    #                 prints "[DEPRECATION] Template.register_tag is deprecated" (5.14.0,
-    #                 which Redmine 7.0 resolves to, prints it at every boot), and the
-    #                 deprecation names Liquid 6 as the release that drops it.
-    #   Liquid 4.x,   HAVE NO Environment; `Template.register_tag` is the only way.
-    #   5.0 .. 5.4
+    #   Liquid 5.5+   `Liquid::Environment`: a parse and a render can name their own tags
+    #                 and filters, so this plugin keeps a private one.
+    #   Liquid 4.x,   no Environment: tags live in `Template.tags` only, and a strainer is
+    #   5.0 .. 5.4    built from the global one.
     #
-    # Same registry either way: `Template.parse` without an `environment:` option parses
-    # against `Environment.default`, which is how the renderer parses, so a tag registered
-    # here is the tag the renderer sees. Asked with `respond_to?` rather than of
-    # `Liquid::VERSION`, because which object answers is what the versions differ on.
-    def self.register_liquid_tag(name, klass)
-      if defined?(::Liquid::Environment) && ::Liquid::Environment.respond_to?(:default)
-        ::Liquid::Environment.default.register_tag(name, klass)
-      else
-        ::Liquid::Template.register_tag(name, klass)
-      end
+    # Asked with `respond_to?` rather than of `Liquid::VERSION`, because which object answers
+    # is what the versions differ on.
+    def self.liquid_environments?
+      defined?(::Liquid::Environment) && ::Liquid::Environment.respond_to?(:build)
+    end
+
+    # Without environments the parser reads `Template.tags` and nothing else, so a tag this
+    # plugin parses has to be registered there. On 5.5+ it is not called: `Template.register_tag`
+    # writes `Environment.default` there and prints a deprecation at every boot.
+    def self.register_global_liquid_tag(name, klass)
+      ::Liquid::Template.register_tag(name, klass)
+    end
+
+    # The class a strainer is built from: `Strainer` on 4.x, `StrainerTemplate` from 5.0.
+    def self.liquid_strainer_root
+      defined?(::Liquid::StrainerTemplate) ? ::Liquid::StrainerTemplate : ::Liquid::Strainer
     end
 
     # Rails 7.2 moved the schema cache from the connection to the pool. Asked with
