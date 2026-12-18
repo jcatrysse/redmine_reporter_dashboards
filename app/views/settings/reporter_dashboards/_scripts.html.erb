@@ -19,7 +19,12 @@
     <label for="settings_asset_allowlist"><%= l(:label_reporter_asset_allowlist) %></label>
     <%= text_area_tag('settings[asset_allowlist]', raw_allowlist,
                       rows: 4, cols: 40, id: 'settings_asset_allowlist') %>
-    <em class="info"><%= l(:text_reporter_asset_allowlist_info) %></em>
+    <%# The example is syntax, the same in every language: a host line and a pinned URL. %>
+    <em class="info">
+      <%= l(:text_reporter_asset_allowlist_info) %><br>
+      <code>cdn.example.com</code><br>
+      <code>https://cdn.example.com/lib.js sha384-AbC123...</code>
+    </em>
   </p>
 
   <%# PER ENTRY, WHETHER IT IS PINNED (round 3). Read from the POLICY, so an entry that was
@@ -78,32 +83,33 @@
     <em class="info"><%= l(:text_reporter_asset_max_bytes_info) %></em>
   </p>
 
-<% if policy.collapsed? %>
-  <div class="warning">
-    <%= l(policy.pins.empty? ? :text_reporter_asset_policy_collapsed : :text_reporter_asset_policy_collapsed_pins,
-          mode: l(:"label_reporter_asset_policy_name_#{policy.mode}")) %>
-  </div>
-<% end %>
-
-<%# Bundled fetches nothing, so a saved list is kept but has no effect (Jan, 2026-12-18). %>
-<% if policy.mode == :bundled && (policy.allowlist.any? || policy.pins.any?) %>
-  <div class="warning" id="reporter-asset-allowlist-unused">
-    <%= l(:text_reporter_asset_allowlist_unused) %>
-  </div>
-<% end %>
-
-<%# Under Redmine only this Redmine's own URLs are fetched, and only when its host is listed:
-    the list stays explicit, so the host is named here rather than added (policy.rb). %>
-<%# Only https is fetched, so over http listing the host does not help either (fetcher.rb). %>
-<% own_origin = RedmineReporterDashboards.asset_origin; own_host = own_origin.host %>
-<% if policy.effective_mode == :redmine && own_host && own_origin.scheme != RedmineReporterDashboards::Assets::Policy::FETCH_SCHEME %>
+<%# This Redmine's own URLs need no line in the list (Jan, 2026-12-18), but they are fetched only
+    when its host name is a host name and it is served over https (policy.rb). Under Redmine
+    that is everything the mode does; under External the listed hosts still count. %>
+<% problem = policy.own_origin_problem %>
+<% if policy.mode != :bundled && problem == :http %>
   <div class="warning" id="reporter-asset-own-host-http">
-    <%= l(:text_reporter_asset_own_host_http) %>
+    <%= l(policy.mode == :redmine ? :text_reporter_asset_own_host_http : :text_reporter_asset_own_host_http_external) %>
   </div>
-<% elsif policy.effective_mode == :redmine && own_host.to_s.match?(RedmineReporterDashboards::Assets::Policy::HOST_RE) &&
-         !policy.allows_host?(own_host) %>
+<% elsif policy.mode != :bundled && problem == :unknown %>
   <div class="warning" id="reporter-asset-own-host-missing">
-    <%= l(:text_reporter_asset_own_host_missing, host: own_host) %>
+    <%= l(policy.mode == :redmine ? :text_reporter_asset_own_host_missing : :text_reporter_asset_own_host_missing_external,
+          setting: [l(:label_administration), l(:label_settings), l(:label_general), l(:setting_host_name)].join(' » ')) %>
+  </div>
+<% end %>
+
+<%# Under External an empty list fetches nothing external; with the own URLs unusable as well,
+    nothing at all, and the mode works as Bundled (policy.rb, `collapsed?`). %>
+<% if policy.mode == :external && policy.allowlist.empty? && policy.pins.empty? %>
+  <div class="warning" id="reporter-asset-external-empty">
+    <%= l(policy.collapsed? ? :text_reporter_asset_policy_collapsed : :text_reporter_asset_external_empty) %>
+  </div>
+<% end %>
+
+<%# Only External uses the list, so under the other two a saved list is kept but has no effect. %>
+<% if policy.mode != :external && (policy.allowlist.any? || policy.pins.any?) %>
+  <div class="warning" id="reporter-asset-allowlist-unused">
+    <%= l(policy.mode == :bundled ? :text_reporter_asset_allowlist_unused : :text_reporter_asset_allowlist_unused_redmine) %>
   </div>
 <% end %>
 

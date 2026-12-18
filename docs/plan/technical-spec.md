@@ -913,7 +913,7 @@ only if the reference is remote **and** policy permits.
 | Value | Local files | Same-origin Redmine URLs | Third-party URLs |
 |---|---|---|---|
 | `:bundled` (default) | inline / upload | **rewritten to the on-disk file** and inlined; never fetched | **refused** → `Failure(:asset_unresolved)` naming the URL |
-| `:redmine` | inline / upload | fetched from an **allowlisted** internal base URL over `:asset_http` | refused |
+| `:redmine` | inline / upload | fetched from **this install's own origin** (`Setting.protocol` + `Setting.host_name`, https only, never listed; Jan, 2026-12-18) over `:asset_http` | refused |
 | `:external` | inline / upload | as `:redmine` | fetched, **allowlist-only** |
 
 `:bundled` is what R9 depends on: the default install renders correctly with the renderer's
@@ -954,10 +954,18 @@ one where it is narrower.**
    just as easily and there is no case left where giving the renderer the network buys anything.
    The capability stays in the vocabulary — an engine may still declare it, and an operator has
    to be able to read that the model exists.
-2. **An empty allowlist collapses `:redmine` as well as `:external`.** The text says it of
-   `:external`. Extending it costs nothing: under `:bundled` a same-origin reference is rewritten
-   to the file on disk, which is better than fetching it. `Policy#collapsed?` exists so the
-   settings page can say the switch did nothing, rather than leaving an operator to believe it.
+2. **A mode that can fetch nothing collapses to `:bundled`.** Superseded on 2026-12-18 (Jan):
+   until then an empty allowlist collapsed `:redmine` as well, and the own host had to be
+   listed. Now this install's own origin is taken from `Setting.protocol` and
+   `Setting.host_name` and is never listed; the allowlist ("External hosts") holds third-party
+   hosts and pinned URLs only and is used only by `:external`. `:redmine` collapses when that
+   origin cannot be fetched (host name unknown or not a host name, or not https);
+   `:external` collapses when that holds **and** the list has no host and no pin, which is the
+   paragraph above's empty-allowlist rule. An `:external` policy with an empty list and a
+   usable own origin fetches this install's URLs only. `Policy#collapsed?` and
+   `Policy#own_origin_problem` exist so the settings page can say which case applies. The
+   fetcher's other conditions are unchanged, so an own host that resolves to a private or
+   loopback address is still refused at fetch time.
 3. **A stylesheet's OWN references are resolved before it is embedded.** §5.1's table is about
    references in the document; CSS carries its own (`url()`, `@import`), and embedding a
    stylesheet verbatim hands every one of them to the engine as a live URL — which under

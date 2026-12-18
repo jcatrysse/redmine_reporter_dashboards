@@ -239,7 +239,7 @@ module RedmineReporterDashboards
                         'Redmine host reaching the internet, and the file may change under the ' \
                         'report. An administrator can pin this exact URL with its hash in ' \
                         'the plugin settings (Administration, Plugins, Redmine Reporter Dashboards ' \
-                        'plugin, asset host allowlist), or use the bundled library instead')
+                        'plugin, External scripts, External hosts), or use the bundled library instead')
     ].freeze
 
     # FR-19 / INV-9, matched structurally rather than by pattern (see

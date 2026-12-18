@@ -109,9 +109,11 @@ module RedmineReporterDashboards
       # `:asset_unresolved`, which is INV-5's shape rather than an exception escaping into
       # a render.
       def fetch(reference)
-        unless policy.fetch_allowed?(reference.fetch_classification, reference.host, reference.url)
-          return refuse(policy.may_fetch?(reference.fetch_classification) ? :not_allowlisted : :policy,
-                        reference)
+        classification = reference.fetch_classification
+        unless policy.fetch_allowed?(classification, reference.host, reference.url)
+          # The own origin is never listed, so a refusal of it is the policy's, not the list's.
+          listable = policy.may_fetch?(classification) && classification != :same_origin
+          return refuse(listable ? :not_allowlisted : :policy, reference)
         end
         return refuse(:scheme, reference) unless reference.scheme == Policy::FETCH_SCHEME
 

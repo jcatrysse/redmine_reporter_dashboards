@@ -225,7 +225,7 @@ module RedmineReporterDashboards
   # who turns egress OFF would keep the old policy until a restart, which is the wrong
   # direction for a security setting to be slow in.
   def asset_policy(logger: nil)
-    Assets::Policy.from_settings(plugin_settings, logger: logger || safe_logger)
+    Assets::Policy.from_settings(plugin_settings, logger: logger || safe_logger, origin: asset_origin)
   end
 
   # --- FR-27: which engine this installation renders with -----------------------------
@@ -307,7 +307,8 @@ module RedmineReporterDashboards
       local_store: asset_store(mappers: mappers),
       engine_capabilities: engine_capabilities,
       fetcher: (Assets::Fetcher.new(policy: policy, logger: log) if asset_fetch_possible?(policy)),
-      origin: asset_origin,
+      # The origin the policy judges by, so "same-origin" means one thing to both.
+      origin: policy.origin,
       logger: log
     )
   end

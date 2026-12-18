@@ -169,7 +169,7 @@ module RedmineReporterDashboards
           [[:bundled, 'https://cdn.example/logo.png', []],
            [:redmine, 'https://redmine.example/live.png', [:inline]],
            [:external, 'https://cdn.example/logo.png', [:inline]]].each do |mode, url, expected|
-            policy = Policy.new(mode: mode, allowlist: %w[cdn.example redmine.example])
+            policy = Policy.new(mode: mode, allowlist: %w[cdn.example], origin: origin)
             result = resolver(policy: policy, fetcher: StubFetcher.new,
                               capabilities: %i[asset_inline asset_upload asset_http])
                      .call(%(<img src="#{url}">))
@@ -332,8 +332,8 @@ module RedmineReporterDashboards
 
       # ------------------------------------------------------------------
       describe ':redmine and :external' do
-        it ':redmine fetches an allowlisted same-origin URL and refuses a third-party one' do
-          policy = Policy.new(mode: :redmine, allowlist: %w[redmine.example])
+        it ':redmine fetches a same-origin URL without listing its host, and refuses a third-party one' do
+          policy = Policy.new(mode: :redmine, origin: origin)
           fetcher = StubFetcher.new
           result = resolver(policy: policy, fetcher: fetcher).call(
             '<img src="https://redmine.example/live/chart.png">' \
@@ -342,6 +342,31 @@ module RedmineReporterDashboards
 
           expect(fetcher.asked).to eq(['https://redmine.example/live/chart.png'])
           expect(result.refused_urls).to eq(['https://third.example/x.png'])
+        end
+
+        it ':external with an empty list fetches the own origin and refuses every third-party URL' do
+          fetcher = StubFetcher.new
+          result = resolver(policy: Policy.new(mode: :external, origin: origin), fetcher: fetcher).call(
+            '<img src="https://redmine.example/live/chart.png"><img src="https://cdn.example/x.png">'
+          )
+
+          expect(fetcher.asked).to eq(['https://redmine.example/live/chart.png'])
+          expect(result.refused_urls).to eq(['https://cdn.example/x.png'])
+          expect(result.refusals.first.reason).to include('the host is not in asset_allowlist (cdn.example)')
+        end
+
+        it ':external over http refuses the own origin, saying why, and fetches a listed host' do
+          http = Origin.from_settings('http', 'redmine.example')
+          fetcher = StubFetcher.new
+          result = described_class.new(policy: Policy.new(mode: :external, allowlist: %w[cdn.example], origin: http),
+                                       local_store: store, engine_capabilities: [:asset_inline],
+                                       fetcher: fetcher, origin: http, logger: logger)
+                                  .call(%(<img src="#{local('missing.png')}"><img src="https://cdn.example/ok.png">))
+
+          expect(fetcher.asked).to eq(['https://cdn.example/ok.png'])
+          expect(result.refused_urls).to eq([local('missing.png')])
+          expect(result.refusals.first.reason)
+            .to include('this Redmine uses http (Setting.protocol) and only https is fetched, so its own URLs are not fetched')
         end
 
         it ':external fetches an allowlisted third-party URL only' do

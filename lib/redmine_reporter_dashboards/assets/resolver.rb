@@ -97,6 +97,12 @@ module RedmineReporterDashboards
       # circular import is a degradation rather than a stack overflow.
       MAX_CSS_DEPTH = 3
 
+      # Why this Redmine's own URLs may not be fetched, per `Policy#own_origin_problem`.
+      OWN_ORIGIN_CAUSES = {
+        unknown: "this Redmine's host name (Setting.host_name) is not set or is not a host name",
+        http: 'this Redmine uses http (Setting.protocol) and only https is fetched'
+      }.freeze
+
       attr_reader :policy, :engine_capabilities
 
       def initialize(policy:, local_store:, engine_capabilities:, fetcher: nil,
@@ -552,12 +558,16 @@ module RedmineReporterDashboards
 
       def policy_reason(reference)
         if policy.collapsed?
-          listed = policy.pins.empty? ? 'is empty' : 'lists no host and its pinned URLs count only under external'
-          return "asset_allowlist #{listed}, so asset_policy " \
-                 "#{policy.mode} behaves as bundled and nothing is fetched " \
-                 '(§5.1: misconfiguration fails closed)'
+          cause = OWN_ORIGIN_CAUSES.fetch(policy.own_origin_problem)
+          cause = "asset_allowlist is empty and #{cause}" if policy.mode == :external
+          return "#{cause}, so asset_policy #{policy.mode} behaves as bundled and nothing is " \
+                 'fetched (§5.1: misconfiguration fails closed)'
         end
         if policy.may_fetch?(reference.fetch_classification)
+          if reference.fetch_classification == :same_origin
+            return "#{OWN_ORIGIN_CAUSES.fetch(policy.own_origin_problem)}, so its own URLs are not fetched"
+          end
+
           return "the host is not in asset_allowlist (#{reference.host})"
         end
 

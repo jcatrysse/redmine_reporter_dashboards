@@ -12,7 +12,8 @@
 
   --- THE ONE THING THIS PAGE MUST NOT DO IS LOOK LIKE IT WORKED WHEN IT DID NOT ---
 
-  §5.1 makes an empty allowlist collapse `:redmine` and `:external` back to `:bundled`,
+  §5.1 makes a mode that can fetch nothing collapse back to `:bundled` (`:redmine` when this
+  Redmine's own URLs cannot be fetched, `:external` when that holds and the list is empty too),
   so misconfiguration fails closed. That is the right behaviour and an invisible one: an
   administrator who selects "external" and saves would otherwise see the dropdown they
   chose and conclude egress is on. `Policy#collapsed?` is why the warning below exists,
@@ -31,7 +32,7 @@
   # Redmine branch — present or added later — would silently be called instead. `local_assigns`
   # asks the only question that is actually being asked.
   raw = local_assigns[:settings] || RedmineReporterDashboards.plugin_settings
-  policy = RedmineReporterDashboards::Assets::Policy.from_settings(raw)
+  policy = RedmineReporterDashboards::Assets::Policy.from_settings(raw, origin: RedmineReporterDashboards.asset_origin)
 
   # THE RAW ALLOWLIST IS WHAT GOES BACK IN THE TEXTAREA, not `policy.allowlist`. Showing the
   # normalised list would silently delete the operator's rejected line — they would reload,

@@ -33,7 +33,7 @@ module RedmineReporterDashboards
         end
 
         it ':redmine fetches same-origin references and refuses third-party ones' do
-          policy = described_class.new(mode: :redmine, allowlist: %w[redmine.example])
+          policy = described_class.new(mode: :redmine, origin: Origin.from_settings('https', 'redmine.example'))
 
           expect(policy.may_fetch?(:same_origin)).to be(true)
           expect(policy.may_fetch?(:third_party)).to be(false)
@@ -57,7 +57,8 @@ module RedmineReporterDashboards
       end
 
       # ------------------------------------------------------------------
-      # The clause T-33 flags as most likely to be got wrong.
+      # The clause T-33 flags as most likely to be got wrong. With no origin given, this
+      # Redmine's own URLs cannot be fetched either, so an empty list leaves nothing to fetch.
       describe 'an empty allowlist' do
         it 'makes :external behave IDENTICALLY to :bundled, answer for answer' do
           external = described_class.new(mode: :external, allowlist: [])
@@ -75,16 +76,6 @@ module RedmineReporterDashboards
           expect(external).to be_bundled
         end
 
-        it 'collapses :redmine too, and there is nothing to lose by it' do
-          # Under :bundled a same-origin reference is rewritten to the file on disk, which
-          # is strictly better than fetching it. So the fail-closed direction costs the
-          # operator nothing they had.
-          policy = described_class.new(mode: :redmine, allowlist: [])
-
-          expect(policy).to be_bundled
-          expect(policy.may_fetch?(:same_origin)).to be(false)
-        end
-
         it 'still REPORTS the configured mode, so the collapse can be shown' do
           policy = described_class.new(mode: :external, allowlist: [])
 
@@ -98,6 +89,126 @@ module RedmineReporterDashboards
 
         it 'is not "collapsed" when the mode is already the default' do
           expect(described_class.bundled).not_to be_collapsed
+        end
+      end
+
+      # ------------------------------------------------------------------
+      # Jan, 2026-12-18: this Redmine's own host is known from its settings and is never listed.
+      describe "this Redmine's own origin" do
+        let(:https) { Origin.from_settings('https', 'redmine.example') }
+        let(:http) { Origin.from_settings('http', 'redmine.example') }
+
+        it 'is fetched under :redmine without being listed, and nothing else is' do
+          policy = described_class.new(mode: :redmine, origin: https)
+
+          expect(policy.effective_mode).to eq(:redmine)
+          expect(policy).not_to be_collapsed
+          expect(policy.own_origin_problem).to be_nil
+          expect(policy.fetch_allowed?(:same_origin, 'redmine.example')).to be(true)
+          expect(policy.fetch_allowed?(:third_party, 'cdn.example')).to be(false)
+        end
+
+        it 'ignores the list under :redmine, a host and a pin alike' do
+          policy = described_class.from_settings(
+            { 'asset_policy' => 'redmine',
+              'asset_allowlist' => "cdn.example
+https://cdn.example/a.js sha256-#{'A' * 43}=" },
+            origin: https
+          )
+
+          expect(policy.fetch_allowed?(:third_party, 'cdn.example', 'https://cdn.example/a.js')).to be(false)
+          expect(policy.pins_active?).to be(false)
+        end
+
+        it 'is fetched under :external without being listed, beside the listed hosts' do
+          policy = described_class.new(mode: :external, allowlist: %w[cdn.example], origin: https)
+
+          expect(policy.fetch_allowed?(:same_origin, 'redmine.example')).to be(true)
+          expect(policy.fetch_allowed?(:third_party, 'cdn.example')).to be(true)
+          expect(policy.fetch_allowed?(:third_party, 'other.example')).to be(false)
+        end
+
+        it 'leaves :external with an empty list fetching the own origin and nothing third-party' do
+          policy = described_class.new(mode: :external, allowlist: [], origin: https)
+
+          expect(policy.effective_mode).to eq(:external)
+          expect(policy).not_to be_collapsed
+          expect(policy.fetch_allowed?(:same_origin, 'redmine.example')).to be(true)
+          expect(policy.fetch_allowed?(:third_party, 'cdn.example')).to be(false)
+        end
+
+        it 'collapses :redmine when the host name is unknown or not a host name' do
+          [nil, Origin.new, Origin.parse(''), Origin.from_settings('https', '[::1]:3000'),
+           Origin.from_settings('https', 'red_mine.example')].each do |origin|
+            policy = described_class.new(mode: :redmine, origin: origin)
+
+            expect(policy.own_origin_problem).to eq(:unknown), origin.inspect
+            expect(policy).to be_bundled, origin.inspect
+            expect(policy).to be_collapsed, origin.inspect
+            expect(policy.fetch_allowed?(:same_origin, 'redmine.example')).to be(false), origin.inspect
+          end
+        end
+
+        it 'collapses :redmine over http, even with its own host listed' do
+          policy = described_class.new(mode: :redmine, allowlist: %w[redmine.example], origin: http)
+
+          expect(policy.own_origin_problem).to eq(:http)
+          expect(policy).to be_bundled
+          expect(policy.may_fetch?(:same_origin)).to be(false)
+        end
+
+        it 'keeps the listed hosts under :external over http and refuses the own origin' do
+          policy = described_class.new(mode: :external, allowlist: %w[cdn.example], origin: http)
+
+          expect(policy.effective_mode).to eq(:external)
+          expect(policy.fetch_allowed?(:same_origin, 'redmine.example')).to be(false)
+          expect(policy.fetch_allowed?(:third_party, 'cdn.example')).to be(true)
+        end
+
+        it 'collapses :external over http when the list has no host and no pin' do
+          policy = described_class.new(mode: :external, allowlist: [], origin: http)
+
+          expect(policy).to be_bundled
+          expect(policy).to be_collapsed
+        end
+
+        it 'reads the origin through from_settings, and none means unknown' do
+          given = described_class.from_settings({ 'asset_policy' => 'redmine' }, origin: https)
+          absent = described_class.from_settings({ 'asset_policy' => 'redmine' })
+
+          expect(given.origin).to equal(https)
+          expect(given.effective_mode).to eq(:redmine)
+          expect(absent.own_origin_problem).to eq(:unknown)
+          expect(absent).to be_bundled
+        end
+      end
+
+      # ------------------------------------------------------------------
+      # The example the settings page shows under "External hosts", with a hash of the right
+      # length in place of its placeholder: one host line, one pinned URL, nothing dropped.
+      describe 'the entry forms the settings page gives as an example' do
+        it 'reads a host line and a URL followed by a space and its hash' do
+          hash = "sha384-#{'A' * 64}"
+          policy = described_class.from_settings(
+            { 'asset_policy' => 'external',
+              'asset_allowlist' => "cdn.example.com\nhttps://cdn.example.com/lib.js #{hash}" }
+          )
+
+          expect(policy.allowlist).to eq(%w[cdn.example.com])
+          expect(policy.pins).to eq('https://cdn.example.com/lib.js' => hash)
+          expect(policy.dropped).to eq([])
+        end
+
+        it 'drops a URL whose hash follows a comma or a colon instead of a space' do
+          hash = "sha384-#{'A' * 64}"
+          [",#{hash}", ":#{hash}"].each do |joined|
+            policy = described_class.from_settings(
+              { 'asset_policy' => 'external', 'asset_allowlist' => "https://cdn.example.com/lib.js#{joined}" }
+            )
+
+            expect(policy.pins).to eq({}), joined
+            expect(policy.dropped.length).to eq(1), joined
+          end
         end
       end
 
