@@ -81,7 +81,23 @@
 <% if policy.collapsed? %>
   <div class="warning">
     <%= l(policy.pins.empty? ? :text_reporter_asset_policy_collapsed : :text_reporter_asset_policy_collapsed_pins,
-          mode: l(:"label_reporter_asset_policy_#{policy.mode}")) %>
+          mode: l(:"label_reporter_asset_policy_name_#{policy.mode}")) %>
+  </div>
+<% end %>
+
+<%# Bundled fetches nothing, so a saved list is kept but has no effect (Jan, 2026-12-18). %>
+<% if policy.mode == :bundled && (policy.allowlist.any? || policy.pins.any?) %>
+  <div class="warning" id="reporter-asset-allowlist-unused">
+    <%= l(:text_reporter_asset_allowlist_unused) %>
+  </div>
+<% end %>
+
+<%# Under Redmine only this Redmine's own URLs are fetched, and only when its host is listed:
+    the list stays explicit, so the host is named here rather than added (policy.rb). %>
+<% own_host = RedmineReporterDashboards.asset_origin.host %>
+<% if policy.effective_mode == :redmine && own_host && !policy.allows_host?(own_host) %>
+  <div class="warning" id="reporter-asset-own-host-missing">
+    <%= l(:text_reporter_asset_own_host_missing, host: own_host) %>
   </div>
 <% end %>
 
