@@ -266,9 +266,10 @@ module RedmineReporterDashboards
 
         private
 
-        # A list of `{name, label}` objects, or refused. Not validated beyond its SHAPE
-        # here: the names and labels go through the model's own validation on save, so an
-        # import and the form refuse the same things with the same sentences.
+        # A list of `{name, label}` objects (and `optional` where set), or refused. Not
+        # validated beyond its SHAPE here: the names and labels go through the model's own
+        # validation on save, so an import and the form refuse the same things with the same
+        # sentences.
         def extra_lists_from(node)
           return {} unless node.key?(OPTIONAL_LIST_FIELD)
 
@@ -279,7 +280,7 @@ module RedmineReporterDashboards
                   "'#{OPTIONAL_LIST_FIELD}' in this file must be a list of name and label pairs"
           end
 
-          { OPTIONAL_LIST_FIELD => value.map { |entry| entry.slice('name', 'label') } }
+          { OPTIONAL_LIST_FIELD => value.map { |entry| entry.slice('name', 'label', 'optional') } }
         end
 
         # JSON first, YAML second, and the ORDER is not an optimisation. Every JSON

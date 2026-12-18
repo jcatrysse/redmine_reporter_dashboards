@@ -246,6 +246,62 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
     assert_select "#reporter-block-#{BLOCK} a.reporter-report-options", 0
   end
 
+  # ------------------------------------------------------------------ optional lists (2026-12-18)
+
+  # Fails on 8c3e4a4: the form has no Optional column, and the flag is not permitted.
+  def test_the_form_offers_and_saves_the_optional_flag
+    get "/projects/#{@project.identifier}/reporter/templates/new"
+    assert_select 'fieldset#reporter-extra-lists th', text: 'Optional'
+    assert_select 'fieldset#reporter-extra-lists input[type=checkbox][name=?][value="1"]',
+                  'template[extra_lists][4][optional]'
+
+    post "/projects/#{@project.identifier}/reporter/templates",
+         params: { template: { name: 'Optional lists', content: '{{ queries.a.size }}{{ queries.b.size }}',
+                               source: 'issues', output: 'combined', page_size: 'A4',
+                               orientation: 'portrait',
+                               extra_lists: { '0' => { name: 'a', label: 'First' },
+                                              '1' => { name: 'b', label: 'Second', optional: '1' } } } }
+
+    created = Template.find_by!(name: 'Optional lists')
+    assert_equal [['a', false], ['b', true]],
+                 created.extra_lists.map { |list| [list.name, list.optional == true] }
+
+    get "/projects/#{@project.identifier}/reporter/templates/#{created.id}/edit"
+    assert_select 'input[type=checkbox][name=?][checked]', 'template[extra_lists][1][optional]'
+    assert_select 'input[type=checkbox][name=?][checked]', 'template[extra_lists][0][optional]', 0
+  end
+
+  # Fails on 8c3e4a4: both unset lists are named above the block.
+  def test_an_unset_optional_list_gets_no_notice_on_my_page_and_a_required_one_does
+    @with_lists.update!(extra_lists: [{ 'name' => 'lessons', 'label' => 'Lessons' },
+                                      { 'name' => 'risks', 'label' => 'Open risks', 'optional' => true }])
+    configure_my_page(@with_lists)
+
+    get '/my/page'
+
+    assert_response :success
+    assert_select "#block-#{BLOCK} p.reporter-extra-list-unset", count: 1
+    assert_select "#block-#{BLOCK} p.reporter-extra-list-unset", count: 1,
+                  text: l(:text_reporter_extra_list_choose, label: 'Lessons')
+    assert_include 'R=0', css_select("#block-#{BLOCK} iframe").first['srcdoc']
+    assert_select "##{BLOCK}-options fieldset[data-rrd-template-id='#{@with_lists.id}'] em.info",
+                  count: 1, text: l(:text_reporter_extra_list_may_be_empty)
+  end
+
+  # Fails on 8c3e4a4: the optional list is named, to a manager and to a reader alike.
+  def test_an_unset_optional_list_gets_no_notice_on_a_project_dashboard
+    @with_lists.update!(extra_lists: [{ 'name' => 'lessons', 'label' => 'Lessons', 'optional' => true },
+                                      { 'name' => 'risks', 'label' => 'Open risks', 'optional' => true }])
+    tab = ReporterProjectTab.create!(project: @project, title: 'Opt', layout: [[BLOCK]],
+                                     settings: { BLOCK => { 'report_template_id' => @with_lists.id } })
+
+    get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
+
+    assert_response :success
+    assert_select "#reporter-block-#{BLOCK} iframe"
+    assert_select "#reporter-block-#{BLOCK} p.reporter-extra-list-unset", 0
+  end
+
   # m4 — the preview offers what a block in this project could offer: not another project's
   # queries.
   def test_the_preview_pickers_offer_this_projects_and_global_queries_only

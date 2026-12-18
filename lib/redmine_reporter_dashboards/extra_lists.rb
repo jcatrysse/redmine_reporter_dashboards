@@ -41,9 +41,14 @@ module RedmineReporterDashboards
     # this prefix as an integer setting.
     SETTING_PREFIX = 'query_id_'
 
-    List = Struct.new(:name, :label, keyword_init: true) do
+    # `optional` (Jan, 2026-12-18): a list the block may leave empty without a notice
+    # above the report. Written to the JSON only when set, so the stored text of every
+    # list saved before it is unchanged.
+    List = Struct.new(:name, :label, :optional, keyword_init: true) do
       def to_h
-        { 'name' => name, 'label' => label }
+        hash = { 'name' => name, 'label' => label }
+        hash['optional'] = true if optional
+        hash
       end
     end
 
@@ -86,6 +91,10 @@ module RedmineReporterDashboards
 
       def configured?
         !query.nil?
+      end
+
+      def optional?
+        list.optional == true
       end
     end
 
@@ -230,7 +239,13 @@ module RedmineReporterDashboards
         label = (entry['label'] || entry[:label]).to_s.strip
         return nil if name.empty? && label.empty?
 
-        List.new(name: name, label: label)
+        List.new(name: name, label: label, optional: optional_flag?(entry))
+      end
+
+      # The form posts "1" for a ticked box, a bundle and the stored JSON carry `true`.
+      def optional_flag?(entry)
+        value = entry.key?('optional') ? entry['optional'] : entry[:optional]
+        [true, '1', 'true'].include?(value)
       end
     end
   end

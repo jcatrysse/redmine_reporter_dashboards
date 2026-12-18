@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative 'issues_drop'
+require_relative 'extra_list_drop'
 require_relative '../../extra_lists'
 
 module RedmineReporterDashboards
@@ -8,10 +8,11 @@ module RedmineReporterDashboards
     module Drops
       # Build H2 (Jan, 2026-12-14) — `queries`, THE EXTRA LISTS A DASHBOARD BLOCK FILLS.
       #
-      # `queries.lessons` is an `IssuesDrop` over the saved query the block's owner chose for
-      # the list the template declared as `lessons`. Assigned ONLY to a template that declares
-      # at least one list (`ReportRun#assigns_for`), so every other template renders exactly
-      # as before.
+      # `queries.lessons` is an `ExtraListDrop` (an `IssuesDrop` that also answers `query`
+      # and `label`) over the saved query the block's owner chose for the list the template
+      # declared as `lessons`. `queries[name]` reads the same list by a variable. Assigned
+      # ONLY to a template that declares at least one list (`ReportRun#assigns_for`), so every
+      # other template renders exactly as before.
       #
       # --- THE SAME LIST, BUILT THE SAME WAY ---
       #
@@ -51,7 +52,8 @@ module RedmineReporterDashboards
           slot = @slots[key]
           return nil if slot.nil?
 
-          @drops[key] ||= IssuesDrop.new(scope_for(slot), context: @render_context)
+          @drops[key] ||= ExtraListDrop.new(scope_for(slot), context: @render_context,
+                                                             query: slot.query, label: slot.label)
         end
 
         def to_s

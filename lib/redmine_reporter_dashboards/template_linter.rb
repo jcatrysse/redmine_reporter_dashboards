@@ -821,6 +821,10 @@ module RedmineReporterDashboards
 
       EXTRA_LIST_USE_RE  = /(?<![\w.\-])queries\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/
       EXTRA_LIST_SLOT_RE = /\bquery_slot\s*:\s*(?:"([^"]*)"|'([^']*)'|([A-Za-z_][A-Za-z0-9_]*))/
+      # `queries["lessons"]` names a list; `queries[slot]` may read any of them, so a template
+      # that indexes by a variable is not told a declared list goes unread (the multiview
+      # loops over its list names that way).
+      EXTRA_LIST_INDEX_RE = /(?<![\w.-])queries\s*\[\s*(?:"([^"]*)"\s*\]|'([^']*)'\s*\]|(?=[A-Za-z_]))/
 
       # Two warnings, both about the "Extra lists (advanced)" section of the same form:
       #
@@ -837,6 +841,7 @@ module RedmineReporterDashboards
         declared = Array(declared).map(&:to_s)
         rebound = rebound_variables(liquid).include?('queries')
         used = {}
+        dynamic = false
         found = []
 
         liquid.each do |region_offset, region|
@@ -850,6 +855,16 @@ module RedmineReporterDashboards
             group = (1..3).find { |index| match[index] }
             uses << [decode(match[group]), match.begin(group)] if group
           end
+          unless rebound
+            each_match(region, EXTRA_LIST_INDEX_RE).each do |match|
+              group = match[1] ? 1 : 2
+              if match[group].nil?
+                dynamic = true
+              elsif !match[group].empty?
+                uses << [decode(match[group]), match.begin(group)]
+              end
+            end
+          end
 
           uses.each do |name, offset|
             used[name] = true
@@ -862,7 +877,7 @@ module RedmineReporterDashboards
           end
         end
 
-        (declared - used.keys).each do |name|
+        (dynamic ? [] : declared - used.keys).each do |name|
           found << finding('extra_lists.unused', :warning, text, 0,
                            "The extra list `#{name}` is declared but the template never reads " \
                            "it. Use `queries.#{name}` or `query_slot: #{name}`, or remove it " \

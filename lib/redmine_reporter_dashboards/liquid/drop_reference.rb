@@ -287,8 +287,27 @@ module RedmineReporterDashboards
                         '`queries.<name>` is the list named `<name>`',
           note: 'Each `queries.<name>` is an issues collection, used like `issues`: ' \
                 '`{% for issue in queries.lessons %}`. A list with no query chosen is empty, ' \
-                'never nil. Filled only on a dashboard block and in the editor preview.',
+                'never nil. Filled only on a dashboard block and in the editor preview. ' \
+                '`queries[name]` reads a list by a variable.',
           accessors: {}
+        },
+        # Jan, 2026-12-18 (the multiview): one extra list, with its query and label beside
+        # the rows, so a template can title a section without repeating the declaration.
+        'ExtraListDrop' => {
+          variable: 'queries.lessons',
+          reached_from: '`queries.<name>` or `queries[name]`: one extra list the template declares',
+          note: 'An issues collection like `issues`, plus `query` and `label`.',
+          inherits: 'CollectionDrop',
+          accessors: {
+            'query' => { type: :drop, of: 'QueryDrop',
+                         note: 'the chosen saved query; nil when none is chosen or you cannot see it' },
+            'label' => { type: :string, note: 'the label the template form gives the list' },
+            'first' => { type: :drop, of: 'IssueDrop', note: 'or `first: 5` for the first five' },
+            'visible' => { type: :collection, of: 'IssueDrop',
+                           note: "already the actor's visible scope; kept for readability" },
+            'all' => { type: :collection, of: 'IssueDrop',
+                       note: 'REFUSED and recorded as a degradation: iterate instead' }
+          }
         },
         'SiteDrop' => {
           variable: 'site',

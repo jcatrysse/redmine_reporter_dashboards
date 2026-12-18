@@ -522,6 +522,9 @@ module RedmineReporterDashboards
         code = @extra_list_surface == :chosen ? :extra_list_unset : :extra_list_unavailable
         extra_list_slots.each_value do |slot|
           next if slot.configured?
+          # Left empty on purpose where the queries are chosen; elsewhere it is empty for
+          # the same reason as every other list, and says so.
+          next if slot.optional? && code == :extra_list_unset
 
           diagnostics.degrade(code, detail: "extra list #{slot.name} has no query here",
                                     label: slot.label)

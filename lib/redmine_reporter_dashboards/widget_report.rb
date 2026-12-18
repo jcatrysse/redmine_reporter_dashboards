@@ -432,11 +432,12 @@ module RedmineReporterDashboards
       end
 
       # The labels of the declared lists with no usable query, or [] — and for a template
-      # that declares none the run is not asked at all, so that path is the one it was.
+      # that declares none the run is not asked at all, so that path is the one it was. An
+      # optional list may be left empty, so it is never named.
       def unset_lists(template, report)
         return [] if template.extra_lists.empty?
 
-        report.extra_list_slots.values.reject(&:configured?).map(&:label)
+        report.extra_list_slots.values.reject { |slot| slot.configured? || slot.optional? }.map(&:label)
       end
     end
   end

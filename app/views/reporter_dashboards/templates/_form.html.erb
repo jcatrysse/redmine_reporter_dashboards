@@ -171,6 +171,7 @@
           <tr>
             <th scope="col"><%= l(:label_reporter_extra_list_name) %></th>
             <th scope="col"><%= l(:label_reporter_extra_list_label) %></th>
+            <th scope="col"><%= l(:label_reporter_extra_list_optional) %></th>
           </tr>
         </thead>
         <tbody>
@@ -189,11 +190,17 @@
                                    maxlength: RedmineReporterDashboards::ExtraLists::MAX_LABEL,
                                    'aria-label': "#{l(:label_reporter_extra_list_label)} #{index + 1}" %>
               </td>
+              <td>
+                <%= check_box_tag "template[extra_lists][#{index}][optional]", '1', rrd_list&.optional == true,
+                                  id: "template_extra_lists_#{index}_optional",
+                                  'aria-label': "#{l(:label_reporter_extra_list_optional)} #{index + 1}" %>
+              </td>
             </tr>
           <% end %>
         </tbody>
       </table>
       <p><em class="info"><%= l(:text_reporter_extra_lists_usage) %></em></p>
+      <p><em class="info"><%= l(:text_reporter_extra_lists_optional) %></em></p>
     </div>
   </fieldset>
 <% end %>

@@ -147,9 +147,24 @@ Reached from: assigned when the report is built on a saved query the actor may s
 
 Reached from: assigned only when the template declares extra lists; `queries.<name>` is the list named `<name>`.
 
-Each `queries.<name>` is an issues collection, used like `issues`: `{% for issue in queries.lessons %}`. A list with no query chosen is empty, never nil. Filled only on a dashboard block and in the editor preview.
+Each `queries.<name>` is an issues collection, used like `issues`: `{% for issue in queries.lessons %}`. A list with no query chosen is empty, never nil. Filled only on a dashboard block and in the editor preview. `queries[name]` reads a list by a variable.
 
 _No accessors of its own._
+
+## ExtraListDrop
+
+Reached from: `queries.<name>` or `queries[name]`: one extra list the template declares.
+
+An issues collection like `issues`, plus `query` and `label`.
+
+| Accessor | Type | Batch | Snippet | Notes |
+|---|---|---|---|---|
+| `size` | integer |  | `{{ queries.lessons.size }}` | counts in SQL; does not load the records |
+| `first` | drop (IssueDrop) |  | `{{ queries.lessons.first }}` | or `first: 5` for the first five |
+| `visible` | collection (IssueDrop) |  | `{{ queries.lessons.visible }}` | already the actor's visible scope; kept for readability |
+| `all` | collection (IssueDrop) |  | `{{ queries.lessons.all }}` | REFUSED and recorded as a degradation: iterate instead |
+| `query` | drop (QueryDrop) |  | `{{ queries.lessons.query }}` | the chosen saved query; nil when none is chosen or you cannot see it |
+| `label` | string |  | `{{ queries.lessons.label }}` | the label the template form gives the list |
 
 ## SiteDrop
 

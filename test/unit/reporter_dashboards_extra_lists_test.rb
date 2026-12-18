@@ -354,6 +354,115 @@ class ReporterDashboardsExtraListsTest < ActiveSupport::TestCase
     assert_empty findings.select { |finding| finding.rule.start_with?('extra_lists.') }
   end
 
+  # ------------------------------------------------------------------ the multiview (2026-12-18)
+  #
+  # Every example below fails on 8c3e4a4: `optional` is not read, `queries.<name>` is a plain
+  # issues collection with no `query` or `label`, and the linter reads no `queries[...]`.
+
+  def test_the_optional_flag_is_stored_only_where_set
+    template = saved_template(extra_lists: [{ 'name' => 'lessons', 'label' => 'Lessons' },
+                                            { 'name' => 'risks', 'label' => 'Risks', 'optional' => '1' }])
+
+    assert_equal [{ 'name' => 'lessons', 'label' => 'Lessons' },
+                  { 'name' => 'risks', 'label' => 'Risks', 'optional' => true }],
+                 JSON.parse(template.reload[:extra_lists])
+    assert_equal [false, true], template.extra_lists.map { |list| list.optional == true }
+  end
+
+  def test_only_a_ticked_box_or_true_makes_a_list_optional
+    parsed = ExtraLists.parse([{ 'name' => 'a', 'label' => 'A', 'optional' => '0' },
+                               { 'name' => 'b', 'label' => 'B', 'optional' => 'yes' },
+                               { 'name' => 'c', 'label' => 'C', 'optional' => true },
+                               { 'name' => 'd', 'label' => 'D', 'optional' => 'true' },
+                               { 'name' => '', 'label' => '', 'optional' => '1' }])
+
+    assert_equal [['a', false], ['b', false], ['c', true], ['d', true]],
+                 parsed.map { |list| [list.name, list.optional == true] },
+                 'a blank row with only the box ticked is still not a list'
+  end
+
+  def test_an_unset_optional_list_is_not_recorded_where_queries_are_chosen
+    template = saved_template(content: '{{ queries.lessons.size }}{{ queries.risks.size }}',
+                              extra_lists: [{ 'name' => 'lessons', 'label' => 'Lessons', 'optional' => true },
+                                            { 'name' => 'risks', 'label' => 'Risks' }])
+
+    assert_equal [[:extra_list_unset, 'Risks']],
+                 labelled(report_run(template, ids: {}, surface: :chosen).call)
+    assert_equal [[:extra_list_unavailable, 'Lessons'], [:extra_list_unavailable, 'Risks']],
+                 labelled(ReportRun.new(template: template, actor: @admin,
+                                        scope: Issue.visible(@admin), guard: guard).call),
+                 'where no query can be chosen, an optional list is empty for the same reason as any other'
+  end
+
+  def test_the_block_names_only_required_unset_lists
+    template = saved_template(content: 'x',
+                              extra_lists: [{ 'name' => 'lessons', 'label' => 'Lessons', 'optional' => true },
+                                            { 'name' => 'risks', 'label' => 'Risks' }])
+    run = report_run(template, ids: {}, surface: :block)
+    run.call
+
+    assert_equal ['Risks'], RedmineReporterDashboards::WidgetReport.send(:unset_lists, template, run)
+  end
+
+  def test_export_and_import_carry_the_optional_flag
+    template = saved_template(extra_lists: [{ 'name' => 'lessons', 'label' => 'Lessons', 'optional' => true }])
+    exported = Exchange.attributes(template)
+    assert_equal [{ 'name' => 'lessons', 'label' => 'Lessons', 'optional' => true }], exported['extra_lists']
+
+    parsed = Exchange.parse(JSON.generate('format_version' => 1, 'template' => exported))
+    copy = build_template(**parsed.symbolize_keys.slice(:name, :content, :source, :output, :extra_lists))
+    assert_equal [true], copy.extra_lists.map(&:optional)
+  end
+
+  def test_a_list_answers_its_query_and_label
+    lessons = issue_query('Lessons learned', [1, 2])
+    template = saved_template(content: '{{ queries.lessons.query.name }}|{{ queries.lessons.query.url }}|' \
+                                       '{{ queries.lessons.label }}|{{ queries.lessons.size }}|' \
+                                       '{% if queries.risks.query == nil %}none{% endif %}|{{ queries.risks.label }}')
+
+    body = render(template, ids: { 'lessons' => lessons.id.to_s })
+
+    url = "#{Setting.protocol}://#{Setting.host_name}/projects/#{@project.identifier}/issues?query_id=#{lessons.id}"
+    assert_equal "Lessons learned|#{url}|Lessons|2|none|Risks", body
+  end
+
+  def test_a_query_the_actor_cannot_see_answers_nil
+    hidden = issue_query('Hidden', [1], user: @jsmith, visibility: Query::VISIBILITY_PRIVATE)
+    shown = issue_query('Shown', [2])
+    template = saved_template(
+      content: '[{{ queries.lessons.query.name }}|{{ queries.risks.query.name }}]{{ queries.lessons.size }}'
+    )
+
+    assert_equal '[|Shown]0', render(template, ids: { 'lessons' => hidden.id.to_s, 'risks' => shown.id.to_s })
+  end
+
+  def test_a_list_is_read_by_a_variable
+    lessons = issue_query('Lessons', [1, 2])
+    template = saved_template(
+      content: '{% assign names = "lessons,risks" | split: "," %}' \
+               '{% for n in names %}{{ queries[n].label }}={{ queries[n].size }};{% endfor %}'
+    )
+
+    assert_equal 'Lessons=2;Risks=0;', render(template, ids: { 'lessons' => lessons.id.to_s })
+  end
+
+  def test_the_linter_reads_queries_by_index
+    dynamic = Linter.analyse('{% for n in names %}{{ queries[n].size }}{% endfor %}',
+                             extra_lists: %w[lessons risks]).findings
+    assert_empty dynamic.select { |finding| finding.rule.start_with?('extra_lists.') },
+                 'a variable index may read any list, so none is unused'
+    nested = Linter.analyse('{{ queries[names[0]].size }}', extra_lists: %w[lessons]).findings
+    assert_empty nested.select { |finding| finding.rule.start_with?('extra_lists.') }
+    empty = Linter.analyse('{{ queries[""].size }} {{ queries.lessons.size }}', extra_lists: %w[lessons]).findings
+    assert_empty empty.select { |finding| finding.rule.start_with?('extra_lists.') }
+
+    literal = Linter.analyse('{{ queries["lessons"].size }} {{ queries[\'ghost\'].size }}',
+                             extra_lists: %w[lessons risks]).findings
+    assert_equal [['extra_lists.undeclared', 1], ['extra_lists.unused', 1]],
+                 literal.select { |finding| finding.rule.start_with?('extra_lists.') }
+                        .map { |finding| [finding.rule, finding.count] }.sort
+  end
+
   private
 
   def lists_param

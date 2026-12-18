@@ -81,9 +81,9 @@ module ReporterDashboards
       # column, so they are not permitted there rather than raising on assignment.
       permitted.push(:page_header, :page_footer) if Template.page_furniture_supported?
       # Build H2 — the rows of the "Extra lists (advanced)" section, posted as an indexed
-      # hash of `{name, label}`. Two scalar keys per row and nothing else; the model
-      # validates the values.
-      permitted << { extra_lists: %i[name label] } if Template.extra_lists_supported?
+      # hash of `{name, label, optional}`. Three scalar keys per row and nothing else; the
+      # model validates the values.
+      permitted << { extra_lists: %i[name label optional] } if Template.extra_lists_supported?
       params.require(:template).permit(*permitted)
     end
 

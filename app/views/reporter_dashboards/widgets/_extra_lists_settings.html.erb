@@ -51,6 +51,7 @@
                              options_from_collection_for_select(queries, :id, :name, rrd_setting.call(rrd_key)),
                            id: "#{block}_#{rrd_template.id}_#{rrd_key}" %>
           </label>
+          <% if rrd_list.optional %><em class="info"><%= l(:text_reporter_extra_list_may_be_empty) %></em><% end %>
         </p>
       <% end %>
     </fieldset>
