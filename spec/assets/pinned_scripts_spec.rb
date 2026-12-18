@@ -79,10 +79,15 @@ module RedmineReporterDashboards
           expect(policy.pin_for(combined)).to eq("#{sri(PIN_OTHER, 'sha256')} #{sri(PIN_LIBRARY)}")
         end
 
-        it 'still collapses Redmine to Bundled when the allowlist holds pins only' do
-          policy = policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}", mode: 'redmine')
+        # Jan, 2026-12-18: Redmine fetches this Redmine's own origin only, so a list of pins
+        # neither helps nor collapses it; only the own origin decides.
+        it 'leaves pins inactive under Redmine, whose mode only its own origin decides' do
+          usable = Policy.from_settings({ 'asset_policy' => 'redmine', 'asset_allowlist' => "#{PIN_URL} #{sri(PIN_LIBRARY)}" },
+                                        origin: Origin.from_settings('https', 'redmine.example'))
 
-          expect(policy.collapsed?).to be(true)
+          expect(usable.collapsed?).to be(false)
+          expect(usable.pins_active?).to be(false)
+          expect(policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}", mode: 'redmine').collapsed?).to be(true)
         end
 
         it 'drops a hash with no URL before it' do
@@ -193,12 +198,13 @@ module RedmineReporterDashboards
           expect(exact.refusals.map(&:integrity_failed?)).to eq([true])
         end
 
-        it 'says that pins count only under External when they are all Redmine mode has' do
+        it 'says Redmine fetches nothing because its host name is unknown, pins or not' do
           resolution = resolve(%(<script src="/app.js"></script>),
                                policy: policy_from("#{PIN_URL} #{sri(PIN_LIBRARY)}", mode: 'redmine'))
 
           expect(resolution.refusals.first.reason)
-            .to include('asset_allowlist lists no host and its pinned URLs count only under external')
+            .to include("this Redmine's host name (Setting.host_name) is not set or is not a host name, " \
+                        'so asset_policy redmine behaves as bundled')
         end
 
         it 'inlines a pinned script whose bytes have the pinned hash' do
@@ -217,7 +223,7 @@ module RedmineReporterDashboards
           expect(resolution).to be_blocking
           failure = Render::AssetBinding.apply(resolution: resolution, correlation_id: 'c-1')
           expect(failure).to be_a(Render::Failure)
-          expect(failure.message).to include('does not match the hash it must have', PIN_URL)
+          expect(failure.message).to include('does not match the hash it must have', PIN_URL, '(External hosts)')
         end
 
         # Trusted templates (2026-12-18): bytes fetched at render time that neither a pin nor an

@@ -227,7 +227,7 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
                                 .select { |f| f.rule == 'assets.cdn_script' }
 
       expect(findings.map(&:line)).to eq([2])
-      expect(findings.first.message).to include('asset host allowlist')
+      expect(findings.first.message).to include('External scripts, External hosts')
     end
 
     it 'reads the src attribute, not a data-src that names a pinned URL' do

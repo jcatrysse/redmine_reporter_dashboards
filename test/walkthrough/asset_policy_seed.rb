@@ -7,6 +7,9 @@
 #
 # - the asset policy back to Bundled with an empty allowlist, so the walk sets it through the
 #   plugin settings page as an administrator does;
+# - this Redmine's own origin from WALK_ORIGIN (Jan, 2026-12-18: Redmine mode fetches it without a
+#   list line): `https` (default) and `http` set the protocol on WALK_HOST (127.0.0.1:3000);
+#   `unknown` leaves the host name empty. The images keep the https URLs of WALK_HOST then;
 # - an issue in Harbour with a PNG attached, and the template "Asset policy images" with four
 #   images: the attachment (a file of this Redmine), its thumbnail (a URL of this Redmine that is
 #   not a file), one from cdn.jsdelivr.net (a listed host) and one pinned URL there.
@@ -15,7 +18,7 @@ abort 'asset_policy_seed.rb runs in the development environment only.' unless Ra
 T = RedmineReporterDashboards::Template
 harbour = Project.find_by!(identifier: 'harbour')
 manager = User.find_by!(login: 'manager')
-User.find_by!(login: 'admin').update!(language: 'en')
+User.find_by!(login: 'admin').update!(language: 'en') if ENV['WALK_KEEP_LANGUAGE'].to_s.empty?
 
 # A 24x16 PNG, drawn here: blue with a white stripe.
 def asset_walk_png(width, height)
@@ -37,7 +40,11 @@ photo.filename = 'asset_walk.png'
 photo.content_type = 'image/png'
 photo.save!
 
-base = "#{Setting.protocol}://#{Setting.host_name}"
+origin = ENV.fetch('WALK_ORIGIN', 'https')
+host = ENV.fetch('WALK_HOST', '127.0.0.1:3000')
+Setting.protocol = origin == 'http' ? 'http' : 'https'
+Setting.host_name = origin == 'unknown' ? '' : host
+base = "#{Setting.protocol}://#{host}"
 twemoji = 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/72x72'
 content = <<~HTML
   <h1>Asset policy images</h1>
@@ -55,4 +62,5 @@ template.save!
 settings = (Setting.plugin_redmine_reporter_dashboards || {}).to_h.stringify_keys
 Setting.plugin_redmine_reporter_dashboards = settings.merge('asset_policy' => 'bundled', 'asset_allowlist' => '')
 
-puts "asset policy seeded: #{template.name} (#{template.id}), attachment #{photo.id}, host #{Setting.host_name}"
+puts "asset policy seeded: #{template.name} (#{template.id}), attachment #{photo.id}, " \
+     "origin #{Setting.protocol}://#{Setting.host_name}"

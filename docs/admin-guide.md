@@ -470,22 +470,52 @@ network access, and by default the plugin does not use it. These settings are on
 | Asset policy | Local files | URLs on this Redmine | URLs anywhere else |
 |---|---|---|---|
 | **Bundled** (default) | Embedded | Mapped back to the file on disk and embedded | **Refused, naming the URL** |
-| **Redmine** | Embedded | Fetched, from hosts you list | Refused |
-| **External** | Embedded | As above | Fetched, from hosts you list |
+| **Redmine** | Embedded | Read from disk where possible, otherwise fetched | Refused |
+| **External** | Embedded | As above | Fetched, from the hosts you list |
 
 The asset settings on the plugin page, in full: the policy says how the images, stylesheets,
 fonts and scripts a report references are obtained, and it is a setting of this installation,
-never of a template, so a report author cannot widen it by editing a document. The **host
-allowlist** takes one host name per line, with no scheme, port, path or wildcard; leaving it
-empty makes every policy behave exactly as Bundled, so a half-finished configuration cannot
-open network access by accident (the page says so when that happens). **Embed assets up to**
+never of a template, so a report author cannot widen it by editing a document.
+
+**This Redmine is never listed.** Its own address comes from **Administration » Settings »
+General**: the host name and the protocol, the same two settings Redmine uses for links in
+mail. Under Redmine and External, a URL on that host and port may be fetched when the host
+name is a plain host name and the protocol is https. When the host name is empty or not a
+host name (an IPv6 address, for example), or the protocol is http, nothing of this Redmine is
+fetched: Redmine then works as Bundled, External fetches only the hosts you list, and the page
+says which of the two applies.
+
+**Files of this Redmine are read from disk first, in every mode.** This plugin's own files
+(`/plugin_assets/redmine_reporter_dashboards/…`) and the attachment downloads the reader may
+see (`/attachments/download/…`) are read from disk. Any other URL of this Redmine (a
+thumbnail, an attachment the reader may not see, a file missing from disk) is refused under
+Bundled, and under Redmine and External it is fetched anonymously, so it only comes through
+when anonymous users may open it. Fetching refuses private and loopback addresses (10.x,
+172.16-31.x, 192.168.x, 127.x, ::1 and the like) after the name is resolved. So on a
+Redmine whose host name resolves to an internal address, Redmine mode fetches nothing over the
+network: such a URL is refused with "resolves to a private, loopback or link-local address",
+and only what is on disk is used.
+
+**External hosts** lists the other hosts External may fetch from: one host per line, with no
+scheme, port, path or wildcard, or one pinned file per line (see below):
+
+    cdn.example.com
+    https://cdn.example.com/lib.js sha384-AbC123...
+
+Only External uses the list; under Bundled and Redmine a saved list is kept and the page says
+it is not used. Several hosts on one line may also be separated by commas, semicolons or
+spaces. Under
+External with an empty list, only this Redmine is fetched from, and when this Redmine cannot
+be fetched either, External works as Bundled; the page says so in both cases, so a
+half-finished configuration cannot open network access by accident. **Embed assets up to**
 is a cost setting, not a limit: above that size an asset travels alongside the document, on
 engines that support it. **Refuse assets above** is a hard limit: the report is not produced,
 and the failure names the asset. An image that is refused for another reason is never dropped
 silently: the notice under the report names it.
 
-**Pinning one file.** An allowlist line may also be a full `https` URL followed by the hash
-of the file, in the form a `<script integrity>` attribute uses:
+**Pinning one file.** A line of External hosts may also be a full `https` URL, a space, and the
+hash of the file, in the form a `<script integrity>` attribute uses (`sha256-`, `sha384-` or
+`sha512-` and the base64 digest; a comma or colon instead of the space is not read):
 
     https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js sha384-<base64>
 
@@ -498,8 +528,7 @@ a host that is also listed protects only that exact URL. Another file there, or 
 file spelled differently (`?v=1`), arrives through the host line without a hash check. The
 page warns per pin when that is the case; leave the host out of the list if only pinned files
 should come from it. The exact pinned URL is always checked against its hash. Pins
-count only under External; under Redmine an allowlist of pins alone behaves as Bundled, and the
-page says so. Below the field, the page lists each entry and whether it is pinned; a URL without a hash, or a hash of the wrong length, is listed under the
+count only under External; under Redmine they allow nothing. Below the field, the page lists each entry and whether it is pinned; a URL without a hash, or a hash of the wrong length, is listed under the
 warning instead. The template linter's "Library loaded from a CDN" warning is silent for a
 URL that is allowed and pinned.
 
@@ -852,7 +881,8 @@ cause is a missing cron entry: nothing is red, and nothing is sent.
 
 **Every PDF is missing its images.** Run the preflight. Under the default asset policy a
 report may only use assets on this server's disk; anything else is refused by design. Either
-embed the asset or widen the policy and list the host.
+embed the asset or widen the policy: Redmine for URLs of this Redmine, External and a line in
+External hosts for another host.
 
 **Charts and diagrams do not draw in PDFs.** Check which engine is selected. wkhtmltopdf
 reports having JavaScript and cannot run any library written in the last several years;

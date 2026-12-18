@@ -11,7 +11,7 @@ module RedmineReporterDashboards
     # | value       | local files    | same-origin Redmine URLs        | third-party URLs |
     # |-------------|----------------|---------------------------------|------------------|
     # | `:bundled`  | inline/upload  | rewritten to disk, NEVER fetched | refused          |
-    # | `:redmine`  | inline/upload  | fetched, allowlisted host only   | refused          |
+    # | `:redmine`  | inline/upload  | fetched, own https origin only   | refused          |
     # | `:external` | inline/upload  | as `:redmine`                    | fetched, allowlist-only |
     #
     # --- THE TWO PROPERTIES THAT ARE NOT PREFERENCES ---
@@ -23,12 +23,17 @@ module RedmineReporterDashboards
     # states it directly — "a test asserts an author cannot widen egress from template
     # content" — and `spec/assets/resolver_spec.rb` is where that is asserted.
     #
-    # **An empty allowlist fails CLOSED.** §5.1: "an empty allowlist makes `:external`
-    # behave exactly as `:bundled` — misconfiguration fails closed". This implementation
-    # extends that to `:redmine` for the same reason and with no loss: under `:bundled` a
-    # same-origin reference is rewritten to the file on disk, which is strictly better
-    # than fetching it. So `effective_mode` collapses ANY upgraded mode with an empty
-    # allowlist, and `collapsed?` exists so the settings page can SAY SO rather than
+    # **This Redmine's own origin is not listed (Jan, 2026-12-18).** It is known from
+    # `Setting.protocol` and `Setting.host_name`, and arrives here as `origin:`, an `Origin`
+    # built by the Redmine-facing caller. The allowlist holds external hosts and pinned URLs
+    # only. A same-origin reference may be fetched under `:redmine` and `:external` when the
+    # origin is a host name served over https (`own_origin_problem` is nil); a host that is
+    # unknown, not a host name, or served over http fetches nothing of this Redmine.
+    #
+    # **What cannot fetch anything fails CLOSED.** §5.1: "an empty allowlist makes `:external`
+    # behave exactly as `:bundled` — misconfiguration fails closed". `:redmine` collapses
+    # when the own origin cannot be fetched, `:external` when that holds AND the list has no
+    # host and no pin. `collapsed?` exists so the settings page can SAY SO rather than
     # leaving an operator to believe a switch took effect (INV-4).
     #
     # --- WHY `from_settings` COERCES AND `new` RAISES ---
@@ -84,13 +89,14 @@ module RedmineReporterDashboards
 
       class InvalidPolicy < ArgumentError; end
 
-      attr_reader :mode, :allowlist, :pins, :inline_max_bytes, :asset_max_bytes, :dropped
+      attr_reader :mode, :allowlist, :pins, :inline_max_bytes, :asset_max_bytes, :dropped, :origin
 
-      # `pins`: { canonical https URL => 'shaNNN-base64' }.
+      # `pins`: { canonical https URL => 'shaNNN-base64' }. `origin`: this Redmine's own
+      # `Origin`; an unknown one (the default) lets nothing of this Redmine be fetched.
       def initialize(mode: DEFAULT_MODE, allowlist: [], pins: {},
                      inline_max_bytes: DEFAULT_INLINE_MAX_BYTES,
                      asset_max_bytes: DEFAULT_ASSET_MAX_BYTES,
-                     dropped: [])
+                     dropped: [], origin: nil)
         @mode = mode.to_sym
         unless MODES.include?(@mode)
           raise InvalidPolicy,
@@ -113,6 +119,9 @@ module RedmineReporterDashboards
         end
 
         @dropped = Array(dropped).freeze
+        @origin = origin || Origin.new
+        raise InvalidPolicy, "origin must be an Origin, not #{@origin.class}" unless @origin.is_a?(Origin)
+
         freeze
       end
 
@@ -121,7 +130,7 @@ module RedmineReporterDashboards
         # replaced by the default and RECORDED in `dropped` — which the caller logs and
         # the settings view shows. Nothing raises: a typo in a text field must not take
         # the render path down.
-        def from_settings(settings, logger: nil)
+        def from_settings(settings, logger: nil, origin: nil)
           source = stringify(settings)
           dropped = []
 
@@ -147,7 +156,7 @@ module RedmineReporterDashboards
           end
 
           new(mode: mode, allowlist: allowlist, pins: pins, inline_max_bytes: inline_max,
-              asset_max_bytes: asset_max, dropped: dropped)
+              asset_max_bytes: asset_max, dropped: dropped, origin: origin)
         end
 
         # The default, as an object. Used wherever a policy is needed and none has been
@@ -335,10 +344,22 @@ module RedmineReporterDashboards
       # What the policy ACTUALLY does, which is not always what it says. §5.1's
       # fail-closed rule lives here and nowhere else, so no caller can forget it.
       def effective_mode
+        case mode
+        when :redmine then own_origin_problem.nil? ? mode : DEFAULT_MODE
         # A pin is a third-party URL, which only External fetches, so only there does it count.
-        return DEFAULT_MODE if mode != DEFAULT_MODE && allowlist.empty? && (mode != :external || pins.empty?)
+        when :external then own_origin_problem.nil? || allowlist.any? || pins.any? ? mode : DEFAULT_MODE
+        else mode
+        end
+      end
 
-        mode
+      # Why this Redmine's own URLs cannot be fetched, or nil when they can: `:unknown` when
+      # its host name is not set or is not a host name (an IPv6 literal, an underscore),
+      # `:http` when it is served over anything but https, the only scheme a fetch uses.
+      def own_origin_problem
+        return :unknown unless origin.known? && HOST_RE.match?(origin.host)
+        return :http unless origin.scheme == FETCH_SCHEME
+
+        nil
       end
 
       def collapsed?
@@ -368,13 +389,18 @@ module RedmineReporterDashboards
       # BOTH conditions, in one place. A permitted class with an unlisted host is a
       # refusal, and so is a listed host in a class the mode does not permit — the
       # allowlist is not a bypass of the mode. A pinned URL counts as listed, for itself only.
+      # A same-origin reference needs no listing: `Reference` already matched its host and
+      # port to `origin`, and only an origin that may be fetched lets it through.
       #
       # A HOST LINE STILL ADMITS EVERY FILE ON ITS HOST, a pin on that host included (Jan,
       # 2026-12-17): the host line already trusts the host. The pin keeps checking its exact
       # URL against the hash; the settings page warns that it protects only that URL
       # (`pins_on_listed_hosts`).
       def fetch_allowed?(classification, host, url = nil)
-        may_fetch?(classification) && (allows_host?(host) || (pins_active? && !pin_for(url).nil?))
+        return false unless may_fetch?(classification)
+        return own_origin_problem.nil? if classification == :same_origin
+
+        allows_host?(host) || (pins_active? && !pin_for(url).nil?)
       end
 
       # Pins are third-party URLs, which only External fetches; under any other mode they

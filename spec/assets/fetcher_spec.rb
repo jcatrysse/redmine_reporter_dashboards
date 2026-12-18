@@ -100,17 +100,28 @@ module RedmineReporterDashboards
       # ------------------------------------------------------------------
       describe 'https only' do
         it 'refuses an http:// reference even to an allowlisted host' do
-          # `http://redmine.example/...` classifies as third-party on an https install, and
-          # would be refused for that too — so the case is built to reach the scheme check:
-          # an allowlisted host over http on an http install.
-          http_origin = Origin.from_settings('http', 'redmine.example')
-          ref = Reference.new(raw: 'http://redmine.example/logo.png', usage: :image,
-                              span: [0, 1], origin: http_origin)
+          # Built to reach the scheme check: a third-party http URL to a listed host. Until
+          # 2026-12-18 this was a same-origin URL on an http install with its own host listed;
+          # the policy now knows that origin is http and refuses it first (the next example).
+          ref = Reference.new(raw: 'http://cdn.example/logo.png', usage: :image,
+                              span: [0, 1], origin: origin)
 
           result = fetcher.fetch(ref)
 
           expect(result).to be_a(Fetcher::Refusal)
           expect(result.code).to eq(:scheme)
+          expect(transport.calls).to be_empty
+        end
+
+        it "refuses this Redmine's own URL on an http install by policy, listed or not" do
+          http_origin = Origin.from_settings('http', 'redmine.example')
+          ref = Reference.new(raw: 'http://redmine.example/logo.png', usage: :image,
+                              span: [0, 1], origin: http_origin)
+          http_policy = Policy.new(mode: :external, allowlist: %w[redmine.example], origin: http_origin)
+
+          result = fetcher(http_policy).fetch(ref)
+
+          expect(result.code).to eq(:policy)
           expect(transport.calls).to be_empty
         end
       end

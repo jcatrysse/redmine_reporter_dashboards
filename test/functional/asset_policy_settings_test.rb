@@ -166,18 +166,53 @@ class AssetPolicySettingsTest < ActionController::TestCase
     assert_equal 3, policy.dropped.length
   end
 
+  # Over http this Redmine's own URLs cannot be fetched either, so External with an empty list
+  # fetches nothing (Jan, 2026-12-18: the own host is no longer listed, so the collapse now needs
+  # both, and the page names both).
   def test_the_page_says_so_when_an_empty_allowlist_collapses_the_mode
-    Setting.send(:"plugin_#{PLUGIN_ID}=",
-                 @original.merge('asset_policy' => 'external', 'asset_allowlist' => ''))
+    with_settings host_name: 'redmine.example', protocol: 'http' do
+      show_scripts_tab('external', '')
+    end
 
-    get :plugin, params: { id: PLUGIN_ID }
-
-    assert_response :success
     # §5.1's fail-closed rule is correct and invisible. An administrator who selected
     # "external" and saved would otherwise see their own choice in the dropdown and conclude
     # egress was on.
-    assert_select 'div.warning', text: l(:text_reporter_asset_policy_collapsed,
-                                         mode: l(:label_reporter_asset_policy_name_external))
+    assert_select '#reporter-asset-own-host-http', text: l(:text_reporter_asset_own_host_http_external)
+    assert_select '#reporter-asset-external-empty', text: l(:text_reporter_asset_policy_collapsed)
+    assert_select '#tab-content-scripts div.warning', 2
+  end
+
+  # With a usable own host, External with an empty list still fetches this Redmine and nothing
+  # external, and the page says so instead of claiming nothing is fetched.
+  def test_external_with_an_empty_list_says_only_this_redmine_is_fetched
+    with_settings host_name: 'redmine.example', protocol: 'https' do
+      show_scripts_tab('external', '')
+    end
+
+    assert_select '#reporter-asset-external-empty', text: l(:text_reporter_asset_external_empty)
+    assert_select '#tab-content-scripts div.warning', 1
+  end
+
+  # Jan, 2026-12-18: the list holds external hosts only, and its help shows each entry form.
+  def test_the_list_is_called_external_hosts_and_shows_an_example_of_each_entry
+    User.find(1).update!(language: 'en')
+    get :plugin, params: { id: PLUGIN_ID }
+
+    assert_select 'label[for=settings_asset_allowlist]', text: 'External hosts'
+    assert_select 'textarea#settings_asset_allowlist + em.info', text: /\AOne host per line; after a full https URL, a space and its hash/
+    assert_select 'textarea#settings_asset_allowlist + em.info code', 2
+    assert_select 'textarea#settings_asset_allowlist + em.info code', text: 'cdn.example.com'
+    assert_select 'textarea#settings_asset_allowlist + em.info code', text: 'https://cdn.example.com/lib.js sha384-AbC123...'
+    assert_select 'p', text: /This plugin's own files and attachment downloads are read from disk in every mode/
+  end
+
+  def test_the_list_label_and_help_are_dutch_for_a_dutch_administrator
+    User.find(1).update!(language: 'nl')
+    get :plugin, params: { id: PLUGIN_ID }
+
+    assert_select 'label[for=settings_asset_allowlist]', text: 'Externe hosts'
+    assert_select 'textarea#settings_asset_allowlist + em.info', text: /\AEén host per regel; na een volledige https-URL een spatie en zijn hash/
+    assert_select 'textarea#settings_asset_allowlist + em.info code', text: 'cdn.example.com'
   end
 
   # Jan, 2026-12-18: each mode builds on the one before, and the labels say so.
@@ -193,7 +228,7 @@ class AssetPolicySettingsTest < ActionController::TestCase
   end
 
   # Under Bundled a saved list is kept and does nothing, and the page says so. Not with an empty
-  # list, and not under a mode that uses the list.
+  # list. Since Jan's decision of 2026-12-18 only External uses the list, so Redmine says it too.
   def test_bundled_with_a_host_says_the_list_is_not_used
     show_scripts_tab('bundled', 'cdn.example')
     assert_select '#reporter-asset-allowlist-unused', text: l(:text_reporter_asset_allowlist_unused)
@@ -202,10 +237,13 @@ class AssetPolicySettingsTest < ActionController::TestCase
     assert_select '#tab-content-scripts select#settings_asset_policy'
     assert_select '#tab-content-scripts div.warning', 0
 
-    %w[redmine external].each do |mode|
-      show_scripts_tab(mode, 'cdn.example')
-      assert_select '#reporter-asset-allowlist-unused', 0, mode
+    with_settings host_name: 'redmine.example', protocol: 'https' do
+      show_scripts_tab('redmine', 'cdn.example')
+      assert_select '#reporter-asset-allowlist-unused', text: l(:text_reporter_asset_allowlist_unused_redmine)
     end
+
+    show_scripts_tab('external', 'cdn.example')
+    assert_select '#reporter-asset-allowlist-unused', 0
   end
 
   def test_bundled_with_only_a_pin_says_the_list_is_not_used
@@ -214,60 +252,66 @@ class AssetPolicySettingsTest < ActionController::TestCase
     assert_select '#reporter-asset-allowlist-unused', text: l(:text_reporter_asset_allowlist_unused)
   end
 
-  # Under Redmine only this Redmine's own URLs are fetched, and only when its host is listed. Not
-  # once it is listed, not under External (which may leave it out on purpose), and not with an
-  # empty list, which has its own notice.
-  def test_redmine_without_its_own_host_says_to_list_it
+  # Jan, 2026-12-18: this Redmine's own host is known from its settings and needs no line, so
+  # Redmine with an empty list is complete and the page has nothing to warn about. (Before, the
+  # page asked to list the host; the list now holds external hosts only.)
+  def test_redmine_needs_no_line_for_its_own_host
     with_settings host_name: 'redmine.example/sub', protocol: 'https' do
-      show_scripts_tab('redmine', 'cdn.example')
-      assert_select '#reporter-asset-own-host-missing',
-                    text: l(:text_reporter_asset_own_host_missing, host: 'redmine.example')
-
-      show_scripts_tab('redmine', 'Redmine.example')
+      show_scripts_tab('redmine', '')
       assert_select '#tab-content-scripts select#settings_asset_policy'
       assert_select '#tab-content-scripts div.warning', 0
 
-      [%w[external cdn.example], ['redmine', '']].each do |mode, list|
-        show_scripts_tab(mode, list)
-        assert_select '#reporter-asset-own-host-missing', 0, "#{mode} #{list.inspect}"
+      show_scripts_tab('external', 'cdn.example')
+      assert_select '#tab-content-scripts div.warning', 0
+    end
+  end
+
+  # A host name that is empty or not a host name (an IPv6 literal) cannot be fetched from, so
+  # Redmine fetches nothing and External only its listed hosts. The notice points at the setting.
+  # (Before, an IPv6 literal got no notice at all and an empty host name read as "not listed".)
+  def test_an_unknown_own_host_says_nothing_of_this_redmine_is_fetched
+    setting = [l(:label_administration), l(:label_settings), l(:label_general), l(:setting_host_name)].join(' » ')
+    ['', '[::1]:3000'].each do |host_name|
+      with_settings host_name: host_name, protocol: 'https' do
+        show_scripts_tab('redmine', '')
+        assert_select '#reporter-asset-own-host-missing',
+                      text: l(:text_reporter_asset_own_host_missing, setting: setting)
+        assert_select '#tab-content-scripts div.warning', 1, host_name
+
+        show_scripts_tab('external', 'cdn.example')
+        assert_select '#reporter-asset-own-host-missing',
+                      text: l(:text_reporter_asset_own_host_missing_external, setting: setting)
+        assert_select '#tab-content-scripts div.warning', 1, host_name
       end
     end
   end
 
-  # The host part only: no port, no scheme. With pins beside a host, Redmine does not collapse,
-  # so this notice shows and the collapsed one does not.
-  def test_the_own_host_notice_names_the_host_without_its_port
-    with_settings host_name: 'redmine.example:8443', protocol: 'https' do
-      show_scripts_tab('redmine', "cdn.example\n#{PIN_LINE}")
-      assert_select '#reporter-asset-own-host-missing',
-                    text: l(:text_reporter_asset_own_host_missing, host: 'redmine.example')
+  # Only https is fetched, so over http nothing of this Redmine is fetched, listed or not: Redmine
+  # then works as Bundled, and External fetches its listed hosts only. (External said nothing here
+  # before; it now depends on the own origin the same way, so it says so too.)
+  def test_over_http_the_page_says_nothing_of_this_redmine_is_fetched
+    with_settings host_name: 'redmine.example', protocol: 'http' do
+      show_scripts_tab('redmine', '')
+      assert_select '#reporter-asset-own-host-http', text: l(:text_reporter_asset_own_host_http)
+      assert_select '#tab-content-scripts div.warning', 1
+
+      # A saved list adds no notice that would say Redmine fetches from this Redmine.
+      show_scripts_tab('redmine', 'cdn.example')
+      assert_select '#reporter-asset-own-host-http', text: l(:text_reporter_asset_own_host_http)
+      assert_select '#reporter-asset-allowlist-unused', 0
+      assert_select '#tab-content-scripts div.warning', 1
+
+      show_scripts_tab('external', 'cdn.example')
+      assert_select '#reporter-asset-own-host-http', text: l(:text_reporter_asset_own_host_http_external)
       assert_select '#tab-content-scripts div.warning', 1
     end
   end
 
-  # Only https is fetched, so over http Redmine fetches nothing of its own, listed or not, and the
-  # page says that instead of asking to list the host. Not under External, which still fetches
-  # third-party https URLs.
-  def test_redmine_over_http_says_nothing_of_this_redmine_is_fetched
-    with_settings host_name: 'redmine.example', protocol: 'http' do
-      ['redmine.example', 'cdn.example'].each do |list|
-        show_scripts_tab('redmine', list)
-        assert_select '#reporter-asset-own-host-http', text: l(:text_reporter_asset_own_host_http)
-        assert_select '#tab-content-scripts div.warning', 1, list
-      end
-
-      show_scripts_tab('external', 'cdn.example')
-      assert_select '#tab-content-scripts select#settings_asset_policy'
-      assert_select '#reporter-asset-own-host-http', 0
-    end
-  end
-
-  # A host that cannot be listed (an IPv6 literal) gets no advice to list it.
-  def test_no_own_host_notice_for_a_host_the_list_cannot_hold
-    with_settings host_name: '[::1]:3000', protocol: 'https' do
-      show_scripts_tab('redmine', 'cdn.example')
-      assert_select '#tab-content-scripts select#settings_asset_policy'
-      assert_select '#reporter-asset-own-host-missing', 0
+  # The bundled mode fetches nothing, so it says nothing about this Redmine's host.
+  def test_bundled_says_nothing_about_the_own_host
+    with_settings host_name: '', protocol: 'http' do
+      show_scripts_tab('bundled', '')
+      assert_select '#tab-content-scripts div.warning', 0
     end
   end
 
@@ -318,18 +362,18 @@ class AssetPolicySettingsTest < ActionController::TestCase
     assert_select '#reporter-asset-pins-exposed', 0
   end
 
-  # Round 3b: outside External a pin allows nothing, and the page does not say "Yes".
-  def test_pins_alone_under_redmine_say_they_do_nothing_and_why_the_mode_collapsed
-    Setting.send(:"plugin_#{PLUGIN_ID}=",
-                 @original.merge('asset_policy' => 'redmine', 'asset_allowlist' => PIN_LINE))
-
-    get :plugin, params: { id: PLUGIN_ID }
+  # Round 3b: outside External a pin allows nothing, and the page does not say "Yes". Since
+  # 2026-12-18 the pins no longer decide whether Redmine collapses (its own origin does), so the
+  # page says the list is not used rather than that the mode collapsed for want of a host.
+  def test_pins_alone_under_redmine_say_they_do_nothing
+    with_settings host_name: 'redmine.example', protocol: 'https' do
+      show_scripts_tab('redmine', PIN_LINE)
+    end
 
     assert_select '#reporter-asset-allowlist-entries td', text: l(:text_reporter_asset_pin_inactive)
     assert_select '#reporter-asset-allowlist-entries td', text: /#{l(:general_text_Yes)}/, count: 0
-    assert_select 'div.warning',
-                  text: l(:text_reporter_asset_policy_collapsed_pins,
-                          mode: l(:label_reporter_asset_policy_name_redmine))
+    assert_select '#reporter-asset-allowlist-unused', text: l(:text_reporter_asset_allowlist_unused_redmine)
+    assert_select '#tab-content-scripts div.warning', 1
   end
 
   def test_the_page_lists_a_value_it_had_to_drop

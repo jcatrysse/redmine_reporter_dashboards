@@ -180,11 +180,13 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
     end
   end
 
-  # THE EMPTY-ALLOWLIST COLLAPSE, which T-33 calls the fail-closed clause most likely to be
-  # got wrong — and it decides whether a fetcher is built, so it is asserted HERE and not
-  # only against `Policy`.
-  def test_an_upgraded_mode_with_an_empty_allowlist_still_gets_no_fetcher
-    with_settings plugin_redmine_reporter_dashboards: { 'asset_policy' => 'external',
+  # THE COLLAPSE, which T-33 calls the fail-closed clause most likely to be got wrong — and it
+  # decides whether a fetcher is built, so it is asserted HERE and not only against `Policy`.
+  # Since 2026-12-18 an empty list collapses External only when this Redmine's own URLs cannot
+  # be fetched either, so the http protocol is set rather than inherited from the test DB.
+  def test_external_with_an_empty_list_on_an_http_redmine_gets_no_fetcher
+    with_settings host_name: 'redmine.example', protocol: 'http',
+                  plugin_redmine_reporter_dashboards: { 'asset_policy' => 'external',
                                                         'asset_allowlist' => '' } do
       # THE ASSERTION THIS TEST'S NAME PROMISES, and the first version did not make it.
       # It checked only the refusal WORDING — which `Resolver#fetched` decides by consulting
@@ -241,6 +243,37 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
       # DNS refused it.
       assert_not_includes reason, 'asset_policy',
                           'an allowlisted host under :external must not be refused by policy'
+    end
+  end
+
+  # Jan, 2026-12-18: under Redmine this Redmine's own host needs no line in the list. The factory
+  # hands the policy the origin from `Setting.protocol` and `Setting.host_name`, and the resolver
+  # the same one. `.invalid` never resolves (RFC 6761), so the fetch is attempted and refused at
+  # DNS, without a real request; a refusal by policy or for want of a fetcher would mean the own
+  # host still had to be listed.
+  def test_redmine_mode_fetches_its_own_https_host_without_a_list
+    with_settings host_name: 'no-such-host.invalid', protocol: 'https',
+                  plugin_redmine_reporter_dashboards: { 'asset_policy' => 'redmine', 'asset_allowlist' => '' } do
+      resolver = RedmineReporterDashboards.asset_resolver(engine_capabilities: [:asset_inline])
+      resolution = resolver.call('<img src="https://no-such-host.invalid/images/none.png">')
+
+      assert_equal :redmine, resolver.policy.effective_mode
+      assert_equal 'no-such-host.invalid', resolver.policy.origin.host
+      assert resolution.refused?
+      reason = resolution.refusals.first.reason
+      assert_not_includes reason, 'asset_policy'
+      assert_not_includes reason, 'no fetcher was supplied'
+      assert_includes reason, 'did not resolve'
+    end
+  end
+
+  # The other side: over http nothing of this Redmine is fetched, and no fetcher is built.
+  def test_redmine_mode_over_http_builds_no_fetcher
+    with_settings host_name: 'redmine.example', protocol: 'http',
+                  plugin_redmine_reporter_dashboards: { 'asset_policy' => 'redmine', 'asset_allowlist' => 'redmine.example' } do
+      Assets::Fetcher.expects(:new).never
+
+      assert_equal :bundled, RedmineReporterDashboards.asset_resolver(engine_capabilities: []).policy.effective_mode
     end
   end
 
