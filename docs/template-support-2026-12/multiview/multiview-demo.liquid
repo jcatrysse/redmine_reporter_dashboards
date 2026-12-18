@@ -1,0 +1,201 @@
+{% comment %}
+  A small multiview: the block's own list plus up to three extra lists, one section each.
+  Declare the extra lists `first`, `second` and `third` on the template (tick "Optional" on
+  any that a block may leave empty) and choose their queries in the dashboard block.
+
+  What it shows, in the order the template-authoring guide explains it:
+  - `queries[name]` read by a variable, so one loop draws every list;
+  - `.query` (nil when no query is chosen or it is not visible) to skip a list, and
+    `.query.name` / `.label` for the section title;
+  - one search box filtering every section;
+  - per section: click a heading to sort, choose how many rows to show; both are remembered
+    for this reader with `rrdState`, written when they change;
+  - a subject opens the issue in Redmine's dialog (`rrdDialog`); the refresh button asks the
+    page for a fresh copy (`rrdRefresh`), only when it is clicked.
+{% endcomment %}
+<style>
+  .demo { font: 13px/1.4 Verdana, Arial, sans-serif; color: #333; }
+  .demo-bar { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .demo-bar input { flex: 1 1 auto; max-width: 320px; }
+  .demo section { border: 1px solid #d7d7d7; border-radius: 3px; padding: 6px 8px; margin-bottom: 10px; }
+  .demo h3 { margin: 0 0 6px; font-size: 13px; color: #555; }
+  .demo table { width: 100%; border-collapse: collapse; }
+  .demo th, .demo td { text-align: left; padding: 3px 6px; border-bottom: 1px solid #eee; }
+  .demo th button { border: 0; background: none; font: inherit; font-weight: bold; cursor: pointer; padding: 0; }
+  .demo .count { color: #777; margin-left: 6px; }
+</style>
+
+<div class="demo">
+  <div class="demo-bar">
+    <input type="search" id="demo-q" aria-label="Search subjects" placeholder="Search subjects">
+    <button type="button" id="demo-refresh">Refresh</button>
+    <span id="demo-note" role="status"></span>
+  </div>
+
+  {% comment %} One string rather than `concat`: some installations replace Liquid's `concat`. {% endcomment %}
+  {% assign lists = 'main,first,second,third' | split: ',' %}
+  {% for name in lists %}
+    {% if name == 'main' %}
+      {% assign rows = issues %}
+      {% assign title = query.name | default: 'Issues' %}
+    {% else %}
+      {% assign rows = queries[name] %}
+      {% if rows == nil or rows.query == nil %}{% continue %}{% endif %}
+      {% assign title = rows.query.name | default: rows.label %}
+    {% endif %}
+    <section data-list="{{ name }}">
+      <h3>{{ title | escape }}
+        <select class="limit" aria-label="Rows to show">
+          <option value="5">5</option><option value="10" selected>10</option><option value="25">25</option>
+        </select>
+        <span class="count"></span>
+      </h3>
+      <table>
+        <thead><tr>
+          <th><button type="button" data-col="0">#</button></th>
+          <th><button type="button" data-col="1">Subject</button></th>
+          <th><button type="button" data-col="2">Status</button></th>
+        </tr></thead>
+        <tbody>
+        {% for issue in rows %}
+          <tr>
+            <td data-sort="{{ issue.id }}">{{ issue.id }}</td>
+            <td><a href="{{ issue.url | escape }}">{{ issue.subject | escape }}</a></td>
+            <td>{{ issue.status | escape }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  {% endfor %}
+</div>
+
+<script>
+  // The rrdState helper from the guide, trimmed to get and set.
+  var rrdState = (function () {
+    var pending = {};
+    var next = 0;
+    window.addEventListener('message', function (event) {
+      if (event.source !== window.parent) { return; }
+      var result = event.data && event.data.rrdStateResult;
+      if (!result || !pending[result.id]) { return; }
+      var call = pending[result.id];
+      delete pending[result.id];
+      clearTimeout(call.timer);
+      if (result.ok) { call.resolve(result.value); } else { call.reject(new Error(result.error)); }
+    });
+    function ask(op, key, value) {
+      return new Promise(function (resolve, reject) {
+        if (window.parent === window) { reject(new Error('unavailable')); return; }
+        next += 1;
+        var id = 'demo-' + next;
+        var timer = setTimeout(function () { delete pending[id]; reject(new Error('timeout')); }, 5000);
+        pending[id] = { resolve: resolve, reject: reject, timer: timer };
+        window.parent.postMessage({ rrdState: { op: op, key: key, value: value, id: id } }, '*');
+      });
+    }
+    return {
+      get: function (key) { return ask('get', key); },
+      set: function (key, value) { return ask('set', key, value); }
+    };
+  }());
+
+  var note = document.getElementById('demo-note');
+  var search = document.getElementById('demo-q');
+  var remember = true;
+  var sections = [];
+
+  function fitFrame() {
+    window.parent.postMessage({ rrdFrameHeight: document.documentElement.scrollHeight }, '*');
+  }
+
+  function setUp(section) {
+    var key = 'demo.' + section.getAttribute('data-list');
+    var body = section.querySelector('tbody');
+    var limit = section.querySelector('.limit');
+    var rows = Array.prototype.slice.call(body.rows);
+    var state = { sort: null, up: true, limit: Number(limit.value) };
+    var saved = JSON.stringify(state);
+    var timer = null;
+
+    function cellValue(row, col) {
+      var cell = row.cells[col];
+      return cell.hasAttribute('data-sort') ? Number(cell.getAttribute('data-sort')) : cell.textContent.trim();
+    }
+    function show() {
+      var term = search.value.trim().toLowerCase();
+      var ordered = rows.slice();
+      if (state.sort !== null) {
+        ordered.sort(function (a, b) {
+          var x = cellValue(a, state.sort), y = cellValue(b, state.sort);
+          var c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true });
+          return state.up ? c : -c;
+        });
+      }
+      var matching = 0;
+      ordered.forEach(function (row) {
+        body.appendChild(row);
+        var hit = !term || row.cells[1].textContent.toLowerCase().indexOf(term) !== -1;
+        if (hit) { matching += 1; }
+        row.hidden = !hit || matching > state.limit;
+      });
+      section.querySelector('.count').textContent = Math.min(matching, state.limit) + ' of ' + matching;
+      fitFrame();
+    }
+    // Write only when something changed, and not more than once per half second.
+    function save() {
+      if (!remember) { return; }
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        var now = JSON.stringify(state);
+        if (now === saved) { return; }
+        rrdState.set(key, state).then(function () { saved = now; }).catch(function () {});
+      }, 500);
+    }
+
+    section.querySelectorAll('th button').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var col = Number(button.getAttribute('data-col'));
+        state.up = state.sort === col ? !state.up : true;
+        state.sort = col;
+        show();
+        save();
+      });
+    });
+    limit.addEventListener('change', function () { state.limit = Number(limit.value); show(); save(); });
+    body.addEventListener('click', function (event) {
+      var link = event.target.closest('a');
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey) { return; }
+      event.preventDefault();
+      window.parent.postMessage({ rrdDialog: link.href }, '*');
+    });
+
+    return {
+      show: show,
+      load: function () {
+        return rrdState.get(key).then(function (value) {
+          if (value && typeof value === 'object') {
+            state.sort = typeof value.sort === 'number' ? value.sort : null;
+            state.up = value.up !== false;
+            if (limit.querySelector('option[value="' + Number(value.limit) + '"]')) { limit.value = String(value.limit); }
+            state.limit = Number(limit.value);
+            saved = JSON.stringify(state);
+          }
+          show();
+        });
+      }
+    };
+  }
+
+  document.querySelectorAll('.demo section').forEach(function (section) { sections.push(setUp(section)); });
+  sections.forEach(function (section) { section.show(); });
+  search.addEventListener('input', function () { sections.forEach(function (section) { section.show(); }); });
+  document.getElementById('demo-refresh').addEventListener('click', function () {
+    window.parent.postMessage({ rrdRefresh: true }, '*');
+  });
+
+  Promise.all(sections.map(function (section) { return section.load(); })).catch(function () {
+    remember = false;
+    note.textContent = 'Sorting and row counts are not remembered here.';
+  });
+</script>

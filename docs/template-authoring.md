@@ -996,7 +996,8 @@ the settings of the dashboard block that shows the report.
 1. In the template form, open **Extra lists (advanced)** and fill one row per list: a
    **name** (lowercase letters, digits and `_`, starting with a letter, at most 31
    characters) and a **label** (at most 60 characters). At most five lists. Only templates
-   about issues can declare them.
+   about issues can declare them. Tick **Optional** on a list that a block may leave without
+   a query: the block then shows no notice for it.
 2. In the template, `queries.<name>` is an issues collection, used exactly like `issues`:
 
 ```liquid
@@ -1020,14 +1021,64 @@ guard. Why it is empty is said outside the report:
 
 | Where | What the reader sees |
 |---|---|
-| Dashboard block, list not chosen (or its query deleted or not visible) | *Choose a query for 'Lessons' in this block's settings.* above the report |
-| Editor preview | a picker per list next to the Preview button; an unset one is named in the degradation panel |
+| Dashboard block, list not chosen (or its query deleted or not visible) | *Choose a query for 'Lessons' in this block's settings.* above the report; nothing for an **Optional** list in that state |
+| Editor preview | a picker per list next to the Preview button; an unset required list is named in the degradation panel, an unset **Optional** one is not |
 | Template page, PDF, schedules, mail, share links | the list is empty, and a degradation says its query is chosen in a dashboard block |
 
 A block's own PDF export uses that block's choices.
 
-The lint panel warns about `queries.<name>` or `query_slot: <name>` for a list the template
-does not declare (it is always empty), and about a declared list the template never reads.
+A list also answers two things about itself:
+
+| | |
+|---|---|
+| `queries.<name>.query` | the chosen query, the same drop as `query` (`name`, `url`, `filters`, `sort`, ...). **nil** when no query is chosen, or the reader may not see it |
+| `queries.<name>.label` | the label the template gave the list |
+
+`queries[name]` reads a list by a variable, so one loop can draw every list:
+
+```liquid
+{% assign names = 'lessons,risks' | split: ',' %}
+{% for name in names %}
+  {% assign list = queries[name] %}
+  {% if list.query == nil %}{% continue %}{% endif %}
+  <h3>{{ list.query.name | default: list.label | escape }} ({{ list.size }})</h3>
+{% endfor %}
+```
+
+The lint panel warns about `queries.<name>`, `queries['<name>']` or `query_slot: <name>` for a
+list the template does not declare (it is always empty), and about a declared list the
+template never reads. A template that reads `queries[...]` with a variable may read any list,
+so it gets no "never reads" warning.
+
+### A multiview: one section per list, remembered per reader
+
+A multiview puts several lists in one block, each in its own section, with tools that work on
+all of them: one search box, a refresh button, and per section the reader's own sort and row
+count, kept between visits. It is built from the pieces above:
+
+1. **Declare the lists** on the template, for example `first`, `second`, `third`, and tick
+   **Optional** on every list a block may leave empty. A dashboard then needs only the queries
+   it uses, and shows no notice for the others.
+2. **Loop over the names** with `queries[name]`, skip a list whose `.query` is nil, and title
+   the section with `.query.name`, falling back to `.label`. Put the block's own `issues` first
+   if it belongs in the view. `issues` comes in issue-number order; an extra list comes in its
+   query's order, so a section that should open in the block query's order sorts itself from
+   `query.sort`.
+3. **Give each section a key** for `rrdState`, such as `demo.<name>`, and keep what the reader
+   changed (sort, row count, hidden columns) in one value per section. Read every key when the
+   report starts; write a key only when its value changed, a moment after the last change,
+   never on a timer. When the first read fails with `unavailable` (preview, PDF, share link),
+   say once that the layout is not remembered there, and stop writing.
+4. **Use the page for what the frame cannot do:** `rrdDialog` to open an issue or the
+   new-issue form, `rrdOpen` with `newTab: true` for a search, `rrdRefresh` on a button, and
+   `rrdFrameHeight` after anything that changes the height. A refresh replaces the document,
+   so text the reader typed is lost unless it is stored first (a short-lived `rrdState` key
+   works).
+
+`docs/template-support-2026-12/multiview/multiview-demo.liquid` is a small one: the block's
+list plus three optional lists, a shared search, per-section sort and row count remembered
+for the reader, issues in the dialog and a refresh button. Its `seed.rb` creates the
+synthetic data and the dashboard it runs on.
 
 ## Reporting on spent time
 
