@@ -82,6 +82,7 @@ module RedmineReporterDashboards
         schedule_unusable scope_unavailable template_missing
         diagnostics_truncated
         issue_ids_malformed issues_not_visible issue_ids_not_applicable
+        template_interface
       ].freeze
 
       def self.codes

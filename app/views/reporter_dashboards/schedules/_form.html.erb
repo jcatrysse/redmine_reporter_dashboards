@@ -8,6 +8,7 @@
     accepted more than the picker offers would be a disclosure hole reached through a
     hand-made request — somebody else's PRIVATE template, mailed to a list of your choosing.
     Global templates are offered too (UX-50), as the dashboard's report block offers them.
+    A trusted template is an interface and is not offered, unless this schedule already has it.
   %>
   <p>
     <label for="schedule_template_id"><%= l(:field_redmine_reporter_dashboards_schedule_template) %>
@@ -19,6 +20,7 @@
                      RedmineReporterDashboards::Template.visible(User.current)
                                                         .where(project_id: [nil, @project.id])
                                                         .order(:name, :id)
+                                                        .reject { |t| t.interface? && t.id != @schedule.template_id }
                                                         .map { |t|
                                                           [t.project_id ? t.name : "#{t.name} (#{l(:label_reporter_template_global)})",
                                                            t.id]

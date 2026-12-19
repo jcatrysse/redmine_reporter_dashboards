@@ -77,6 +77,9 @@ module ReporterDashboards
       # to rendering here would be the one thing FR-52 forbids — a visibility decision at
       # request time — so it answers with a sentence instead.
       return refuse(:unsupported) unless @link.snapshot?
+      # A template trusted after the link was made is an interface now, not a report, so its
+      # stored copy is not handed out either. Revoking the trust makes the link work again.
+      return refuse(:interface) if @link.template&.interface?
 
       document = @link.rendered_document
       # THE DOCUMENT'S OWN TTL IS CONSULTED HERE, and it was not before. An independent
@@ -175,7 +178,8 @@ module ReporterDashboards
       expired: :gone,
       exhausted: :gone,
       unavailable: :gone,
-      unsupported: :unprocessable_entity
+      unsupported: :unprocessable_entity,
+      interface: :unprocessable_entity
     }.freeze
 
     def refuse(reason, log: true)

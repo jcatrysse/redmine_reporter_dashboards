@@ -69,7 +69,7 @@
           <% if RedmineReporterDashboards::Template.trust_supported? && RedmineReporterDashboards::Trust.enabled? %>
             <td class="reporter-template-trusted"><%= reporter_template_trust_cell(template) %></td>
             <td class="buttons">
-              <% if template.trust_stored? %>
+              <% if template.interface? %>
                 <%= link_to reporter_dashboard_icon('cancel', l(:button_reporter_template_revoke_trust)),
                             revoke_template_trust_reporter_dashboards_admin_path(template, back_url: url_for(params: request.query_parameters)),
                             method: :post, class: 'icon icon-cancel',

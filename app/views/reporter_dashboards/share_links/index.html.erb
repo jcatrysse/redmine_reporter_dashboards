@@ -12,15 +12,22 @@
   explains why a recipient is complaining. A list that showed only working links would be
   silent in both of the situations that bring somebody to this page.
 %>
-<div class="contextual">
-  <%= link_to reporter_dashboard_icon('add', l(:label_reporter_share_link_new)),
-              new_project_reporter_template_share_link_path(@project, @template),
-              class: 'icon icon-add' %>
-</div>
+<%# A trusted template is an interface: no new link, and its existing ones do not open. %>
+<% unless @template.interface? %>
+  <div class="contextual">
+    <%= link_to reporter_dashboard_icon('add', l(:label_reporter_share_link_new)),
+                new_project_reporter_template_share_link_path(@project, @template),
+                class: 'icon icon-add' %>
+  </div>
+<% end %>
 
 <%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)],
           [@template.name, project_reporter_template_path(@project, @template)],
           l(:label_reporter_share_link_plural) %>
+
+<% if @template.interface? %>
+  <p class="warning" id="reporter-share-links-interface"><%= l(:text_reporter_template_interface) %></p>
+<% end %>
 
 <%#
   THE TOKEN, SHOWN ONCE AND NEVER AGAIN. Only its digest is stored, so this is the single

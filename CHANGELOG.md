@@ -10,6 +10,16 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### A trusted template is an interface, not a report (2026-12-19)
+
+- **No PDF, mail, schedule or share link of a template that was trusted.** The page no longer
+  offers them, and Redmine refuses them when asked anyway, also a schedule or a share link made
+  before the template was trusted: the schedule's owner gets the failure mail, the schedule list
+  marks it, and the share link says the report is no longer shared. A saved change or a move
+  that removes the trust leaves the template an interface; **Revoke trust** by hand makes it a
+  report again, and its schedules and share links work again. See *Trusted templates* in the
+  administrator guide.
+
 ### Administration » Reports: warnings instead of the roles table (2026-12-19)
 
 - **The table "Roles that may write templates" is gone.** Who may write templates is read on

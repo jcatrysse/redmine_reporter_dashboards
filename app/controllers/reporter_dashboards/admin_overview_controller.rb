@@ -361,7 +361,7 @@ module ReporterDashboards
       if Template.trust_supported? && RedmineReporterDashboards::Trust.enabled?
         scope = scope.preload(:trusted_by, :roles)
         @trusted_filter = params[:trusted].to_s == '1'
-        scope = scope.where.not(trusted_digest: nil) if @trusted_filter
+        scope = scope.where.not(trusted_digest: nil).or(scope.where.not(trusted_by_id: nil)) if @trusted_filter
       end
       @template_pages, @templates = paginate(scope, parameter: :templates_page)
 

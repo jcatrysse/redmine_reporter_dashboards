@@ -31,6 +31,8 @@ module ReporterDashboards
   # The third is the one worth guarding carefully, because it is the one a reader will
   # assume is a permission. `ShareLink#revocable_by?` is the single place it is decided.
   class ShareLinksController < ApplicationController
+    include InterfaceRefusal
+
     Reporting = RedmineReporterDashboards::Reporting
     ShareLink = RedmineReporterDashboards::ShareLink
     Template = RedmineReporterDashboards::Template
@@ -57,6 +59,7 @@ module ReporterDashboards
     # than 403 precisely because 403 confirms existence). Found by an independent review.
     before_action :require_share_permission
     before_action :find_template
+    before_action :refuse_interface, only: [:new, :create]
     before_action :find_link, only: [:revoke]
     before_action :require_revocable, only: [:revoke]
 

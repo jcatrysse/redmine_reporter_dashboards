@@ -37,6 +37,8 @@ module ReporterDashboards
     Template = RedmineReporterDashboards::Template
     MailSend = RedmineReporterDashboards::MailSend
 
+    include InterfaceRefusal
+
     # Redmine sets `include_all_helpers = false`, so a controller sees its own helper and
     # nothing else. `reporter_dashboard_icon` (the D-3 `sprite_icon` shim) lives in the
     # dashboard helper and the views use it; without this line they 500 in production and
@@ -54,6 +56,7 @@ module ReporterDashboards
     before_action :authorize
     before_action :require_view_permission
     before_action :find_template, only: [:new, :create]
+    before_action :refuse_interface, only: [:new, :create]
 
     # The compose form. It RENDERS NOTHING that sends — a GET that put mail on the wire
     # would be fireable by a crawler, a prefetching proxy or an `<img src>`, which is the

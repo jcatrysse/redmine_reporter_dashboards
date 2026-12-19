@@ -37,7 +37,7 @@ module ReporterDashboards
     # template or is no longer in force (the asset settings changed, or whoever trusted it may
     # no longer trust); nothing otherwise.
     def reporter_template_trust_cell(template)
-      return '' unless template.trust_stored?
+      return '' unless template.interface?
       return content_tag(:span, l(:label_reporter_template_trust_lapsed), class: 'warning') unless template.trust_in_force?
 
       version = template.trusted_version

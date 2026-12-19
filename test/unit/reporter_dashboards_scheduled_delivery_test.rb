@@ -225,6 +225,44 @@ class ReporterDashboardsScheduledDeliveryTest < ActiveSupport::TestCase
 
   # AND THE ISSUE PATH IS UNCHANGED. Without this the fix could be routing everything to
   # time entries and the example above would still pass.
+  # A TRUSTED TEMPLATE IS AN INTERFACE, NOT A REPORT (Jan, 2026-12-19). A schedule made before
+  # the template was trusted is refused when it runs: nothing reaches the recipients, the engine
+  # is never asked, and the owner is told why. Removing the trust by hand makes it run again.
+  def test_a_schedule_of_a_trusted_template_is_refused_and_its_owner_told_why
+    add_recipient(@recipient)
+    @template.trust!(User.find(1))
+
+    BodyRecordingEngine.reset!
+    result = deliver(engine: BodyRecordingEngine)
+
+    assert_not result.ok?
+    assert_empty BodyRecordingEngine.bodies
+    assert_empty @mailer.reports
+    assert_equal [@author], @mailer.failures.pluck(:user)
+    assert_equal :template_interface, @mailer.failures.first[:diagnostic].code
+    assert_match(/\Atemplate_interface: .*interface rather than a report/, result.error)
+
+    @template.reload.revoke_trust!(User.find(1))
+    @mailer = RecordingMailer.new
+    result = deliver(engine: BodyRecordingEngine, schedule: @schedule.reload)
+    assert result.ok?, result.error
+    assert_equal 1, @mailer.reports.length
+  end
+
+  # Trusted, then changed: the trust is gone, the template is still an interface.
+  def test_a_schedule_of_a_template_whose_trust_a_change_removed_is_still_refused
+    add_recipient(@recipient)
+    @template.trust!(User.find(1))
+    @template.reload.update!(content: '<p>changed</p>')
+    assert_not @template.reload.trust_stored?
+
+    result = deliver
+
+    assert_not result.ok?
+    assert_empty @mailer.reports
+    assert_equal :template_interface, @mailer.failures.first[:diagnostic].code
+  end
+
   def test_a_scheduled_issue_report_still_counts_issues
     add_recipient(@recipient)
     @template.update_columns(content: 'COUNT=[{{ issues.size }}]')

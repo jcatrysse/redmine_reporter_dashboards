@@ -244,8 +244,18 @@ session instead of in the locked frame described above. Its scripts can open the
 the reader can open, read them, and submit Redmine's forms as the reader, without asking the
 reader. Redmine's own permissions still decide: what the reader may not see or change, Redmine
 refuses. The report's own requests go to this Redmine only. A template is never trusted for an
-anonymous reader, and never for a share link, a mail, a scheduled run or a PDF: those render
-exactly as an untrusted template.
+anonymous reader.
+
+**An interface, not a report.** A template that was trusted is a screen in Redmine, not a
+report: it is not made into a PDF, sent by mail, sent on a schedule or shared by link. Those
+actions are not offered for it, and Redmine refuses them when asked anyway, with a line in the
+log. This holds from the moment it is trusted, also while the trust is not in force and after a
+saved change or a move removed the trust. Schedules and share links made before it was trusted
+stay, and are refused when they run or are opened: the schedule's owner gets the failure mail
+and the schedule list marks the schedule "Not sent: trusted template"; somebody opening the
+share link reads that the report is no longer shared. Only **Revoke trust** by hand makes the
+template a report again, and its schedules and share links work again without anything else to
+switch on. Revoking needs *Allow trusted templates* on.
 
 **Who may trust.** Administrators, every template. Project members whose role has *Trust report
 templates*, the templates of their own project. Global templates, administrators only. Trust is
@@ -254,7 +264,7 @@ given on the template's page, or in **Administration » Reports**.
 **What keeps it trusted.** The trust is pinned to the template as it was trusted: its content
 and settings, its roles, and the asset settings it loads with (see the security note). Any
 saved change removes the trust, also a change by an administrator, and so does moving the
-template to another project. Somebody who may trust sees a **Stays trusted** box when saving;
+template to another project; the template stays an interface until somebody revokes the trust. Somebody who may trust sees a **Stays trusted** box when saving;
 ticked, the editor first shows the changes since the trusted version and keeps the trust only
 when that person saves again. Every trust, kept trust and revocation is listed on the
 template's **History** page. **Trust** on a template's page trusts the template as that page

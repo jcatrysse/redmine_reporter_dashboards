@@ -309,6 +309,11 @@ module RedmineReporterDashboards
       def call(pdf: false)
         started = monotonic_ms
 
+        # A trusted template is an interface, not a report: no PDF of it for any caller (the
+        # export, a mail, a schedule, a share link's snapshot). The editor's preview keeps its
+        # check that the template still renders; it hands no PDF out.
+        return failed(interface_diagnostic, 0, started) if pdf && output_class != :preview && interface?
+
         # T-31: BOTH sources render now. What used to be here was a refusal, because
         # `source` was a column before it was a feature — see the deleted
         # `unsupported_source_diagnostic`. A value outside the closed set is still refused,
@@ -973,6 +978,23 @@ module RedmineReporterDashboards
       # a newer row" routine. So the set is closed HERE too, where the behaviour is chosen.
       def known_source?
         SOURCES.key?(template.source.to_s)
+      end
+
+      def interface?
+        template.respond_to?(:interface?) && template.interface?
+      end
+
+      def interface_diagnostic
+        id = mint_id
+        logger&.warn("[reporting] #{id} no PDF of template #{template.id}: a trusted template is an " \
+                     'interface, not a report')
+        Diagnostic.new(
+          origin: :template, code: :template_interface, template_name: template.name,
+          message: 'this template was trusted, which makes it an interface rather than a report: ' \
+                   'it is not made into a PDF, mailed, scheduled or shared by link. Remove its ' \
+                   'trust to use it as a report again',
+          correlation_id: id, detail: "template=#{template.id}"
+        )
       end
 
       def unknown_source_diagnostic

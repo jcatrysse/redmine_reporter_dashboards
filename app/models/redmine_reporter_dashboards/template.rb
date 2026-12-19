@@ -639,6 +639,14 @@ module RedmineReporterDashboards
       self.class.trust_supported? && self[:trusted_digest].present?
     end
 
+    # A TEMPLATE THAT WAS TRUSTED IS AN INTERFACE, NOT A REPORT (Jan, 2026-12-19): it is never
+    # made into a PDF, mailed, scheduled or shared by link. It stays one while its trust is not
+    # in force, also after a change removed the trust (`revoke_trust!` keeps `trusted_by_id`
+    # then); only removing the trust by hand makes it a report again.
+    def interface?
+      trust_stored? || (self.class.trust_supported? && self[:trusted_by_id].present?)
+    end
+
     # The recorded trust still matches the template as it is now. Says nothing about the
     # setting or the reader; `Trust.frame_mode` asks those.
     def trusted?
@@ -671,13 +679,16 @@ module RedmineReporterDashboards
       pin_trust!(user, 'trusted')
     end
 
+    # A change or a move (`reason` other than 'manual') keeps `trusted_by_id`, so the template
+    # stays an interface (`interface?`) until somebody removes the trust by hand.
     def revoke_trust!(user, reason = 'manual')
-      return false unless trust_stored?
+      return false unless interface?
 
       remove_instance_variable(:@trust_in_force) if defined?(@trust_in_force)
       transaction do
         record_trust_event(user, 'revoked', reason: reason)
-        update_columns(trusted_digest: nil, trusted_by_id: nil, trusted_at: nil, trusted_version_id: nil)
+        update_columns(trusted_digest: nil, trusted_at: nil, trusted_version_id: nil,
+                       trusted_by_id: reason == 'manual' ? nil : self[:trusted_by_id])
       end
       true
     end

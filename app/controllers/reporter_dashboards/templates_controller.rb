@@ -51,6 +51,8 @@ module ReporterDashboards
     include TemplateBulk
     # UX-09 — the history of a template's body, a diff, and a restore.
     include TemplateHistory
+    # A trusted template is an interface: no PDF of it.
+    include InterfaceRefusal
     helper :context_menus
 
     # The pages are reached from the project settings tab, so Settings stays marked (UX-02),
@@ -63,6 +65,7 @@ module ReporterDashboards
     before_action :find_template, only: [:show, :document, :edit, :update, :destroy,
                                          :export, :history, :diff, :restore, :trust,
                                          :revoke_trust]
+    before_action :refuse_interface, only: [:document]
     before_action :require_create_permission, only: [:new, :create]
     before_action :require_edit_permission, only: [:edit, :update, :destroy, :export, :history,
                                                    :diff, :restore]

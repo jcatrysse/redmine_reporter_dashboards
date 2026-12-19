@@ -32,7 +32,7 @@
                   method: :post, class: 'icon icon-shield-check',
                   data: { confirm: l(:text_reporter_template_trust_confirm) } %>
     <% end %>
-    <% if @template.trust_stored? %>
+    <% if @template.interface? %>
       <%= link_to reporter_dashboard_icon('cancel', l(:button_reporter_template_revoke_trust)),
                   revoke_trust_project_reporter_template_path(@project, @template),
                   method: :post, class: 'icon icon-cancel',
@@ -48,8 +48,11 @@
 
       It is drawn for a failed run too, deliberately. The compose form is where somebody
       chooses recipients and presses send; the render happens then, not now, and a template
-      that failed to draw a preview may well be fine over the scope they are about to pick. %>
-  <% if User.current.allowed_to?(:mail_reporter_dashboards_reports, @project) %>
+      that failed to draw a preview may well be fine over the scope they are about to pick.
+
+      Not for a trusted template, which is an interface and not a report; nor are the share
+      links and the downloads below. %>
+  <% if User.current.allowed_to?(:mail_reporter_dashboards_reports, @project) && !@template.interface? %>
     <%= link_to reporter_dashboard_icon('email', l(:label_reporter_adhoc_mail)),
                 new_project_reporter_mail_path(@project, template_id: @template.id),
                 class: 'icon icon-email' %>
@@ -63,7 +66,7 @@
       `share_…_reports` alone, not the controller's full set: they are already reading this
       page, so `view_…_reports` is not in question, and `publish_…` decides one FIELD on the
       form rather than access to it. %>
-  <% if User.current.allowed_to?(:share_reporter_dashboards_reports, @project) %>
+  <% if User.current.allowed_to?(:share_reporter_dashboards_reports, @project) && !@template.interface? %>
     <%= link_to reporter_dashboard_icon('link', l(:label_reporter_share_link_plural)),
                 project_reporter_template_share_links_path(@project, @template),
                 class: 'icon icon-link' %>
@@ -75,7 +78,8 @@
       button with two outcomes: pressing "Download as PDF" and receiving a `.zip` is the
       same small lie §7b.3 objects to, and the count is in the label because fifty
       documents is worth knowing before the click, not after. %>
-  <% if @outcome && @outcome.ok? && @outcome.sections.length == 1 %>
+  <% if @template.interface? %>
+  <% elsif @outcome && @outcome.ok? && @outcome.sections.length == 1 %>
     <%= link_to reporter_dashboard_icon('download', l(:label_reporter_template_download_pdf)),
                 document_project_reporter_template_path(@project, @template,
                                                         query_id: params[:query_id],
@@ -112,6 +116,10 @@
 
 <%= title [l(:label_reporter_template_plural), project_reporter_templates_path(@project)],
           reporter_template_heading_name(@template) %>
+
+<% if @template.interface? %>
+  <p id="reporter-template-interface"><em class="info"><%= l(:text_reporter_template_interface) %></em></p>
+<% end %>
 
 <%= render partial: 'report_selection', locals: { template: @template } %>
 

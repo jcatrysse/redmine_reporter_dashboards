@@ -42,6 +42,25 @@ class ReporterDashboardsScheduleTest < ActiveSupport::TestCase
                                  author_id: @author.id, start_date: Date.new(2026, 1, 1))
   end
 
+  # --- a trusted template ----------------------------------------------------
+
+  # A trusted template is an interface, not a report (Jan, 2026-12-19): it cannot be chosen for
+  # a schedule. A schedule that already has it still saves, and is refused when it runs.
+  def test_a_trusted_template_cannot_be_chosen_for_a_schedule
+    trusted = Template.create!(project: @project, author_id: @author.id, name: 'Board')
+    trusted.trust!(User.find(1))
+
+    schedule = Schedule.new(project: @project, template_id: trusted.id, author_id: @author.id,
+                            start_date: Date.new(2026, 1, 1))
+    assert_not schedule.valid?
+    assert_include I18n.t(:text_reporter_template_interface), schedule.errors[:base]
+
+    assert_not @schedule.update(template_id: trusted.id)
+
+    @template.trust!(User.find(1))
+    assert @schedule.reload.update(enabled: false), 'a schedule that already has it still saves'
+  end
+
   # --- dates -----------------------------------------------------------------
 
   def test_the_four_schedule_dates_are_dates_and_not_datetimes

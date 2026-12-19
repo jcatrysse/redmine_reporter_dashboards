@@ -80,6 +80,9 @@ module RedmineReporterDashboards
     # runner falls back to something, and "something" is how a report gets rendered as the
     # wrong person (FR-45).
     validate :render_as_user_present_when_policy_names_one
+    # A trusted template is an interface, not a report. Asked when the template is chosen: a
+    # schedule whose template is trusted later still saves, and is refused when it runs.
+    validate :template_is_a_report, if: -> { new_record? || will_save_change_to_template_id? }
 
     # The schedules a project's list shows, with what its rows print preloaded. ONE definition
     # for `schedules#index` and the project settings tab. The caller already holds the
@@ -176,6 +179,13 @@ module RedmineReporterDashboards
       return if render_as_user_id.present?
 
       errors.add(:render_as_user_id, :blank)
+    end
+
+    # A lookup rather than `template`, which would cache the association on this schedule for
+    # the delivery that runs it.
+    def template_is_a_report
+      chosen = Template.find_by(id: template_id) if template_id
+      errors.add(:base, ::I18n.t(:text_reporter_template_interface)) if chosen&.interface?
     end
   end
 end

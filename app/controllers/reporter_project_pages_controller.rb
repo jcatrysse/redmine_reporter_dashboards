@@ -175,6 +175,10 @@ class ReporterProjectPagesController < ApplicationController
         "project #{@project.id} failed: #{diagnostic.origin}/#{diagnostic.code} " \
         "correlation_id=#{diagnostic.correlation_id}"
       )
+      if diagnostic.code == :template_interface
+        return render_error(message: l(:text_reporter_template_interface), status: 422)
+      end
+
       status = REPORT_PDF_REFUSAL_ORIGINS.include?(diagnostic.origin) ? 422 : 500
       return render_error(message: l(:error_reporter_pdf_generation_failed), status: status)
     end

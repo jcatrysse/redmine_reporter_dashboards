@@ -51,6 +51,9 @@
             <% unless schedule.enabled %>
               <span class="badge badge-status-locked"><%= l(:label_reporter_schedule_disabled) %></span>
             <% end %>
+            <% if schedule.template&.interface? %>
+              <span class="badge badge-status-locked" title="<%= l(:text_reporter_template_interface) %>"><%= l(:label_reporter_template_interface) %></span>
+            <% end %>
           </td>
           <td><%= reporter_schedule_repeat_label(schedule) %></td>
           <td><%= format_date(schedule.next_run_on_or_nil) || '-' %></td>
