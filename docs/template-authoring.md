@@ -1029,7 +1029,7 @@ server in the same way. What changes is the frame its output runs in.
 | The frame's `sandbox` | `allow-scripts` | `allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads` |
 | Origin | Opaque (`"null"`) | This Redmine's |
 | Session | None: no cookies, no `localStorage` | The reader's own Redmine session |
-| Requests, frames, forms, images | None (images as `data:` only) | This Redmine only (`connect-src`, `frame-src`, `form-action` and `img-src` are `'self'`) |
+| Requests, frames, forms, images | None, except the plugin's own fonts (images as `data:` only) | This Redmine only (`connect-src`, `frame-src`, `form-action` and `img-src` are `'self'`) |
 | Scripts and stylesheets | Inline | Inline |
 
 A trusted template runs with the rights of **whoever reads it**. Redmine answers what it fetches
@@ -1054,9 +1054,11 @@ var trusted = window.origin !== 'null';
 ```
 
 Write the template so it works untrusted, and do more when it is trusted. It will be shown
-untrusted: to an administrator before **Run with my rights**, and to everybody after a change
-removed the trust or the setting was turned off. A line above the report then says why ("Not
-running as trusted: …").
+untrusted: to an administrator before **Run with my rights**, and to everybody after a saved
+change removed the trust or the setting was turned off. A trust that is still recorded but not in
+force gets a line above the report saying why ("Not running as trusted: …"): the asset settings
+or this Redmine's address changed, whoever trusted it may no longer trust, or it loads a file
+without a pin.
 
 The messages to the page, `rrdOpen`, `rrdDialog`, `rrdRefresh`, `rrdContextMenu` and `rrdState`,
 work the same in both modes: the page knows a report by its frame, not by its origin. Links,
@@ -1086,20 +1088,22 @@ template can use the API with the reader's own key:
 - **Never keep it**: not in `rrdState`, not in `localStorage`, not in the page (no attribute,
   no hidden field, no text), not in a variable that outlives the call.
 - **Build addresses from `{{ site.url | json }}`.** It is made from *Host name and path* and
-  *Protocol* in Administration » Settings » General, and the frame reaches only the address the
-  reader uses: when the two differ, every request is refused.
+  *Protocol* in Administration » Settings » General, and the frame reaches only the host the
+  reader uses: when the protocol or the host differs, every request is refused; when only the
+  path differs, the requests go to wrong addresses.
 
 Say what happened when it does not work:
 
 | Redmine answers | Why | Show |
 |---|---|---|
-| `/my/api_key` without the key | Redmine asks for the password first (sudo mode), except in the minutes after the reader logged in or last gave it | Ask the reader to show their API key once under **My account**, then try again |
-| 403 | The REST API is off (Administration » Settings » Integrations), or the reader may not see it | That the API is not available |
-| 401 | The key is wrong, for example reset in another tab | That the key changed; try again |
+| `/my/api_key` without the key | Redmine asks for the password first (sudo mode), except in the minutes after the reader logged in or last gave it; or the reader's session ended | Ask the reader to show their API key once under **My account**, then try again |
+| 403 | The REST API is off (Administration » Settings » Integrations), or the reader may not see what was asked | That Redmine refused it, without guessing which of the two |
+| 401 | The REST API is on and the key is wrong, for example reset in another tab | That the key changed; try again |
 
-With the REST API off, a project that is public on a Redmine where *Authentication required* is
-off is the exception: Redmine answers its issues as Anonymous, with a 200, so the template sees
-what Anonymous may see instead of a 403.
+A key that does not count, because the REST API is off or the key is wrong, makes the request
+Anonymous's. On a public project, while *Authentication required* is off, Redmine then answers
+with a 200 and what Anonymous may see, not with a 403 or a 401. A 200 alone does not prove the
+reader's key was used.
 
 ### Redmine pages on the page
 
@@ -1114,7 +1118,8 @@ reader.
 
 - **Liquid runs on the server exactly as untrusted**: the same drops, the same visibility, the
   same escaping, and the same limits: 5 seconds for a block, 30 for a report page, 10 for the
-  preview, and 2 MB of output for a block and the preview by default (see [Limits](#limits)).
+  preview, and by default 2 MB of output for a block and the preview, 16 MB for a report page
+  (see [Limits](#limits)).
   Trust only changes what the browser lets the rendered page do.
 - **Scripts and stylesheets are inline**, as in every report; a library reaches the page through
   the asset settings, which put it inline. A trusted template that loads a fetched file without
@@ -1163,7 +1168,7 @@ the reader's own key; untrusted, the same click opens the issue, as an ordinary 
       return fetch(site + '/issues/' + link.getAttribute('data-id') + '.json',
                    { credentials: 'omit', headers: { 'X-Redmine-API-Key': key } });
     }).then(function (r) {
-      if (r.status === 403) { throw new Error('The REST API is off in this Redmine.'); }
+      if (r.status === 403) { throw new Error('Redmine refused: the REST API is off, or you may not see this issue.'); }
       if (!r.ok) { throw new Error('Redmine answered ' + r.status + '.'); }
       return r.json();
     }).then(function (data) {

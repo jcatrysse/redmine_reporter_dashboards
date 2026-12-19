@@ -270,9 +270,9 @@ and settings, its roles, and the asset settings it loads with (see the security 
 saved change removes the trust, also a change by an administrator, whatever the way it is saved:
 the editor, the template list's context menu, **Rollback to this version** in its history, an
 import over it, or a script run with `rails runner`. Moving the template to another project
-always removes it, also with **Stays trusted** ticked. A change written around Rails (SQL, or
-`update_column`) records no revocation, but the trust no longer matches the template and is not
-in force. The template stays an interface until somebody revokes the trust. Somebody who may trust sees a **Stays trusted** box when saving;
+always removes it, also with **Stays trusted** ticked. A change written around a save (SQL,
+`update_column`, or new roles assigned to a saved template in a script) records no revocation,
+but the trust no longer matches the template and is not in force. The template stays an interface until somebody revokes the trust. Somebody who may trust sees a **Stays trusted** box when saving;
 ticked, the editor first shows the changes since the trusted version and keeps the trust only
 when that person saves again. Every trust, kept trust and revocation is listed under **Trust
 history** on the template's **History** page, with who, when and which saved version, the last
@@ -297,7 +297,8 @@ use the API with the reader's rights. Sudo mode asks for the password before the
 but not in the minutes after the reader logged in or last used a page that asks for it, and
 requests to the API itself are never asked for it. Count the API as reachable by a trusted
 template, like every page the reader can open. With the REST API off, Redmine answers an API
-call as Anonymous: refused, except on a public project while *Authentication required* is off.
+call as Anonymous: with a 403, or, on a public project while *Authentication required* is off,
+with what Anonymous may see.
 
 **Before you click Trust.** A trusted template can do anything the person reading it can do in
 Redmine. Check:
@@ -338,9 +339,11 @@ it. Before you switch this on, know what that means:
   shown untrusted. Attachments and the plugin's own files are read from disk, not fetched,
   and need nothing: a script in an attachment the template loads runs with the trust, so
   look at it before you trust the template.
-- When a trusted template is shown untrusted to a logged-in reader, a line above the report
-  says why: it changed after it was trusted, whoever trusted it may no longer trust, or it
-  loads a script or SVG without a pin. Whoever may trust the template also gets a link to it.
+- When a trust is recorded but not in force, a line above the report tells a logged-in reader
+  why: the template, its asset settings or this Redmine's address changed without a save that
+  removed the trust, whoever trusted it may no longer trust, or it loads a file without a pin.
+  Whoever may trust the template also gets a link to it. After a save removed the trust, or
+  with the setting off, there is no such line.
 - A trust is in force only while whoever gave it may still trust: a locked account, or a role
   that lost *Trust report templates*, leaves the trust recorded but not in force. So does
   closing the project of a template a project member trusted, because Redmine grants no
