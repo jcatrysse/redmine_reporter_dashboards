@@ -3,18 +3,17 @@
 module RedmineReporterDashboards
   module Permissions
     # THE UPGRADE DIAGNOSTIC: which roles hold a code-execution privilege over report
-    # templates — the base plugin's, ours, or both. It decides nothing and grants nothing; it
-    # makes the existing grants READABLE on a page an administrator already has.
+    # templates — the base plugin's, ours, or both. It decides nothing and grants nothing.
     #
-    # Two grants to surface, for opposite reasons:
+    # Administration » Reports warns about two of them only (Jan, 2026-12-19: the full table
+    # of roles was removed as incomprehensible; Roles and permissions is where grants are
+    # read):
     #
-    #   * THE BASE PLUGIN'S. An install upgrading from it has roles holding
-    #     `:manage_report_templates`. An administrator deciding who should author HERE needs
-    #     that list rather than having to reconstruct it.
-    #   * OURS. Core's `DefaultData::Loader` grants Manager every setable permission of ours
-    #     on a fresh install (`lib/redmine/default_data/loader.rb`, identical on 5.1 through
-    #     7.0), `require: :member` included. On that path nobody CHOSE to hand out code
-    #     execution, and this is the only thing that says it happened.
+    #   * A BUILT-IN ROLE (Non member, Anonymous) holding one: code execution for people who
+    #     are not members of the project, and for Anonymous, people with no account.
+    #   * A ROLE HOLDING THE BASE PLUGIN'S AND NONE OF OURS. An install upgrading from it has
+    #     roles holding `:manage_report_templates`; those people write templates today and
+    #     will not after the switch unless a permission of this plugin is granted.
     #
     # `BASE_AUTHORING` NAMES ONE PERMISSION, and it was read from that plugin's own
     # repository rather than inferred. Of the six it registers, only
@@ -71,9 +70,7 @@ module RedmineReporterDashboards
       # list of three would silently stop covering a new one.
       NOT_AUTHORING_IN_PRACTICE = %i[manage_public_reporter_dashboards_templates].freeze
 
-      # One role's holdings. `base` and `own` are the permission names actually held, not
-      # booleans, because the page prints them: "Manager holds authoring" is not actionable
-      # and "Manager holds edit_reporter_dashboards_templates" is.
+      # One role's holdings. `base` and `own` are the permission names actually held.
       Row = Struct.new(:role_id, :role_name, :builtin, :base, :own, keyword_init: true) do
         def initialize(*)
           super
@@ -94,20 +91,10 @@ module RedmineReporterDashboards
           !own.empty?
         end
 
-        def both?
-          base? && own?
-        end
-
         # The upgrade case: authoring in the old plugin, none here. An administrator
         # deciding what to grant reads this column as "these people author today".
         def only_base?
           base? && !own?
-        end
-
-        # The `DefaultData::Loader` case, and the reason this diagnostic reports OUR roles
-        # rather than only the base plugin's.
-        def only_own?
-          own? && !base?
         end
 
         # A code-execution grant on a role that applies to people who are not members of
@@ -135,13 +122,6 @@ module RedmineReporterDashboards
         def rows(roles)
           Array(roles).filter_map { |role| row_for(role) }
                       .sort_by { |row| [row.role_name.to_s, row.role_id.to_i] }
-        end
-
-        # Is there anything to report? A separate question from `rows.empty?` only in that
-        # it names the empty case, which the view has to render as a sentence rather than
-        # as a blank table.
-        def any?(roles)
-          !rows(roles).empty?
         end
 
         # Ours that genuinely create or edit a template BODY: the `authoring: true` set

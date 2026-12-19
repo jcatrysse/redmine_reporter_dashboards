@@ -518,205 +518,145 @@ class ReporterPreflightControllerTest < ActionController::TestCase
     assert_equal SHIPPED_LOCALES, DEFERRAL_LABEL.keys.sort
   end
 
-  # Every key the section renders exists in every locale the plugin ships. An absent key
+  # Every key the notices render exists in every locale the plugin ships. An absent key
   # falls back to English silently, which reads as a bug to a Russian administrator and
   # hides the gap from review (CLAUDE.md §10).
-  AUDIT_KEYS = %i[
-    label_reporter_authoring_audit
-    text_reporter_authoring_audit_intro
-    text_reporter_authoring_audit_none
-    label_reporter_authoring_audit_role
-    label_reporter_authoring_audit_base
-    label_reporter_authoring_audit_own
-    label_reporter_authoring_audit_verdict
-    text_reporter_authoring_audit_both
-    text_reporter_authoring_audit_only_base
-    text_reporter_authoring_audit_only_own
-    text_reporter_authoring_audit_builtin
+  NOTICE_KEYS = %i[
+    text_reporter_builtin_role_writes_templates
+    text_reporter_legacy_role_writes_templates
   ].freeze
 
-  def test_every_audit_key_is_translated_in_every_shipped_locale
+  def test_every_notice_key_is_translated_in_every_shipped_locale
     missing = []
     SHIPPED_LOCALES.each do |locale|
-      AUDIT_KEYS.each do |key|
+      NOTICE_KEYS.each do |key|
         value = ::I18n.t(key, locale: locale, default: '')
-        missing << "#{locale}.#{key}" if value.to_s.strip.empty?
+        missing << "#{locale}.#{key}" if value.to_s.strip.empty? || !value.include?('%{roles}')
       end
     end
 
-    assert_equal [], missing, 'these locale keys are missing or empty'
+    assert_equal [], missing, 'these locale keys are missing, empty or lose the role names'
   end
 
-  # AND THE VALUES ARE ACTUALLY TRANSLATED, not the English string pasted in nine times.
-  # §10 forbids that explicitly, and a parity check on key PRESENCE cannot see it.
-  def test_the_audit_heading_is_not_the_english_string_in_every_locale
-    english = ::I18n.t(:label_reporter_authoring_audit, locale: 'en')
-    untranslated = (SHIPPED_LOCALES - ['en']).select do |locale|
-      ::I18n.t(:label_reporter_authoring_audit, locale: locale) == english
+  # AND THE VALUES ARE ACTUALLY TRANSLATED, not the English string pasted in.
+  def test_the_notices_are_not_the_english_string_in_any_locale
+    untranslated = NOTICE_KEYS.flat_map do |key|
+      english = ::I18n.t(key, locale: 'en')
+      (SHIPPED_LOCALES - ['en']).filter_map do |locale|
+        value = ::I18n.t(key, locale: locale, default: '')
+        "#{locale}.#{key}" if value.empty? || value == english
+      end
     end
 
-    assert_equal [], untranslated, 'these locales carry the English heading verbatim'
+    assert_equal [], untranslated, 'these locales lack the key or carry the English text verbatim'
   end
 end
 
-# Round 4, point 5: the authoring audit moved from the preflight page to Administration »
-# Reports, beside the templates it is about. The same tests, on that page.
+# Administration » Reports no longer lists the roles that may write templates (Jan,
+# 2026-12-19: incomprehensible). It warns, in one line each, about the two risky cases only:
+# a built-in role holding a permission to write templates, and a role that wrote templates in
+# the old Reporter plugin and holds none of this plugin's. `spec/permissions/
+# authoring_audit_spec.rb` owns the rules; these read real `Role` rows and the page.
 class AdminOverviewAuthoringAuditTest < ActionController::TestCase
   tests ReporterDashboards::AdminOverviewController
 
   fixtures :projects, :users, :roles, :members, :member_roles, :enabled_modules
 
-  def setup
-    @admin = User.find_by!(login: 'admin')
-  end
-
-  # --- T-27 · THE UPGRADE DIAGNOSTIC ------------------------------------------------
-  #
-  # `spec/permissions/authoring_audit_spec.rb` owns the RULES and runs without a
-  # database. What only a functional test can reach is the half that is about being a
-  # Redmine page: that it reads REAL `Role` rows, that it renders on Administration »
-  # Reports (where it moved from the preflight page in round 4) and that it is behind
-  # `require_admin` like everything else there.
-  #
-  # These use real roles from the fixtures rather than stubs, because the thing being
-  # checked is precisely that `Role#permissions` round-trips through ActiveRecord's
-  # serialized column the way the audit expects. A stubbed role would assert nothing
-  # about that.
-
   BASE_AUTHORING = RedmineReporterDashboards::Permissions::AuthoringAudit::BASE_AUTHORING.first
 
-  def test_the_audit_lists_a_role_holding_the_base_plugin_authoring_permission
-    @request.session[:user_id] = @admin.id
-    role = Role.find(1)
-    role.permissions = [BASE_AUTHORING]
-    role.save!
-
-    get :index
-
-    assert_response :success
-    rows = assigns(:authoring_audit)
-    assert_equal [role.name], rows.map(&:role_name)
-    assert rows.first.only_base?, 'holds theirs and not ours'
-    # The permission NAME is on the page: "Manager holds authoring" is not actionable
-    # and the identifier is what an administrator greps for.
-    assert_select 'td', text: BASE_AUTHORING.to_s
-  end
-
-  # THE `Accept:` CASE: A ROLE THAT HOLDS OURS AND NOT THEIRS.
-  #
-  # Core's `DefaultData::Loader` grants Manager every setable permission on a fresh
-  # install, so this is the shape an install arrives in without anybody choosing it —
-  # and this page is the only thing that says so.
-  def test_the_audit_lists_a_role_holding_ours_and_not_theirs
-    @request.session[:user_id] = @admin.id
-    role = Role.find(1)
-    role.permissions = [:add_reporter_dashboards_templates]
-    role.save!
-
-    get :index
-
-    rows = assigns(:authoring_audit)
-    assert_equal [role.name], rows.map(&:role_name)
-    assert rows.first.only_own?, 'holds ours and not theirs'
-    assert_select 'td', text: 'add_reporter_dashboards_templates'
-  end
-
-  # UX-36 — the old plugin's column only where a role still holds its permission.
-  def test_the_base_plugin_column_is_shown_only_when_a_role_holds_its_permission
-    @request.session[:user_id] = @admin.id
-    role = Role.find(1)
-    role.permissions = [:add_reporter_dashboards_templates]
-    role.save!
-
-    get :index
-    assert_select 'th', text: I18n.t(:label_reporter_authoring_audit_base), count: 0
-
-    role.permissions = [:add_reporter_dashboards_templates, BASE_AUTHORING]
-    role.save!
-    get :index
-    assert_select 'th', text: I18n.t(:label_reporter_authoring_audit_base)
-  end
-
-  # THE `Accept:` CASE: THE BASE PLUGIN IS ABSENT — "the list is empty, not an error".
-  #
-  # Absence is not asked of the plugin registry, which is the decision T-27 owed: a
-  # grant outlives the plugin that registered it, so the audit reads the permission
-  # tables and nothing else. Here no role holds either side, and the page must say so in
-  # a sentence rather than render a blank region.
-  # DECISION 10 (2026-12-12), D3 REVERSED: the permission LABELS no longer say "executes
-  # server-side code", so this page is where the full statement lives. It must say, in words,
-  # that the permission to write a template is the permission to run code, and it must list
-  # the roles that hold one.
-  def test_the_page_states_the_full_authoring_warning_and_lists_the_roles_holding_it
-    role = Role.find(1)
-    role.add_permission!(:add_reporter_dashboards_templates)
-    @request.session[:user_id] = @admin.id
-
-    get :index
-
-    assert_response :success
-    assert_select 'p', text: I18n.t(:text_reporter_authoring_audit_intro, locale: 'en')
-    assert_match(/permission to run code/, I18n.t(:text_reporter_authoring_audit_intro, locale: 'en'))
-    assert_select 'table.list td', text: /#{Regexp.escape(role.name)}/
-  end
-
-  def test_the_audit_is_an_empty_sentence_when_no_role_holds_authoring
+  def setup
+    @admin = User.find_by!(login: 'admin')
     @request.session[:user_id] = @admin.id
     Role.all.each do |role|
       role.permissions = [:view_issues]
       role.save!
     end
+  end
+
+  def grant(role, *permissions)
+    role.permissions = [:view_issues, *permissions]
+    role.save!
+  end
+
+  def test_the_roles_table_is_gone
+    grant(Role.find(1), :add_reporter_dashboards_templates)
 
     get :index
 
     assert_response :success
-    assert_equal [], assigns(:authoring_audit)
-    # `locale:` NAMED, not inherited. `I18n.t` with no locale reads whatever the previous
-    # request left `I18n.locale` at, so this assertion would depend on test order — the
-    # thing CLAUDE.md §6 forbids by name ("set them in the test, do not inherit them").
-    # Grey, not yellow: "no role holds one" is the GOOD answer (notice rule, 2026-12-12).
-    assert_select 'p em.info',
-                  text: I18n.t(:text_reporter_authoring_audit_none, locale: 'en')
-    # And no table, so an empty answer cannot be read as a table that failed to fill.
-    assert_select 'td', text: BASE_AUTHORING.to_s, count: 0
+    assert_select 'h3', text: 'Roles that may write templates', count: 0
+    assert_select 'td', text: 'add_reporter_dashboards_templates', count: 0
   end
 
-  # A builtin role CAN hold the base plugin's authoring permission — it is registered
-  # with no `require:`, so `setable_permissions` subtracts nothing for Non-member or
-  # Anonymous. That is the most alarming row this page can print, and reading
-  # `Role.givable` instead of `Role.all` would filter out exactly it.
-  def test_the_audit_reaches_builtin_roles
-    @request.session[:user_id] = @admin.id
-    anonymous = Role.anonymous
-    anonymous.permissions = [BASE_AUTHORING]
-    anonymous.save!
+  # Core's default data gives Manager every permission; a member role that writes templates
+  # here is ordinary and earns no line.
+  def test_nothing_is_said_when_no_grant_is_risky
+    grant(Role.find(1), :add_reporter_dashboards_templates, :edit_reporter_dashboards_templates)
+    grant(Role.find(2), BASE_AUTHORING, :add_reporter_dashboards_templates)
 
     get :index
 
-    rows = assigns(:authoring_audit)
-    assert_includes rows.map(&:role_name), anonymous.name
-    assert rows.find { |row| row.role_name == anonymous.name }.builtin?,
-           'an anonymous role holding code execution must be flagged as builtin'
+    assert_response :success
+    assert_select '#reporter-builtin-writers', count: 0
+    assert_select '#reporter-legacy-writers', count: 0
+    assert_select 'table.list td', text: /add_reporter_dashboards_templates/, count: 0
   end
 
-  # Same guard as every other action here. The audit names roles and permissions, which
-  # is reconnaissance for anybody deciding what to attack.
-  def test_a_non_admin_never_sees_the_audit
-    @request.session[:user_id] = users(:users_002).id
+  # The base plugin registered its permission without `require: :member`, so an
+  # administrator could tick it on Anonymous. `Role.all`, not `Role.givable`, or exactly this
+  # role would be missed.
+  def test_a_builtin_role_holding_a_writing_permission_is_named_with_a_way_to_roles
+    grant(Role.anonymous, BASE_AUTHORING)
+    grant(Role.non_member, :edit_reporter_dashboards_templates)
 
+    get :index
+
+    assert_select '#tab-content-templates p.warning#reporter-builtin-writers', 1 do |notice|
+      assert_includes notice.text, "#{Role.anonymous.name}, #{Role.non_member.name}"
+      assert_select 'a[href=?]', '/roles', text: I18n.t(:label_role_and_permissions, locale: 'en')
+    end
+    assert_select '#reporter-legacy-writers', count: 0, message: 'a built-in role is said once'
+  end
+
+  def test_a_role_with_only_the_old_permission_is_named_with_a_way_to_roles
+    grant(Role.find(1), BASE_AUTHORING)
+    grant(Role.find(2), BASE_AUTHORING, :add_reporter_dashboards_templates)
+
+    get :index
+
+    assert_select 'p.warning#reporter-legacy-writers', 1 do |notice|
+      assert_includes notice.text, Role.find(1).name
+      assert_not_includes notice.text, Role.find(2).name
+      assert_select 'a[href=?]', '/roles'
+    end
+    assert_select '#reporter-builtin-writers', count: 0
+  end
+
+  # The permission that sets a template public writes nothing and is no reason to warn.
+  def test_the_public_visibility_permission_alone_is_no_reason
+    grant(Role.anonymous, :manage_public_reporter_dashboards_templates)
+    grant(Role.non_member, :add_reporter_dashboards_templates)
+
+    get :index
+
+    assert_select '#reporter-builtin-writers', 1 do |notice|
+      assert_includes notice.text, Role.non_member.name
+      assert_not_includes notice.text, Role.anonymous.name
+    end
+  end
+
+  # The notices name roles and permissions, reconnaissance for anybody deciding what to
+  # attack: the page stays behind `require_admin`.
+  def test_a_non_admin_never_sees_the_notices
+    grant(Role.anonymous, BASE_AUTHORING)
+    get :index
+    assert_equal [Role.anonymous.name], assigns(:builtin_writers).map(&:role_name)
+
+    @request.session[:user_id] = users(:users_002).id
     get :index
 
     assert_response :forbidden
-    assert_nil assigns(:authoring_audit)
-  end
-
-  # The page shows it under the templates, as a section of its own.
-  def test_the_audit_is_on_the_templates_tab
-    @request.session[:user_id] = @admin.id
-
-    get :index
-
-    assert_select '#tab-content-templates h3', text: I18n.t(:label_reporter_authoring_audit)
+    assert_select '#reporter-builtin-writers', count: 0
   end
 end
 

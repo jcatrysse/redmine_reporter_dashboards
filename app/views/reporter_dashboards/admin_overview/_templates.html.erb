@@ -7,6 +7,8 @@
   `load_templates`): project dashboard blocks, schedules, and share links that still work.
 %>
 
+<%= render partial: 'reporter_dashboards/admin_overview/authoring_notices' if @builtin_writers %>
+
 <%# Trusted templates: all templates, or only those with a recorded trust. %>
 <% if RedmineReporterDashboards::Template.trust_supported? && RedmineReporterDashboards::Trust.enabled? %>
   <p id="reporter-admin-trusted-filter">
@@ -86,5 +88,3 @@
 <% else %>
   <p class="nodata"><%= l(:label_no_data) %></p>
 <% end %>
-
-<%= render partial: 'reporter_dashboards/admin_overview/authoring_audit' if @authoring_audit %>

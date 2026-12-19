@@ -1,0 +1,18 @@
+<%#
+  Who may write report templates is decided on Roles and permissions, like every other
+  permission. This page only warns when a grant is risky: a built-in role (Non member,
+  Anonymous) holding a permission to write templates, or a role that wrote templates in the
+  old Reporter plugin and holds none of this plugin's writing permissions. Nothing else.
+%>
+<% if @builtin_writers.any? %>
+  <p class="warning" id="reporter-builtin-writers">
+    <%= l(:text_reporter_builtin_role_writes_templates, roles: @builtin_writers.map(&:role_name).join(', ')) %>
+    <%= link_to l(:label_role_and_permissions), roles_path %>
+  </p>
+<% end %>
+<% if @legacy_writers.any? %>
+  <p class="warning" id="reporter-legacy-writers">
+    <%= l(:text_reporter_legacy_role_writes_templates, roles: @legacy_writers.map(&:role_name).join(', ')) %>
+    <%= link_to l(:label_role_and_permissions), roles_path %>
+  </p>
+<% end %>

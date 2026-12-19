@@ -212,9 +212,8 @@ to the *Anonymous* or *Non-member* role, and they are not permitted in a closed 
 
 The permission labels on the roles screen are short and carry no warning (*Create report
 templates*, *Edit own report templates*, *Edit all report templates*, *Manage public report
-templates*). That is a decision of 2026-12-12; the warning is where you act on it:
-**Administration » Reports**, under the templates, states it in full and lists every role that
-holds an authoring permission, and the template editor repeats it to the author.
+templates*). That is a decision of 2026-12-12; the template editor states the warning to the
+author, and **Roles and permissions** is where you see who holds these permissions.
 
 **What a template author can do to the people who read the report.** On screen a report runs
 in a locked frame (`sandbox="allow-scripts"`, no same-origin, and a Content-Security-Policy that
@@ -320,18 +319,24 @@ it. Before you switch this on, know what that means:
 
 ### After a fresh install, check who can author
 
-**Administration » Reports** has, under the templates, a table of every role holding a
-template-authoring permission: this plugin's and `redmine_reporter`'s, side by side.
-
 This plugin never grants a permission to a role. But **Administration → Settings → Load the
 default configuration** creates a *Manager* role holding every permission it can give,
-including a plugin's. On a fresh Redmine that already has this plugin installed, that means
-*Manager* may have come out with code execution that nobody chose. The table is how you see
-that.
+including a plugin's. On a fresh Redmine that already has this plugin installed, *Manager* may
+have come out with the authoring permissions that nobody chose. Check them in **Roles and
+permissions**.
 
-A grant also outlives the plugin that registered it: nothing in Redmine prunes
-`roles.permissions` when a plugin is removed, so a role can appear in the `redmine_reporter`
-column on an installation where that plugin is long gone.
+**Administration » Reports** warns above the templates, in one line each, about two cases only:
+
+- a built-in role (*Non member*, *Anonymous*) holds a permission to write templates, here or in
+  `redmine_reporter`. That lets people who are not members of the project run code on the
+  server;
+- a role holds `redmine_reporter`'s *manage_report_templates* and none of this plugin's
+  permissions to write templates. Those people wrote templates in the old plugin and cannot
+  here until you grant one.
+
+A grant outlives the plugin that registered it: nothing in Redmine prunes `roles.permissions`
+when a plugin is removed, so the second warning can name a role on an installation where
+`redmine_reporter` is long gone.
 
 ### Widget settings
 

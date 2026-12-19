@@ -93,7 +93,6 @@ RSpec.describe RedmineReporterDashboards::Permissions::AuthoringAudit do
                     permissions: [:manage_public_reporter_dashboards_templates])]
 
       expect(described_class.rows(roles)).to be_empty
-      expect(described_class.any?(roles)).to be(false)
     end
 
     # ...while the same role holding a real authoring permission as well is still
@@ -121,7 +120,6 @@ RSpec.describe RedmineReporterDashboards::Permissions::AuthoringAudit do
 
       expect { described_class.rows(roles) }.not_to raise_error
       expect(described_class.rows(roles)).to eq([])
-      expect(described_class.any?(roles)).to be(false)
     end
 
     it 'is empty when there are no roles at all' do
@@ -145,55 +143,24 @@ RSpec.describe RedmineReporterDashboards::Permissions::AuthoringAudit do
     end
   end
 
-  describe 'the three verdicts' do
-    # --- THE `Accept:` EXAMPLE: OURS AND NOT THEIRS ---------------------------------
-    #
-    # Not hypothetical. Core's `DefaultData::Loader` grants Manager every setable
-    # permission on a fresh install, `require: :member` included, so this row appears
-    # without anybody choosing it — and this diagnostic is the only thing that says so.
-    it 'reports a role holding ours and not theirs as only_own' do
-      roles = [role(id: 1, name: 'Manager', permissions: own_authoring + [:view_issues])]
-
-      row = described_class.rows(roles).first
-      expect(row.only_own?).to be(true)
-      expect(row.only_base?).to be(false)
-      expect(row.both?).to be(false)
-      expect(row.own).to eq(own_authoring)
-      expect(row.base).to eq([])
-    end
-
-    it 'reports a role holding theirs and not ours as only_base' do
+  describe 'only the old plugin' do
+    # Administration » Reports names these roles: they write templates today and will not
+    # after the switch unless a permission of this plugin is granted.
+    it 'marks a role holding theirs and not ours' do
       roles = [role(id: 1, name: 'Reporter author', permissions: [base_authoring])]
 
       row = described_class.rows(roles).first
       expect(row.only_base?).to be(true)
-      expect(row.only_own?).to be(false)
       expect(row.base).to eq([base_authoring])
       expect(row.own).to eq([])
     end
 
-    it 'reports a role holding both as both' do
-      roles = [role(id: 1, name: 'Both',
-                    permissions: [base_authoring, :add_reporter_dashboards_templates])]
+    it 'does not mark a role holding ours as well, or ours alone' do
+      roles = [role(id: 1, name: 'Both', permissions: [base_authoring, :add_reporter_dashboards_templates]),
+               role(id: 2, name: 'Manager', permissions: own_authoring + [:view_issues])]
 
-      row = described_class.rows(roles).first
-      expect(row.both?).to be(true)
-      expect(row.only_base?).to be(false)
-      expect(row.only_own?).to be(false)
-    end
-
-    # Exactly one of the three is true for every row the audit emits, because the view
-    # renders them as an if/elsif chain with no fourth branch. A row satisfying none
-    # would print the `only_own` sentence about a role that does not hold ours.
-    it 'puts every emitted row in exactly one of the three states' do
-      roles = [role(id: 1, name: 'A', permissions: [base_authoring]),
-               role(id: 2, name: 'B', permissions: own_authoring),
-               role(id: 3, name: 'C', permissions: own_authoring + [base_authoring])]
-
-      described_class.rows(roles).each do |row|
-        states = [row.both?, row.only_base?, row.only_own?]
-        expect(states.count(true)).to eq(1), "#{row.role_name} matched #{states}"
-      end
+      expect(described_class.rows(roles).map(&:only_base?)).to eq([false, false])
+      expect(described_class.rows(roles).last.own).to eq(own_authoring)
     end
   end
 

@@ -10,6 +10,14 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Administration » Reports: warnings instead of the roles table (2026-12-19)
+
+- **The table "Roles that may write templates" is gone.** Who may write templates is read on
+  **Roles and permissions**, like every other permission. Administration » Reports now says
+  something only when a grant is risky, in one line with a link to Roles and permissions: a
+  built-in role (Non member, Anonymous) holds a permission to write templates, or a role holds
+  the old Reporter plugin's *manage_report_templates* and none of this plugin's.
+
 ### The block's project reaches the template (2026-12-19)
 
 - **A template can open Redmine's new-issue form in the right project.** `block_project` is the
