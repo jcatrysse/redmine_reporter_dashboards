@@ -10,6 +10,11 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Trusted templates documented (2026-12-19)
+
+- **New chapter *Trusted templates* in the template authoring guide**, with the REST API
+  pattern and an example; the administrator guide adds what to check before trusting.
+
 ### A trusted template is an interface, not a report (2026-12-19)
 
 - **No PDF, mail, schedule or share link of a template that was trusted.** The page no longer

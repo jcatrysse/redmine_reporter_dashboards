@@ -235,9 +235,9 @@ mailed to themselves. Grant it deliberately.
 
 ### Trusted templates
 
-Off by default: **Administration » Plugins » Redmine Reporter Dashboards » Configure »
-Trusted templates**. Off, there is no trust anywhere in the interface, and trust given earlier
-is kept but ignored.
+Off by default: **Administration » Plugins**, **Configure** on the row *Redmine Reporter
+Dashboards plugin*, tab **Trusted templates**, **Allow trusted templates**, then **Apply**. Off,
+there is no trust anywhere in the interface, and trust given earlier is kept but ignored.
 
 **What it does.** On screen, a trusted template's report runs with the reader's own Redmine
 session instead of in the locked frame described above. Its scripts can open the Redmine pages
@@ -255,27 +255,39 @@ stay, and are refused when they run or are opened: the schedule's owner gets the
 and the schedule list marks the schedule "Not sent: trusted template"; somebody opening the
 share link reads that the report is no longer shared. Only **Revoke trust** by hand makes the
 template a report again, and its schedules and share links work again without anything else to
-switch on. Revoking needs *Allow trusted templates* on. While that setting is off the trust is
-ignored, so the template is a report again until the setting is turned back on.
+switch on. The **Revoke trust** buttons are shown only while *Allow trusted templates* is on.
+While that setting is off the trust is ignored, so the template is a report again until the
+setting is turned back on.
 
 **Who may trust.** Administrators, every template. Project members whose role has *Trust report
-templates*, the templates of their own project. Global templates, administrators only. Trust is
-given on the template's page, or in **Administration » Reports**.
+templates*, the templates of their own project. Global templates, administrators only. The
+template's current project counts: once it is moved, members of the project it left may no
+longer trust or revoke it. Trust is given on the template's page, or in **Administration »
+Reports**. Whoever may trust a template may also revoke its trust.
 
 **What keeps it trusted.** The trust is pinned to the template as it was trusted: its content
 and settings, its roles, and the asset settings it loads with (see the security note). Any
-saved change removes the trust, also a change by an administrator, and so does moving the
-template to another project; the template stays an interface until somebody revokes the trust. Somebody who may trust sees a **Stays trusted** box when saving;
+saved change removes the trust, also a change by an administrator, whatever the way it is saved:
+the editor, the template list's context menu, **Rollback to this version** in its history, an
+import over it, or a script run with `rails runner`. Moving the template to another project
+always removes it, also with **Stays trusted** ticked. A change written around Rails (SQL, or
+`update_column`) records no revocation, but the trust no longer matches the template and is not
+in force. The template stays an interface until somebody revokes the trust. Somebody who may trust sees a **Stays trusted** box when saving;
 ticked, the editor first shows the changes since the trusted version and keeps the trust only
-when that person saves again. Every trust, kept trust and revocation is listed on the
-template's **History** page. **Trust** on a template's page trusts the template as that page
+when that person saves again. Every trust, kept trust and revocation is listed under **Trust
+history** on the template's **History** page, with who, when and which saved version, the last
+100, while the setting is on. That page needs the right to edit the template: a member who may
+trust but not edit does not see it. **Trust** on a template's page trusts the template as that page
 showed it: if somebody saved it in the meantime, you are asked to look again. Administration »
 Reports offers only **Revoke trust**; a global template is trusted from its editor there.
 Readers see "Trusted template: runs with your rights", with who
 trusted it and when.
 
 **Administrators** first get the locked frame and a **Run with my rights** button above the
-report. It runs that one report trusted for this page visit only.
+report ("Shown here without your rights"). It runs that one report trusted for this page visit
+only; a reload shows it locked again. An administrator's session is the one that can change
+everything in Redmine, users, roles and settings included, so running a template with it is the
+administrator's choice each time, not something a project member's trust decides for them.
 
 **Redmine's API and the API key.** Redmine answers its REST API (the `.json` and `.xml`
 addresses) by API key, never by the session cookie, so a call that carries only the reader's
@@ -284,7 +296,20 @@ API is on, it can read the reader's API key from Redmine's own pages, as the rea
 use the API with the reader's rights. Sudo mode asks for the password before the key is shown,
 but not in the minutes after the reader logged in or last used a page that asks for it, and
 requests to the API itself are never asked for it. Count the API as reachable by a trusted
-template, like every page the reader can open.
+template, like every page the reader can open. With the REST API off, Redmine answers an API
+call as Anonymous: refused, except on a public project while *Authentication required* is off.
+
+**Before you click Trust.** A trusted template can do anything the person reading it can do in
+Redmine. Check:
+
+- the whole body, scripts included: what each script reads, what it changes (a form it posts, a
+  request that is not a plain read), and what it opens;
+- every file it loads that is not pinned: attachments and the plugin's own files run with the
+  trust;
+- that text written by others never goes through `| raw`;
+- who will read it: its visibility and roles, the members of its project, and administrators
+  who choose **Run with my rights**;
+- who wrote it, and whether you would let that person act in the name of all those readers.
 
 **Security note.** Trusting a template gives its content the rights of every person who reads
 it. Before you switch this on, know what that means:

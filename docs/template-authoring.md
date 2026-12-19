@@ -9,6 +9,7 @@ and as a PDF.
 - [`{% sql_aggregate %}`: counting in SQL](#-sql_aggregate--counting-in-sql)
 - [Drill-through URLs](#drill-through-urls)
 - [Links, dialogs and refresh from a report](#links-dialogs-and-refresh-from-a-report)
+- [Trusted templates](#trusted-templates)
 - [Reporting on spent time](#reporting-on-spent-time)
 - [`{% version_rollup %}`: one row per version](#-version_rollup--one-row-per-version)
 - [`{% chart %}`: charts](#-chart--charts)
@@ -1014,6 +1015,169 @@ An example that remembers starred rows:
 
 A complete version, with starred rows moved to the top, is
 `docs/template-support-2026-12/h1-user-state/starred-demo.liquid`.
+
+## Trusted templates
+
+On screen a report runs in a locked frame (see
+[Links, dialogs and refresh from a report](#links-dialogs-and-refresh-from-a-report)). When an
+administrator has switched trusted templates on, an administrator, or a project member whose role
+may, can **trust** one template. It stays the same template: the same Liquid, rendered on the
+server in the same way. What changes is the frame its output runs in.
+
+| | Untrusted | Trusted |
+|---|---|---|
+| The frame's `sandbox` | `allow-scripts` | `allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-modals allow-downloads` |
+| Origin | Opaque (`"null"`) | This Redmine's |
+| Session | None: no cookies, no `localStorage` | The reader's own Redmine session |
+| Requests, frames, forms, images | None (images as `data:` only) | This Redmine only (`connect-src`, `frame-src`, `form-action` and `img-src` are `'self'`) |
+| Scripts and stylesheets | Inline | Inline |
+
+A trusted template runs with the rights of **whoever reads it**. Redmine answers what it fetches
+as that reader, and a form it posts is a change made by that reader. Redmine's own permissions
+still decide what succeeds. The frame is no boundary any more: being same-origin, it can reach
+the page around it. That is why somebody other than the author decides to trust it.
+
+A template runs trusted on the template's page, on the project dashboard and on My page, for a
+signed-in reader, while the setting is on and the trust is in force. Never in the editor's
+preview, and never for an anonymous reader. The reader sees "Trusted template: runs with your
+rights" above it. An **administrator** gets it untrusted, with **Run with my rights** above it,
+which runs it trusted for that page visit only: an administrator's session can change
+everything in Redmine, so that is their choice each time.
+
+### Which mode a template runs in
+
+There is no Liquid variable for it: the render is the same, only the browser differs. Ask the
+browser. An untrusted frame has the opaque origin `"null"`:
+
+```js
+var trusted = window.origin !== 'null';
+```
+
+Write the template so it works untrusted, and do more when it is trusted. It will be shown
+untrusted: to an administrator before **Run with my rights**, and to everybody after a change
+removed the trust or the setting was turned off. A line above the report then says why ("Not
+running as trusted: …").
+
+The messages to the page, `rrdOpen`, `rrdDialog`, `rrdRefresh`, `rrdContextMenu` and `rrdState`,
+work the same in both modes: the page knows a report by its frame, not by its origin. Links,
+dialogs, refresh and remembered state need no trusted branch. Keep `rrdState` for what a report
+remembers, also when trusted: `localStorage` in a trusted frame is this Redmine's storage, shared
+with every page and every trusted template the reader opens.
+
+### An interface, not a report
+
+A template that was trusted is an interface: it is not made into a PDF, sent by mail, sent on a
+schedule or shared by link, and its page offers none of these. Each of those runs without the
+reader's session and without a frame on a screen, so the part of the template that needs the
+trust would not run there. It stays an interface after a saved change or a move removed the
+trust; only **Revoke trust** by hand makes it a report again. With the setting off, it is a
+report.
+
+### Redmine's REST API
+
+Redmine answers its API (`.json`, `.xml`) by API key, never by the session: a `fetch` of
+`/issues/1.json` that carries only the reader's session is answered as Anonymous. A trusted
+template can use the API with the reader's own key:
+
+- **Read the key when you need it**, just before the call, from `/my/api_key`, the page Redmine
+  shows the key on. Not when the report loads. Redmine creates a key for a reader who has none.
+- **Send it only in the `X-Redmine-API-Key` header**, with `credentials: 'omit'`. Never in the
+  address (`?key=`): addresses end up in logs and in the browser's history.
+- **Never keep it**: not in `rrdState`, not in `localStorage`, not in the page (no attribute,
+  no hidden field, no text), not in a variable that outlives the call.
+- **Build addresses from `{{ site.url | json }}`.** It is made from *Host name and path* and
+  *Protocol* in Administration » Settings » General, and the frame reaches only the address the
+  reader uses: when the two differ, every request is refused.
+
+Say what happened when it does not work:
+
+| Redmine answers | Why | Show |
+|---|---|---|
+| `/my/api_key` without the key | Redmine asks for the password first (sudo mode), except in the minutes after the reader logged in or last gave it | Ask the reader to show their API key once under **My account**, then try again |
+| 403 | The REST API is off (Administration » Settings » Integrations), or the reader may not see it | That the API is not available |
+| 401 | The key is wrong, for example reset in another tab | That the key changed; try again |
+
+With the REST API off, a project that is public on a Redmine where *Authentication required* is
+off is the exception: Redmine answers its issues as Anonymous, with a 200, so the template sees
+what Anonymous may see instead of a 403.
+
+### Redmine pages on the page
+
+`rrdDialog` (see [A Redmine page in a dialog](#a-redmine-page-in-a-dialog)) works in both modes
+and is the way to show a Redmine page without leaving the report. The page in the dialog is a
+real Redmine page with the reader's session: saving there is a real edit, with the reader's
+rights, whether the template is trusted or not. A trusted template can also show a Redmine page
+in an `<iframe>` of its own and post Redmine's forms itself; that too is a change made by the
+reader.
+
+### What does not change
+
+- **Liquid runs on the server exactly as untrusted**: the same drops, the same visibility, the
+  same escaping, and the same limits: 5 seconds for a block, 30 for a report page, 10 for the
+  preview, and 2 MB of output for a block and the preview by default (see [Limits](#limits)).
+  Trust only changes what the browser lets the rendered page do.
+- **Scripts and stylesheets are inline**, as in every report; a library reaches the page through
+  the asset settings, which put it inline. A trusted template that loads a fetched file without
+  a pin or an `integrity` attribute is shown untrusted, and the line above it names the file.
+  Only images, stylesheets and fonts from this Redmine itself need neither; an SVG image always
+  does.
+- **Escaping.** `| raw` in a trusted template runs what it prints with the reader's rights. Never
+  pass text somebody else wrote through it.
+
+### Example: issue JSON through the API
+
+A list of the query's issues. Trusted, a click shows the issue as the API returns it, read with
+the reader's own key; untrusted, the same click opens the issue, as an ordinary link does.
+
+```liquid
+<p id="mode"></p>
+<ul>
+{% for issue in issues limit: 20 %}
+  <li><a href="{{ issue.url }}" class="json" data-id="{{ issue.id }}">#{{ issue.id }}</a>
+    {{ issue.subject }}</li>
+{% endfor %}
+</ul>
+<pre id="out"></pre>
+<script>
+  var site = {{ site.url | json }};
+  var trusted = window.origin !== 'null';           // untrusted: an opaque origin
+  var out = document.getElementById('out');
+  document.getElementById('mode').textContent =
+    trusted ? 'Click an issue to read it through the API.' : 'Click an issue to open it.';
+
+  function apiKey() {                               // read when needed, never kept
+    return fetch(site + '/my/api_key', { credentials: 'same-origin' })
+      .then(function (r) { return r.text(); })
+      .then(function (html) {
+        var pre = new DOMParser().parseFromString(html, 'text/html').querySelector('#content pre');
+        if (!pre) { throw new Error('no key'); }  // sudo mode asked for the password
+        return pre.textContent.trim();
+      });
+  }
+
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a.json');
+    if (!trusted || !link) { return; }              // untrusted: an ordinary link
+    event.preventDefault();
+    apiKey().then(function (key) {
+      return fetch(site + '/issues/' + link.getAttribute('data-id') + '.json',
+                   { credentials: 'omit', headers: { 'X-Redmine-API-Key': key } });
+    }).then(function (r) {
+      if (r.status === 403) { throw new Error('The REST API is off in this Redmine.'); }
+      if (!r.ok) { throw new Error('Redmine answered ' + r.status + '.'); }
+      return r.json();
+    }).then(function (data) {
+      out.textContent = JSON.stringify(data.issue, null, 2);
+    }, function (error) {
+      out.textContent = error.message === 'no key'
+        ? 'Show your API key once under My account, then try again.' : error.message;
+    });
+  });
+</script>
+```
+
+The key lives only inside one click: it is read, sent in one header and dropped. A reader who
+may not see an issue gets Redmine's answer for it, never more.
 
 ## Several lists in one report: extra lists
 

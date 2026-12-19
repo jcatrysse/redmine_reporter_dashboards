@@ -190,6 +190,12 @@ someone else.
 **The query.** Most templates report on a saved issue query. If the template names one that
 has been deleted, you get a message saying so rather than an empty report.
 
+**Trusted template: runs with your rights.** A template somebody trusted runs as you: it can
+read and change in Redmine what you may read and change, without asking. The line above it
+says who trusted it and when. An administrator sees "Shown here without your rights" and a **Run
+with my rights** button instead, which runs it as them until the page is reloaded. "Not running
+as trusted" above a report says why it runs locked.
+
 ### Two people, two sets of numbers
 
 The same report shows different numbers to different people, and that is intended.
