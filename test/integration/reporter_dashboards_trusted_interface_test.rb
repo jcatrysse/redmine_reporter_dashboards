@@ -164,7 +164,12 @@ class ReporterDashboardsTrustedInterfaceTest < Redmine::IntegrationTest
     assert_select "select[name='schedule[template_id]'] option[value='#{@template.id}']"
     post "/projects/#{@project.identifier}/reporter/schedules",
          params: { schedule: { template_id: @template.id, repeat: 'daily', start_date: '2026-01-01' } }
-    assert_equal 1, Schedule.where(template_id: @template.id).count
+    schedule = Schedule.find_by!(template_id: @template.id)
+
+    trusted_templates(true)
+    get "/projects/#{@project.identifier}/reporter/schedules/#{schedule.id}"
+    assert_select '#reporter-schedule-interface', text: l(:text_reporter_template_interface)
+    assert_select "a[href$='/schedules/#{schedule.id}/test_send']", 0
   end
 
   # ------------------------------------------------------------------ crafted requests

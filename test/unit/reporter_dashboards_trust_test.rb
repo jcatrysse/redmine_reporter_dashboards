@@ -435,6 +435,19 @@ other.example.org")) do
     @template.reload
     assert_not @template.trust_stored?, 'a change still removes the trust with the setting off'
     assert_equal @admin.id, @template.trusted_by_id
+    assert_equal %w[revoked changed],
+                 TrustEvent.where(template_id: @template.id).order(:id).last.slice(:action, :reason).values
+    on { assert @template.interface? }
+  end
+
+  def test_with_the_setting_off_a_move_still_removes_the_trust
+    on { @template.trust!(@admin) }
+    @template.reload.update!(project_id: 2)
+
+    assert_not @template.reload.trust_stored?
+    assert_equal @admin.id, @template.trusted_by_id
+    assert_equal %w[revoked moved],
+                 TrustEvent.where(template_id: @template.id).order(:id).last.slice(:action, :reason).values
     on { assert @template.interface? }
   end
 
