@@ -127,6 +127,28 @@ class ReporterDashboardsTrustedInterfaceTest < Redmine::IntegrationTest
     assert_equal 'application/pdf', response.media_type
   end
 
+  def test_with_the_setting_off_an_administrator_can_still_revoke_the_trust
+    trust
+    global = Template.create!(project: nil, author: @admin, name: 'Global board',
+                              content: '<p>ISSUES={{ issues.size }}</p>', source: 'issues',
+                              output: 'combined', visibility: Template::VISIBILITY_PUBLIC)
+    global.trust!(@admin)
+    assert_not RedmineReporterDashboards::Trust.enabled?
+    log_user('admin', 'admin')
+
+    get reporter_dashboards_admin_path(tab: 'templates')
+    assert_response :success
+    assert_select "a[href^='#{revoke_template_trust_reporter_dashboards_admin_path(@template)}']"
+    get edit_reporter_dashboards_admin_template_path(global)
+    assert_response :success
+    assert_select "a[href^='#{revoke_template_trust_reporter_dashboards_admin_path(global)}']"
+
+    post revoke_template_trust_reporter_dashboards_admin_path(@template)
+    assert_not @template.reload.interface?
+    get reporter_dashboards_admin_path(tab: 'templates')
+    assert_select "a[href^='#{revoke_template_trust_reporter_dashboards_admin_path(@template)}']", 0
+  end
+
   # ------------------------------------------------------------------ crafted requests
 
   def test_the_pdf_is_refused_without_rendering_and_without_a_failure_document

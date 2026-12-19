@@ -24,6 +24,10 @@
 <% end %>
 
 <% if @templates.any? %>
+  <%# The trust column also shows while the setting is off when a template is still an
+      interface, so its trust can be revoked and it becomes a report again. %>
+  <% trust_column = RedmineReporterDashboards::Template.trust_supported? &&
+                    (RedmineReporterDashboards::Trust.enabled? || @templates.any?(&:interface?)) %>
   <%# UX-06 — the boxes and the right-click menu of a project's list, over every template. %>
   <%= form_tag({}, data: { cm_url: reporter_admin_templates_context_menu_path }) do %>
   <%= hidden_field_tag 'back_url', url_for(params: request.query_parameters), id: nil %>
@@ -43,7 +47,7 @@
         <th><%= l(:label_reporter_project_page) %></th>
         <th><%= l(:label_reporter_schedule_plural) %></th>
         <th><%= "#{l(:label_reporter_share_link_plural)} (#{l(:label_reporter_share_link_state_live)})" %></th>
-        <% if RedmineReporterDashboards::Template.trust_supported? && RedmineReporterDashboards::Trust.enabled? %>
+        <% if trust_column %>
           <th><%= l(:label_reporter_template_trusted) %></th>
           <th></th>
         <% end %>
@@ -66,7 +70,7 @@
           <td><%= @template_block_counts[template.id].to_i %></td>
           <td><%= @template_schedule_counts[template.id].to_i %></td>
           <td><%= @template_link_counts[template.id].to_i %></td>
-          <% if RedmineReporterDashboards::Template.trust_supported? && RedmineReporterDashboards::Trust.enabled? %>
+          <% if trust_column %>
             <td class="reporter-template-trusted"><%= reporter_template_trust_cell(template) %></td>
             <td class="buttons">
               <% if template.interface? %>
