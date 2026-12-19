@@ -255,7 +255,8 @@ stay, and are refused when they run or are opened: the schedule's owner gets the
 and the schedule list marks the schedule "Not sent: trusted template"; somebody opening the
 share link reads that the report is no longer shared. Only **Revoke trust** by hand makes the
 template a report again, and its schedules and share links work again without anything else to
-switch on. Revoking needs *Allow trusted templates* on.
+switch on. Revoking needs *Allow trusted templates* on. While that setting is off the trust is
+ignored, so the template is a report again until the setting is turned back on.
 
 **Who may trust.** Administrators, every template. Project members whose role has *Trust report
 templates*, the templates of their own project. Global templates, administrators only. Trust is

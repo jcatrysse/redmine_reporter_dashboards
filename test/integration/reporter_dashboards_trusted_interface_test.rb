@@ -65,11 +65,21 @@ class ReporterDashboardsTrustedInterfaceTest < Redmine::IntegrationTest
                                  output: 'combined', visibility: Template::VISIBILITY_PUBLIC)
     RecordingEngine.bodies = []
     ActionMailer::Base.deliveries.clear
+    @saved_settings = Setting.plugin_redmine_reporter_dashboards.dup
+    trusted_templates(true)
     User.current = nil
   end
 
   def teardown
+    Setting.plugin_redmine_reporter_dashboards = @saved_settings
     User.current = nil
+  end
+
+  # A template is an interface only while the setting is on, so every test but the ones about
+  # the setting runs with it on.
+  def trusted_templates(on)
+    Setting.plugin_redmine_reporter_dashboards =
+      RedmineReporterDashboards.plugin_settings.merge(RedmineReporterDashboards::Trust::SETTING => on ? '1' : '0')
   end
 
   def with_engine(&)
@@ -110,8 +120,7 @@ class ReporterDashboardsTrustedInterfaceTest < Redmine::IntegrationTest
   def test_after_the_trust_is_removed_by_hand_it_is_a_report_again
     trust
     log_user('admin', 'admin')
-    settings = RedmineReporterDashboards.plugin_settings.merge(RedmineReporterDashboards::Trust::SETTING => '1')
-    with_settings(plugin_redmine_reporter_dashboards: settings) { post path('/revoke_trust') }
+    post path('/revoke_trust')
     assert_not @template.reload.interface?
 
     reset!
@@ -127,46 +136,35 @@ class ReporterDashboardsTrustedInterfaceTest < Redmine::IntegrationTest
     assert_equal 'application/pdf', response.media_type
   end
 
-  def test_with_the_setting_off_an_administrator_can_still_revoke_the_trust
+  def test_with_the_setting_off_the_trust_is_ignored_and_it_is_a_report
     trust
-    global = Template.create!(project: nil, author: @admin, name: 'Global board',
-                              content: '<p>ISSUES={{ issues.size }}</p>', source: 'issues',
-                              output: 'combined', visibility: Template::VISIBILITY_PUBLIC)
-    global.trust!(@admin)
-    assert_not RedmineReporterDashboards::Trust.enabled?
-    log_user('admin', 'admin')
-
-    get edit_reporter_dashboards_admin_template_path(global)
-    assert_response :success
-    assert_select "a[href^='#{revoke_template_trust_reporter_dashboards_admin_path(global)}']"
-    get path
-    assert_response :success
-    assert_select "a[href='#{path('/revoke_trust')}']"
-    assert_select "a[href^='#{path('/trust')}']", 0
-
-    post path('/revoke_trust')
-    assert_redirected_to path
+    trusted_templates(false)
     assert_not @template.reload.interface?
-    get path
-    assert_select "a[href='#{path('/revoke_trust')}']", 0
-  end
-
-  def test_with_the_setting_off_only_a_member_who_may_trust_can_revoke
-    trust
     log_user('jsmith', 'jsmith')
     get path
-    assert_select "a[href='#{path('/revoke_trust')}']", 0
-    post path('/revoke_trust')
-    assert_response :forbidden
-    assert @template.reload.interface?
+    assert_select '#reporter-template-interface', 0
+    assert_select "a[href^='/projects/#{@project.identifier}/reporter/mail/new']"
+    assert_select "a[href='#{path('/shares')}']"
+    assert_select "a[href^='#{path('/document')}']"
+    with_engine { get path('/document') }
+    assert_equal 'application/pdf', response.media_type
 
-    Role.find(1).add_permission!(RedmineReporterDashboards::Trust::PERMISSION)
+    trusted_templates(true)
+    assert @template.reload.interface?, 'the trust was kept, not deleted'
     get path
-    assert_select "a[href='#{path('/revoke_trust')}']"
-    assert_select "a[href^='#{path('/trust')}']", 0
-    post path('/revoke_trust')
-    assert_redirected_to path
-    assert_not @template.reload.interface?
+    assert_select '#reporter-template-interface', text: l(:text_reporter_template_interface)
+    assert_select "a[href^='#{path('/document')}']", 0
+  end
+
+  def test_with_the_setting_off_a_schedule_of_a_trusted_template_is_accepted
+    trust
+    trusted_templates(false)
+    log_user('jsmith', 'jsmith')
+    get "/projects/#{@project.identifier}/reporter/schedules/new"
+    assert_select "select[name='schedule[template_id]'] option[value='#{@template.id}']"
+    post "/projects/#{@project.identifier}/reporter/schedules",
+         params: { schedule: { template_id: @template.id, repeat: 'daily', start_date: '2026-01-01' } }
+    assert_equal 1, Schedule.where(template_id: @template.id).count
   end
 
   # ------------------------------------------------------------------ crafted requests

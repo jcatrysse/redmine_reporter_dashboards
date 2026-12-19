@@ -17,8 +17,9 @@ template that can cover spent time.
   before the template was trusted: the schedule's owner gets the failure mail, the schedule list
   marks it, and the share link says the report is no longer shared. A saved change or a move
   that removes the trust leaves the template an interface; **Revoke trust** by hand makes it a
-  report again, and its schedules and share links work again. See *Trusted templates* in the
-  administrator guide.
+  report again, and its schedules and share links work again. With the trusted-templates setting
+  off a recorded trust is ignored, so the template is a report until the setting is on again.
+  See *Trusted templates* in the administrator guide.
 
 ### Administration » Reports: warnings instead of the roles table (2026-12-19)
 

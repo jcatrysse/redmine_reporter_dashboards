@@ -391,31 +391,51 @@ other.example.org")) do
   # Jan, 2026-12-19: a template that carries a trust is an interface, also once a change or a
   # move removed the trust; only removing the trust by hand makes it a report again.
   def test_a_trusted_template_is_an_interface_until_its_trust_is_removed_by_hand
-    assert_not @template.interface?
+    on do
+      assert_not @template.interface?
 
-    @template.trust!(@admin)
-    assert @template.reload.interface?
+      @template.trust!(@admin)
+      assert @template.reload.interface?
 
-    @template.update!(content: '<p>changed</p>')
-    @template.reload
-    assert_not @template.trust_stored?
-    assert @template.interface?, 'a change removed the trust; it is still an interface'
-    assert_equal @admin.id, @template.trusted_by_id
+      @template.update!(content: '<p>changed</p>')
+      @template.reload
+      assert_not @template.trust_stored?
+      assert @template.interface?, 'a change removed the trust; it is still an interface'
+      assert_equal @admin.id, @template.trusted_by_id
 
-    assert @template.revoke_trust!(@admin)
-    @template.reload
-    assert_not @template.interface?
-    assert_nil @template.trusted_by_id
-    assert_equal [['trusted', nil], %w[revoked changed], %w[revoked manual]],
-                 TrustEvent.where(template_id: @template.id).order(:id).pluck(:action, :reason)
+      assert @template.revoke_trust!(@admin)
+      @template.reload
+      assert_not @template.interface?
+      assert_nil @template.trusted_by_id
+      assert_equal [['trusted', nil], %w[revoked changed], %w[revoked manual]],
+                   TrustEvent.where(template_id: @template.id).order(:id).pluck(:action, :reason)
+    end
   end
 
   def test_a_move_keeps_it_an_interface
-    @template.trust!(@admin)
-    @template.reload.update!(project_id: 2)
+    on do
+      @template.trust!(@admin)
+      @template.reload.update!(project_id: 2)
 
-    assert_not @template.reload.trust_stored?
-    assert @template.interface?
+      assert_not @template.reload.trust_stored?
+      assert @template.interface?
+    end
+  end
+
+  def test_with_the_setting_off_the_trust_is_kept_but_it_is_no_interface
+    on { @template.trust!(@admin) }
+    @template.reload
+
+    assert_not @template.interface?
+    assert @template.trust_recorded?
+    assert_not_equal :template_interface, report_run(:report).call(pdf: true).diagnostic&.code
+    on { assert @template.interface? }
+
+    @template.update!(content: '<p>changed</p>')
+    @template.reload
+    assert_not @template.trust_stored?, 'a change still removes the trust with the setting off'
+    assert_equal @admin.id, @template.trusted_by_id
+    on { assert @template.interface? }
   end
 
   def report_run(output_class)
@@ -426,17 +446,19 @@ other.example.org")) do
   end
 
   def test_no_pdf_of_an_interface_whoever_asks
-    @template.trust!(@admin)
-    @template.reload
+    on do
+      @template.trust!(@admin)
+      @template.reload
 
-    [:report, :widget].each do |output_class|
-      outcome = report_run(output_class).call(pdf: true)
-      assert_not outcome.ok?, output_class
-      assert_equal :template_interface, outcome.diagnostic.code, output_class
-      assert_empty outcome.documents, output_class
+      [:report, :widget].each do |output_class|
+        outcome = report_run(output_class).call(pdf: true)
+        assert_not outcome.ok?, output_class
+        assert_equal :template_interface, outcome.diagnostic.code, output_class
+        assert_empty outcome.documents, output_class
+      end
+      assert report_run(:report).call(pdf: false).ok?, 'the page itself still renders'
+      assert_not_equal :template_interface, report_run(:preview).call(pdf: true).diagnostic&.code,
+                       "the editor's preview is not a PDF anybody receives"
     end
-    assert report_run(:report).call(pdf: false).ok?, 'the page itself still renders'
-    assert_not_equal :template_interface, report_run(:preview).call(pdf: true).diagnostic&.code,
-                     "the editor's preview is not a PDF anybody receives"
   end
 end

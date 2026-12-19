@@ -642,8 +642,14 @@ module RedmineReporterDashboards
     # A TEMPLATE THAT WAS TRUSTED IS AN INTERFACE, NOT A REPORT (Jan, 2026-12-19): it is never
     # made into a PDF, mailed, scheduled or shared by link. It stays one while its trust is not
     # in force, also after a change removed the trust (`revoke_trust!` keeps `trusted_by_id`
-    # then); only removing the trust by hand makes it a report again.
+    # then); only removing the trust by hand makes it a report again. With the trusted-templates
+    # setting off a recorded trust is ignored, not deleted, so the template is a report.
     def interface?
+      RedmineReporterDashboards::Trust.enabled? && trust_recorded?
+    end
+
+    # A trust was given and not removed by hand, whether or not it still matches.
+    def trust_recorded?
       trust_stored? || (self.class.trust_supported? && self[:trusted_by_id].present?)
     end
 
@@ -682,7 +688,7 @@ module RedmineReporterDashboards
     # A change or a move (`reason` other than 'manual') keeps `trusted_by_id`, so the template
     # stays an interface (`interface?`) until somebody removes the trust by hand.
     def revoke_trust!(user, reason = 'manual')
-      return false unless interface?
+      return false unless trust_recorded?
 
       remove_instance_variable(:@trust_in_force) if defined?(@trust_in_force)
       transaction do

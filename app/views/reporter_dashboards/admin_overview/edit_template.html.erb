@@ -16,14 +16,13 @@
                   method: :post, class: 'icon icon-shield-check',
                   data: { confirm: l(:text_reporter_template_trust_confirm) } %>
     <% end %>
-  <% end %>
-  <%# Revoking needs no setting: an interface can always become a report again. %>
-  <% if @template.interface? %>
-    <%= link_to reporter_dashboard_icon('cancel', l(:button_reporter_template_revoke_trust)),
-                revoke_template_trust_reporter_dashboards_admin_path(@template,
-                                                                     back_url: edit_reporter_dashboards_admin_template_path(@template)),
-                method: :post, class: 'icon icon-cancel',
-                data: { confirm: l(:text_are_you_sure) } %>
+    <% if @template.interface? %>
+      <%= link_to reporter_dashboard_icon('cancel', l(:button_reporter_template_revoke_trust)),
+                  revoke_template_trust_reporter_dashboards_admin_path(@template,
+                                                                       back_url: edit_reporter_dashboards_admin_template_path(@template)),
+                  method: :post, class: 'icon icon-cancel',
+                  data: { confirm: l(:text_are_you_sure) } %>
+    <% end %>
   <% end %>
 </div>
 

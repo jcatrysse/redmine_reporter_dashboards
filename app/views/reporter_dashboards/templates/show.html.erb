@@ -22,21 +22,22 @@
                 edit_project_reporter_template_path(@project, @template),
                 class: 'icon icon-edit' %>
   <% end %>
-  <%# Trusted templates: trusting is offered only to whoever may trust this template, and only
-      while the setting is on (`Trust.may_trust?`); revoking needs no setting
-      (`Trust.may_revoke?`). A stored trust that no longer matches can be both trusted again
-      and revoked. %>
-  <% if RedmineReporterDashboards::Trust.may_trust?(@template, User.current) && !@template.trust_in_force? %>
-    <%= link_to reporter_dashboard_icon('shield-check', l(:button_reporter_template_trust)),
-                trust_project_reporter_template_path(@project, @template, digest: @template.trust_digest),
-                method: :post, class: 'icon icon-shield-check',
-                data: { confirm: l(:text_reporter_template_trust_confirm) } %>
-  <% end %>
-  <% if @template.interface? && RedmineReporterDashboards::Trust.may_revoke?(@template, User.current) %>
-    <%= link_to reporter_dashboard_icon('cancel', l(:button_reporter_template_revoke_trust)),
-                revoke_trust_project_reporter_template_path(@project, @template),
-                method: :post, class: 'icon icon-cancel',
-                data: { confirm: l(:text_are_you_sure) } %>
+  <%# Trusted templates: offered only to whoever may trust this template, and only while the
+      setting is on (`Trust.may_trust?`). A stored trust that no longer matches can be both
+      trusted again and revoked. %>
+  <% if RedmineReporterDashboards::Trust.may_trust?(@template, User.current) %>
+    <% unless @template.trust_in_force? %>
+      <%= link_to reporter_dashboard_icon('shield-check', l(:button_reporter_template_trust)),
+                  trust_project_reporter_template_path(@project, @template, digest: @template.trust_digest),
+                  method: :post, class: 'icon icon-shield-check',
+                  data: { confirm: l(:text_reporter_template_trust_confirm) } %>
+    <% end %>
+    <% if @template.interface? %>
+      <%= link_to reporter_dashboard_icon('cancel', l(:button_reporter_template_revoke_trust)),
+                  revoke_trust_project_reporter_template_path(@project, @template),
+                  method: :post, class: 'icon icon-cancel',
+                  data: { confirm: l(:text_are_you_sure) } %>
+    <% end %>
   <% end %>
   <%# T-32 / FR-61 — the ad-hoc mail entry point.
 
