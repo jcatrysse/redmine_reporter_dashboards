@@ -870,8 +870,8 @@ projects can matter to a report in a dashboard block:
 
 - `block_project` is the project of the block: on a project dashboard the dashboard's project,
   on My page the project chosen in the block's settings. It is empty when the block names no
-  project, and outside a block (the report page, the PDF export of a report, mail, schedules,
-  share links, the editor's preview).
+  project, and outside a block (the report page and its PDF download, mail, schedules, share
+  links, the editor's preview). A block's own PDF export keeps it.
 - `query.project` is the project the saved query is stored in, empty for a global query.
   `query.url` falls back to the report's project for a global query; `query.project` does not.
 - `project.new_issue_url`, on any of them, is Redmine's new-issue form in that project, or
