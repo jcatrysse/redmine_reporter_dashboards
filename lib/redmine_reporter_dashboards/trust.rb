@@ -54,10 +54,17 @@ module RedmineReporterDashboards
       [true, '1', 'true'].include?(value)
     end
 
-    # Whether `user` may trust or revoke `template`. Asked of the template's CURRENT project,
-    # so a member cannot trust a template that has just been moved out of their project.
+    # Whether `user` may trust `template`. Asked of the template's CURRENT project, so a
+    # member cannot trust a template that has just been moved out of their project.
     def may_trust?(template, user)
-      return false unless enabled? && template.class.trust_supported?
+      enabled? && may_revoke?(template, user)
+    end
+
+    # Whether `user` may revoke the trust of `template`. Revoking needs no setting: a template
+    # trusted before the setting was switched off is still an interface, and turning the
+    # setting back on to undo that would put every other trusted template back in force.
+    def may_revoke?(template, user)
+      return false unless template.class.trust_supported?
       return false if user.nil? || !user.logged? || !user.active?
       return true if user.admin?
       return false if template.project.nil?

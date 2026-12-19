@@ -136,17 +136,37 @@ class ReporterDashboardsTrustedInterfaceTest < Redmine::IntegrationTest
     assert_not RedmineReporterDashboards::Trust.enabled?
     log_user('admin', 'admin')
 
-    get reporter_dashboards_admin_path(tab: 'templates')
-    assert_response :success
-    assert_select "a[href^='#{revoke_template_trust_reporter_dashboards_admin_path(@template)}']"
     get edit_reporter_dashboards_admin_template_path(global)
     assert_response :success
     assert_select "a[href^='#{revoke_template_trust_reporter_dashboards_admin_path(global)}']"
+    get path
+    assert_response :success
+    assert_select "a[href='#{path('/revoke_trust')}']"
+    assert_select "a[href^='#{path('/trust')}']", 0
 
-    post revoke_template_trust_reporter_dashboards_admin_path(@template)
+    post path('/revoke_trust')
+    assert_redirected_to path
     assert_not @template.reload.interface?
-    get reporter_dashboards_admin_path(tab: 'templates')
-    assert_select "a[href^='#{revoke_template_trust_reporter_dashboards_admin_path(@template)}']", 0
+    get path
+    assert_select "a[href='#{path('/revoke_trust')}']", 0
+  end
+
+  def test_with_the_setting_off_only_a_member_who_may_trust_can_revoke
+    trust
+    log_user('jsmith', 'jsmith')
+    get path
+    assert_select "a[href='#{path('/revoke_trust')}']", 0
+    post path('/revoke_trust')
+    assert_response :forbidden
+    assert @template.reload.interface?
+
+    Role.find(1).add_permission!(RedmineReporterDashboards::Trust::PERMISSION)
+    get path
+    assert_select "a[href='#{path('/revoke_trust')}']"
+    assert_select "a[href^='#{path('/trust')}']", 0
+    post path('/revoke_trust')
+    assert_redirected_to path
+    assert_not @template.reload.interface?
   end
 
   # ------------------------------------------------------------------ crafted requests

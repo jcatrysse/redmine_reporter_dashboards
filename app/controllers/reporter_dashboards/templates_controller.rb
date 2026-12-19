@@ -70,7 +70,8 @@ module ReporterDashboards
     before_action :require_edit_permission, only: [:edit, :update, :destroy, :export, :history,
                                                    :diff, :restore]
     before_action :require_import_permissions, only: [:import, :import_apply]
-    before_action :require_trust_permission, only: [:trust, :revoke_trust]
+    before_action :require_trust_permission, only: [:trust]
+    before_action :require_revoke_permission, only: [:revoke_trust]
     before_action :find_preview_base, only: [:preview]
     before_action :find_bulk_templates_here, only: [:context_menu, :bulk_edit, :bulk_update,
                                                     :bulk_destroy]
@@ -354,6 +355,10 @@ module ReporterDashboards
     # administrator.
     def require_trust_permission
       deny_access unless RedmineReporterDashboards::Trust.may_trust?(@template, User.current)
+    end
+
+    def require_revoke_permission
+      deny_access unless RedmineReporterDashboards::Trust.may_revoke?(@template, User.current)
     end
 
     # THE CONJUNCTION REDMINE CANNOT EXPRESS. §4.1: *"Import **is** authoring… a weaker
