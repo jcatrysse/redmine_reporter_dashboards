@@ -253,14 +253,18 @@ module RedmineReporterDashboards
         },
         'ProjectDrop' => {
           variable: 'project',
-          reached_from: "always assigned: the template's own project",
+          reached_from: "always assigned: the template's own project; `block_project`, the " \
+                        "project of the dashboard block (nil outside a block); `query.project`",
           inherits: 'RecordDrop',
           accessors: {
             'name' => { type: :string },
             'identifier' => { type: :string },
             'description' => { type: :text },
             'status' => { type: :integer, note: '1 active, 5 closed, 9 archived' },
-            'url' => { type: :url }
+            'url' => { type: :url },
+            'new_issue_url' => { type: :url, batch: true,
+                                 note: "Redmine's new-issue form here; nil when you may not add " \
+                                       'an issue here or no tracker is open to you' }
           }
         },
         'QueryDrop' => {
@@ -272,6 +276,8 @@ module RedmineReporterDashboards
             'name' => { type: :string },
             'url' => { type: :url, note: 'the issue or spent-time list of this query, opened with ' \
                                          '`query_id`' },
+            'project' => { type: :drop, of: 'ProjectDrop',
+                           note: 'the project the query is stored in; nil for a global query' },
             'filters' => { type: :collection, of: 'field, operator, values',
                            note: 'in the query\'s order; a filter on a field you cannot see is ' \
                                  'left out' },

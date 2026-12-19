@@ -417,7 +417,7 @@ module RedmineReporterDashboards
                                           guard: Render::BatchGuard.new(logger: logger),
                                           logger: logger, extra_list_ids: extra_list_ids,
                                           extra_list_surface: pdf ? :chosen : :block,
-                                          extra_list_project: project)
+                                          extra_list_project: project, block_project: project)
         outcome = report.call(pdf: pdf)
         # `project_ids` IS FILLED IN HERE AND NOWHERE ELSE. It is the same call `ReportScope`
         # just made internally, asked again rather than returned, because a third value out

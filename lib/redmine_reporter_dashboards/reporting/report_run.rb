@@ -218,7 +218,7 @@ module RedmineReporterDashboards
                      limit: nil, engine: nil, logger: nil, template_renderer: nil,
                      asset_resolver: nil, engine_preference: FROM_SETTINGS,
                      extra_list_ids: nil, extra_list_surface: :none,
-                     extra_list_project: nil)
+                     extra_list_project: nil, block_project: nil)
         unless OUTPUT_CLASSES.include?(output_class)
           raise ArgumentError, "#{output_class.inspect} is not a report output class"
         end
@@ -240,6 +240,9 @@ module RedmineReporterDashboards
         # The project the report's rows are bounded to (nil: unbounded), so an extra list is
         # bounded the way the main list is (independent review of H2, M1).
         @extra_list_project = extra_list_project
+        # The project of the dashboard block this run draws (the project dashboard's, or the
+        # one chosen in a My page block's settings); nil anywhere else.
+        @block_project = block_project
         @extra_list_surface = EXTRA_LIST_SURFACES.include?(extra_list_surface) ? extra_list_surface : :none
       end
 
@@ -489,7 +492,8 @@ module RedmineReporterDashboards
           # Build A. `query` is nil when the report has no saved query, or one the actor may
           # not see (`QueryDrop.for` checks again rather than trusting the caller).
           'query' => drops::QueryDrop.for(query, context: context),
-          'site' => drops::SiteDrop.new(context: context)
+          'site' => drops::SiteDrop.new(context: context),
+          'block_project' => (drops::ProjectDrop.new(@block_project, context: context) if @block_project)
         }
 
         names = SOURCES.fetch(template.source.to_s)

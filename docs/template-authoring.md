@@ -863,6 +863,35 @@ A filter or sort on a field the reader may not see is left out of `query.filters
 `query.sort`. `query.url` opens the list with the query itself, so Redmine applies all of
 it for whoever clicks. See [the drop reference](drop-reference.md) for every accessor.
 
+### Which project a new issue goes to: `block_project`
+
+`project` is the template's own project, which a global template does not have. Three other
+projects can matter to a report in a dashboard block:
+
+- `block_project` is the project of the block: on a project dashboard the dashboard's project,
+  on My page the project chosen in the block's settings. It is empty when the block names no
+  project, and outside a block (the report page, the PDF export of a report, mail, schedules,
+  share links, the editor's preview).
+- `query.project` is the project the saved query is stored in, empty for a global query.
+  `query.url` falls back to the report's project for a global query; `query.project` does not.
+- `project.new_issue_url`, on any of them, is Redmine's new-issue form in that project, or
+  empty when the reader may not add an issue there or has no tracker to add one with. A query
+  can be stored in a project that has no trackers at all; Redmine answers its new-issue form
+  with an error page.
+
+A "New issue" button that opens the right form:
+
+```liquid
+{% assign new_issue_url = site.url | append: '/issues/new' %}
+{% if query.project.new_issue_url %}{% assign new_issue_url = query.project.new_issue_url %}{% endif %}
+{% if block_project.new_issue_url %}{% assign new_issue_url = block_project.new_issue_url %}{% endif %}
+<a href="{{ new_issue_url }}">New issue</a>
+```
+
+The block's project wins, then the query's project, then Redmine's form without a project,
+where the reader picks one. `new_issue_url` is looked up once per project per render, so it may
+be used inside a loop over issues.
+
 ### A report that changes height
 
 A list that grows and shrinks (sorting, filtering, dragging a column wider, opening and

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'record_drop'
+require_relative 'project_drop'
 require_relative '../../aggregation/field_visibility'
 
 module RedmineReporterDashboards
@@ -65,6 +66,16 @@ module RedmineReporterDashboards
           project = record.project || render_context.project
           path = project ? "/projects/#{project.identifier}/#{list}" : "/#{list}"
           absolute("#{path}?query_id=#{record.id}")
+        end
+
+        # The project the query is stored in, nil for a global query. `url` falls back to the
+        # render's project for a global one; this does not, so a template can tell the two
+        # apart.
+        def project
+          stored = record.project
+          return nil if stored.nil? || !stored.visible?(actor)
+
+          ProjectDrop.new(stored, context: render_context)
         end
 
         # [{ 'field' => 'status_id', 'operator' => 'o', 'values' => [''] }, ...] in the

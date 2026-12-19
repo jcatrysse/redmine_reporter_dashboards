@@ -120,7 +120,7 @@ Iterate it with `{% for time_entry in time_entries %}`.
 
 ## ProjectDrop
 
-Reached from: always assigned: the template's own project.
+Reached from: always assigned: the template's own project; `block_project`, the project of the dashboard block (nil outside a block); `query.project`.
 
 | Accessor | Type | Batch | Snippet | Notes |
 |---|---|---|---|---|
@@ -130,6 +130,7 @@ Reached from: always assigned: the template's own project.
 | `description` | text |  | `{{ project.description }}` |  |
 | `status` | integer |  | `{{ project.status }}` | 1 active, 5 closed, 9 archived |
 | `url` | url |  | `{{ project.url }}` |  |
+| `new_issue_url` | url | yes | `{{ project.new_issue_url }}` | Redmine's new-issue form here; nil when you may not add an issue here or no tracker is open to you |
 
 ## QueryDrop
 
@@ -140,6 +141,7 @@ Reached from: assigned when the report is built on a saved query the actor may s
 | `id` | integer |  | `{{ query.id }}` |  |
 | `name` | string |  | `{{ query.name }}` |  |
 | `url` | url |  | `{{ query.url }}` | the issue or spent-time list of this query, opened with `query_id` |
+| `project` | drop (ProjectDrop) |  | `{{ query.project }}` | the project the query is stored in; nil for a global query |
 | `filters` | collection (field, operator, values) |  | `{{ query.filters }}` | in the query's order; a filter on a field you cannot see is left out |
 | `sort` | collection (field, direction) |  | `{{ query.sort }}` | `direction` is `asc` or `desc`; the same rule |
 

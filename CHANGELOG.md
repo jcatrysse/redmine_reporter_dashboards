@@ -10,6 +10,16 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### The block's project reaches the template (2026-12-19)
+
+- **A template can open Redmine's new-issue form in the right project.** `block_project` is the
+  project of the dashboard block (the project dashboard's, or the one chosen in a My page
+  block's settings), `query.project` the project a saved query is stored in, and
+  `project.new_issue_url` that project's new-issue form, empty where the reader may not add an
+  issue or the project has no tracker for them. A template that built the form's address from
+  `query.url` opened "No tracker is associated to this project" for a query stored in a project
+  without trackers. See *Which project a new issue goes to* in the template authoring guide.
+
 ### Trusted templates (2026-12-18)
 
 - **A report template can be trusted to run with its reader's own Redmine rights**, so its

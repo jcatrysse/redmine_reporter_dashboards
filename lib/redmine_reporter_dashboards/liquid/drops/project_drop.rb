@@ -42,6 +42,13 @@ module RedmineReporterDashboards
           absolute("/projects/#{identifier}")
         end
 
+        # Core's new-issue form in this project, or nil when the actor may not add an issue
+        # here or has no tracker to add one with (a project with no trackers answers that
+        # form with an error page).
+        def new_issue_url
+          absolute("/projects/#{identifier}/issues/new") if batch.new_issue_allowed?(record)
+        end
+
         def to_s
           name
         end

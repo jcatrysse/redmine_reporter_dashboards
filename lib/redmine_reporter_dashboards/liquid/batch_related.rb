@@ -287,6 +287,22 @@ module RedmineReporterDashboards
           (tracker ? project.all_issue_custom_fields.map(&:id) & tracker.custom_fields.map(&:id) : []).to_set
       end
 
+      # Whether the actor may open core's new-issue form in this project and pick a tracker
+      # there: `add_issues` (which also needs the project open and issue tracking on) and at
+      # least one tracker of the project the actor's roles may add issues with, core's own
+      # `Issue.allowed_target_trackers` with the actor passed. Memoised per project.
+      def new_issue_allowed?(project)
+        return false if project.nil?
+
+        @new_issue_allowed ||= {}
+        return @new_issue_allowed[project.id] if @new_issue_allowed.key?(project.id)
+
+        @budget.check!(:batch_new_issue_allowed)
+        @new_issue_allowed[project.id] =
+          @actor.allowed_to?(:add_issues, project) &&
+          ::Issue.allowed_target_trackers(project, @actor).exists?
+      end
+
       # ------------------------------------------------------------------
       # Availability
       # ------------------------------------------------------------------
