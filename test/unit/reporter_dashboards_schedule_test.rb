@@ -44,21 +44,29 @@ class ReporterDashboardsScheduleTest < ActiveSupport::TestCase
 
   # --- a trusted template ----------------------------------------------------
 
+  # A template is an interface only while trusted templates are on.
+  def trusted_templates_on(&)
+    settings = RedmineReporterDashboards.plugin_settings.merge(RedmineReporterDashboards::Trust::SETTING => '1')
+    with_settings(plugin_redmine_reporter_dashboards: settings, &)
+  end
+
   # A trusted template is an interface, not a report (Jan, 2026-12-19): it cannot be chosen for
   # a schedule. A schedule that already has it still saves, and is refused when it runs.
   def test_a_trusted_template_cannot_be_chosen_for_a_schedule
-    trusted = Template.create!(project: @project, author_id: @author.id, name: 'Board')
-    trusted.trust!(User.find(1))
+    trusted_templates_on do
+      trusted = Template.create!(project: @project, author_id: @author.id, name: 'Board')
+      trusted.trust!(User.find(1))
 
-    schedule = Schedule.new(project: @project, template_id: trusted.id, author_id: @author.id,
-                            start_date: Date.new(2026, 1, 1))
-    assert_not schedule.valid?
-    assert_include I18n.t(:text_reporter_template_interface), schedule.errors[:base]
+      schedule = Schedule.new(project: @project, template_id: trusted.id, author_id: @author.id,
+                              start_date: Date.new(2026, 1, 1))
+      assert_not schedule.valid?
+      assert_include I18n.t(:text_reporter_template_interface), schedule.errors[:base]
 
-    assert_not @schedule.update(template_id: trusted.id)
+      assert_not @schedule.update(template_id: trusted.id)
 
-    @template.trust!(User.find(1))
-    assert @schedule.reload.update(enabled: false), 'a schedule that already has it still saves'
+      @template.trust!(User.find(1))
+      assert @schedule.reload.update(enabled: false), 'a schedule that already has it still saves'
+    end
   end
 
   # --- dates -----------------------------------------------------------------
