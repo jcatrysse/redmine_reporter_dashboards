@@ -179,6 +179,8 @@ en:
   label_reporter_template_interface: "Not sent: trusted template"
   label_reporter_template_trusted: "Trusted"
   label_reporter_template_trust_lapsed: "Not in force"
+  text_reporter_template_trusted_by: "Trusted by %{name} on %{date}"
+  text_reporter_template_trusted_by_version: "Trusted by %{name} on %{date}, version %{version}"
   label_reporter_template_all: "All"
   label_reporter_template_trusted_only: "Trusted only"
   field_redmine_reporter_dashboards_template_enabled: "Enabled"

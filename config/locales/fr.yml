@@ -179,6 +179,8 @@ fr:
   label_reporter_template_interface: "Non envoyé : modèle approuvé"
   label_reporter_template_trusted: "Approuvé"
   label_reporter_template_trust_lapsed: "Plus en vigueur"
+  text_reporter_template_trusted_by: "Approuvé par %{name} le %{date}"
+  text_reporter_template_trusted_by_version: "Approuvé par %{name} le %{date}, version %{version}"
   label_reporter_template_all: "Tous"
   label_reporter_template_trusted_only: "Approuvés seulement"
   field_redmine_reporter_dashboards_template_enabled: "Activé"

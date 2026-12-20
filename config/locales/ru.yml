@@ -179,6 +179,8 @@ ru:
   label_reporter_template_interface: "Не отправлено: доверенный шаблон"
   label_reporter_template_trusted: "Доверенный"
   label_reporter_template_trust_lapsed: "Больше не действует"
+  text_reporter_template_trusted_by: "Сделан доверенным пользователем %{name} %{date}"
+  text_reporter_template_trusted_by_version: "Сделан доверенным пользователем %{name} %{date}, версия %{version}"
   label_reporter_template_all: "Все"
   label_reporter_template_trusted_only: "Только доверенные"
   field_redmine_reporter_dashboards_template_enabled: "Включён"

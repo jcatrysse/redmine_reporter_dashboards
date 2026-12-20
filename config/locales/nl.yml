@@ -179,6 +179,8 @@ nl:
   label_reporter_template_interface: "Niet verstuurd: vertrouwd sjabloon"
   label_reporter_template_trusted: "Vertrouwd"
   label_reporter_template_trust_lapsed: "Niet van kracht"
+  text_reporter_template_trusted_by: "Vertrouwd door %{name} op %{date}"
+  text_reporter_template_trusted_by_version: "Vertrouwd door %{name} op %{date}, versie %{version}"
   label_reporter_template_all: "Alle"
   label_reporter_template_trusted_only: "Alleen vertrouwde"
   field_redmine_reporter_dashboards_template_enabled: "Ingeschakeld"

@@ -179,6 +179,8 @@ de:
   label_reporter_template_interface: "Nicht gesendet: vertrauenswürdige Vorlage"
   label_reporter_template_trusted: "Vertrauenswürdig"
   label_reporter_template_trust_lapsed: "Nicht mehr wirksam"
+  text_reporter_template_trusted_by: "Vertraut von %{name} am %{date}"
+  text_reporter_template_trusted_by_version: "Vertraut von %{name} am %{date}, Version %{version}"
   label_reporter_template_all: "Alle"
   label_reporter_template_trusted_only: "Nur vertrauenswürdige"
   field_redmine_reporter_dashboards_template_enabled: "Aktiviert"

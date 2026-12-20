@@ -71,6 +71,18 @@
       </ul>
     </li>
   <% end %>
+  <%# Trusted templates: one template with a recorded trust, for whoever may revoke it, on the
+      list that shows the Trusted column (Administration » Reports; a project's list has no
+      `:revoke_trust` URL). The template's own page keeps its Revoke trust link. %>
+  <% if @templates.one? && @templates.first.interface? &&
+        RedmineReporterDashboards::Trust.may_trust?(@templates.first, User.current) &&
+        (rrd_revoke_url = bulk_url(:revoke_trust)) %>
+    <li>
+      <%= context_menu_link sprite_icon('cancel', l(:button_reporter_template_revoke_trust)), rrd_revoke_url,
+                            method: :post, data: { confirm: l(:text_are_you_sure) },
+                            class: 'icon icon-cancel' %>
+    </li>
+  <% end %>
   <li>
     <%= context_menu_link sprite_icon('del', l(:button_delete)), bulk_url(:destroy),
                           method: :delete, data: { confirm: l(:text_are_you_sure) },

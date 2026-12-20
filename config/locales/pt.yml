@@ -179,6 +179,8 @@ pt:
   label_reporter_template_interface: "Não enviado: modelo fidedigno"
   label_reporter_template_trusted: "Fidedigno"
   label_reporter_template_trust_lapsed: "Já não está em vigor"
+  text_reporter_template_trusted_by: "Tornado fidedigno por %{name} em %{date}"
+  text_reporter_template_trusted_by_version: "Tornado fidedigno por %{name} em %{date}, versão %{version}"
   label_reporter_template_all: "Todos"
   label_reporter_template_trusted_only: "Só fidedignos"
   field_redmine_reporter_dashboards_template_enabled: "Ativado"

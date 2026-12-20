@@ -179,6 +179,8 @@ zh:
   label_reporter_template_interface: "未发送：受信任的模板"
   label_reporter_template_trusted: "受信任"
   label_reporter_template_trust_lapsed: "已不再生效"
+  text_reporter_template_trusted_by: "由 %{name} 于 %{date} 设为受信任"
+  text_reporter_template_trusted_by_version: "由 %{name} 于 %{date} 设为受信任，版本 %{version}"
   label_reporter_template_all: "全部"
   label_reporter_template_trusted_only: "仅受信任"
   field_redmine_reporter_dashboards_template_enabled: "已启用"

@@ -179,6 +179,8 @@ it:
   label_reporter_template_interface: "Non inviato: modello attendibile"
   label_reporter_template_trusted: "Attendibile"
   label_reporter_template_trust_lapsed: "Non più in vigore"
+  text_reporter_template_trusted_by: "Reso attendibile da %{name} il %{date}"
+  text_reporter_template_trusted_by_version: "Reso attendibile da %{name} il %{date}, versione %{version}"
   label_reporter_template_all: "Tutti"
   label_reporter_template_trusted_only: "Solo attendibili"
   field_redmine_reporter_dashboards_template_enabled: "Attivo"

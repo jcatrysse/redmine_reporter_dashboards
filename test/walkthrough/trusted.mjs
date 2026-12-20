@@ -20,7 +20,8 @@
 //                still trusted; History: the trust history.
 //   T08 trustpm  Edit, Save without Stays trusted: untrusted; history says why.
 //   T09 admin    Administration > Reports: no Trust in the row; from the row to the template,
-//                Trust there; Trusted column, Trusted only, Revoke, Trust again.
+//                Trust there; Trusted column (check, date, title), Trusted only, Revoke from the
+//                row's context menu, Trust again.
 //   T10 reader   in Dutch: the label on the dashboard.
 //   T12 admin    Configure > Scripts: External with cdn.jsdelivr.net, Apply. reader: the
 //                dashboard says it changed after it was trusted, no link. trustpm: the same
@@ -280,13 +281,19 @@ async function walk(browserName, width) {
     await w.page.locator('#content .contextual').getByRole('link', { name: 'Trust', exact: true }).click();
     await w.settle();
     await adminMenu(w, 'Reports');
-    const cell = await w.page.locator('tr', { hasText: 'Pump probe' }).locator('td.reporter-template-trusted').innerText();
-    await w.shot('T09a', 'trusted, with who and when');
+    const trustedCell = w.page.locator('tr', { hasText: 'Pump probe' }).locator('td.reporter-template-trusted');
+    const cell = `${await trustedCell.innerText()} | ${await trustedCell.locator('span.icon-checked').getAttribute('title')}`;
+    await w.shot('T09a', 'trusted: the check and the date, who and when in the title');
     await w.page.getByRole('link', { name: 'Trusted only' }).click();
     await w.settle();
     const filtered = await w.page.locator('td.reporter-template-trusted').count();
     await w.shot('T09b', 'Trusted only');
-    await w.page.locator('tr', { hasText: 'Pump probe' }).getByRole('link', { name: 'Revoke trust' }).click();
+    // Revoke trust is in the row's context menu, not in the row (Jan, 2026-12-20).
+    const revokeInRow = await w.page.locator('tr', { hasText: 'Pump probe' }).getByRole('link', { name: 'Revoke trust' }).count();
+    await w.page.locator('tr', { hasText: 'Pump probe' }).locator('td.reporter-template-trusted').click({ button: 'right' });
+    await w.page.locator('#context-menu').getByRole('link', { name: 'Revoke trust' }).waitFor();
+    await w.shot('T09b2', 'the row context menu with Revoke trust');
+    await w.page.locator('#context-menu').getByRole('link', { name: 'Revoke trust' }).click();
     await w.settle();
     const afterRevoke = await w.page.locator('td.reporter-template-trusted').count();
     await w.shot('T09c', 'revoked: gone from Trusted only');
@@ -297,8 +304,9 @@ async function walk(browserName, width) {
     await w.page.locator('#content .contextual').getByRole('link', { name: 'Trust', exact: true }).click();
     await w.settle();
     await w.shot('T09', 'trusted again from its page');
-    record(w, 'T09', { trustInRow: 0, cell: /Redmine Admin/, filtered: 1, afterRevoke: 0 },
-           { trustInRow, cell, filtered, afterRevoke });
+    record(w, 'T09', { trustInRow: 0, cell: /^\S+ \| Trusted by Redmine Admin on .*, version \d+$/, filtered: 1,
+                       revokeInRow: 0, afterRevoke: 0 },
+           { trustInRow, cell, filtered, revokeInRow, afterRevoke });
   });
 
   await w.step('T10', 'trustreader in Dutch', async () => {

@@ -311,6 +311,7 @@ module ReporterDashboards
       when :bulk_edit then templates_bulk_edit_reporter_dashboards_admin_path(ids: ids, back_url: @back)
       when :update then templates_bulk_update_reporter_dashboards_admin_path({ ids: ids, back_url: @back }.merge(extra))
       when :destroy then templates_bulk_destroy_reporter_dashboards_admin_path(ids: ids, back_url: @back)
+      when :revoke_trust then revoke_template_trust_reporter_dashboards_admin_path(@templates.first, back_url: @back)
       end
     end
     helper_method :bulk_url

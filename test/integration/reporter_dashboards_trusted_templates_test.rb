@@ -130,7 +130,7 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
     log_user('admin', 'admin')
     with_settings(plugin_redmine_reporter_dashboards: @settings) do
       get '/admin/reporter_dashboards', params: { tab: 'templates' }
-      assert_select "#reporter-admin-template-#{@template.id} td.reporter-template-trusted a", text: @admin.name
+      assert_select "#reporter-admin-template-#{@template.id} td.reporter-template-trusted span.icon-checked"
       assert_select "#reporter-admin-template-#{other.id} td.reporter-template-trusted", text: ''
 
       get '/admin/reporter_dashboards', params: { tab: 'templates', trusted: 1 }
@@ -142,6 +142,125 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
     end
     assert_not @template.reload.trust_stored?
     assert_equal 'revoked', @template.trust_events.first.action
+  end
+
+  # The Trusted cell (Jan, 2026-12-20): core's check and the date on one line, who, when and
+  # which saved version in the title; no link, and Revoke trust is not in the row.
+  def test_the_trusted_cell_of_a_trust_in_force_is_a_check_and_the_date
+    RedmineReporterDashboards::TemplateVersion.create!(template_id: @template.id, content: @template.content)
+    travel_to(Time.utc(2026, 12, 20, 9, 52)) { @template.trust!(@admin) }
+    @admin.pref.update!(time_zone: 'Etc/UTC')
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings, date_format: '%Y-%m-%d',
+                  time_format: '%H:%M') do
+      get '/admin/reporter_dashboards', params: { tab: 'templates' }
+    end
+
+    row = "#reporter-admin-template-#{@template.id}"
+    assert_select "#{row} td.reporter-template-trusted span.icon.icon-checked[title=?]",
+                  'Trusted by Redmine Admin on 2026-12-20 09:52, version 1', text: '2026-12-20'
+    assert_select "#{row} td.reporter-template-trusted svg use[href$='#icon--checked']"
+    assert_select "#{row} td.reporter-template-trusted a", 0
+    assert_select "#{row} a[href*='revoke_trust']", 0
+    assert_select '#content .warning', 0
+  end
+
+  def test_the_trusted_cell_says_not_in_force_and_why_in_its_title
+    @template.update_column(:content, '<p>changed</p>')
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get '/admin/reporter_dashboards', params: { tab: 'templates' }
+    end
+
+    assert_select "#reporter-admin-template-#{@template.id} td.reporter-template-trusted " \
+                  'span.icon.icon-warning[title=?]',
+                  'Not running as trusted: the template, its asset settings or this ' \
+                  "Redmine's address changed after it was trusted.", text: 'Not in force'
+    assert_select '#content .warning', 0
+  end
+
+  def test_the_trusted_cell_names_a_truster_who_may_no_longer_trust
+    Role.find(1).add_permission!(Trust::PERMISSION)
+    @template.trust!(@jsmith)
+    Role.find(1).remove_permission!(Trust::PERMISSION)
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get '/admin/reporter_dashboards', params: { tab: 'templates' }
+    end
+
+    assert_select "#reporter-admin-template-#{@template.id} td.reporter-template-trusted span.icon-warning[title=?]",
+                  'Not running as trusted: John Smith, who trusted it, may no longer trust templates.'
+  end
+
+  # A save with changes removes the trust and keeps who gave it: still an interface, not in force.
+  def test_the_trusted_cell_of_a_trust_removed_by_a_change_says_not_in_force
+    @template.update!(content: '<p>saved with a change</p>')
+    assert @template.reload.trust_recorded?, "who trusted it is kept"
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get '/admin/reporter_dashboards', params: { tab: 'templates' }
+    end
+
+    assert_select "#reporter-admin-template-#{@template.id} td.reporter-template-trusted span.icon-warning",
+                  text: 'Not in force'
+  end
+
+  # Revoke trust moved from the row to its context menu: one template, with a recorded trust.
+  def test_the_context_menu_offers_revoke_trust_for_one_trusted_template
+    plain = Template.create!(project: @project, author: @admin, name: 'Plain', content: '<p>p</p>')
+    revoke = "a.icon-cancel[data-method=post][href^='/admin/reporter_dashboards/templates/#{@template.id}/revoke_trust']"
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get '/admin/reporter_dashboards/templates/context_menu', params: { ids: [@template.id] }
+      assert_response :success
+      assert_select revoke, text: l(:button_reporter_template_revoke_trust)
+
+      get '/admin/reporter_dashboards/templates/context_menu', params: { ids: [plain.id] }
+      assert_select 'a[href*=revoke_trust]', 0
+
+      get '/admin/reporter_dashboards/templates/context_menu', params: { ids: [@template.id, plain.id] }
+      assert_select 'a[href*=revoke_trust]', 0
+    end
+
+    get '/admin/reporter_dashboards/templates/context_menu', params: { ids: [@template.id] }
+    assert_select 'a[href*=revoke_trust]', 0, 'not with the setting off'
+  end
+
+  def test_revoke_trust_from_the_context_menu_returns_to_the_list
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get '/admin/reporter_dashboards/templates/context_menu',
+          params: { ids: [@template.id], back_url: '/admin/reporter_dashboards?tab=templates' }
+      post css_select('a[href*=revoke_trust]').first['href']
+    end
+
+    assert_redirected_to '/admin/reporter_dashboards?tab=templates'
+    assert_not @template.reload.trust_recorded?
+  end
+
+  # Revoking is the administrator's: someone else gets neither the menu nor the action.
+  def test_a_non_administrator_gets_no_revoke_trust
+    Role.find(1).add_permission!(Trust::PERMISSION)
+    log_user('jsmith', 'jsmith')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get '/admin/reporter_dashboards/templates/context_menu', params: { ids: [@template.id] }
+      assert_response :forbidden
+      post "/admin/reporter_dashboards/templates/#{@template.id}/revoke_trust"
+      assert_response :forbidden
+    end
+
+    assert @template.reload.trust_recorded?
+  end
+
+  # A project's list has no Trusted column, and its menu no Revoke trust.
+  def test_a_projects_template_list_menu_has_no_revoke_trust
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) do
+      get "/projects/#{@project.identifier}/reporter/templates/context_menu", params: { ids: [@template.id] }
+    end
+
+    assert_response :success
+    assert_select 'a[href*=revoke_trust]', 0
   end
 
   # The list offers Revoke only: trusting needs the template in front of you, so a global

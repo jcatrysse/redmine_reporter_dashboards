@@ -179,6 +179,8 @@ es:
   label_reporter_template_interface: "No enviada: plantilla de confianza"
   label_reporter_template_trusted: "De confianza"
   label_reporter_template_trust_lapsed: "Ya no está vigente"
+  text_reporter_template_trusted_by: "Marcada por %{name} el %{date}"
+  text_reporter_template_trusted_by_version: "Marcada por %{name} el %{date}, versión %{version}"
   label_reporter_template_all: "Todas"
   label_reporter_template_trusted_only: "Solo de confianza"
   field_redmine_reporter_dashboards_template_enabled: "Activada"

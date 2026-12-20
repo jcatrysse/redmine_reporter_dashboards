@@ -179,6 +179,8 @@ pl:
   label_reporter_template_interface: "Nie wysłano: zaufany szablon"
   label_reporter_template_trusted: "Zaufany"
   label_reporter_template_trust_lapsed: "Nie obowiązuje"
+  text_reporter_template_trusted_by: "Oznaczony jako zaufany przez %{name} dnia %{date}"
+  text_reporter_template_trusted_by_version: "Oznaczony jako zaufany przez %{name} dnia %{date}, wersja %{version}"
   label_reporter_template_all: "Wszystkie"
   label_reporter_template_trusted_only: "Tylko zaufane"
   field_redmine_reporter_dashboards_template_enabled: "Włączony"

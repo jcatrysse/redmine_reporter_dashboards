@@ -45,7 +45,6 @@
         <th><%= "#{l(:label_reporter_share_link_plural)} (#{l(:label_reporter_share_link_state_live)})" %></th>
         <% if RedmineReporterDashboards::Template.trust_supported? && RedmineReporterDashboards::Trust.enabled? %>
           <th><%= l(:label_reporter_template_trusted) %></th>
-          <th></th>
         <% end %>
       </tr>
     </thead>
@@ -67,15 +66,9 @@
           <td><%= @template_schedule_counts[template.id].to_i %></td>
           <td><%= @template_link_counts[template.id].to_i %></td>
           <% if RedmineReporterDashboards::Template.trust_supported? && RedmineReporterDashboards::Trust.enabled? %>
-            <td class="reporter-template-trusted"><%= reporter_template_trust_cell(template) %></td>
-            <td class="buttons">
-              <% if template.interface? %>
-                <%= link_to reporter_dashboard_icon('cancel', l(:button_reporter_template_revoke_trust)),
-                            revoke_template_trust_reporter_dashboards_admin_path(template, back_url: url_for(params: request.query_parameters)),
-                            method: :post, class: 'icon icon-cancel',
-                            data: { confirm: l(:text_are_you_sure) } %>
-              <% end %>
-            </td>
+            <%# One line: the icon and the date or "Not in force". Revoke trust is in the row's
+                context menu (`templates/context_menu`). %>
+            <td class="reporter-template-trusted" style="white-space: nowrap;"><%= reporter_template_trust_cell(template) %></td>
           <% end %>
         </tr>
       <% end %>

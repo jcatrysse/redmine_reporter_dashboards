@@ -179,6 +179,8 @@ pt-BR:
   label_reporter_template_interface: "Não enviado: modelo confiável"
   label_reporter_template_trusted: "Confiável"
   label_reporter_template_trust_lapsed: "Não está mais em vigor"
+  text_reporter_template_trusted_by: "Tornado confiável por %{name} em %{date}"
+  text_reporter_template_trusted_by_version: "Tornado confiável por %{name} em %{date}, versão %{version}"
   label_reporter_template_all: "Todos"
   label_reporter_template_trusted_only: "Somente confiáveis"
   field_redmine_reporter_dashboards_template_enabled: "Ativado"

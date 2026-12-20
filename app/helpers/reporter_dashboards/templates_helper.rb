@@ -32,19 +32,41 @@ module ReporterDashboards
       l(key)
     end
 
-    # Trusted templates: the Trusted cell of Administration » Reports. Who, when and which
-    # body version for a trust that holds; a short warning for one that no longer matches the
-    # template or is no longer in force (the asset settings changed, or whoever trusted it may
-    # no longer trust); nothing otherwise.
+    # Trusted templates: the Trusted cell of Administration » Reports, one line in core's own
+    # icons (Jan, 2026-12-20). A trust in force is a check and the date, with who, when and
+    # which saved version in its title; one that no longer matches the template or is no
+    # longer in force is a small warning, with the reason in its title as a dashboard gives
+    # it; nothing for a template that was never trusted.
     def reporter_template_trust_cell(template)
       return '' unless template.interface?
-      return content_tag(:span, l(:label_reporter_template_trust_lapsed), class: 'warning') unless template.trust_in_force?
+      unless template.trust_in_force?
+        return content_tag(:span, sprite_icon('warning', l(:label_reporter_template_trust_lapsed)),
+                           class: 'icon icon-warning', title: reporter_template_trust_lapse_text(template))
+      end
 
+      content_tag(:span, sprite_icon('checked', format_date(User.current.time_to_date(template.trusted_at))),
+                  class: 'icon icon-checked', title: reporter_template_trusted_text(template))
+    end
+
+    def reporter_template_trusted_text(template)
+      name = template.trusted_by ? template.trusted_by.name : l(:label_user_anonymous)
+      date = format_time(template.trusted_at)
       version = template.trusted_version
-      parts = [template.trusted_by ? link_to_user(template.trusted_by) : l(:label_user_anonymous),
-               format_time(template.trusted_at)]
-      parts << "##{history_number(version)}" if version
-      safe_join(parts, ', ')
+      return l(:text_reporter_template_trusted_by, name: name, date: date) unless version
+
+      l(:text_reporter_template_trusted_by_version, name: name, date: date, version: history_number(version))
+    end
+
+    # The two reasons `Trust.lapse` gives that hold for every reader: the template (or the
+    # settings its digest covers) changed, or whoever trusted it may no longer trust.
+    def reporter_template_trust_lapse_text(template)
+      reason = if template.trusted?
+                 l(:text_reporter_trust_lapse_truster,
+                   detail: template.trusted_by ? template.trusted_by.name : l(:label_user_anonymous))
+               else
+                 l(:text_reporter_trust_lapse_changed)
+               end
+      l(:text_reporter_trust_not_running, reason: reason)
     end
 
     def reporter_template_visibility_label(template)

@@ -179,6 +179,8 @@ hu:
   label_reporter_template_interface: "Nem küldve: megbízható sablon"
   label_reporter_template_trusted: "Megbízható"
   label_reporter_template_trust_lapsed: "Már nem érvényes"
+  text_reporter_template_trusted_by: "Megbízhatóvá tette: %{name}, %{date}"
+  text_reporter_template_trusted_by_version: "Megbízhatóvá tette: %{name}, %{date}, verzió: %{version}"
   label_reporter_template_all: "Összes"
   label_reporter_template_trusted_only: "Csak megbízhatók"
   field_redmine_reporter_dashboards_template_enabled: "Engedélyezve"
