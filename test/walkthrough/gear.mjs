@@ -161,6 +161,13 @@ class Block {
     return lists.length > 0;
   }
 
+  // A list's project picker starts a line of its own under the list's query.
+  async projectOnItsOwnLine(list) {
+    const query = await this.select(`query_id_${list}`).boundingBox();
+    const label = await this.select(`proj_id_${list}`).locator('xpath=..').boundingBox();
+    return label.y >= query.y + query.height - 1;
+  }
+
   // The form opens right under the title (as core's does), not under the report.
   async underTitle() {
     const title = await this.box.locator('h3').first().boundingBox();
@@ -285,6 +292,8 @@ async function run(browser, width) {
     const notices = await b.box.locator('p.warning').allInnerTexts();
     check('one notice, about To do', notices.length === 1 && notices[0].includes('To do'), notices.join(' / '));
     await b.open();
+    check('the project of the list has its own line', await b.projectOnItsOwnLine('todo'));
+    await t.shot('P07-open', 'a list without a query');
     await b.select('query_id_todo').selectOption({ label: OPEN });
     await b.save();
     check('the notice is gone', (await warnings(b)) === 0);
@@ -440,6 +449,7 @@ async function run(browser, width) {
     const b = my(issues);
     await b.open();
     await b.select('report_template_id').selectOption({ label: LISTS });
+    check('the project of the list has its own line', await b.projectOnItsOwnLine('lessons'));
     await b.select('query_id_lessons').selectOption({ label: ALL });
     await b.select('query_id_risks').selectOption({ label: OPEN });
     check('saved', (await b.save()) === 200);
