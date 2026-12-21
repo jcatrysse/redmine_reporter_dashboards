@@ -52,12 +52,13 @@ module RedmineReporterDashboards
       # Answers `[scope, query]`. `scope` is nil for a source this version does not know —
       # never a fallback to issues, which is the whole defect above wearing a smaller hat.
       # `ReportRun` refuses such a template with a typed diagnostic.
-      def build(template:, actor:, project: nil, query_id: nil, on_missing_query: :ignore)
+      def build(template:, actor:, project: nil, query_id: nil, on_missing_query: :ignore,
+                shared: false)
         case template.source.to_s
         when 'issues'
-          resolve(::IssueQuery, ::Issue, actor, project, query_id, on_missing_query)
+          resolve(::IssueQuery, ::Issue, actor, project, query_id, on_missing_query, shared)
         when 'time_entries'
-          resolve(::TimeEntryQuery, ::TimeEntry, actor, project, query_id, on_missing_query)
+          resolve(::TimeEntryQuery, ::TimeEntry, actor, project, query_id, on_missing_query, shared)
         else
           [nil, nil]
         end
@@ -71,8 +72,10 @@ module RedmineReporterDashboards
       # THE TWO PATHS GET DIFFERENT BOUNDS, and the first version got this wrong in a way
       # the suite caught immediately: it applied the SUBTREE bound to both, which WIDENED
       # the default path from "this project" to "this project and its descendants" and moved
-      # eleven existing counts. Each bound is a tightening of what it replaced, and neither
-      # widens anything:
+      # eleven existing counts. Each bound below is a tightening of what it replaced. A query
+      # with a project of its own is the exception since 2026-12-21 (`bound_project_ids`):
+      # it counts what Redmine's list of that query shows, which can be wider than the block's
+      # project:
       #
       #   no query   exactly this project — T-23's behaviour, unchanged
       #   a query    what REDMINE means by this project — see `project_bound_ids`, which
@@ -96,8 +99,8 @@ module RedmineReporterDashboards
       # written down because a reader of this method would otherwise conclude the opposite,
       # and a comment that implies coverage it does not have is the defect this repository
       # keeps finding in its own prose.
-      def resolve(query_class, model, actor, project, query_id, on_missing_query)
-        query = find_query(query_class, actor, query_id, on_missing_query)
+      def resolve(query_class, model, actor, project, query_id, on_missing_query, shared = false)
+        query = find_query(query_class, actor, query_id, on_missing_query, shared: shared)
         relation = query ? query.base_scope : model.visible(actor)
 
         [within(relation, bound_project_ids(project: project, query: query)), query]
@@ -116,20 +119,70 @@ module RedmineReporterDashboards
       # copy that can drift from the bound. `reporter_dashboards_report_scope_test.rb`
       # asserts the two agree on the projects the scope actually returns.
       #
-      #   no project   nil              nothing is constrained
-      #   a query      the setting's answer — see `project_bound_ids`
-      #   no query     exactly this project, and DECISIONS-PENDING #19 is why it is not
-      #                the setting's answer here too
+      #   a query with a project   the projects REDMINE's list of that query shows (Jan,
+      #                            2026-12-21: a query of X shows X, and `project` does not
+      #                            narrow it further, so a query of one project and a block
+      #                            of another no longer give a silently empty list). Its own
+      #                            `project_statement`, so a subproject filter in the query
+      #                            counts as it does in Redmine, not only the setting
+      #   no project               nil              nothing is constrained
+      #   a query                  the setting's answer — see `project_bound_ids`
+      #   no query                 exactly this project, and DECISIONS-PENDING #19 is why
+      #                            it is not the setting's answer here too
       def bound_project_ids(project:, query:)
+        query_project = query.respond_to?(:project) ? query.project : nil
+        return query_project_ids(query, query_project) if query_project
         return nil if project.nil?
 
         query ? project_bound_ids(project) : [project.id]
       end
 
-      def find_query(query_class, actor, query_id, on_missing_query)
+      # A query "For all projects" counted over a bound drills through to the global list
+      # with that bound as its project filter, so the link shows the rows the figure counts
+      # (Jan, 2026-12-21). Not by assigning the project to the query: see
+      # `project_bound_ids` for why that loses the query's own project filter. A query that
+      # names projects itself (`=`) keeps those inside the bound; any other project filter
+      # (`mine`, `!`) cannot be narrowed in the URL and is left as it is.
+      def drill_query(query, project_ids)
+        return query if project_ids.nil? || !query.is_a?(::IssueQuery) || query.project
+
+        filters = (query.filters || {}).transform_keys(&:to_s)
+        values = drill_project_values(filters['project_id'], project_ids.map(&:to_s))
+        return query if values.nil?
+
+        copy = query.dup
+        copy.filters = filters.merge('project_id' => { operator: '=', values: values })
+        copy
+      end
+
+      # The project ids the drill-through filters on, or nil when the query's own project
+      # filter cannot be narrowed.
+      def drill_project_values(own, bound)
+        return bound if own.nil?
+
+        own = own.transform_keys(&:to_s)
+        named = Array(own['values']).map(&:to_s)
+        return nil unless own['operator'].to_s == '=' && named.all? { |value| value.match?(/\A\d+\z/) }
+
+        narrowed = named & bound
+        narrowed.empty? ? nil : narrowed
+      end
+
+      # The saved queries a dashboard block may offer AND resolve: one set for the picker and
+      # the render (Jan, 2026-12-21). `shared:` is the project dashboard, which every viewer
+      # of the project sees, so a private query (the configurer's or anybody's) is not in it.
+      def block_queries(query_class, actor, shared:)
+        # `visible(nil)` would read `User.current` inside core (INV-1).
+        return query_class.none if actor.nil?
+
+        scope = query_class.visible(actor)
+        shared ? scope.where.not(visibility: ::Query::VISIBILITY_PRIVATE) : scope
+      end
+
+      def find_query(query_class, actor, query_id, on_missing_query, shared: false)
         return nil if query_id.to_s.strip.empty?
 
-        query = query_class.visible(actor).find_by(id: query_id)
+        query = block_queries(query_class, actor, shared: shared).find_by(id: query_id)
         return query if query
 
         if on_missing_query == :raise
@@ -236,6 +289,15 @@ module RedmineReporterDashboards
         return ids unless project.respond_to?(:descendants)
 
         ids + project.descendants.where.not(status: ::Project::STATUS_ARCHIVED).ids
+      end
+
+      # What Redmine's own list of a query with a project shows: `Query#project_statement`,
+      # which reads the query's subproject filter as well as the setting. A double without
+      # it gets the setting's answer.
+      def query_project_ids(query, project)
+        return project_bound_ids(project) unless query.respond_to?(:project_statement)
+
+        ::Project.where(query.project_statement).where.not(status: ::Project::STATUS_ARCHIVED).ids
       end
 
       # `respond_to?` because this module is driven by doubles in the DB-less suite, where

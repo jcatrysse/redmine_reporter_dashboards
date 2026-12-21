@@ -1,0 +1,37 @@
+<%#
+  Keeps each query picker's note ("Project: X (from the query)") and its list's project
+  picker in step with the chosen query (Jan, 2026-12-21): a query with a project brings that
+  project, so the list's own picker is hidden; a query "For all projects" uses it. The
+  server renders the state of the stored query, so with JavaScript off the form is right
+  until the selection changes, as `_extra_lists_settings.html.erb` already accepts.
+
+  `container` is the id of the element that holds this block's form, checked against the
+  identifier shape so it can sit in a JS string literal without an escaping question.
+%>
+<% if container.to_s.match?(/\A[a-z0-9_-]+\z/) %>
+<%= javascript_tag do %>
+  (function () {
+    var root = document.getElementById('<%= container %>');
+    if (!root) { return; }
+    function each(selector, fn) {
+      var found = root.querySelectorAll(selector);
+      for (var i = 0; i < found.length; i += 1) { fn(found[i]); }
+    }
+    function sync(select) {
+      var option = select.options[select.selectedIndex];
+      var project = option ? option.getAttribute('data-rrd-query-project') : null;
+      each('[data-rrd-query-project-for="' + select.id + '"]', function (note) {
+        note.style.display = project ? '' : 'none';
+        note.textContent = project ? note.getAttribute('data-rrd-text').replace('__RRD_PROJECT__', function () { return project; }) : '';
+      });
+      each('[data-rrd-list-project-for="' + select.id + '"]', function (picker) {
+        picker.hidden = !!project;
+      });
+    }
+    each('select[data-rrd-query-select]', function (select) {
+      select.addEventListener('change', function () { sync(select); });
+      sync(select);
+    });
+  })();
+<% end %>
+<% end %>

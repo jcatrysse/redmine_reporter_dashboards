@@ -41,6 +41,13 @@ module RedmineReporterDashboards
     # this prefix as an integer setting.
     SETTING_PREFIX = 'query_id_'
 
+    # The project a list uses when its query is "For all projects" (Jan, 2026-12-21), flat
+    # beside the query. `proj_id_` and not `project_id_`: that plus a 31-character name is
+    # 42, past `BlockSettings::MAX_KEY_LENGTH`; `proj_id_` gives 39 for every valid name,
+    # and unlike `project_` it cannot spell `project_id`, the My page block's own key, for a
+    # list named `id`. `BlockSettings` reads this prefix as an integer setting too.
+    PROJECT_SETTING_PREFIX = 'proj_id_'
+
     # `optional` (Jan, 2026-12-18): a list the block may leave empty without a notice
     # above the report. Written to the JSON only when set, so the stored text of every
     # list saved before it is unchanged.
@@ -56,9 +63,9 @@ module RedmineReporterDashboards
     # or not visible to the render actor — the three are deliberately one state, so an id
     # cannot be probed for existence through the notice.
     #
-    # `actor` and `project_ids` are the run's (independent review of H2, M1/M2): the rows are
-    # `Issue.visible(actor)` explicitly, and bounded to the same projects as the report's
-    # main list. See `#scope`.
+    # `actor` is the run's (independent review of H2, M1/M2): the rows are
+    # `Issue.visible(actor)` explicitly. `project_ids` is this list's own bound
+    # (`ExtraLists.resolve`, Jan, 2026-12-21). See `#scope`.
     Slot = Struct.new(:list, :query, :actor, :project_ids, keyword_init: true) do
       def name
         list.name
@@ -83,6 +90,11 @@ module RedmineReporterDashboards
 
         relation = query.base_scope.where(::Issue.visible_condition(actor))
         project_ids.nil? ? relation : relation.where(project_id: project_ids)
+      end
+
+      # The query `{% sql_aggregate drill: true %}` links from, carrying this list's bound.
+      def drill_query
+        ::RedmineReporterDashboards::Reporting::ReportScope.drill_query(query, project_ids)
       end
 
       def label
@@ -156,15 +168,21 @@ module RedmineReporterDashboards
         "#{SETTING_PREFIX}#{name}"
       end
 
+      def project_setting_key(name)
+        "#{PROJECT_SETTING_PREFIX}#{name}"
+      end
+
       # The chosen query ids for `lists`, read from a block's settings, as
       # `{ name => raw_value }`. Both key shapes, for the same reason `WidgetReport`'s
       # `settings_value` takes both: my-page settings arrive symbol-keyed, the project
       # dashboard's string-keyed.
       def chosen_ids(lists, settings)
-        Array(lists).each_with_object({}) do |list, out|
-          key = setting_key(list.name)
-          out[list.name] = settings && (settings[key] || settings[key.to_sym])
-        end
+        chosen(lists, settings) { |name| setting_key(name) }
+      end
+
+      # The chosen list projects, the same way: `{ name => raw_value }`.
+      def chosen_projects(lists, settings)
+        chosen(lists, settings) { |name| project_setting_key(name) }
       end
 
       # `{ name => Slot }` for every declared list. `ids` nil means "this surface has no
@@ -176,17 +194,32 @@ module RedmineReporterDashboards
       # actor is refused rather than passed down, because `Query.visible` reads
       # `User.current` when handed none (HANDOVER §1, decision #1).
       #
-      # `project:` is the project the report's ROWS are bounded to (nil: unbounded, as on a
-      # My page block with no project chosen). The bound per slot is
-      # `ReportScope.bound_project_ids` for that slot's query, the same call the main list's
-      # bound comes from.
-      def resolve(lists, ids, actor, project: nil)
+      # `project:` is the block's project (nil: none, as on a My page block with no project
+      # chosen). The bound per slot is `ReportScope.bound_project_ids`, the same call the main
+      # list's bound comes from, asked with the project of THIS list (Jan, 2026-12-21):
+      #
+      #   1. the query has a project       that project (`bound_project_ids` decides)
+      #   2. "For all projects"            the project chosen for the list (`projects`)
+      #   3. none chosen for the list      the block's project
+      #   4. no block project either       nil: everything the actor may see
+      #
+      # A list project the actor may not use (`WidgetReport.projects_for`, the set its picker
+      # offers) leaves the slot unconfigured rather than falling back to the block's project:
+      # the configurer asked for that project, and a wider or emptied list under the same
+      # label is the wrong answer (fail closed, as `WidgetReport.my_page_project` does).
+      #
+      # `shared:` is the project dashboard: a private query does not resolve there, because
+      # its picker does not offer one (`ReportScope.block_queries`).
+      def resolve(lists, ids, actor, project: nil, projects: nil, shared: false)
         return {} if lists.nil? || lists.empty?
 
         lists.each_with_object({}) do |list, out|
           raw = ids && (ids[list.name] || ids[list.name.to_sym])
-          query = visible_query(raw, actor)
-          bound = query && Reporting::ReportScope.bound_project_ids(project: project, query: query)
+          query = visible_query(raw, actor, shared)
+          list_project, usable = list_project(query, projects, list.name, actor)
+          query = nil unless usable
+          bound = query && Reporting::ReportScope.bound_project_ids(project: list_project || project,
+                                                                    query: query)
           out[list.name] = Slot.new(list: list, query: query, actor: actor, project_ids: bound)
         end
       end
@@ -211,13 +244,34 @@ module RedmineReporterDashboards
 
       private
 
-      def visible_query(raw, actor)
+      def visible_query(raw, actor, shared)
         return nil if actor.nil?
 
         id = raw.to_s.strip
         return nil unless id.match?(/\A\d{1,10}\z/)
 
-        ::IssueQuery.visible(actor).find_by(id: Integer(id, 10))
+        Reporting::ReportScope.block_queries(::IssueQuery, actor, shared: shared)
+                              .find_by(id: Integer(id, 10))
+      end
+
+      def chosen(lists, settings)
+        Array(lists).each_with_object({}) do |list, out|
+          key = yield(list.name)
+          out[list.name] = settings && (settings[key] || settings[key.to_sym])
+        end
+      end
+
+      # `[project, usable]` for one list. Only a "For all projects" query reads the list's
+      # own project; a query with a project brings its own (rule 1), whatever is stored.
+      def list_project(query, projects, name, actor)
+        return [nil, true] if query.nil? || query.project
+
+        id = (projects && (projects[name] || projects[name.to_sym])).to_s.strip
+        return [nil, true] if id.empty?
+        return [nil, false] unless id.match?(/\A\d{1,10}\z/)
+
+        project = WidgetReport.projects_for(actor: actor).find_by(id: Integer(id, 10))
+        [project, !project.nil?]
       end
 
       def decode(text)

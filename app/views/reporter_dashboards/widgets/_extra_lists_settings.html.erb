@@ -27,7 +27,15 @@
   one report would want.
 
   VALIDATED WHERE READ, as the main picker is: core's my-page `update_page` stores whatever
-  is posted, so `ExtraLists.resolve` asks `IssueQuery.visible(actor)` on every render.
+  is posted, so `ExtraLists.resolve` asks `ReportScope.block_queries` on every render.
+
+  --- A PROJECT PER LIST (Jan, 2026-12-21) ---
+
+  Beside each query, `proj_id_<name>` (`ExtraLists.project_setting_key`): the project a
+  query "For all projects" uses, blank meaning the block's. `projects` is
+  `WidgetReport.projects_for`, the set `ExtraLists.resolve` accepts. A query with a project
+  brings its own, so the picker is hidden for it and the note says where the project comes
+  from (`_query_project_script.html.erb`).
 %>
 <% rrd_with_lists = report_templates.to_a.select { |rrd_template| rrd_template.extra_lists.any? } %>
 <% if rrd_with_lists.any? %>
@@ -43,13 +51,28 @@
       <legend><%= l(:label_reporter_extra_lists) %></legend>
       <% rrd_template.extra_lists.each do |rrd_list| %>
         <% rrd_key = RedmineReporterDashboards::ExtraLists.setting_key(rrd_list.name) %>
+        <% rrd_project_key = RedmineReporterDashboards::ExtraLists.project_setting_key(rrd_list.name) %>
+        <% rrd_select_id = "#{block}_#{rrd_template.id}_#{rrd_key}" %>
+        <% rrd_chosen_project = rrd_setting.call(rrd_project_key).to_s %>
+        <% rrd_chosen_query = query_groups.flat_map(&:last).detect { |rrd_query| rrd_query.id.to_s == rrd_setting.call(rrd_key).to_s } %>
         <p>
           <label>
             <%= rrd_list.label %>
-            <%= select_tag "settings[#{block}][#{rrd_key}]",
-                           content_tag('option') +
-                             options_from_collection_for_select(queries, :id, :name, rrd_setting.call(rrd_key)),
-                           id: "#{block}_#{rrd_template.id}_#{rrd_key}" %>
+            <%= render partial: 'reporter_dashboards/widgets/query_select',
+                       locals: { name: "settings[#{block}][#{rrd_key}]", id: rrd_select_id,
+                                 groups: query_groups, selected: rrd_setting.call(rrd_key),
+                                 shared: shared } %>
+          </label>
+          <label class="rrd-list-project" data-rrd-list-project-for="<%= rrd_select_id %>"
+                 <%= 'hidden' if rrd_chosen_query&.project %>>
+            <%= l(:label_reporter_widget_project) %>
+            <%= select_tag "settings[#{block}][#{rrd_project_key}]",
+                           project_tree_options_for_select(
+                             projects,
+                             include_blank: l(:label_reporter_list_project_block),
+                             selected: projects.detect { |rrd_candidate| rrd_candidate.id.to_s == rrd_chosen_project }
+                           ),
+                           id: "#{block}_#{rrd_template.id}_#{rrd_project_key}" %>
           </label>
           <% if rrd_list.optional %><em class="info"><%= l(:text_reporter_extra_list_may_be_empty) %></em><% end %>
         </p>

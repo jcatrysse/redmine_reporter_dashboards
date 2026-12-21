@@ -100,7 +100,9 @@
         <%= render partial: 'reporter_dashboards/widgets/my_report_settings',
                    locals: { block: block, settings: settings, report_type: :issues,
                              heading: false,
-                             queries: IssueQuery.visible(rrd_actor).sorted,
+                             queries: RedmineReporterDashboards::WidgetReport.queries_for(
+                               project: nil, actor: rrd_actor, source: 'issues'
+                             ),
                              report_templates: RedmineReporterDashboards::WidgetReport.templates_for(
                                project: nil, actor: rrd_actor, source: 'issues'
                              ),
@@ -115,7 +117,9 @@
     <% end %>
     <%= render partial: 'reporter_dashboards/widgets/my_report_settings',
                locals: { block: block, settings: settings, report_type: :issues,
-                         queries: IssueQuery.visible(rrd_actor).sorted,
+                         queries: RedmineReporterDashboards::WidgetReport.queries_for(
+                           project: nil, actor: rrd_actor, source: 'issues'
+                         ),
                          report_templates: RedmineReporterDashboards::WidgetReport.templates_for(
                            project: nil, actor: rrd_actor, source: 'issues'
                          ),

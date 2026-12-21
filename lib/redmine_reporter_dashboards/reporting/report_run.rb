@@ -218,7 +218,8 @@ module RedmineReporterDashboards
                      limit: nil, engine: nil, logger: nil, template_renderer: nil,
                      asset_resolver: nil, engine_preference: FROM_SETTINGS,
                      extra_list_ids: nil, extra_list_surface: :none,
-                     extra_list_project: nil, block_project: nil)
+                     extra_list_project: nil, block_project: nil,
+                     extra_list_projects: nil, extra_list_shared: false)
         unless OUTPUT_CLASSES.include?(output_class)
           raise ArgumentError, "#{output_class.inspect} is not a report output class"
         end
@@ -240,6 +241,10 @@ module RedmineReporterDashboards
         # The project the report's rows are bounded to (nil: unbounded), so an extra list is
         # bounded the way the main list is (independent review of H2, M1).
         @extra_list_project = extra_list_project
+        # The project chosen per list (`ExtraLists.chosen_projects`), and whether the run is
+        # on a shared surface (the project dashboard); `ExtraLists.resolve` reads both.
+        @extra_list_projects = extra_list_projects
+        @extra_list_shared = extra_list_shared
         # The project of the dashboard block this run draws (the project dashboard's, or the
         # one chosen in a My page block's settings); nil anywhere else.
         @block_project = block_project
@@ -266,7 +271,9 @@ module RedmineReporterDashboards
         @extra_list_slots ||= begin
           lists = template.respond_to?(:extra_lists) ? Array(template.extra_lists) : []
           ::RedmineReporterDashboards::ExtraLists.resolve(lists, @extra_list_ids, actor,
-                                                          project: @extra_list_project)
+                                                          project: @extra_list_project,
+                                                          projects: @extra_list_projects,
+                                                          shared: @extra_list_shared)
         end
       end
 
@@ -447,7 +454,7 @@ module RedmineReporterDashboards
         ::RedmineReporterDashboards::Liquid::RenderContext.new(
           actor: actor,
           scope: job.record ? nil : scope_for_render,
-          query: query,
+          query: drill_query,
           correlation_id: job.correlation_id,
           output: output,
           # THE SHARED COLLECTOR, so what a tag records survives the job it happened in.
@@ -541,6 +548,14 @@ module RedmineReporterDashboards
           diagnostics.degrade(code, detail: "extra list #{slot.name} has no query here",
                                     label: slot.label)
         end
+      end
+
+      # The main list's query as the tags see it: a query "For all projects" carries the
+      # report's project bound, so its drill-through shows the rows the figures count.
+      def drill_query
+        @drill_query ||= ReportScope.drill_query(
+          query, ReportScope.bound_project_ids(project: @extra_list_project, query: query)
+        )
       end
 
       def project_drop(context)

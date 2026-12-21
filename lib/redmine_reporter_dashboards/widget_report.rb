@@ -338,7 +338,27 @@ module RedmineReporterDashboards
         bound = rows_project.equal?(SAME_AS_TEMPLATES) ? project : rows_project
         run(template: template, actor: actor, project: bound,
             query_id: settings_value(settings, :query_id), pdf: pdf, logger: logger,
-            extra_list_ids: ExtraLists.chosen_ids(template.extra_lists, settings))
+            extra_list_ids: ExtraLists.chosen_ids(template.extra_lists, settings),
+            extra_list_projects: ExtraLists.chosen_projects(template.extra_lists, settings),
+            shared: !project.nil?)
+      end
+
+      # The saved queries this block's settings offer, for the main list and every extra list,
+      # and the set its render resolves against (`ReportScope.block_queries`). A project
+      # dashboard (`project` given) is shared, so it offers no private query; My page is
+      # personal and offers every query the actor can see.
+      def queries_for(project:, actor:, source:)
+        query_class = source.to_s == 'time_entries' ? ::TimeEntryQuery : ::IssueQuery
+        Reporting::ReportScope.block_queries(query_class, actor, shared: !project.nil?)
+      end
+
+      # `queries` grouped the way they are picked: "For all projects" first (key nil), then
+      # one group per project in Redmine's tree order, each group in `Query.sorted` order.
+      def grouped_queries(queries)
+        records = queries.preload(:project).sorted.to_a
+        global, scoped = records.partition { |query| query.project.nil? }
+        groups = scoped.group_by(&:project).sort_by { |project, _| project.lft.to_i }
+        global.any? ? [[nil, global]] + groups : groups
       end
 
       private
@@ -409,15 +429,22 @@ module RedmineReporterDashboards
       # to say it on, so there the run records it (`:chosen`). The export uses the block's
       # choices rather than none, because "the export shows the same report the widget
       # shows" is this method's own promise (see `render`).
-      def run(template:, actor:, project:, query_id:, pdf:, logger:, extra_list_ids: {})
+      #
+      # `shared` is the project dashboard: the main query and the extra lists resolve against
+      # the same set its settings form offers (`queries_for`).
+      def run(template:, actor:, project:, query_id:, pdf:, logger:, extra_list_ids: {},
+              extra_list_projects: {}, shared: false)
         scope, query = Reporting::ReportScope.build(template: template, actor: actor,
-                                                   project: project, query_id: query_id)
+                                                   project: project, query_id: query_id,
+                                                   shared: shared)
         report = Reporting::ReportRun.new(template: template, actor: actor, scope: scope,
                                           query: query, output_class: :widget,
                                           guard: Render::BatchGuard.new(logger: logger),
                                           logger: logger, extra_list_ids: extra_list_ids,
                                           extra_list_surface: pdf ? :chosen : :block,
-                                          extra_list_project: project, block_project: project)
+                                          extra_list_project: project, block_project: project,
+                                          extra_list_projects: extra_list_projects,
+                                          extra_list_shared: shared)
         outcome = report.call(pdf: pdf)
         # `project_ids` IS FILLED IN HERE AND NOWHERE ELSE. It is the same call `ReportScope`
         # just made internally, asked again rather than returned, because a third value out

@@ -63,25 +63,48 @@ The report widget has an **Export as PDF** link that renders the same report as 
 
 ### Which project a report counts
 
-On a project dashboard a report counts that project. If the widget uses a **saved query**,
-whether it also counts the subprojects is **Redmine's own setting**, not ours:
+Every list of a report widget, the main list and each extra list, follows one rule:
+
+1. **The list's saved query belongs to a project:** that project, as Redmine's own issue list
+   of that query shows it. The widget's project does not narrow it. A query of *Fase 1* on the
+   dashboard of *Bouw* counts *Fase 1*.
+2. **The query is "For all projects":** the project chosen for that list. Each extra list has
+   its own **Project** select for this, *Same as the block* by default. It is hidden while the
+   list's query belongs to a project; the settings then say *Project: … (from the query)*.
+3. **Nothing chosen for the list:** the widget's project, the dashboard's own project or, on
+   your own page, the widget's **Project** setting.
+4. **That is empty too:** every project you can see.
+
+Whether a project includes its subprojects is **Redmine's own setting**, not ours:
 **Administration → Settings → Issue tracking → Display subprojects issues on main projects
 by default**. It is on out of the box, so a report on *Bouw* also counts *Fase 1* and
-*Fase 2* unless somebody turned it off.
+*Fase 2* unless somebody turned it off. A query that filters on subprojects itself counts the
+way Redmine's list of that query does.
 
-That is the same rule Redmine's own issue list follows, so the report counts what that list
-would count. Four things worth knowing:
+Four things worth knowing:
 
 - The setting is named for issues and it narrows a **spent time** report too. That is how
   Redmine itself behaves; it is not something this plugin adds.
-- The query's own filters still apply on top. The project bound narrows, it never widens.
+- The query's own filters still apply on top.
 - A widget with **no** saved query counts the project you are on and not its subprojects,
   whatever the setting says. That is long-standing behaviour and it is on the list to be
   made consistent.
-- **A drill-through link can be wider than the figure it came from.** Clicking a number
-  opens Redmine's issue list with the report's query, and that list applies its own project
-  rule rather than the report's bound, so the list can show more rows than the figure. It is
-  a known gap, it is recorded, and until it is closed the figure is the number to trust.
+- **On a dashboard or My page widget, a drill-through link follows the list's project.**
+  Clicking a number of a "For all projects" query opens Redmine's issue list filtered on the
+  projects the figure counts. A link can still be wider than its figure in three cases: a
+  widget with **no** saved query links to the project's list, which includes the
+  subprojects; a query that filters on the project itself as *mine* or *is not* keeps its own
+  filter; and the template's own page, a PDF, mail and share links link as before, to the
+  query's list without the report's project. Where the link would be too long for a browser
+  (a project with very many subprojects) the number has no link. Until those are closed the
+  figure is the number to trust.
+
+The query select offers every query you can see, "For all projects" first, then per project.
+On a project dashboard, which every member of the project sees, it offers **no private
+queries**, not even your own, and a query visible to some roles only is marked *to these roles
+only*: a reader without one of those roles sees that list as not configured. A dashboard widget
+saved earlier with a private query no longer uses it: the main list then counts the whole
+project, and an extra list shows as not configured until somebody picks another query.
 
 ### Report widgets on your own page
 

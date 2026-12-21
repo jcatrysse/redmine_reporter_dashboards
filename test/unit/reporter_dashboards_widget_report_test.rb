@@ -144,12 +144,14 @@ class ReporterDashboardsWidgetReportTest < ActiveSupport::TestCase
 
   # A saved query narrows the report, and the widget's heading links to it — so it has to
   # come back out of the run rather than being resolved a second time by the view.
+  # PUBLIC since build AZ: this is a project dashboard, which resolves no private query
+  # (Jan, 2026-12-21), and `Query`'s default visibility is private.
   def test_a_named_query_is_resolved_and_returned
     template = Template.create!(project: @project, author: @admin, name: 'Queried',
                                 content: '<p>{{ issues.size }}</p>', source: 'issues',
                                 output: 'combined', visibility: Template::VISIBILITY_PUBLIC)
     query = IssueQuery.create!(project: @project, name: 'Widget query', user: @admin,
-                               filters: {})
+                               filters: {}, visibility: Query::VISIBILITY_PUBLIC)
 
     widget = Subject.render(project: @project, actor: @admin, block: 'report_by_issues',
                             settings: { report_template_id: template.id, query_id: query.id })

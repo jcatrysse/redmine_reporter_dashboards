@@ -30,10 +30,15 @@
   <%= form_tag(project_reporter_page_path(project, tab: tab.id), method: :patch, remote: true) do %>
     <div class="box report-settings">
       <p>
+        <%# Jan, 2026-12-21 — every query the configurer can see except private ones (a
+            project dashboard is shared), grouped; a query with a project uses that project. %>
+        <% rrd_query_groups = RedmineReporterDashboards::WidgetReport.grouped_queries(queries) %>
         <label>
           <%= l(:label_query) %>
-          <%= select_tag "settings[#{block}][query_id]",
-                         content_tag('option') + options_from_collection_for_select(queries, :id, :name, settings[:query_id]) %>
+          <%= render partial: 'reporter_dashboards/widgets/query_select',
+                     locals: { name: "settings[#{block}][query_id]", id: "settings_#{block}_query_id",
+                               groups: rrd_query_groups, selected: settings[:query_id],
+                               shared: true } %>
         </label>
         <label>
           <%= l(:label_reporter_report_template) %>
@@ -41,14 +46,19 @@
                          content_tag('option') + options_from_collection_for_select(report_templates, :id, :name, settings[:report_template_id]) %>
         </label>
       </p>
+      <% if rrd_query_groups.any? { |_, rrd_queries| rrd_queries.any? { |rrd_query| rrd_query.visibility == Query::VISIBILITY_ROLES } } %>
+        <p><em class="info"><%= l(:text_reporter_roles_queries_note, roles: l(:label_visibility_roles)) %></em></p>
+      <% end %>
     </div>
     <%# Build H2 — the extra lists of the chosen template; renders nothing for a template
         without any. %>
     <%= render partial: 'reporter_dashboards/widgets/extra_lists_settings',
-               locals: { block: block, settings: settings, queries: queries,
-                         report_templates: report_templates } %>
+               locals: { block: block, settings: settings, query_groups: rrd_query_groups,
+                         report_templates: report_templates, projects: projects, shared: true } %>
     <p>
       <%= submit_tag l(:button_save) %>
     </p>
   <% end %>
+  <%= render partial: 'reporter_dashboards/widgets/query_project_script',
+             locals: { container: "#{block}-settings" } %>
 <% end %>

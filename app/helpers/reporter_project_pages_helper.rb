@@ -249,14 +249,16 @@ module ReporterProjectPagesHelper
   # without an argument would read `User.current` inside core.
   def reporter_report_settings_form(block, tab, project, actor)
     source = RedmineReporterDashboards::WidgetReport.source_for(block)
-    query_class = source == 'time_entries' ? TimeEntryQuery : IssueQuery
 
     render partial: 'reporter_project_pages/report_settings',
            locals: { block: block, settings: tab.block_settings(block), project: project, tab: tab,
-                     queries: query_class.visible(actor).where(project_id: [nil, project.id]).sorted,
+                     queries: RedmineReporterDashboards::WidgetReport.queries_for(
+                       project: project, actor: actor, source: source
+                     ),
                      report_templates: RedmineReporterDashboards::WidgetReport.templates_for(
                        project: project, actor: actor, source: source
-                     ) }
+                     ),
+                     projects: RedmineReporterDashboards::WidgetReport.projects_for(actor: actor) }
   end
 
   def manage_reporter_project_page?(project)

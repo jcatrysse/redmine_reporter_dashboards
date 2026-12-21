@@ -1,0 +1,35 @@
+<%#
+  One saved-query picker of a report block (Jan, 2026-12-21): the main list's and every
+  extra list's, on My page and on the project dashboard alike. Core helpers only, for the
+  reason `_extra_lists_settings.html.erb` gives.
+
+  `groups` is `WidgetReport.grouped_queries` over `WidgetReport.queries_for`, the set the
+  render resolves against: "For all projects" first, then one group per project.
+  `shared` is the project dashboard, where a query with visibility "roles" carries core's
+  own words for it, because not every viewer of the dashboard sees that list.
+
+  An option of a query with a project carries that project's name, so the note under the
+  picker ("Project: X (from the query)", core's grey hint) and the list's own project picker can follow the
+  selection (`_query_project_script.html.erb`).
+%>
+<% rrd_options = content_tag('option') %>
+<% groups.each do |rrd_project, rrd_queries| %>
+  <% rrd_entries = rrd_queries.map do |rrd_query|
+       rrd_text = rrd_query.name
+       rrd_text = "#{rrd_text} (#{l(:label_visibility_roles)})" if shared && rrd_query.visibility == Query::VISIBILITY_ROLES
+       content_tag('option', rrd_text,
+                   selected: (rrd_query.id.to_s == selected.to_s ? 'selected' : nil),
+                   value: rrd_query.id,
+                   'data-rrd-query-project' => rrd_query.project&.name)
+     end %>
+  <% rrd_options << content_tag('optgroup', safe_join(rrd_entries),
+                                label: rrd_project ? rrd_project.name : l('label_default_queries.for_all_projects')) %>
+<% end %>
+<%= select_tag name, rrd_options, id: id, data: { rrd_query_select: true } %>
+<% rrd_chosen = groups.flat_map(&:last).detect { |rrd_query| rrd_query.id.to_s == selected.to_s } %>
+<% rrd_chosen_project = rrd_chosen&.project %>
+<%= content_tag('em', (l(:text_reporter_query_project, project: rrd_chosen_project.name) if rrd_chosen_project),
+                class: 'info rrd-query-project',
+                style: ('display: none' unless rrd_chosen_project),
+                data: { rrd_query_project_for: id,
+                        rrd_text: l(:text_reporter_query_project, project: '__RRD_PROJECT__') }) %>

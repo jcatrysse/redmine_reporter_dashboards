@@ -319,10 +319,78 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
                   elsewhere.id.to_s, 0
   end
 
+  # ------------------------------------------------- Build AZ: one picker, a project per list
+
+  # My page offers every query the owner can see, grouped "For all projects" first, the
+  # owner's own private ones included; each list gets a project picker defaulting to the
+  # block's, hidden for a query that brings its own project, which the note then names.
+  def test_my_page_groups_the_queries_and_offers_a_project_per_list
+    mine = issue_query('Mine', [1], user: @jsmith, visibility: Query::VISIBILITY_PRIVATE)
+    global = issue_query('Everywhere', [1], project: nil)
+    configure_my_page(@with_lists, 'query_id_lessons' => @lessons.id.to_s,
+                                   'query_id_risks' => global.id.to_s,
+                                   'proj_id_risks' => @project.id.to_s)
+
+    get '/my/page'
+
+    assert_select "##{BLOCK}-options fieldset[data-rrd-template-id='#{@with_lists.id}']" do
+      assert_select "select[name=?] > optgroup:first-of-type[label=?] option[value=?]",
+                    "settings[#{BLOCK}][query_id_lessons]", 'For all projects', global.id.to_s
+      assert_select "select[name=?] optgroup[label=?] option[value=?]",
+                    "settings[#{BLOCK}][query_id_lessons]", @project.name, mine.id.to_s
+      assert_select 'label.rrd-list-project[hidden] select[name=?]', "settings[#{BLOCK}][proj_id_lessons]"
+      assert_select 'em.info.rrd-query-project:not([style])',
+                    text: l(:text_reporter_query_project, project: @project.name)
+      assert_select 'em.info.rrd-query-project[style=?]', 'display: none', text: ''
+      assert_select 'label.rrd-list-project:not([hidden]) select[name=?]', "settings[#{BLOCK}][proj_id_risks]" do
+        assert_select 'option:first-child', text: l(:label_reporter_list_project_block)
+        assert_select 'option[selected][value=?]', @project.id.to_s
+      end
+    end
+  end
+
+  # The project dashboard offers queries of other projects too, never a private one (it is
+  # shared), and marks a "roles" query in core's words with a note under the pickers.
+  def test_the_project_block_offers_other_projects_queries_but_no_private_ones
+    elsewhere = issue_query('Elsewhere', [4], project: Project.find(2))
+    mine = issue_query('Mine', [1], user: @jsmith, visibility: Query::VISIBILITY_PRIVATE)
+    issue_query('Managers', [1], visibility: Query::VISIBILITY_ROLES)
+    tab = ReporterProjectTab.create!(project: @project, title: 'AZ', layout: [[BLOCK]],
+                                     settings: { BLOCK => { 'report_template_id' => @with_lists.id,
+                                                            'query_id_lessons' => elsewhere.id } })
+
+    get "/projects/#{@project.identifier}/reporter/report_settings",
+        params: { tab: tab.id, block: BLOCK }, xhr: true, as: :js
+
+    assert_response :success
+    body = response.body
+    assert_match(/option selected=\\"selected\\" value=\\"#{elsewhere.id}\\"/, body)
+    assert_match(/optgroup label=\\"#{Project.find(2).name}\\"/, body)
+    assert_no_match(/value=\\"#{mine.id}\\"/, body)
+    assert_include "Managers (#{l(:label_visibility_roles)})", body
+    assert_include ERB::Util.html_escape(l(:text_reporter_roles_queries_note, roles: l(:label_visibility_roles))), body
+    assert_include "settings[#{BLOCK}][proj_id_risks]", body
+  end
+
+  def test_the_project_block_saves_a_list_project
+    tab = ReporterProjectTab.create!(project: @project, title: 'AZ', layout: [[BLOCK]])
+
+    patch "/projects/#{@project.identifier}/reporter",
+          params: { tab: tab.id,
+                    settings: { BLOCK => { report_template_id: @with_lists.id.to_s,
+                                           query_id_lessons: @lessons.id.to_s,
+                                           proj_id_lessons: '3' } } },
+          xhr: true
+
+    stored = tab.reload.block_settings(BLOCK)
+    assert_equal 3, stored['proj_id_lessons'] || stored[:proj_id_lessons]
+  end
+
   private
 
-  def issue_query(name, ids, user: @admin, visibility: Query::VISIBILITY_PUBLIC)
-    query = IssueQuery.new(name: name, project: @project, user: user, visibility: visibility)
+  def issue_query(name, ids, user: @admin, visibility: Query::VISIBILITY_PUBLIC, project: @project)
+    query = IssueQuery.new(name: name, project: project, user: user, visibility: visibility)
+    query.role_ids = [1] if visibility == Query::VISIBILITY_ROLES
     query.filters = {}
     query.add_filter('status_id', '*', [''])
     query.add_filter('issue_id', '=', [ids.join(',')])

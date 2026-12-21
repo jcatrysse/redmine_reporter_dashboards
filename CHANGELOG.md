@@ -10,6 +10,20 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### One project rule for every list, one query select (2026-12-21)
+
+- **A saved query of one project counts that project**, on a dashboard of another project and
+  on My page with another project chosen. It used to count nothing there.
+- **Each extra list can have its own project**, used when its query is "For all projects";
+  *Same as the block* by default.
+- **The query select offers every query you can see** on My page and on the project dashboard,
+  grouped like Redmine's sidebar. A project dashboard offers no private queries, and marks a
+  query visible to some roles only. An existing dashboard widget with a private query no longer
+  uses it. See *Which project a report counts* in the user guide.
+- **A drill-through link of a "For all projects" query on a widget** is filtered on the
+  projects the figure counts. The template's own page, PDF, mail and share links link as
+  before.
+
 ### Trusted templates documented (2026-12-19)
 
 - **New chapter *Trusted templates* in the template authoring guide**, with the REST API

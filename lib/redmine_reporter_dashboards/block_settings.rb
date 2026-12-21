@@ -51,7 +51,9 @@ module RedmineReporterDashboards
     # `query_id_<list name>` (`ExtraLists.setting_key`). Same rule as `query_id`: digits or
     # blank. A prefix rather than a list of keys, because the names are the template
     # author's; `KEY_RE` and `MAX_KEY_LENGTH` still bound what the prefix can match.
-    INTEGER_KEY_PREFIX = 'query_id_'
+    # `proj_id_<list name>` (`ExtraLists.project_setting_key`), the list's own project, is
+    # read the same way.
+    INTEGER_KEY_PREFIXES = %w[query_id_ proj_id_].freeze
     MAX_INTEGER_DIGITS = 10
 
     # Redmine column / group-by names: `status`, `spent_hours`, `cf_12`,
@@ -130,7 +132,7 @@ module RedmineReporterDashboards
 
       # nil means "drop this key"; NIL_SETTING means "store it as nil".
       def sanitize_value(key, value, block)
-        if INTEGER_KEYS.include?(key) || key.start_with?(INTEGER_KEY_PREFIX)
+        if INTEGER_KEYS.include?(key) || key.start_with?(*INTEGER_KEY_PREFIXES)
           integer_value(key, value, block)
         elsif NAME_LIST_KEYS.include?(key)
           name_list_value(key, value, block)
