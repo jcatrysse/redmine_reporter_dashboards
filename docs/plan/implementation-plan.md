@@ -1411,7 +1411,9 @@ still an unauthenticated unbounded write endpoint** (20 requests → 20 rows of 
   `production.log`, in the browser's address bar and in its history one request earlier. The
   redirect buys the legitimate holder the thing that makes a private link usable. **Pinned by
   a test that asserts the token IS in the `Location`**, so the decision is recorded rather
-  than rediscovered.
+  than rediscovered. **Superseded 2026-12-21:** the token URL now only redeems the token and
+  answers 303 to an address without it, ahead of core's own filters, so the sign-in
+  redirect no longer carries it; that test was rewritten to assert the opposite.
 * **The 1-in-11 `PG::TRDeadlockDetected` flake.** Not reproduced in 10 further seeds after
   the thread test moved out of the transactional file, which is consistent with that test
   having been the cause but is not proof.
@@ -1610,6 +1612,11 @@ run, review or gate had noticed.
 **~~S-27~~ · CLOSED by curator decision, 2026-08-09: THE TOKEN STAYS IN THE PATH.** Four
 shapes were measured on Redmine 6.1 and put to the curator; the answer was *"we stay with
 a"* — `/reporter/s/<token>`, unchanged.
+
+**Narrowed 2026-12-21:** the token is still in the path of the first request, and so in the
+request log, but that request only redeems it and redirects (303) to `/reporter/shared/<id>`.
+No page is rendered at an address that carries it, and `back_url` no longer carries it, so a
+plugin or theme that prints the page address, and the browser history, hold no credential.
 
 **What was measured**, because the decision rests on it and the numbers are not obvious:
 

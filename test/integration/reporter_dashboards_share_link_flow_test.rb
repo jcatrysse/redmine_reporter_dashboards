@@ -101,8 +101,17 @@ class ReporterDashboardsShareLinkFlowTest < Redmine::IntegrationTest
                                    expires_at: 30.days.from_now }.merge(overrides))
   end
 
-  def open_link(token)
-    get "/reporter/s/#{token}"
+  # The token URL only redeems the token and answers 303 to an address without it; every
+  # assertion about what the holder gets is made on that second response.
+  def open_link(token, headers: {})
+    get "/reporter/s/#{token}", headers: headers
+    assert_response :see_other
+    assert_not_include token, response.headers['Location'].to_s
+    follow_redirect!(headers: headers)
+  end
+
+  def shared_path(link)
+    "/reporter/shared/#{link.id}"
   end
 
   # ------------------------------------------------------------------ a public link
@@ -390,6 +399,8 @@ class ReporterDashboardsShareLinkFlowTest < Redmine::IntegrationTest
 
     assert_no_difference 'RedmineReporterDashboards::ShareLinkAccess.count' do
       head "/reporter/s/#{token}"
+      assert_response :see_other
+      head shared_path(link)
     end
     assert_response :success
     assert_equal 0, link.reload.use_count
@@ -409,7 +420,7 @@ class ReporterDashboardsShareLinkFlowTest < Redmine::IntegrationTest
   def test_every_access_is_recorded_with_its_address_and_agent
     link, token = mint(max_uses: nil)
 
-    get "/reporter/s/#{token}", headers: { 'HTTP_USER_AGENT' => 'ShareTest/1.0' }
+    open_link(token, headers: { 'HTTP_USER_AGENT' => 'ShareTest/1.0' })
     assert_response :success
 
     access = link.accesses.reload.first
@@ -504,20 +515,24 @@ class ReporterDashboardsShareLinkFlowTest < Redmine::IntegrationTest
   # scoped-URL scheme would have been a SECOND bearer-token surface to expire and revoke;
   # not issuing one removes the problem rather than managing it.
   def test_the_endpoint_cannot_be_asked_for_anything_but_its_own_document
-    _link, token = mint(max_uses: nil)
+    link, token = mint(max_uses: nil)
     other = build_snapshot
 
     open_link(token)
     expected = response.body
 
     # Every parameter a caller might hope means "give me that one instead". None of them is
-    # read, so all of them answer the same bytes.
+    # read, so all of them answer the same bytes — on the address the holder actually reads.
     [{ id: other.id }, { document_id: other.id }, { attachment_id: @document.attachment_id },
      { rendered_document_id: other.id }, { template_id: @template.id }].each do |extra|
-      get "/reporter/s/#{token}", params: extra
+      get shared_path(link), params: extra
 
       assert_response :success
       assert_equal expected, response.body, "#{extra.inspect} changed what was served"
+
+      get "/reporter/s/#{token}", params: extra
+      assert_equal "http://www.example.com#{shared_path(link)}", response.headers['Location'],
+                   "#{extra.inspect} changed where the token leads"
     end
   end
 
@@ -560,30 +575,229 @@ class ReporterDashboardsShareLinkFlowTest < Redmine::IntegrationTest
     assert_not_include token, response.body
   end
 
-  # THE ONE PLACE THE TOKEN *DOES* TRAVEL ONWARD, PINNED RATHER THAN LEFT AS A SURPRISE.
-  #
-  # An independent review pointed out that the test above claims more than it tests: the
-  # sign-in redirect for a non-public link puts the token in a `Location` header and into the
-  # login page's HTML, because core's `require_login` uses `request.original_url` as
-  # `back_url` (`application_controller.rb:290`).
-  #
-  # It is kept, and §Findings **S-27** carries the argument: the token is a bearer credential
-  # IN A PATH, so it is already in `production.log` and in every proxy access log one line
-  # earlier — and it was already in this browser's address bar and history, since the visitor
-  # just followed the link. The redirect therefore opens no surface that the design does not
-  # already have, and it buys the legitimate holder the thing that makes a private link
-  # usable: they sign in and land on the report.
-  #
-  # Pinned here so that "the token appears in the 302" is a recorded decision with a reason
-  # beside it, rather than something the next reviewer finds and files again.
-  def test_the_sign_in_redirect_carries_the_token_by_design_and_this_is_where_that_is_recorded
-    _link, token = mint(public_link: false)
+  # WHAT VIEW CUSTOMIZE DOES, REPRODUCED. That plugin prints `request.path_info` into the
+  # head of every page (`view_layouts_base_html_head`), and so does anything else that shows
+  # the page address. On the token URL that put the token into the refusal page; now no page
+  # is rendered at an address that carries it. Red on 36fb620.
+  def test_a_hook_that_prints_the_page_address_never_prints_the_token
+    listener = Class.new(Redmine::Hook::ViewListener) do
+      def view_layouts_base_html_head(context = {})
+        "<!-- path:#{context[:request].path_info} -->"
+      end
+    end
+    revoked, revoked_token = mint
+    revoked.revoke!
+    _private_link, private_token = mint(public_link: false)
+
+    get "/reporter/s/#{revoked_token}"
+    follow_redirect! while response.redirect?
+    assert_not_include revoked_token, response.body
+    assert_response :gone
+    assert_include "<!-- path:#{shared_path(revoked)} -->", response.body, 'the hook did not run'
+
+    get "/reporter/s/#{private_token}"
+    follow_redirect! while response.redirect?
+    assert_equal '/login', path
+    assert_not_include private_token, response.body
+  ensure
+    Redmine::Hook.class_variable_get(:@@listener_classes).delete(listener)
+    Redmine::Hook.clear_listeners_instances
+  end
+
+  # THE TOKEN NO LONGER TRAVELS ONWARD TO THE SIGN-IN PAGE. It used to: core's
+  # `require_login` puts `request.original_url` into `back_url`, and that was the token URL
+  # (§Findings S-27 recorded it as a decision). The sign-in now starts from the address
+  # without the token, and the redeemed link survives Redmine's session reset on sign-in, so
+  # the holder still lands on the report.
+  def test_the_sign_in_redirect_carries_no_token_and_brings_the_holder_back
+    link, token = mint(public_link: false)
 
     open_link(token)
 
     assert_response :redirect
-    assert_include token, response.headers['Location'],
-                   'the redirect no longer carries the token — if that was deliberate, ' \
-                   'S-27 and this test need updating together'
+    assert_not_include token, response.headers['Location']
+    assert_include CGI.escape(shared_path(link)), response.headers['Location']
+
+    post '/login', params: { username: 'dlopper', password: 'foo',
+                             back_url: "http://www.example.com#{shared_path(link)}" }
+    assert_redirected_to "http://www.example.com#{shared_path(link)}"
+    follow_redirect!
+
+    assert_response :success
+    assert_equal PDF_BYTES, response.body
+  end
+
+  # ------------------------------------------------------------------ the address without the token
+
+  # THE ADDRESS WITHOUT THE TOKEN IS NOT A SECOND CREDENTIAL. Opened by a browser that never
+  # redeemed the token, it refuses exactly as an unknown token does, and a link redeemed here
+  # opens no other link.
+  def test_the_address_without_the_token_serves_only_a_link_this_browser_redeemed
+    link, token = mint
+    other, = mint
+
+    get shared_path(link)
+    assert_response :not_found
+    assert_include l(:text_reporter_share_not_granted), response.body
+
+    open_link(token)
+    assert_response :success
+
+    get shared_path(other)
+    assert_response :not_found
+    get '/reporter/shared'
+    assert_response :not_found
+    assert_include l(:text_reporter_share_not_found), response.body
+    assert_equal 1, link.reload.use_count
+  end
+
+  # REVOCATION AND EXPIRY HOLD ON EVERY REQUEST, not only when the token was redeemed.
+  def test_a_link_revoked_or_expired_after_it_was_opened_is_refused_at_the_address_without_the_token
+    link, token = mint(max_uses: nil)
+    open_link(token)
+    assert_response :success
+
+    link.revoke!
+    get shared_path(link)
+    assert_response :gone
+    assert_include l(:text_reporter_share_revoked), response.body
+
+    expiring, expiring_token = mint(max_uses: nil)
+    open_link(expiring_token)
+    expiring.update_columns(expires_at: 1.hour.ago)
+    get shared_path(expiring)
+    assert_response :gone
+    assert_include l(:text_reporter_share_expired), response.body
+  end
+
+  # A COOKIE THE BROWSER WAS NOT GIVEN GRANTS NOTHING: the grant is encrypted, so neither a
+  # plain list of ids nor a damaged value opens a link.
+  def test_a_forged_grant_opens_nothing
+    link, = mint
+
+    cookies['rrd_share_links'] = [link.id].to_json
+    get shared_path(link)
+
+    assert_response :not_found
+  end
+
+  def test_a_damaged_grant_opens_nothing
+    link, token = mint(max_uses: nil)
+    open_link(token)
+    assert_response :success
+
+    value = cookies['rrd_share_links']
+    cookies.delete('rrd_share_links')
+    cookies['rrd_share_links'] = value.sub(/[A-Za-z]/) { |c| c == 'A' ? 'B' : 'A' }
+    get shared_path(link)
+
+    assert_response :not_found
+  end
+
+  # The grant covers both addresses and holds no token: an encrypted cookie, HttpOnly,
+  # SameSite=Lax, on `/reporter` so that redeeming a second link adds to the first.
+  def test_the_grant_cookie_is_scoped_and_carries_no_token
+    _link, token = mint
+    get "/reporter/s/#{token}"
+
+    set_cookie = Array(response.headers['Set-Cookie']).join("\n")
+    assert_match(/rrd_share_links=/, set_cookie)
+    assert_match(%r{path=/reporter(;|$)}i, set_cookie)
+    assert_match(/httponly/i, set_cookie)
+    assert_match(/samesite=lax/i, set_cookie)
+    assert_not_include token, set_cookie
+  end
+
+  # Two reports in one mail: opening the second must not close the first.
+  def test_redeeming_a_second_link_keeps_the_first
+    first, first_token = mint(max_uses: nil)
+    second, second_token = mint(max_uses: nil)
+
+    open_link(first_token)
+    open_link(second_token)
+
+    get shared_path(first)
+    assert_response :success
+    get shared_path(second)
+    assert_response :success
+  end
+
+  # At most MAX_GRANTS links are remembered; the oldest gives way to the next.
+  def test_the_grant_remembers_the_last_twenty_links
+    links = Array.new(21) { mint(max_uses: nil) }
+    links.first(20).each { |(_link, token)| open_link(token) }
+    get shared_path(links.first.first)
+    assert_response :success, 'twenty links are within the limit'
+
+    open_link(links.last.last)
+    get shared_path(links.first.first)
+    assert_response :not_found
+    get shared_path(links[1].first)
+    assert_response :success
+    get shared_path(links.last.first)
+    assert_response :success
+  end
+
+  # A SESSION THAT LAPSED still meets the redirect first: core's `session_expiration` sends a
+  # browser with an expired session to sign in with the page address as `back_url`, and on
+  # the token URL that address carried the token.
+  def test_an_expired_session_does_not_carry_the_token_to_the_sign_in_page
+    verify_sessions = Rails.application.config.redmine_verify_sessions
+    Rails.application.config.redmine_verify_sessions = true
+    link, token = mint(public_link: false)
+    log_user('dlopper', 'foo')
+    Token.where(user_id: User.find_by(login: 'dlopper').id, action: 'session').delete_all
+
+    get "/reporter/s/#{token}"
+
+    assert_response :see_other
+    assert_equal "http://www.example.com#{shared_path(link)}", response.headers['Location']
+    assert_not_include token, response.body
+  ensure
+    Rails.application.config.redmine_verify_sessions = verify_sessions
+  end
+
+  # FR-53 FOR A CLIENT THAT DOES NOT FOLLOW THE REDIRECT: a dead link presented at the token
+  # URL is recorded there, and the browser that follows it is not recorded twice.
+  def test_a_dead_link_is_recorded_at_the_token_url_once
+    link, token = mint
+    link.revoke!
+
+    get "/reporter/s/#{token}"
+    assert_response :see_other
+    assert_equal 1, link.accesses.where(outcome: 'revoked').count, 'not recorded at the token URL'
+
+    follow_redirect!
+    assert_response :gone
+    assert_equal 1, link.accesses.where(outcome: 'revoked').count, 'recorded twice'
+  end
+
+  # A revoked link that is not public is recorded at the token URL too, before the anonymous
+  # visitor is sent to sign in; the sign-in itself writes nothing.
+  def test_a_revoked_private_link_opened_anonymously_is_recorded_once_and_asks_to_sign_in
+    link, token = mint(public_link: false)
+    link.revoke!
+
+    get "/reporter/s/#{token}"
+    follow_redirect!
+
+    assert_redirected_to %r{/login\?back_url=}
+    assert_equal %w[revoked], link.accesses.pluck(:outcome)
+  end
+
+  # A HEAD ON THE ADDRESS WITHOUT THE TOKEN answers the same state as a GET: a revoked link
+  # is gone, and nothing is spent or written.
+  def test_a_head_request_on_a_revoked_link_is_refused_and_spends_nothing
+    link, token = mint(max_uses: nil)
+    open_link(token)
+    link.revoke!
+
+    assert_no_difference 'RedmineReporterDashboards::ShareLinkAccess.count' do
+      head "/reporter/s/#{token}"
+      assert_response :see_other
+      head shared_path(link)
+    end
+    assert_response :gone
+    assert_equal 1, link.reload.use_count
   end
 end

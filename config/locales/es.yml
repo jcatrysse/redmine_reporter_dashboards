@@ -280,6 +280,7 @@ es:
   label_reporter_failure_document_download: "Descargar el documento de error"
   label_reporter_share_refused: "Este enlace no se puede abrir"
   text_reporter_share_not_found: "Este enlace no es válido. Compruebe que se copió la dirección completa o pida uno nuevo a quien se lo envió."
+  text_reporter_share_not_granted: "Esta dirección solo funciona en el navegador en el que se abrió el enlace. Vuelva a abrir el enlace que recibió."
   text_reporter_share_revoked: "Su propietario ha retirado este enlace. Pida uno nuevo a quien se lo envió."
   text_reporter_share_expired: "Este enlace ha caducado. Pida uno nuevo a quien se lo envió."
   text_reporter_share_exhausted: "Este enlace ya se ha abierto tantas veces como permite. Pida uno nuevo a quien se lo envió."

@@ -164,6 +164,10 @@ post 'projects/:project_id/reporter/mail', to: 'reporter_dashboards/mail#create'
 # not a token this plugin ever minted and 404s in the router rather than reaching a digest
 # lookup.
 get 'reporter/s/:token', to: 'reporter_dashboards/shares#show', as: 'reporter_share', constraints: { token: /[A-Za-z0-9_-]+/ }
+# The same document without the token in its address: the token URL redeems the token and
+# redirects here, so no page is ever rendered at an address that carries it. Without an id,
+# or for a link this browser has not redeemed, it refuses as for an unknown token.
+get 'reporter/shared(/:id)', to: 'reporter_dashboards/shares#show', as: 'reporter_shared', constraints: { id: /\d+/ }
 
 # T-28 increment 3 — the OWNER'S side of a share link: see what you have shared, and take
 # it back. Nested under the template because a link is always about one report, and every

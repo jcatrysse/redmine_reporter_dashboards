@@ -280,6 +280,7 @@ hu:
   label_reporter_failure_document_download: "Hibadokumentum letöltése"
   label_reporter_share_refused: "Ez a hivatkozás nem nyitható meg"
   text_reporter_share_not_found: "Ez a hivatkozás érvénytelen. Ellenőrizze, hogy a teljes címet másolta-e ki, vagy kérjen újat a küldőtől."
+  text_reporter_share_not_granted: "Ez a cím csak abban a böngészőben működik, amelyben a hivatkozást megnyitották. Nyissa meg újra a kapott hivatkozást."
   text_reporter_share_revoked: "A hivatkozást a tulajdonosa visszavonta. Kérjen újat a küldőtől."
   text_reporter_share_expired: "Ez a hivatkozás lejárt. Kérjen újat a küldőtől."
   text_reporter_share_exhausted: "Ezt a hivatkozást már annyiszor megnyitották, amennyiszer megengedett. Kérjen újat a küldőtől."

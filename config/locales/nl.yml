@@ -280,6 +280,7 @@ nl:
   label_reporter_failure_document_download: "Het foutdocument downloaden"
   label_reporter_share_refused: "Deze link kan niet worden geopend"
   text_reporter_share_not_found: "Deze link is niet geldig. Controleer of het volledige adres is gekopieerd, of vraag degene die hem verstuurde om een nieuwe."
+  text_reporter_share_not_granted: "Dit adres werkt alleen in de browser waarin de link werd geopend. Open de link die u ontving opnieuw."
   text_reporter_share_revoked: "Deze link is door de eigenaar ingetrokken. Vraag degene die hem verstuurde om een nieuwe."
   text_reporter_share_expired: "Deze link is verlopen. Vraag degene die hem verstuurde om een nieuwe."
   text_reporter_share_exhausted: "Deze link is al zo vaak geopend als hij toelaat. Vraag degene die hem verstuurde om een nieuwe."

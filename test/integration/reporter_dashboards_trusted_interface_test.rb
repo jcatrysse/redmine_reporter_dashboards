@@ -235,12 +235,16 @@ class ReporterDashboardsTrustedInterfaceTest < Redmine::IntegrationTest
     trust
 
     get "/reporter/s/#{token}"
+    assert_response :see_other
+    follow_redirect!
     assert_response :unprocessable_entity
     assert_select '#errorExplanation', text: l(:text_reporter_share_interface)
     assert_equal 0, link.reload.use_count
 
     @template.revoke_trust!(@admin)
     get "/reporter/s/#{token}"
+    assert_response :see_other
+    follow_redirect!
     assert_response :success
     assert_equal 'application/pdf', response.media_type
   end

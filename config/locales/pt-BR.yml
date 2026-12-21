@@ -280,6 +280,7 @@ pt-BR:
   label_reporter_failure_document_download: "Baixar o documento de falha"
   label_reporter_share_refused: "Não é possível abrir este link"
   text_reporter_share_not_found: "Este link não é válido. Verifique se o endereço completo foi copiado ou peça um novo a quem o enviou."
+  text_reporter_share_not_granted: "Este endereço só funciona no navegador em que o link foi aberto. Abra novamente o link que você recebeu."
   text_reporter_share_revoked: "Este link foi revogado pelo seu proprietário. Peça um novo a quem o enviou."
   text_reporter_share_expired: "Este link expirou. Peça um novo a quem o enviou."
   text_reporter_share_exhausted: "Este link já foi aberto o número de vezes permitido. Peça um novo a quem o enviou."

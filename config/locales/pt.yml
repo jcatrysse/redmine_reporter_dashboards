@@ -280,6 +280,7 @@ pt:
   label_reporter_failure_document_download: "Descarregar o documento de falha"
   label_reporter_share_refused: "Esta ligação não pode ser aberta"
   text_reporter_share_not_found: "Esta ligação não é válida. Verifique se o endereço foi copiado por completo, ou peça uma nova a quem a enviou."
+  text_reporter_share_not_granted: "Este endereço só funciona no navegador em que a ligação foi aberta. Abra novamente a ligação que recebeu."
   text_reporter_share_revoked: "Esta ligação foi retirada pelo seu proprietário. Peça uma nova a quem a enviou."
   text_reporter_share_expired: "Esta ligação expirou. Peça uma nova a quem a enviou."
   text_reporter_share_exhausted: "Esta ligação já foi aberta tantas vezes quantas permite. Peça uma nova a quem a enviou."

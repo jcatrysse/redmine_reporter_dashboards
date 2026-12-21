@@ -10,6 +10,14 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Share links no longer keep the token in the page address (2026-12-21)
+
+- **Opening a share link moves the reader to an address without the token**, so the token is
+  not in the page, its history entry or anything that shows the page address. That address
+  works only in the browser that opened the link; expiry, revocation and the use limit are
+  checked on every request, as before. A script or download tool has to keep the cookie and
+  follow the redirect.
+
 ### One project rule for every list, one query select (2026-12-21)
 
 - **A saved query of one project counts that project**, on a dashboard of another project and

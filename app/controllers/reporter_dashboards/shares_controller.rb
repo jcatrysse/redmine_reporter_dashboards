@@ -65,9 +65,26 @@ module ReporterDashboards
     # review of T-40 hollowed out a per-controller check.
     skip_before_action :check_if_login_required
 
-    # THE GUARD. It resolves the token and refuses on its own when there is nothing behind
-    # it, which is why `#show` can read `@link` without a nil check.
+    # THE TOKEN URL ONLY REDEEMS, AND FIRST. Prepended so it answers before core's own
+    # filters: `session_expiration` redirects a browser with a lapsed session to the sign-in
+    # page with this URL, token included, as `back_url`. Redeeming needs neither the user nor
+    # the session, so nothing is lost by running ahead of them.
+    prepend_before_action :redeem_token, if: -> { request.path_parameters.key?(:token) }
+
+    # THE GUARD. On the address without the token it finds the link this browser redeemed
+    # and refuses on its own when there is none, which is why `#show` can read `@link`
+    # without a nil check.
     before_action :find_link
+
+    # The links this browser has redeemed, by id. A cookie rather than the session because
+    # Redmine resets the session on sign-in, and a holder of a link that is not public signs
+    # in on the way to it. Encrypted, so the ids can be neither read nor forged, and it holds
+    # ids only, never a token. JSON rather than `cookies.encrypted`, whose serializer on
+    # Redmine 7.0 is Marshal: this value comes from anybody on the internet.
+    GRANTS_COOKIE = 'rrd_share_links'
+    GRANTS_SALT = 'redmine_reporter_dashboards share link grants'
+    GRANTS_CIPHER = 'aes-256-gcm'
+    MAX_GRANTS = 20
 
     def show
       return unless holder_permitted?
@@ -100,7 +117,10 @@ module ReporterDashboards
       # is spent when bytes reach somebody, and nothing reaches anybody here. It writes no
       # audit row either — recording `served` for a request that served nothing is the row
       # that would make the log lie.
-      return head(:ok) if request.head?
+      if request.head?
+        reason = @link.refusal
+        return head(reason ? STATUSES.fetch(reason) : :ok)
+      end
 
       bytes = document.bytes
       # RESOLVED BEFORE THE USE IS CLAIMED, and the order is the whole of the reasoning: a
@@ -119,10 +139,35 @@ module ReporterDashboards
 
     private
 
+    # THE TOKEN NEVER REACHES A PAGE (2026-12-21). The URL with the token only redeems it and
+    # answers 303 to an address without it, where everything below runs on every request:
+    # revocation, expiry, use limits and sign-in are checked there, not when the token was
+    # redeemed. Anything that prints the page address into a page (another plugin's
+    # head hook, a theme) or keeps it (history, a bookmark) then holds no credential.
+    #
+    # An address with an id this browser did not redeem (another browser, a bookmark, a
+    # closed browser) says so; one without an id is where an unknown token lands.
     def find_link
-      token = params[:token].to_s
-      @link = ShareLink.find_by_token(token)
+      @link = granted_link
       return if @link
+
+      refuse(request.path_parameters.key?(:id) ? :not_granted : :not_found, log: false)
+    end
+
+    # A token matching nothing is sent to the address without a link. A dead link is still
+    # recorded here (FR-53), for a client that never follows the redirect; the refusal the
+    # browser then meets on the address without the token falls inside the cooldown.
+    def redeem_token
+      link = ShareLink.find_by_token(params[:token].to_s)
+      if link
+        reason = link.refusal
+        if reason && !request.head?
+          link.record_refusal!(outcome: reason, ip_address: request.remote_ip,
+                               user_agent: request.user_agent)
+        end
+        grant(link)
+        return redirect_to(reporter_shared_path(id: link.id), status: :see_other)
+      end
 
       # NO ROW, SO NO AUDIT ROW EITHER — `share_link_id` is NOT NULL and this endpoint is
       # reachable without an account, so a nullable column here would let anybody on the
@@ -142,7 +187,37 @@ module ReporterDashboards
       # token is not repeated into a second line, where it would survive a different log
       # level, a different rotation and a different retention policy from the request line.
       logger.info("[reporter_dashboards] share token not found (#{request.remote_ip})")
-      refuse(:not_found, log: false)
+      redirect_to reporter_shared_path, status: :see_other
+    end
+
+    def granted_link
+      id = request.path_parameters[:id].to_s
+      return nil unless id.match?(/\A\d+\z/) && grants.include?(id.to_i)
+
+      ShareLink.find_by(id: id)
+    end
+
+    def grants
+      raw = cookies[GRANTS_COOKIE]
+      return [] if raw.blank?
+
+      Array(grants_encryptor.decrypt_and_verify(raw)).grep(Integer)
+    rescue ActiveSupport::MessageEncryptor::InvalidMessage
+      []
+    end
+
+    # The path covers both addresses, `/reporter/s/` and `/reporter/shared/`, so redeeming a
+    # second link adds to the first instead of replacing it.
+    def grant(link)
+      cookies[GRANTS_COOKIE] = {
+        value: grants_encryptor.encrypt_and_sign(((grants - [link.id]) << link.id).last(MAX_GRANTS)),
+        path: "#{request.script_name}/reporter", httponly: true, same_site: :lax, secure: request.ssl?
+      }
+    end
+
+    def grants_encryptor
+      key = Rails.application.key_generator.generate_key(GRANTS_SALT, ActiveSupport::MessageEncryptor.key_len(GRANTS_CIPHER))
+      ActiveSupport::MessageEncryptor.new(key, cipher: GRANTS_CIPHER, serializer: :json)
     end
 
     # A NON-PUBLIC LINK STILL NEEDS AN ACCOUNT. See the class comment for why the two grants
@@ -155,7 +230,8 @@ module ReporterDashboards
     # caller returns rather than refusing.
     #
     # NO AUDIT ROW, and that is the right call rather than an omission: nothing was served
-    # and the link's state did not decide it. `ShareLinkAccess::OUTCOMES` is a closed set an
+    # and the link's state did not decide it. (A dead link was already recorded at the token
+    # URL, before the sign-in, so a revoked link that is not public still leaves its row.) `ShareLinkAccess::OUTCOMES` is a closed set an
     # administrator groups by, and "somebody followed the link while logged out" is a fact
     # about a browser rather than about the grant.
     def holder_permitted?
@@ -174,6 +250,7 @@ module ReporterDashboards
     # task exists to stop shipping.
     STATUSES = {
       not_found: :not_found,
+      not_granted: :not_found,
       revoked: :gone,
       expired: :gone,
       exhausted: :gone,

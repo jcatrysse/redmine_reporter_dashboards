@@ -280,6 +280,7 @@ de:
   label_reporter_failure_document_download: "Fehlerdokument herunterladen"
   label_reporter_share_refused: "Dieser Link kann nicht geöffnet werden"
   text_reporter_share_not_found: "Dieser Link ist ungültig. Prüfen Sie, ob die vollständige Adresse kopiert wurde, oder bitten Sie den Absender um einen neuen Link."
+  text_reporter_share_not_granted: "Diese Adresse funktioniert nur in dem Browser, in dem der Link geöffnet wurde. Öffnen Sie den erhaltenen Link erneut."
   text_reporter_share_revoked: "Dieser Link wurde vom Eigentümer zurückgezogen. Bitten Sie den Absender um einen neuen Link."
   text_reporter_share_expired: "Dieser Link ist abgelaufen. Bitten Sie den Absender um einen neuen Link."
   text_reporter_share_exhausted: "Dieser Link wurde bereits so oft geöffnet, wie es zulässig ist. Bitten Sie den Absender um einen neuen Link."

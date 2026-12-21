@@ -601,8 +601,11 @@ module RedmineReporterDashboards
              'permission and reads no issue: there is no visibility decision here to get ' \
              'wrong. A plugin permission would additionally make the capability useless, ' \
              'since FR-62\'s public link is opened by somebody with no account to hold ' \
-             'one. What guards it is the token itself: `find_link` resolves it by digest ' \
-             'with a constant-time comparison and refuses on its own when nothing matches.'
+             'one. What guards it is the token itself: `redeem_token`, prepended, resolves ' \
+             'it by digest with a constant-time comparison, remembers the link in an ' \
+             'encrypted cookie of link ids (never the token) and redirects to the same ' \
+             'action without it, where `find_link` answers only a link this browser ' \
+             'redeemed and refuses on its own otherwise.'
       }
     }.merge(
       # Build H1 (Jan, 2026-12-14) — the per-user state of a report block. One reason for

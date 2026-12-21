@@ -280,6 +280,7 @@ en:
   label_reporter_failure_document_download: "Download the failure document"
   label_reporter_share_refused: "This link cannot be opened"
   text_reporter_share_not_found: "This link is not valid. Check that the whole address was copied, or ask whoever sent it for a new one."
+  text_reporter_share_not_granted: "This address only works in the browser in which the link was opened. Open the link you were sent again."
   text_reporter_share_revoked: "This link has been withdrawn by its owner. Ask whoever sent it for a new one."
   text_reporter_share_expired: "This link has expired. Ask whoever sent it for a new one."
   text_reporter_share_exhausted: "This link has already been opened as many times as it allows. Ask whoever sent it for a new one."

@@ -280,6 +280,7 @@ zh:
   label_reporter_failure_document_download: "下载失败文档"
   label_reporter_share_refused: "无法打开此链接"
   text_reporter_share_not_found: "此链接无效。请检查是否复制了完整地址，或向发送者索取新链接。"
+  text_reporter_share_not_granted: "此地址仅在打开该链接的浏览器中有效。请重新打开您收到的链接。"
   text_reporter_share_revoked: "此链接已被其所有者撤销。请向发送者索取新链接。"
   text_reporter_share_expired: "此链接已过期。请向发送者索取新链接。"
   text_reporter_share_exhausted: "此链接的可打开次数已用完。请向发送者索取新链接。"

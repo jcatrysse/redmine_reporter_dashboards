@@ -280,6 +280,7 @@ it:
   label_reporter_failure_document_download: "Scarica il documento di errore"
   label_reporter_share_refused: "Questo collegamento non può essere aperto"
   text_reporter_share_not_found: "Questo collegamento non è valido. Verificare di aver copiato l’indirizzo completo, oppure chiederne uno nuovo a chi lo ha inviato."
+  text_reporter_share_not_granted: "Questo indirizzo funziona solo nel browser in cui è stato aperto il collegamento. Aprire di nuovo il collegamento ricevuto."
   text_reporter_share_revoked: "Questo collegamento è stato revocato dal suo proprietario. Chiederne uno nuovo a chi lo ha inviato."
   text_reporter_share_expired: "Questo collegamento è scaduto. Chiederne uno nuovo a chi lo ha inviato."
   text_reporter_share_exhausted: "Questo collegamento è già stato aperto tutte le volte consentite. Chiederne uno nuovo a chi lo ha inviato."

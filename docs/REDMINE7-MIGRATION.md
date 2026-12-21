@@ -262,6 +262,8 @@ Other combination findings, not this plugin's:
   with the request path into every page's `<head>`, so a share link's refusal page repeats the
   token from the URL; this plugin's "no response echoes the token" test fails in that
   combination. A concern for view_customize (it prints any path, credential or not).
+  Resolved on this plugin's side on 2026-12-21: a share link now redirects to an address
+  without the token before any page is rendered.
 - With redmineup_tags, redmine_contacts or redmine_contacts_helpdesk installed, the spent-time
   report offers extra criteria (`tags`, ...); this plugin's test that compares with core's
   criteria now asks core's own method (`f8be6ee`).

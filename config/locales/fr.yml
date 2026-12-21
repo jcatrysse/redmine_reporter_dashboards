@@ -280,6 +280,7 @@ fr:
   label_reporter_failure_document_download: "Télécharger le document d'échec"
   label_reporter_share_refused: "Ce lien ne peut pas être ouvert"
   text_reporter_share_not_found: "Ce lien n'est pas valide. Vérifiez que l'adresse entière a été copiée, ou demandez-en un nouveau à son expéditeur."
+  text_reporter_share_not_granted: "Cette adresse ne fonctionne que dans le navigateur où le lien a été ouvert. Ouvrez à nouveau le lien que vous avez reçu."
   text_reporter_share_revoked: "Ce lien a été retiré par son propriétaire. Demandez-en un nouveau à son expéditeur."
   text_reporter_share_expired: "Ce lien a expiré. Demandez-en un nouveau à son expéditeur."
   text_reporter_share_exhausted: "Ce lien a déjà été ouvert autant de fois qu'il l'autorise. Demandez-en un nouveau à son expéditeur."

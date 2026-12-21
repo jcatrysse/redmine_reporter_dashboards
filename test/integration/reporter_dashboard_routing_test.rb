@@ -121,6 +121,14 @@ class ReporterDashboardRoutingTest < Redmine::RoutingTest
     end
   end
 
+  # The address a redeemed link is read at, without the token; with no id it refuses as for
+  # an unknown token.
+  def test_the_address_without_the_token_routes_to_the_same_action
+    should_route 'GET /reporter/shared/42' => 'reporter_dashboards/shares#show', :id => '42'
+    should_route 'GET /reporter/shared' => 'reporter_dashboards/shares#show'
+    assert_not recognises?('/reporter/shared/abc'), 'a link id is a number'
+  end
+
   def test_the_share_route_accepts_every_character_a_token_can_contain
     # `SecureRandom.urlsafe_base64`'s alphabet, all four classes of it. A constraint that
     # quietly rejected `-` or `_` would 404 roughly half of all minted links, at random.

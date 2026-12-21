@@ -335,6 +335,13 @@ Every link has:
 nobody, not an administrator, not someone with a copy of the database, can read an
 existing link's URL back out. If you lose it, make a new one and revoke the old one.
 
+**Opening the link moves the reader to an address without the token.** That address works only
+in the browser that opened the link, and expiry, revocation and the use limit still apply
+every time it is opened. To give the report to someone else, send them the link itself.
+Opened in another browser, or after the browser was closed, the address asks the reader to open
+the link again. The link needs a browser that accepts cookies: a script or download tool has to
+keep the cookie and follow the redirect.
+
 ### Private and public links
 
 A link is **private** by default: the holder still has to be signed in to Redmine. Forwarding
