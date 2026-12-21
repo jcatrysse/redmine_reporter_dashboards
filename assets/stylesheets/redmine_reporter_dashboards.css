@@ -45,6 +45,11 @@
   #reporter-dashboard-tabs, #reporter-project-page { clear: both; }
 }
 
+/* The settings form of a report widget: a list as wide as its longest option ran out of a
+   half-width block and over the block beside it. */
+.report-settings select, .reporter-extra-lists-settings select { max-width: 100%; }
+.reporter-extra-lists-settings { min-width: 0; }
+
 /* "Export as PDF" link in a report widget header. */
 .reporter-report-pdf { margin-left: 6px; }
 

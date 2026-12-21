@@ -625,6 +625,7 @@ hu:
   label_reporter_list_project_block: "Mint a blokk"
   text_reporter_query_project: "Projekt: %{project} (a lekérdezésből)"
   text_reporter_roles_queries_note: "A(z) „%{roles}” jelölésű lekérdezést nem látja a vezérlőpult minden látogatója."
+  text_reporter_stored_choice_hidden: "A jelenlegi választás, amelyet nem láthat"
   text_reporter_degradation_extra_list_unset: "A(z) „%{label}” listához nincs kiválasztott lekérdezés, ezért üres."
   text_reporter_degradation_extra_list_unavailable: "A(z) „%{label}” lista itt üres: a lekérdezését egy irányítópult-blokk beállításaiban választják ki."
   text_reporter_degradation_aggregation_query_slot_unknown: "A query_slot: %{query_slot} nem ennek a sablonnak a további listája, ezért semmi sem lett megszámolva."

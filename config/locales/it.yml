@@ -625,6 +625,7 @@ it:
   label_reporter_list_project_block: "Come il blocco"
   text_reporter_query_project: "Progetto: %{project} (dalla query)"
   text_reporter_roles_queries_note: "Una query contrassegnata \"%{roles}\" non è visibile a tutti i visitatori di questa dashboard."
+  text_reporter_stored_choice_hidden: "La scelta attuale, che non può vedere"
   text_reporter_degradation_extra_list_unset: "Nessuna query è scelta per la lista '%{label}', quindi è vuota."
   text_reporter_degradation_extra_list_unavailable: "La lista '%{label}' qui è vuota: la sua query si sceglie nelle impostazioni di un blocco della dashboard."
   text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} non è una lista aggiuntiva di questo modello, quindi non è stato contato nulla."

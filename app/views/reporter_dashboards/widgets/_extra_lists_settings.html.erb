@@ -66,12 +66,16 @@
           <label class="rrd-list-project" data-rrd-list-project-for="<%= rrd_select_id %>"
                  <%= 'hidden' if rrd_chosen_query&.project %>>
             <%= l(:label_reporter_widget_project) %>
-            <%= select_tag "settings[#{block}][#{rrd_project_key}]",
-                           project_tree_options_for_select(
-                             projects,
-                             include_blank: l(:label_reporter_list_project_block),
-                             selected: projects.detect { |rrd_candidate| rrd_candidate.id.to_s == rrd_chosen_project }
-                           ),
+            <% rrd_project = projects.detect { |rrd_candidate| rrd_candidate.id.to_s == rrd_chosen_project } %>
+            <% rrd_project_options = project_tree_options_for_select(
+                 projects, include_blank: l(:label_reporter_list_project_block), selected: rrd_project
+               ) %>
+            <%# As in `_query_select`: a stored project this user may not see stays chosen. %>
+            <% if rrd_project.nil? && rrd_chosen_project.match?(/\A[1-9]\d*\z/) %>
+              <% rrd_project_options += content_tag('option', l(:text_reporter_stored_choice_hidden),
+                                                    value: rrd_chosen_project, selected: 'selected') %>
+            <% end %>
+            <%= select_tag "settings[#{block}][#{rrd_project_key}]", rrd_project_options,
                            id: "#{block}_#{rrd_template.id}_#{rrd_project_key}" %>
           </label>
           <% if rrd_list.optional %><em class="info"><%= l(:text_reporter_extra_list_may_be_empty) %></em><% end %>

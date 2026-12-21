@@ -48,13 +48,11 @@
   `.mypage-box`, drawn by `render_reporter_project_block` — no CSS here or in the chrome
   stylesheet for either.
 %>
-<%# Build H2 — A TEMPLATE WITH EXTRA LISTS GETS THE OPTIONS TOGGLE ON A CONFIGURED BLOCK,
-    and only such a template: its lists are chosen in this block's settings and its notice
-    says so, so the settings must be reachable while the report shows. The same lazy toggle
-    as `_report_unconfigured` (the form is fetched on the first click). `list_options` is
-    passed only by the issues block; everything else renders exactly as before. %>
-<% rrd_list_options = local_assigns[:list_options] && widget.template.extra_lists.any? %>
-<% if rrd_list_options %>
+<%# Jan, 2026-12-21 — EVERY CONFIGURED BLOCK HAS THE OPTIONS TOGGLE, so its query and template
+    can be changed without deleting it. The same lazy toggle as `_report_unconfigured` (the
+    form is fetched on the first click), with the panel under the heading as in core's issues
+    block. `editable` is whether this reader may change the block. %>
+<% if editable %>
   <div class="contextual">
     <%= link_to reporter_dashboard_icon('settings', l(:label_options)),
                 report_settings_reporter_project_page_path(project, tab: tab.id, block: block),
@@ -92,6 +90,10 @@
   <% end %>
 </h3>
 
+<% if editable %>
+  <div id="<%= block %>-settings" style="display: none;"></div>
+<% end %>
+
 <%# §Findings S-14 — the narrowing is stated, never silent. Answers nil for an issue
     template and for an actor who sees every hour here, so it is asked unconditionally
     rather than behind a branch a later edit can get wrong.
@@ -119,7 +121,7 @@
     m5); every other reader is told the list is empty and why, in the same words as the
     preview. %>
 <% Array(widget.unset_lists).each do |rrd_label| %>
-  <p class="warning reporter-extra-list-unset"><%= l(local_assigns[:list_options] ? :text_reporter_extra_list_choose : :text_reporter_degradation_extra_list_unset, label: rrd_label) %></p>
+  <p class="warning reporter-extra-list-unset"><%= l(editable ? :text_reporter_extra_list_choose : :text_reporter_degradation_extra_list_unset, label: rrd_label) %></p>
 <% end %>
 
 <% if widget.outcome.ok? %>
@@ -154,8 +156,4 @@
 
 <% if widget.outcome.degradations.any? %>
   <em class="info reporter-degradations-line"><%= RedmineReporterDashboards::DegradationText.line(widget.outcome.degradations) %></em>
-<% end %>
-
-<% if rrd_list_options %>
-  <div id="<%= block %>-settings" style="display: none;"></div>
 <% end %>

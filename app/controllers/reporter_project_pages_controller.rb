@@ -59,10 +59,11 @@ class ReporterProjectPagesController < ApplicationController
     report_save_failure if @save_failed
   end
 
-  # UX decision 4 (Jan, 2026-12-12) — THE SETTINGS FORM OF AN UNCONFIGURED REPORT WIDGET,
-  # LOADED WHEN THE EDITOR ASKS FOR IT. It used to be rendered on every page view, for every
-  # unconfigured report widget, for every editor — an `IssueQuery.visible` (or
-  # `TimeEntryQuery.visible`) and the template list each time, for a form that is opened once.
+  # UX decision 4 (Jan, 2026-12-12) — THE SETTINGS FORM OF A REPORT WIDGET, LOADED WHEN
+  # THE EDITOR ASKS FOR IT, configured or not (Jan, 2026-12-21). It used to be rendered on
+  # every page view, for every unconfigured report widget, for every editor — an
+  # `IssueQuery.visible` (or `TimeEntryQuery.visible`) and the template list each time, for a
+  # form that is opened once.
   # Now the widget carries core's Options toggle and the form arrives over XHR on click.
   #
   # A READ, but behind `require_manage_page`: the form is the editor's, and a reader has no

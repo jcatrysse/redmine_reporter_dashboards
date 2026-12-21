@@ -625,6 +625,7 @@ pt:
   label_reporter_list_project_block: "Igual ao bloco"
   text_reporter_query_project: "Projeto: %{project} (da consulta)"
   text_reporter_roles_queries_note: "Uma consulta marcada \"%{roles}\" não é vista por todos os visitantes deste painel."
+  text_reporter_stored_choice_hidden: "A escolha atual, que não pode ver"
   text_reporter_degradation_extra_list_unset: "Não foi escolhida nenhuma consulta para a lista '%{label}', por isso está vazia."
   text_reporter_degradation_extra_list_unavailable: "A lista '%{label}' está vazia aqui: a sua consulta escolhe-se nas definições de um bloco do painel."
   text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} não é uma lista adicional deste modelo, por isso nada foi contado."

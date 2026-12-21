@@ -43,16 +43,13 @@
       one project, and a report that silently grew because a permission was withdrawn is the
       wrong way to be wrong (INV-3, CLAUDE.md §4). It is not an error placeholder either —
       nothing went wrong, the setting is simply unusable.
-      The FORM is what makes it a state rather than a dead end. Core gives a my-page block
-      only Move and Delete, and this partial's unresolved branch is the only place the
-      settings form exists at all — so a bare notice would tell the reader to change a
-      setting that was no longer on the page. Measured by an independent review: deleting
-      and re-adding the block was the only way out, and
-      `UserPreference#clear_unused_block_settings` throws the template and query away with
-      it. %>
+      The FORM is what makes it a state rather than a dead end: core gives a my-page block
+      only Move and Delete, and the Options toggle belongs to a rendered report
+      (`widgets/_my_report`), so a bare notice would tell the reader to change a setting that
+      is not on the page. %>
   <% elsif rrd_widget && !rrd_widget.project_unavailable %>
     <%= render partial: 'reporter_dashboards/widgets/my_report',
-               locals: { block: block, widget: rrd_widget, user: rrd_actor } %>
+               locals: { block: block, widget: rrd_widget, user: rrd_actor, settings: settings } %>
   <% else %>
     <% if rrd_widget %>
       <p class="warning"><%= l(:text_reporter_widget_project_unavailable) %></p>

@@ -218,11 +218,16 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
 
     assert_response :success
 
-    scripts = css_select("#block-#{BLOCK} script")
-    assert_empty scripts.reject { |node| node['src'].present? },
-                 'no inline script may appear in the block: that is the shape a template ' \
-                 'body would take if it ever became an element'
-    scripts.each do |node|
+    scripts = css_select("#block-#{BLOCK} script").to_a
+    inline = scripts.reject { |node| node['src'].present? }
+    # The settings panel (Jan, 2026-12-21: on every configured block) brings the form's own
+    # scripts. Nothing outside it may be inline, and nothing inline may be the template's.
+    form_scripts = css_select("##{BLOCK}-options script").map(&:to_s)
+    assert_empty inline.map(&:to_s) - form_scripts,
+                 'no inline script may appear in the block outside its settings form: that is ' \
+                 'the shape a template body would take if it ever became an element'
+    assert_empty inline.select { |node| node.text.include?('alert(1)') }
+    (scripts - inline).each do |node|
       # THE PATH DIFFERS BY REDMINE BRANCH, and the first version of this assertion pinned
       # 5.1's spelling and went red on the other three. Measured in CI: 5.1 serves the
       # mirrored file at `/plugin_assets/<plugin>/<name>.js`; 6.0, 6.1 and 7.0 serve it
@@ -332,6 +337,31 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
     frame = css_select("#block-#{TIME_BLOCK} iframe.reporter-report-frame--widget").first
     assert frame, 'the spent-time report must render inside the opaque-origin frame'
     assert_includes frame['srcdoc'], "HOURS=#{TimeEntry.visible(@jsmith).count}"
+  end
+
+  # Jan, 2026-12-21: a configured spent-time block has the settings gear too, over its own
+  # source: spent-time templates and queries, with the stored ones selected.
+  def test_a_configured_spent_time_block_offers_the_options_gear_with_its_own_source
+    Role.find(1).add_permission! :view_time_entries
+    query = TimeEntryQuery.create!(name: 'All hours', user: @jsmith,
+                                   visibility: Query::VISIBILITY_PRIVATE)
+    issues_only = my_page_template(name: 'Issues only')
+    template = my_page_template(name: 'Hours', source: 'time_entries')
+    configure_block(template, block: TIME_BLOCK, query_id: query.id.to_s)
+
+    get '/my/page'
+
+    assert_response :success
+    assert_select "#block-#{TIME_BLOCK} .contextual a.icon-settings[title=?]", l(:label_options), count: 1
+    assert_select "#block-#{TIME_BLOCK} h3 + ##{TIME_BLOCK}-options[style=?]", 'display: none;' do
+      assert_select 'select[name=?]', "settings[#{TIME_BLOCK}][report_template_id]" do
+        assert_select 'option[selected][value=?]', template.id.to_s
+        assert_select 'option[value=?]', issues_only.id.to_s, 0
+      end
+      assert_select 'select[name=?] option[selected][value=?]', "settings[#{TIME_BLOCK}][query_id]",
+                    query.id.to_s
+      assert_select 'a', text: l(:button_cancel), count: 1
+    end
   end
 
   # `:view_time_entries` IS ASKED GLOBALLY HERE, because my-page has no project to ask it

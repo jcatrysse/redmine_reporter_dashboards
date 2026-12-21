@@ -384,12 +384,17 @@ shape is dropped rather than saved, with one line in the log naming the widget a
 setting. Widgets contributed by other plugins keep working; their setting names are accepted
 as bounded values.
 
-A report template can declare up to five **extra lists** (build H2). A report block whose
-template declares them shows an Options gear, and its settings get one saved-query picker per
-list, stored as `query_id_<list name>` and validated like the main query picker. Templates
-without extra lists show no gear and no extra pickers. A query that is deleted or that the
-viewer may not see is treated as not chosen: the list renders empty with a notice. Migration
-013 adds the one nullable column that holds the declarations; it reverses with the others.
+Every configured report block has an Options gear: on a project dashboard for whoever may
+manage the dashboard, on My page for its owner. It changes the template and the query in place.
+
+A report template can declare up to five **extra lists** (build H2). The settings of a block
+with such a template get one saved-query picker per list, stored as `query_id_<list name>`
+(and `proj_id_<list name>` for the list's project) and validated like the main query picker.
+After a change to a template without that list the stored values stay but nothing reads them;
+a template that declares a list with the same name finds its choice again. A query that is
+deleted or that the viewer may not see is treated as not chosen: the list renders empty with a
+notice. Migration 013 adds the one nullable column that holds the declarations; it reverses
+with the others.
 
 ## PDF rendering
 

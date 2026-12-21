@@ -625,6 +625,7 @@ de:
   label_reporter_list_project_block: "Wie der Block"
   text_reporter_query_project: "Projekt: %{project} (aus der Abfrage)"
   text_reporter_roles_queries_note: "Eine Abfrage mit \"%{roles}\" sieht nicht jeder Besucher dieses Dashboards."
+  text_reporter_stored_choice_hidden: "Die aktuelle Auswahl, die Sie nicht sehen können"
   text_reporter_degradation_extra_list_unset: "Für die Liste '%{label}' ist keine Abfrage gewählt, daher ist sie leer."
   text_reporter_degradation_extra_list_unavailable: "Die Liste '%{label}' ist hier leer: Ihre Abfrage wird in den Einstellungen eines Dashboard-Blocks gewählt."
   text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} ist keine zusätzliche Liste dieser Vorlage, daher wurde nichts gezählt."

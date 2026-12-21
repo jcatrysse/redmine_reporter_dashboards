@@ -625,6 +625,7 @@ fr:
   label_reporter_list_project_block: "Comme le bloc"
   text_reporter_query_project: "Projet : %{project} (de la requête)"
   text_reporter_roles_queries_note: "Une requête marquée « %{roles} » n'est pas vue par tous les visiteurs de ce tableau de bord."
+  text_reporter_stored_choice_hidden: "Le choix actuel, que vous ne pouvez pas voir"
   text_reporter_degradation_extra_list_unset: "Aucune requête n'est choisie pour la liste « %{label} », elle est donc vide."
   text_reporter_degradation_extra_list_unavailable: "La liste « %{label} » est vide ici : sa requête se choisit dans les paramètres d'un bloc de tableau de bord."
   text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} n'est pas une liste supplémentaire de ce modèle, rien n'a donc été compté."

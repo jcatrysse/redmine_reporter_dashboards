@@ -1112,6 +1112,42 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     assert_equal [''] + expected, queries
   end
 
+  # Jan, 2026-12-21: every configured report widget has the settings gear for an editor, issue
+  # and spent-time alike, and drawing it runs no query lookup on the page view.
+  def test_a_configured_report_widget_offers_an_editor_the_gear_and_a_reader_nothing
+    Role.find(1).add_permission! :view_time_entries
+    @tab.update!(layout: [REPORT_BLOCKS])
+    # With a query, because the heading then builds its link from it.
+    query = IssueQuery.create!(name: 'Gear', project: @project, user: User.find_by!(login: 'admin'),
+                               visibility: Query::VISIBILITY_PUBLIC)
+    @tab.update_block_settings('report_by_issues', 'report_template_id' => rrd_template.id,
+                                                   'query_id' => query.id)
+    @tab.update_block_settings('report_by_spent_time',
+                               'report_template_id' => rrd_template(source: 'time_entries').id)
+    @tab.save!
+    RedmineReporterDashboards::WidgetReport.expects(:queries_for).never
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    REPORT_BLOCKS.each do |block|
+      assert_select "#reporter-block-#{block} iframe", 1
+      assert_select "#reporter-block-#{block} .contextual a.icon-settings[data-remote=true][href=?]",
+                    report_settings_reporter_project_page_path(@project, tab: @tab.id, block: block)
+      assert_select "#reporter-block-#{block} h3 + ##{block}-settings", 1
+    end
+
+    Role.find(1).remove_permission! :manage_reporter_project_page
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    REPORT_BLOCKS.each do |block|
+      assert_select "#reporter-block-#{block} iframe", 1
+      assert_select "#reporter-block-#{block} .icon-settings", 0
+      assert_select "##{block}-settings", 0
+    end
+  end
+
   # The form is the EDITOR's: a reader who cannot manage the page gets no query list.
   def test_report_settings_is_refused_without_the_manage_permission
     @tab.update!(layout: [['report_by_issues']])

@@ -625,6 +625,7 @@ en:
   label_reporter_list_project_block: "Same as the block"
   text_reporter_query_project: "Project: %{project} (from the query)"
   text_reporter_roles_queries_note: "A query marked \"%{roles}\" is not seen by every viewer of this dashboard."
+  text_reporter_stored_choice_hidden: "The current choice, which you cannot see"
   text_reporter_degradation_extra_list_unset: "No query is chosen for the list '%{label}', so it is empty."
   text_reporter_degradation_extra_list_unavailable: "The list '%{label}' is empty here: its query is chosen in the settings of a dashboard block."
   text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} is not an extra list of this template, so nothing was counted."

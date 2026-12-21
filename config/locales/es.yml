@@ -625,6 +625,7 @@ es:
   label_reporter_list_project_block: "Igual que el bloque"
   text_reporter_query_project: "Proyecto: %{project} (de la consulta)"
   text_reporter_roles_queries_note: "Una consulta marcada \"%{roles}\" no la ven todos los visitantes de este panel."
+  text_reporter_stored_choice_hidden: "La opción actual, que no puede ver"
   text_reporter_degradation_extra_list_unset: "No se ha elegido ninguna consulta para la lista '%{label}', por lo que está vacía."
   text_reporter_degradation_extra_list_unavailable: "La lista '%{label}' está vacía aquí: su consulta se elige en la configuración de un bloque del panel."
   text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} no es una lista adicional de esta plantilla, por lo que no se contó nada."

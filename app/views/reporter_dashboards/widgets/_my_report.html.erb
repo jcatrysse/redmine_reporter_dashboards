@@ -21,10 +21,22 @@
   The frame gets the request for one reason: its font directory's origin (UX decision 2c,
   `ReportFrame::FONT_PATH`).
 
-  No settings/close controls: core's `MyHelper#render_block` supplies those, which is also
+  No move/close controls: core's `MyHelper#render_block` supplies those, which is also
   why this partial must never render as nothing — a block with no content loses the very
   controls that would let somebody remove it.
+
+  --- THE OPTIONS TOGGLE (Jan, 2026-12-21) ---
+
+  Every configured block has it, so its query and template can be changed without deleting
+  the block: the same gear and the same hidden panel under the heading as core's own issues
+  block (`my/blocks/_issues.erb`). Core supplies no gear, only Move and Delete.
 %>
+<div class="contextual">
+  <%= link_to_function sprite_icon('settings', l(:label_options)),
+                       "$('##{block}-options').toggle();",
+                       class: 'icon-only icon-settings', title: l(:label_options) %>
+</div>
+
 <h3>
   <%= widget.template.name %>
 
@@ -40,6 +52,21 @@
 
   (<%= widget.outcome.total_count %>)
 </h3>
+
+<% rrd_source = RedmineReporterDashboards::WidgetReport.source_for(block) %>
+<div id="<%= block %>-options" style="display: none;">
+  <%= render partial: 'reporter_dashboards/widgets/my_report_settings',
+             locals: { block: block, settings: settings, heading: false,
+                       queries: RedmineReporterDashboards::WidgetReport.queries_for(
+                         project: nil, actor: user, source: rrd_source
+                       ),
+                       report_templates: RedmineReporterDashboards::WidgetReport.templates_for(
+                         project: nil, actor: user, source: rrd_source
+                       ),
+                       projects: RedmineReporterDashboards::WidgetReport.projects_for(
+                         actor: user
+                       ) } %>
+</div>
 
 <%# §Findings S-14, and WHICH sentence is honest depends on whether this widget has a
     project (T-52). With none, `state` would answer `:none` for a nil project and print "your
@@ -75,9 +102,6 @@
       it guards itself against being initialised twice, so three report widgets on one page
       still install one listener. %>
   <%= javascript_include_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
-  <%# Round 4, point 8: the stylesheet too, for the same reason. Without it the frame had no
-      `width: 100%` and was the browser's default 300 px wide inside a full-width block. %>
-  <%= stylesheet_link_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
   <%# Build H1 — this reader's remembered state for the block (see the project partial). %>
   <% rrd_state = RedmineReporterDashboards::UserStateScope.for_rendered(
        actor: user, scope_key: RedmineReporterDashboards::UserStateScope.my_page_key(block),

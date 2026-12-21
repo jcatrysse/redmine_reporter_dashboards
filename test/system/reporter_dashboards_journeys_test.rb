@@ -116,6 +116,34 @@ class ReporterDashboardsJourneysSystemTest < ReporterDashboardsSystemTestCase
     end
   end
 
+  # Jan, 2026-12-21: a CONFIGURED widget is changed in place. Cancel closes the form and stores
+  # nothing; Save shows the other template in the same box.
+  def test_a_configured_report_widget_changes_its_template_in_place
+    other = @template.dup
+    other.update!(name: 'The other report')
+    tab = create_tab('Reports')
+    tab.update!(layout: [['news'], ['report_by_issues']],
+                settings: { 'report_by_issues' => { report_template_id: @template.id } })
+    visit project_reporter_page_path(@project, tab: tab.id)
+
+    find('#reporter-block-report_by_issues a.icon-settings').click
+    within('#report_by_issues-settings') do
+      select other.name, from: 'settings[report_by_issues][report_template_id]'
+      click_link I18n.t(:button_cancel)
+    end
+    assert_no_selector '#report_by_issues-settings', visible: true
+    assert_equal @template.id, tab.reload.block_settings('report_by_issues')[:report_template_id]
+
+    find('#reporter-block-report_by_issues a.icon-settings').click
+    within('#report_by_issues-settings') do
+      select other.name, from: 'settings[report_by_issues][report_template_id]'
+      find('input[type=submit]').click
+    end
+    assert_selector '#reporter-block-report_by_issues h3', text: other.name
+    assert_equal other.id, tab.reload.block_settings('report_by_issues')[:report_template_id]
+    assert_equal [['news'], ['report_by_issues']], tab.block_rows
+  end
+
   # --- sharing --------------------------------------------------------------------------
 
   def test_revoking_a_share_link_takes_the_confirmation_and_stops_the_url_serving

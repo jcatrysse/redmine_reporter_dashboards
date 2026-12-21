@@ -11,6 +11,10 @@
   An option of a query with a project carries that project's name, so the note under the
   picker ("Project: X (from the query)", core's grey hint) and the list's own project picker can follow the
   selection (`_query_project_script.html.erb`).
+
+  A STORED QUERY THIS USER MAY NOT SEE (a "roles" query of another manager, a deleted one)
+  stays chosen, without its name. Left out, the select stood on blank and a Save meant for the
+  template alone cleared the query for every reader of the block.
 %>
 <% rrd_options = content_tag('option') %>
 <% groups.each do |rrd_project, rrd_queries| %>
@@ -25,8 +29,11 @@
   <% rrd_options << content_tag('optgroup', safe_join(rrd_entries),
                                 label: rrd_project ? rrd_project.name : l('label_default_queries.for_all_projects')) %>
 <% end %>
-<%= select_tag name, rrd_options, id: id, data: { rrd_query_select: true } %>
 <% rrd_chosen = groups.flat_map(&:last).detect { |rrd_query| rrd_query.id.to_s == selected.to_s } %>
+<% if rrd_chosen.nil? && selected.to_s.match?(/\A[1-9]\d*\z/) %>
+  <% rrd_options << content_tag('option', l(:text_reporter_stored_choice_hidden), value: selected, selected: 'selected') %>
+<% end %>
+<%= select_tag name, rrd_options, id: id, data: { rrd_query_select: true } %>
 <% rrd_chosen_project = rrd_chosen&.project %>
 <%= content_tag('em', (l(:text_reporter_query_project, project: rrd_chosen_project.name) if rrd_chosen_project),
                 class: 'info rrd-query-project',

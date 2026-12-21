@@ -44,7 +44,8 @@ export class Walker {
     this.context = await this.browser.newContext({
       viewport: { width: this.width, height: 900 },
       acceptDownloads: true,
-      locale: 'en-GB'
+      locale: 'en-GB',
+      colorScheme: process.env.WALK_COLOR_SCHEME || 'light'
     });
     this.page = await this.context.newPage();
     this.errors = [];

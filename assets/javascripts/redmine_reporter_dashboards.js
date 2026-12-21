@@ -1152,7 +1152,7 @@
   // frame stuck at its CSS floor with nothing in any log.
   initReportFrameMessages();
 
-  // UX DECISION 4 — THE OPTIONS TOGGLE OF AN UNCONFIGURED REPORT WIDGET fetches its form over
+  // UX DECISION 4 — THE OPTIONS TOGGLE OF A REPORT WIDGET fetches its form over
   // XHR (`report_settings.js.erb` inserts it, or shows/hides it once it is there). Two guards
   // the server cannot give (independent review of build 2):
   //   * ONE REQUEST AT A TIME per toggle. A double click sent two; the second answer found the

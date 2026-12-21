@@ -33,7 +33,7 @@
   <%= render partial: 'reporter_project_pages/report',
              locals: { block: block, widget: widget, user: user,
                        project: project, tab: tab,
-                       list_options: editable && tab.persisted? } %>
+                       editable: editable && tab.persisted? } %>
 <% else %>
   <%# UX decision 4: no settings form on a page view; see the partial. %>
   <%= render partial: 'reporter_project_pages/report_unconfigured',

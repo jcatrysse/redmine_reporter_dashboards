@@ -625,6 +625,7 @@ nl:
   label_reporter_list_project_block: "Zoals het blok"
   text_reporter_query_project: "Project: %{project} (uit de query)"
   text_reporter_roles_queries_note: "Een query met \"%{roles}\" ziet niet iedere bezoeker van dit dashboard."
+  text_reporter_stored_choice_hidden: "De huidige keuze, die u niet kunt zien"
   text_reporter_degradation_extra_list_unset: "Er is geen query gekozen voor de lijst '%{label}', dus die is leeg."
   text_reporter_degradation_extra_list_unavailable: "De lijst '%{label}' is hier leeg: de query ervan wordt gekozen in de instellingen van een dashboardblok."
   text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} is geen extra lijst van dit sjabloon, dus er is niets geteld."

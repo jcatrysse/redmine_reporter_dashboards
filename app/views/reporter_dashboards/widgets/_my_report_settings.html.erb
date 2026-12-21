@@ -18,8 +18,14 @@
   kind, and that is not something this plugin can change — so every value is validated
   where it is READ instead (`Template.visible`, `IssueQuery.visible(user)`), never here.
 %>
-<%# `heading: false` when the form sits in the Options panel UNDER a rendered report
-    (build H2), where the report's own heading already names the block. %>
+<%# In the body for the same reason as the script in `_my_report`: a my-page block renders
+    after the head. The form needs it (its lists stay inside the block) and so does the report
+    (round 4, point 8: its frame was the browser's default 300 px wide without it). %>
+<%= stylesheet_link_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
+<%# Core stores symbol keys, an older row can hold string keys; read both, as the report does. %>
+<% settings = (settings || {}).to_h.with_indifferent_access %>
+<%# `heading: false` when the form sits in the Options panel of a rendered report, where the
+    report's own heading already names the block and Cancel closes the panel. %>
 <% if local_assigns.fetch(:heading, true) %>
 <h3>
   <%= l(report_type == :issues ? :label_reporter_widget_report_by_issues
@@ -60,11 +66,15 @@
                                  groups: rrd_query_groups, selected: settings[:query_id],
                                  shared: false } %>
           </label>
+        </p>
+        <p>
           <label>
             <%= l(:label_reporter_report_template) %>
             <%= select_tag "settings[#{block}][report_template_id]",
                            content_tag('option') + options_from_collection_for_select(report_templates, :id, :name, settings[:report_template_id]) %>
           </label>
+        </p>
+        <p>
           <%# T-52 — THE ROWS, NOT THE TEMPLATES. Blank is the default and means what this
               widget has always meant: every project this actor may read.
               Choosing one bounds the figures to it. WITH a saved query the subprojects come
@@ -104,6 +114,9 @@
                            report_templates: report_templates, projects: projects, shared: false } %>
       <p>
         <%= submit_tag l(:button_save) %>
+        <% unless local_assigns.fetch(:heading, true) %>
+          <%= link_to_function l(:button_cancel), "$('##{block}-options').toggle();" %>
+        <% end %>
       </p>
     <% end %>
     <%= render partial: 'reporter_dashboards/widgets/query_project_script',

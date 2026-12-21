@@ -156,15 +156,54 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
     assert_include 'L= R=1', css_select("#block-#{BLOCK} iframe").first['srcdoc']
   end
 
-  def test_my_page_is_unchanged_for_a_template_without_lists
-    configure_my_page(@plain)
+  # Jan, 2026-12-21: every configured block has the gear, not only one with extra lists. The
+  # panel sits under the heading as in core's issues block, holds the stored choices, and
+  # enables no extra list. This test asserted the absence of the gear until then.
+  def test_my_page_offers_the_options_gear_for_a_template_without_lists
+    configure_my_page(@plain, 'query_id' => @risks.id.to_s)
 
     get '/my/page'
 
     assert_response :success
-    assert_select "#block-#{BLOCK} .contextual a.icon-settings", 0
-    assert_select "##{BLOCK}-options", 0
-    assert_select 'fieldset.reporter-extra-lists-settings', 0
+    assert_select "#block-#{BLOCK} .contextual a.icon-settings[title=?]", l(:label_options), count: 1
+    assert_select "#block-#{BLOCK} h3 + ##{BLOCK}-options[style=?]", 'display: none;' do
+      assert_select 'select[name=?] option[selected][value=?]',
+                    "settings[#{BLOCK}][report_template_id]", @plain.id.to_s
+      assert_select 'select[name=?] option[selected][value=?]',
+                    "settings[#{BLOCK}][query_id]", @risks.id.to_s
+      assert_select 'a', text: l(:button_cancel), count: 1
+      assert_select 'fieldset.reporter-extra-lists-settings:not([disabled])', 0
+    end
+  end
+
+  # What a save through the gear posts: the block keeps its place, the new template shows, and
+  # the list settings of the old one stay stored without any effect.
+  def test_my_page_keeps_the_block_when_the_template_changes_to_one_without_lists
+    configure_my_page(@with_lists, 'query_id_lessons' => '999999', 'proj_id_risks' => '999999')
+    @jsmith.pref.update!(my_page_layout: { 'left' => ['news', BLOCK], 'right' => ['calendar'] })
+
+    post '/my/page', params: { settings: { BLOCK => { report_template_id: @plain.id.to_s,
+                                                      query_id: @risks.id.to_s } } }, xhr: true
+
+    assert_response :success
+    get '/my/page'
+    assert_select "#block-#{BLOCK} h3", text: /Plain.*H2 risks.*\(1\)/m
+    assert_select "#block-#{BLOCK} .contextual a.icon-settings"
+    assert_select "#block-#{BLOCK} p.warning", 0
+    assert_equal({ 'left' => ['news', BLOCK], 'right' => ['calendar'] },
+                 User.find(@jsmith.id).pref.my_page_layout)
+  end
+
+  # A row saved with string keys renders, so its form has to show the same choice.
+  def test_the_my_page_form_reads_string_keys_too
+    configure_my_page(@plain)
+    @jsmith.pref.update!(my_page_settings: { BLOCK => { 'report_template_id' => @plain.id.to_s,
+                                                        'query_id' => @risks.id.to_s } })
+
+    get '/my/page'
+
+    assert_select "##{BLOCK}-options option[selected][value=?]", @plain.id.to_s
+    assert_select "##{BLOCK}-options option[selected][value=?]", @risks.id.to_s
   end
 
   # An unconfigured block: the settings form draws one fieldset per offered template that
@@ -220,15 +259,54 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
     assert_equal @lessons.id, stored['query_id_lessons'] || stored[:query_id_lessons]
   end
 
-  def test_the_project_block_is_unchanged_for_a_template_without_lists
-    tab = ReporterProjectTab.create!(project: @project, title: 'H2', layout: [[BLOCK]],
-                                     settings: { BLOCK => { 'report_template_id' => @plain.id } })
+  # Jan, 2026-12-21, as on My page: the gear, its panel under the heading, and the same form as
+  # an unconfigured block with the stored choices in it. This test asserted the absence of the
+  # gear until then.
+  def test_the_project_block_offers_the_options_gear_for_a_template_without_lists
+    tab = ReporterProjectTab.create!(project: @project, title: 'H2', layout: [["#{BLOCK}__1"]])
+    tab.update_block_settings("#{BLOCK}__1", 'report_template_id' => @plain.id, 'query_id' => @risks.id)
+    tab.save!
 
     get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
 
     assert_response :success
-    assert_select "#reporter-block-#{BLOCK} a.reporter-report-options", 0
-    assert_select "##{BLOCK}-settings", 0
+    assert_select "#reporter-block-#{BLOCK}__1 .contextual a.icon-settings[data-remote=true][title=?]",
+                  l(:label_options), count: 1
+    assert_select "#reporter-block-#{BLOCK}__1 h3 + ##{BLOCK}__1-settings", 1
+
+    get css_select("#reporter-block-#{BLOCK}__1 a.icon-settings").first['href'], xhr: true, as: :js
+
+    assert_response :success
+    assert_match(/option selected=\\"selected\\" value=\\"#{@plain.id}\\"/, response.body)
+    assert_match(/option selected=\\"selected\\" value=\\"#{@risks.id}\\"/, response.body)
+    assert_include ">#{l(:button_cancel)}<", response.body
+  end
+
+  # The list settings of the old template stay stored: they do nothing under a template
+  # without lists or with other list names, and are there again when the template comes back.
+  def test_the_project_block_keeps_its_place_and_old_list_settings_do_nothing_after_a_change
+    other = Template.create!(project: @project, author: @admin, name: 'Other lists',
+                             source: 'issues', output: 'combined',
+                             visibility: Template::VISIBILITY_PUBLIC,
+                             content: 'T={{ queries.todo.size }} L={{ queries.lessons.size }}|',
+                             extra_lists: [{ 'name' => 'todo', 'label' => 'To do' }])
+    tab = ReporterProjectTab.create!(project: @project, title: 'H2', layout: [['news', BLOCK], ['calendar']])
+    tab.update_block_settings(BLOCK, 'report_template_id' => @with_lists.id,
+                                     'query_id_lessons' => @lessons.id, 'query_id_risks' => 999_999,
+                                     'proj_id_risks' => 999_999)
+    tab.save!
+
+    save_block(tab, report_template_id: @plain.id.to_s, query_id: '')
+    assert_select "#reporter-block-#{BLOCK} h3", text: /Plain/
+    assert_select "#reporter-block-#{BLOCK} .contextual a.icon-settings"
+    assert_select "#reporter-block-#{BLOCK} p.warning", 0
+
+    save_block(tab, report_template_id: other.id.to_s, query_id: '', query_id_todo: @risks.id.to_s)
+    assert_include 'T=1 L=|', css_select("#reporter-block-#{BLOCK} iframe").first['srcdoc']
+    assert_select "#reporter-block-#{BLOCK} p.warning", 0
+
+    assert_equal [['news', BLOCK], ['calendar']], tab.reload.block_rows
+    assert_equal @lessons.id, tab.block_settings(BLOCK)[:query_id_lessons]
   end
 
   # m5 — a reader who cannot open the block's settings is not told to go there.
@@ -243,7 +321,8 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
     assert_response :success
     assert_select "#reporter-block-#{BLOCK} p.reporter-extra-list-unset",
                   text: l(:text_reporter_degradation_extra_list_unset, label: 'Lessons')
-    assert_select "#reporter-block-#{BLOCK} a.reporter-report-options", 0
+    assert_select "#reporter-block-#{BLOCK} a.icon-settings", 0
+    assert_select "##{BLOCK}-settings", 0
   end
 
   # ------------------------------------------------------------------ optional lists (2026-12-18)
@@ -379,6 +458,39 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
     assert_include "settings[#{BLOCK}][proj_id_risks]", body
   end
 
+  # A manager may not see every query or project a colleague chose. The form keeps those
+  # choices, without a name, so a save for another reason does not clear them for everybody.
+  def test_the_project_form_keeps_a_stored_choice_the_manager_cannot_see
+    # jsmith is not in the "Developer" role, and project 5 is private.
+    hidden = issue_query('Developers only', [1], visibility: Query::VISIBILITY_ROLES)
+    hidden.update!(role_ids: [2])
+    assert_not hidden.reload.visible?(@jsmith), 'fixture precondition'
+    global = issue_query('Everywhere', [1], project: nil)
+    secret = Project.generate!(name: 'Secret dock', is_public: false)
+    tab = ReporterProjectTab.create!(project: @project, title: 'AZ', layout: [[BLOCK]],
+                                     settings: { BLOCK => { 'report_template_id' => @with_lists.id,
+                                                            'query_id' => hidden.id,
+                                                            'query_id_lessons' => hidden.id,
+                                                            'query_id_risks' => global.id,
+                                                            'proj_id_risks' => secret.id } })
+
+    get "/projects/#{@project.identifier}/reporter/report_settings",
+        params: { tab: tab.id, block: BLOCK }, xhr: true, as: :js
+
+    assert_response :success
+    form = response.body[/\.html\('(.*)'\)\.show/m, 1].gsub('\n', "\n").gsub(/\\(.)/, '\1')
+    form = Nokogiri::HTML.fragment(form)
+    kept = lambda do |key|
+      form.css("select[name='settings[#{BLOCK}][#{key}]'] option[selected]").map { |option| [option['value'], option.text] }
+    end
+    text = l(:text_reporter_stored_choice_hidden)
+    assert_equal [[hidden.id.to_s, text]], kept.call('query_id')
+    assert_equal [[hidden.id.to_s, text]], kept.call('query_id_lessons')
+    assert_equal [[secret.id.to_s, text]], kept.call('proj_id_risks')
+    assert_not_include 'Developers only', response.body
+    assert_not_include 'Secret dock', response.body
+  end
+
   def test_the_project_block_saves_a_list_project
     tab = ReporterProjectTab.create!(project: @project, title: 'AZ', layout: [[BLOCK]])
 
@@ -394,6 +506,15 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
   end
 
   private
+
+  # Saves the block's settings as its form does and opens the dashboard again.
+  def save_block(tab, settings)
+    patch "/projects/#{@project.identifier}/reporter",
+          params: { tab: tab.id, settings: { BLOCK => settings } }, xhr: true
+    assert_response :success
+    get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
+    assert_response :success
+  end
 
   def issue_query(name, ids, user: @admin, visibility: Query::VISIBILITY_PUBLIC, project: @project)
     query = IssueQuery.new(name: name, project: project, user: user, visibility: visibility)
@@ -415,7 +536,8 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
   def configure_my_page(template, extra = {})
     pref = @jsmith.pref
     pref.my_page_layout = { 'left' => [BLOCK], 'right' => [] }
-    pref.my_page_settings = { BLOCK => { 'report_template_id' => template.id.to_s }.merge(extra) }
+    # Symbol keys, as core's `UserPreference#update_block_settings` stores them.
+    pref.my_page_settings = { BLOCK => { 'report_template_id' => template.id.to_s }.merge(extra).symbolize_keys }
     pref.save!
   end
 end

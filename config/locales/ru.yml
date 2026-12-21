@@ -626,6 +626,7 @@ ru:
   label_reporter_list_project_block: "Как в блоке"
   text_reporter_query_project: "Проект: %{project} (из запроса)"
   text_reporter_roles_queries_note: "Запрос с отметкой «%{roles}» видят не все посетители этой панели."
+  text_reporter_stored_choice_hidden: "Текущий выбор, который вам недоступен"
   text_reporter_degradation_extra_list_unset: "Для списка «%{label}» не выбран запрос, поэтому он пуст."
   text_reporter_degradation_extra_list_unavailable: "Список «%{label}» здесь пуст: его запрос выбирается в настройках блока панели."
   text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} не является дополнительным списком этого шаблона, поэтому ничего не подсчитано."

@@ -3,7 +3,8 @@
 
   UX decision 4 (Jan, 2026-12-12): rendered ONLY on request, into the widget's
   `<block>-settings` container, by `report_settings.js.erb`. The heading and the container
-  belong to `_report_unconfigured.html.erb`, which is what a page view draws.
+  belong to `_report_unconfigured.html.erb` or `_report.html.erb`, which is what a page view
+  draws.
 
   `report_templates` comes from `WidgetReport.templates_for` — the same scope
   `WidgetReport.template_for` resolves against. One definition, so this form cannot offer
@@ -21,8 +22,7 @@
 <%# Build H2 — READ WITH EITHER KEY SHAPE. `BlockSettings` stores string keys, and this form
     read symbol keys, so it never preselected a stored choice. That did not show while the
     form existed only for an UNCONFIGURED widget; with the Options toggle on a configured
-    widget whose template declares extra lists, it would have reopened blank and a Save
-    would have cleared the template. %>
+    widget it would have reopened blank and a Save would have cleared the template. %>
 <% settings = (settings || {}).to_h.with_indifferent_access %>
 <% if report_templates.empty? %>
   <em class="info"><%= l(:text_reporter_widget_no_templates) %></em>
@@ -40,6 +40,8 @@
                                groups: rrd_query_groups, selected: settings[:query_id],
                                shared: true } %>
         </label>
+      </p>
+      <p>
         <label>
           <%= l(:label_reporter_report_template) %>
           <%= select_tag "settings[#{block}][report_template_id]",
@@ -57,6 +59,7 @@
                          report_templates: report_templates, projects: projects, shared: true } %>
     <p>
       <%= submit_tag l(:button_save) %>
+      <%= link_to_function l(:button_cancel), "$('##{block}-settings').toggle();" %>
     </p>
   <% end %>
   <%= render partial: 'reporter_dashboards/widgets/query_project_script',

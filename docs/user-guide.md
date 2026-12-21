@@ -41,6 +41,10 @@ Press the settings icon to open the configuration panel.
 
 - **Add** a widget from the picker. Each widget has its own settings, an issue query, a
   report template, a row limit, a column list.
+- **Change** a report widget with the settings icon in its own corner: another template,
+  another query, or the extra lists of a template that has them. **Save** keeps the widget and
+  its place; **Cancel** closes the settings without saving. Only those who may manage the
+  dashboard see the icon. Report widgets on My page have the same icon.
 - **Up / down** moves a widget to the row above or below. If that row is empty it splits
   onto a new line of its own; if not, it joins the widgets already there.
 - **Left / right** reorders a widget inside its row.

@@ -10,6 +10,20 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Every report widget has its settings icon (2026-12-21)
+
+- **A configured report widget can be changed in place**, on a project dashboard and on My
+  page, for issue and spent-time reports: the settings icon opens the template and query
+  selects. Before, only a widget whose template declares extra lists had it, and changing any
+  other widget meant deleting it and adding it again. On a project dashboard it is there for
+  those who may manage the dashboard.
+- **The settings open under the widget's title**, where Redmine's own blocks open theirs,
+  instead of under the report, and have a **Cancel** link.
+- **The selects stay inside the widget.** One with long names ran over the widget beside it.
+- **A stored query or project you cannot see stays chosen**, shown as "The current choice, which
+  you cannot see". Before, the select was blank and a save for another reason cleared the choice
+  for everybody.
+
 ### Share links no longer keep the token in the page address (2026-12-21)
 
 - **Opening a share link moves the reader to an address without the token**, so the token is

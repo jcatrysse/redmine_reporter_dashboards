@@ -626,6 +626,7 @@ pl:
   label_reporter_list_project_block: "Jak w bloku"
   text_reporter_query_project: "Projekt: %{project} (z zapytania)"
   text_reporter_roles_queries_note: "Zapytania oznaczonego „%{roles}” nie widzi każdy odwiedzający ten pulpit."
+  text_reporter_stored_choice_hidden: "Bieżący wybór, którego nie możesz zobaczyć"
   text_reporter_degradation_extra_list_unset: "Nie wybrano zapytania dla listy „%{label}”, więc jest pusta."
   text_reporter_degradation_extra_list_unavailable: "Lista „%{label}” jest tu pusta: jej zapytanie wybiera się w ustawieniach bloku pulpitu."
   text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} nie jest dodatkową listą tego szablonu, więc nic nie zostało policzone."

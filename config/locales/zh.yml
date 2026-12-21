@@ -624,6 +624,7 @@ zh:
   label_reporter_list_project_block: "与区块相同"
   text_reporter_query_project: "项目：%{project}（来自查询）"
   text_reporter_roles_queries_note: "标记为“%{roles}”的查询并非此仪表板的每位访问者都能看到。"
+  text_reporter_stored_choice_hidden: "当前的选择（您无权查看）"
   text_reporter_degradation_extra_list_unset: "列表“%{label}”没有选择查询，因此为空。"
   text_reporter_degradation_extra_list_unavailable: "列表“%{label}”在此处为空：其查询在仪表板区块的设置中选择。"
   text_reporter_degradation_aggregation_query_slot_unknown: "query_slot: %{query_slot} 不是此模板的额外列表，因此未统计任何内容。"
