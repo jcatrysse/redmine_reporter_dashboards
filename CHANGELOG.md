@@ -19,6 +19,8 @@ template that can cover spent time.
   those who may manage the dashboard.
 - **The settings open under the widget's title**, where Redmine's own blocks open theirs,
   instead of under the report, and have a **Cancel** link.
+- **My page fetches the form when the icon is clicked**, as a project dashboard does, so the
+  page does not carry the lists of queries, templates and projects for every widget.
 - **The selects stay inside the widget.** One with long names ran over the widget beside it.
 - **A stored query or project you cannot see stays chosen**, shown as "The current choice, which
   you cannot see". Before, the select was blank and a save for another reason cleared the choice

@@ -49,7 +49,7 @@
       is not on the page. %>
   <% elsif rrd_widget && !rrd_widget.project_unavailable %>
     <%= render partial: 'reporter_dashboards/widgets/my_report',
-               locals: { block: block, widget: rrd_widget, user: rrd_actor, settings: settings } %>
+               locals: { block: block, widget: rrd_widget, user: rrd_actor } %>
   <% else %>
     <% if rrd_widget %>
       <p class="warning"><%= l(:text_reporter_widget_project_unavailable) %></p>

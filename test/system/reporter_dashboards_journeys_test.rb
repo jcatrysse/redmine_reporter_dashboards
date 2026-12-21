@@ -144,6 +144,35 @@ class ReporterDashboardsJourneysSystemTest < ReporterDashboardsSystemTestCase
     assert_equal [['news'], ['report_by_issues']], tab.block_rows
   end
 
+  # Jan, 2026-12-21: the same on My page, with BOTH report blocks on it. The page then includes
+  # the plugin's script twice (and once more after a save), and each gear still fetches and
+  # opens its own form, once.
+  def test_two_report_blocks_on_my_page_each_open_their_own_form
+    hours = @template.dup
+    hours.update!(name: 'Hours report', source: 'time_entries')
+    user = User.find(@author.id)
+    user.pref.update!(my_page_layout: { 'left' => ['report_by_issues'], 'right' => ['report_by_spent_time'] },
+                      my_page_settings: { 'report_by_issues' => { report_template_id: @template.id },
+                                          'report_by_spent_time' => { report_template_id: hours.id } })
+    visit '/my/page'
+
+    assert_selector '#block-report_by_issues iframe.reporter-report-frame'
+    assert_no_selector '#content select[name^="settings["]', visible: :all
+    find('#block-report_by_issues a.icon-settings').click
+    assert_selector '#report_by_issues-options form', count: 1, visible: true
+    assert_no_selector '#report_by_spent_time-options form', visible: :all
+    find('#block-report_by_spent_time a.icon-settings').click
+    assert_selector '#report_by_spent_time-options form', count: 1, visible: true
+    within('#report_by_issues-options') { click_link I18n.t(:button_cancel) }
+    assert_no_selector '#report_by_issues-options', visible: true
+    assert_selector '#report_by_spent_time-options form', count: 1, visible: true
+
+    within('#report_by_spent_time-options') { find('input[type=submit]').click }
+    assert_no_selector '#report_by_spent_time-options form', visible: :all
+    find('#block-report_by_spent_time a.icon-settings').click
+    assert_selector '#report_by_spent_time-options form', count: 1, visible: true
+  end
+
   # --- sharing --------------------------------------------------------------------------
 
   def test_revoking_a_share_link_takes_the_confirmation_and_stops_the_url_serving

@@ -125,11 +125,11 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
     frame = css_select("#block-#{BLOCK} iframe").first
     assert_include "L=#{ordered(@lessons).join(',')}, R=1", frame['srcdoc']
     assert_select "#block-#{BLOCK} .contextual a.icon-settings"
-    assert_select "##{BLOCK}-options fieldset[data-rrd-template-id='#{@with_lists.id}']:not([disabled])" do
+    assert_select '.reporter-extra-list-unset', 0
+    assert_select my_page_form, "fieldset[data-rrd-template-id='#{@with_lists.id}']:not([disabled])" do
       assert_select 'select[name=?] option[selected][value=?]',
                     "settings[#{BLOCK}][query_id_risks]", @risks.id.to_s
     end
-    assert_select '.reporter-extra-list-unset', 0
   end
 
   def test_my_page_names_an_unconfigured_list
@@ -157,8 +157,8 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
   end
 
   # Jan, 2026-12-21: every configured block has the gear, not only one with extra lists. The
-  # panel sits under the heading as in core's issues block, holds the stored choices, and
-  # enables no extra list. This test asserted the absence of the gear until then.
+  # panel sits under the heading as in core's issues block and is empty until the gear fetches
+  # the form, which holds the stored choices and enables no extra list.
   def test_my_page_offers_the_options_gear_for_a_template_without_lists
     configure_my_page(@plain, 'query_id' => @risks.id.to_s)
 
@@ -166,14 +166,35 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
 
     assert_response :success
     assert_select "#block-#{BLOCK} .contextual a.icon-settings[title=?]", l(:label_options), count: 1
-    assert_select "#block-#{BLOCK} h3 + ##{BLOCK}-options[style=?]", 'display: none;' do
-      assert_select 'select[name=?] option[selected][value=?]',
-                    "settings[#{BLOCK}][report_template_id]", @plain.id.to_s
-      assert_select 'select[name=?] option[selected][value=?]',
-                    "settings[#{BLOCK}][query_id]", @risks.id.to_s
-      assert_select 'a', text: l(:button_cancel), count: 1
-      assert_select 'fieldset.reporter-extra-lists-settings:not([disabled])', 0
-    end
+    assert_select "#block-#{BLOCK} .contextual a.icon-settings[data-remote=true][href=?]",
+                  "/reporter_dashboards/my_page/report_settings?block=#{BLOCK}"
+    assert_select "#block-#{BLOCK} h3 + ##{BLOCK}-options[style=?]:empty", 'display: none;'
+    assert_select "#block-#{BLOCK} form", 0
+    assert_select "#block-#{BLOCK} select", 0
+
+    form = my_page_form
+    assert_select form, 'select[name=?] option[selected][value=?]',
+                  "settings[#{BLOCK}][report_template_id]", @plain.id.to_s
+    assert_select form, 'select[name=?] option[selected][value=?]',
+                  "settings[#{BLOCK}][query_id]", @risks.id.to_s
+    assert_select form, 'a', text: l(:button_cancel), count: 1
+    assert_select form, 'fieldset.reporter-extra-lists-settings:not([disabled])', 0
+  end
+
+  # A stored query the owner can no longer see stays chosen, without its name, so a save for
+  # another reason does not clear it.
+  def test_the_my_page_form_keeps_a_stored_choice_the_owner_cannot_see
+    hidden = issue_query('Private to admin', [1], user: @admin,
+                                                  visibility: Query::VISIBILITY_PRIVATE)
+    configure_my_page(@with_lists, 'query_id' => hidden.id.to_s, 'proj_id_risks' => '999999')
+
+    form = my_page_form
+
+    assert_select form, 'select[name=?] option[selected][value=?]', "settings[#{BLOCK}][query_id]",
+                  hidden.id.to_s, text: l(:text_reporter_stored_choice_hidden)
+    assert_select form, 'select[name=?] option[selected][value=?]', "settings[#{BLOCK}][proj_id_risks]",
+                  '999999', text: l(:text_reporter_stored_choice_hidden)
+    assert_not_include 'Private to admin', response.body
   end
 
   # What a save through the gear posts: the block keeps its place, the new template shows, and
@@ -200,10 +221,10 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
     @jsmith.pref.update!(my_page_settings: { BLOCK => { 'report_template_id' => @plain.id.to_s,
                                                         'query_id' => @risks.id.to_s } })
 
-    get '/my/page'
+    form = my_page_form
 
-    assert_select "##{BLOCK}-options option[selected][value=?]", @plain.id.to_s
-    assert_select "##{BLOCK}-options option[selected][value=?]", @risks.id.to_s
+    assert_select form, 'option[selected][value=?]', @plain.id.to_s
+    assert_select form, 'option[selected][value=?]', @risks.id.to_s
   end
 
   # An unconfigured block: the settings form draws one fieldset per offered template that
@@ -363,7 +384,7 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
     assert_select "#block-#{BLOCK} p.reporter-extra-list-unset", count: 1,
                   text: l(:text_reporter_extra_list_choose, label: 'Lessons')
     assert_include 'R=0', css_select("#block-#{BLOCK} iframe").first['srcdoc']
-    assert_select "##{BLOCK}-options fieldset[data-rrd-template-id='#{@with_lists.id}'] em.info",
+    assert_select my_page_form, "fieldset[data-rrd-template-id='#{@with_lists.id}'] em.info",
                   count: 1, text: l(:text_reporter_extra_list_may_be_empty)
   end
 
@@ -410,9 +431,7 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
                                    'query_id_risks' => global.id.to_s,
                                    'proj_id_risks' => @project.id.to_s)
 
-    get '/my/page'
-
-    assert_select "##{BLOCK}-options fieldset[data-rrd-template-id='#{@with_lists.id}']" do
+    assert_select my_page_form, "fieldset[data-rrd-template-id='#{@with_lists.id}']" do
       assert_select "select[name=?] > optgroup:first-of-type[label=?] option[value=?]",
                     "settings[#{BLOCK}][query_id_lessons]", 'For all projects', global.id.to_s
       assert_select "select[name=?] optgroup[label=?] option[value=?]",
@@ -539,5 +558,15 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
     # Symbol keys, as core's `UserPreference#update_block_settings` stores them.
     pref.my_page_settings = { BLOCK => { 'report_template_id' => template.id.to_s }.merge(extra).symbolize_keys }
     pref.save!
+  end
+
+  # The form the gear of a My page block fetches, read back out of the
+  # `escape_javascript`ed answer so it can be asserted as markup.
+  def my_page_form(block = BLOCK)
+    get '/reporter_dashboards/my_page/report_settings', params: { block: block }, xhr: true, as: :js
+    assert_response :success
+    raw = response.body[/\.html\('(.*)'\)\.show\(\);/m, 1]
+    assert raw, "expected the form inside the JS answer, got #{response.body.truncate(300)}"
+    Nokogiri::HTML5.fragment(raw.gsub(/\\(.)/m) { { 'n' => "\n" }.fetch(Regexp.last_match(1), Regexp.last_match(1)) })
   end
 end

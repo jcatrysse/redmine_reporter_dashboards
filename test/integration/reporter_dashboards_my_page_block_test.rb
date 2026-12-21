@@ -49,6 +49,7 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
 
   BLOCK = 'report_by_issues'
   TIME_BLOCK = 'report_by_spent_time'
+  SETTINGS_PATH = '/reporter_dashboards/my_page/report_settings'
 
   Template = RedmineReporterDashboards::Template
 
@@ -218,16 +219,11 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
 
     assert_response :success
 
-    scripts = css_select("#block-#{BLOCK} script").to_a
-    inline = scripts.reject { |node| node['src'].present? }
-    # The settings panel (Jan, 2026-12-21: on every configured block) brings the form's own
-    # scripts. Nothing outside it may be inline, and nothing inline may be the template's.
-    form_scripts = css_select("##{BLOCK}-options script").map(&:to_s)
-    assert_empty inline.map(&:to_s) - form_scripts,
-                 'no inline script may appear in the block outside its settings form: that is ' \
-                 'the shape a template body would take if it ever became an element'
-    assert_empty inline.select { |node| node.text.include?('alert(1)') }
-    (scripts - inline).each do |node|
+    scripts = css_select("#block-#{BLOCK} script")
+    assert_empty scripts.reject { |node| node['src'].present? },
+                 'no inline script may appear in the block: that is the shape a template ' \
+                 'body would take if it ever became an element'
+    scripts.each do |node|
       # THE PATH DIFFERS BY REDMINE BRANCH, and the first version of this assertion pinned
       # 5.1's spelling and went red on the other three. Measured in CI: 5.1 serves the
       # mirrored file at `/plugin_assets/<plugin>/<name>.js`; 6.0, 6.1 and 7.0 serve it
@@ -353,15 +349,96 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
 
     assert_response :success
     assert_select "#block-#{TIME_BLOCK} .contextual a.icon-settings[title=?]", l(:label_options), count: 1
-    assert_select "#block-#{TIME_BLOCK} h3 + ##{TIME_BLOCK}-options[style=?]", 'display: none;' do
-      assert_select 'select[name=?]', "settings[#{TIME_BLOCK}][report_template_id]" do
-        assert_select 'option[selected][value=?]', template.id.to_s
-        assert_select 'option[value=?]', issues_only.id.to_s, 0
-      end
-      assert_select 'select[name=?] option[selected][value=?]', "settings[#{TIME_BLOCK}][query_id]",
-                    query.id.to_s
-      assert_select 'a', text: l(:button_cancel), count: 1
+    assert_select "#block-#{TIME_BLOCK} h3 + ##{TIME_BLOCK}-options[style=?]:empty", 'display: none;'
+
+    form = my_page_form(TIME_BLOCK)
+    assert_select form, 'select[name=?]', "settings[#{TIME_BLOCK}][report_template_id]" do
+      assert_select 'option[selected][value=?]', template.id.to_s
+      assert_select 'option[value=?]', issues_only.id.to_s, 0
     end
+    assert_select form, 'select[name=?] option[selected][value=?]', "settings[#{TIME_BLOCK}][query_id]",
+                  query.id.to_s
+    assert_select form, 'a', text: l(:button_cancel), count: 1
+  end
+
+  # The gear needs the plugin's script and its form the stylesheet, also when the report itself
+  # could not be rendered: that is when its owner wants another template.
+  def test_a_block_whose_report_fails_still_brings_what_the_gear_needs
+    configure_block(my_page_template(content: '{% if %}'))
+
+    get '/my/page'
+
+    assert_response :success
+    assert_select "#block-#{BLOCK} iframe", 0
+    assert_select "#block-#{BLOCK} a.reporter-report-options[data-remote=true]", count: 1
+    assert_select "#block-#{BLOCK} script[src*=redmine_reporter_dashboards]", count: 1
+    assert_select "#block-#{BLOCK} link[rel=stylesheet][href*=redmine_reporter_dashboards]", count: 1
+  end
+
+  # ------------------------------------------------ the settings form, fetched on click
+
+  # An unconfigured block shows its form at once, as core's own unconfigured query block does.
+  def test_an_unconfigured_block_still_shows_its_form_on_the_page
+    my_page_template
+    put_block_on_my_page
+
+    get '/my/page'
+
+    assert_response :success
+    assert_select "#block-#{BLOCK} select[name=?]", "settings[#{BLOCK}][report_template_id]", count: 1
+    assert_select "#block-#{BLOCK} a.reporter-report-options", 0
+  end
+
+  def test_the_settings_form_is_refused_without_a_login
+    configure_block(my_page_template(name: 'Secret name'))
+    reset!
+
+    get SETTINGS_PATH, params: { block: BLOCK }, xhr: true, as: :js
+
+    assert_response :unauthorized
+    assert_empty response.body.strip
+  end
+
+  # The user is the session's: a parameter naming somebody else changes nothing, and a block
+  # that only another user has is not found.
+  def test_the_settings_form_answers_for_the_current_users_own_blocks_only
+    configure_block(my_page_template(name: 'Secret name'))
+    assert_includes my_page_form.text, 'Secret name', 'precondition: the owner gets the form'
+    reset!
+    log_user('dlopper', 'foo')
+    assert_not_includes User.find_by!(login: 'dlopper').pref.my_page_layout.values.flatten, BLOCK,
+                        'precondition: dlopper has no report block'
+
+    get SETTINGS_PATH, params: { block: BLOCK, user_id: @jsmith.id, id: @jsmith.id }, xhr: true, as: :js
+
+    assert_response :not_found
+    assert_no_settings_form
+  end
+
+  # Nothing but a report block on the page: a report block that is not there, core's own block
+  # beside it, a made-up name and no name at all.
+  def test_the_settings_form_answers_404_for_anything_but_a_report_block_on_the_page
+    configure_block(my_page_template(name: 'Secret name'))
+    @jsmith.pref.update!(my_page_layout: { 'left' => [BLOCK, 'issuesassignedtome'], 'right' => [] })
+
+    assert_includes my_page_form.text, 'Secret name', 'precondition: the block itself has a form'
+    [TIME_BLOCK, 'issuesassignedtome', "#{BLOCK}__1", "');alert(1)//", '', nil].each do |block|
+      get SETTINGS_PATH, params: { block: block }.compact, xhr: true, as: :js
+
+      assert_response :not_found, block.inspect
+      assert_no_settings_form
+    end
+  end
+
+  def test_the_settings_form_of_the_spent_time_block_needs_view_time_entries
+    configure_block(my_page_template(name: 'Secret name', source: 'time_entries'), block: TIME_BLOCK)
+    assert_includes my_page_form(TIME_BLOCK).text, 'Secret name', 'precondition: with the permission'
+    Role.all.each { |role| role.remove_permission!(:view_time_entries) }
+
+    get SETTINGS_PATH, params: { block: TIME_BLOCK }, xhr: true, as: :js
+
+    assert_response :not_found
+    assert_no_settings_form
   end
 
   # `:view_time_entries` IS ASKED GLOBALLY HERE, because my-page has no project to ask it
@@ -662,7 +739,14 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
     # own sentence tells the reader to choose another project in the settings, and core
     # gives a my-page block only Move and Delete — so the form has to be on the page or the
     # sentence is a lie. Measured by an independent review before this assertion existed.
-    assert_select "select[name=?]", "settings[#{BLOCK}][project_id]"
+    # The stored project stays chosen, without its name, so a save of something else does not
+    # widen the report to every project.
+    assert_select 'select[name=?] option[selected][value=?]', "settings[#{BLOCK}][project_id]",
+                  @project.id.to_s, text: l(:text_reporter_stored_choice_hidden)
+    # The same when the permission went after the page was loaded and the gear is clicked now.
+    assert_select my_page_form, 'select[name=?] option[selected][value=?]',
+                  "settings[#{BLOCK}][project_id]", @project.id.to_s,
+                  text: l(:text_reporter_stored_choice_hidden)
   end
 
   private
@@ -699,5 +783,20 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
     pref.my_page_layout = { 'left' => [block], 'right' => [] }
     pref.my_page_settings = { block => { report_template_id: template.id }.merge(extra) }
     pref.save!
+  end
+
+  # Core's own 404: no form, no template name and nothing of what was asked for.
+  def assert_no_settings_form
+    ['Secret name', 'settings[', 'alert(1)'].each { |text| assert_not_include text, response.body }
+  end
+
+  # The form the gear of a My page block fetches, read back out of the
+  # `escape_javascript`ed answer so it can be asserted as markup.
+  def my_page_form(block = BLOCK)
+    get '/reporter_dashboards/my_page/report_settings', params: { block: block }, xhr: true, as: :js
+    assert_response :success
+    raw = response.body[/\.html\('(.*)'\)\.show\(\);/m, 1]
+    assert raw, "expected the form inside the JS answer, got #{response.body.truncate(300)}"
+    Nokogiri::HTML5.fragment(raw.gsub(/\\(.)/m) { { 'n' => "\n" }.fetch(Regexp.last_match(1), Regexp.last_match(1)) })
   end
 end

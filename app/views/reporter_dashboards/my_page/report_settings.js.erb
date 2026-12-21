@@ -1,0 +1,18 @@
+<%# As `reporter_project_pages/report_settings.js.erb`: the first click puts the form in the
+    block and shows it, a later click only shows or hides what is already there. %>
+<% rrd_source = RedmineReporterDashboards::WidgetReport.source_for(@block) %>
+<% rrd_form = render(partial: 'reporter_dashboards/widgets/my_report_settings', formats: [:html],
+                     locals: { block: @block, settings: @actor.pref.my_page_settings(@block), heading: false,
+                               queries: RedmineReporterDashboards::WidgetReport.queries_for(
+                                 project: nil, actor: @actor, source: rrd_source
+                               ),
+                               report_templates: RedmineReporterDashboards::WidgetReport.templates_for(
+                                 project: nil, actor: @actor, source: rrd_source
+                               ),
+                               projects: RedmineReporterDashboards::WidgetReport.projects_for(actor: @actor) }) %>
+var rrdSettings = $('#<%= escape_javascript "#{@block}-options" %>');
+if (rrdSettings.children().length) {
+  rrdSettings.toggle();
+} else {
+  rrdSettings.html('<%= escape_javascript rrd_form %>').show();
+}

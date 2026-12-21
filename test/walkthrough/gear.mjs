@@ -34,12 +34,15 @@
 //   P14 viewer   no Project dashboard in the menu
 //   M01 manager  My page: a gear on both report blocks and on the core block
 //   M02 manager  the gear opens right under the title, own private query offered; Cancel
+//   M02b manager both report blocks: each gear opens its own form; a double click
 //   M03 manager  another query and project, Save, reload
 //   M04 manager  the template with two lists, then back to the chart: no notice, same place
 //   M05 manager  spent time: another template, Save, reload
 //   M06 manager  change without saving, reload the page: the form shows what is stored
 //   M07 reader   My page is the reader's own: gear, change, save
-//   N01 beheerder (Dutch) both forms in Dutch
+//   M08 reader   the block was removed in another window: the gear reloads the page
+//   M09 reader   the block added again: its form shows at once, after the save it has a gear
+//   N01 beheerder (Dutch) both forms in Dutch; on My page a stored project that cannot be opened
 //
 // WALK_WIDTHS defaults to 1366,1024,400. WALK_ONLY=P01,P02 walks those steps alone.
 import { execSync } from 'node:child_process';
@@ -410,6 +413,7 @@ async function run(browser, width) {
   }
   await step('M01', 'My page: a gear on both report blocks, like the core block', async () => {
     for (const name of [issues, 'report_by_spent_time', 'issuesassignedtome']) check(`${name} has one gear`, (await my(name).gear().count()) === 1 && await my(name).gear().isVisible());
+    for (const name of [issues, 'report_by_spent_time']) check(`${name}: no form in the page`, (await my(name).box.locator('form, select').count()) === 0);
   });
   await step('M02', 'the gear opens the form; cancel', async () => {
     const b = my(issues);
@@ -434,6 +438,27 @@ async function run(browser, width) {
     check('closed', !(await b.panel.isVisible()));
     await t.page.reload(); await t.settle();
     check('nothing changed', (await b.title()).includes(BAR), await b.title());
+  });
+  await step('M02b', 'two report blocks: each gear opens its own form', async () => {
+    const [left, right] = [my(issues), my('report_by_spent_time')];
+    await left.open();
+    check('only its own', await left.panel.isVisible() && !(await right.panel.isVisible()));
+    await right.open();
+    check('both open', await left.panel.isVisible() && await right.panel.isVisible());
+    check('issue templates left', (await left.select('report_template_id').textContent()).includes(BAR));
+    check('spent-time templates right', !(await right.select('report_template_id').textContent()).includes(BAR));
+    check('the core block is untouched', (await t.page.locator('#block-issuesassignedtome select:visible').count()) === 0);
+    await t.shot('M02b-both', 'My page: both forms open');
+    await left.gear().click();
+    await left.panel.waitFor({ state: 'hidden' });
+    check('the left gear closed the left form only', await right.panel.isVisible());
+    await right.cancel();
+    check('both closed', !(await left.panel.isVisible()) && !(await right.panel.isVisible()));
+    await left.gear().dblclick();
+    await left.select('report_template_id').waitFor({ state: 'visible' });
+    await t.settle();
+    check('a double click leaves it open, once', (await left.panel.locator('form').count()) === 1 && await left.panel.isVisible());
+    await left.cancel();
   });
   await step('M03', 'another query and project', async () => {
     const b = my(issues);
@@ -495,6 +520,33 @@ async function run(browser, width) {
     check('saved', (await b.save()) === 200);
     check('the title names it', (await b.title()).includes(OPEN), await b.title());
   });
+  await step('M08', 'the block was removed in another window', async () => {
+    const time = 'report_by_spent_time';
+    const other = await t.context.newPage();
+    await other.goto(t.page.url());
+    await other.locator(`#block-${time} .contextual a.icon-close`).click();
+    await other.locator(`#block-${time}`).waitFor({ state: 'detached' });
+    await other.close();
+    await Promise.all([t.page.waitForEvent('load'), my(time).gear().click()]);
+    await t.settle();
+    check('the page shows it is gone', (await my(time).box.count()) === 0);
+    check('the other report is there', await my(issues).gear().isVisible());
+    check('the refused request is the only error', t.errors.length === 1 && t.errors[0].startsWith('request: 404'), t.errors.join(' | '));
+    t.errors.length = 0;
+  });
+  await step('M09', 'added again: its form shows at once, then the gear takes over', async () => {
+    const b = my('report_by_spent_time');
+    await t.page.locator('#block-select').selectOption('report_by_spent_time');
+    await b.select('report_template_id').waitFor({ state: 'visible' });
+    check('no gear yet', (await b.gear().count()) === 0);
+    await t.shot('M09-new', 'My page: a report block that is not set up');
+    await b.select('report_template_id').selectOption({ label: 'Hours per activity' });
+    check('saved', (await b.save()) === 200);
+    check('the report', (await b.title()).includes('Hours per activity'), await b.title());
+    await b.open();
+    check('the stored template is chosen', (await b.chosen('report_template_id')) === 'Hours per activity');
+    await b.cancel();
+  });
   await step('N01a', 'Dutch: the dashboard form', async () => {
     await t.login('beheerder');
     await openDashboard(t);
@@ -508,6 +560,19 @@ async function run(browser, width) {
     const b = my(issues);
     await b.open();
     check('Annuleren', (await b.panel.getByRole('link', { name: 'Annuleren' }).count()) === 1);
+  });
+
+  await step('N01c', 'Dutch: a stored project that cannot be opened stays chosen', async () => {
+    const b = my('report_by_spent_time');
+    const HIDDEN = 'De huidige keuze, die u niet kunt zien';
+    check('the notice', (await warnings(b)) === 1 && (await b.box.locator('iframe').count()) === 0);
+    check('its place is kept', (await b.chosen('project_id')) === HIDDEN, await b.chosen('project_id'));
+    await b.select('query_id').selectOption({ label: 'Hours in Harbour' });
+    check('saved', (await b.save()) === 200);
+    check('still the notice, no wider report', (await warnings(b)) === 1 && (await b.chosen('project_id')) === HIDDEN);
+    await b.select('project_id').selectOption({ index: 0 });
+    check('saved again', (await b.save()) === 200);
+    check('the report', (await b.box.locator('iframe').count()) === 1 && await b.gear().isVisible());
   });
 
   const records = await t.done();

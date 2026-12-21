@@ -193,6 +193,11 @@ delete 'projects/:project_id/reporter/templates/:template_id/shares', to: 'repor
 # read as a response format; the constraint lets the dot through and stops at a slash.
 get 'reporter_dashboards/fonts/:file', to: 'reporter_dashboards/fonts#show', as: 'reporter_dashboards_font', format: false, constraints: { file: /[^\/]+/ }
 
+# Jan, 2026-12-21: the settings form of a report block on My page, fetched on click (XHR, JS),
+# as `report_settings` above does for a project dashboard. Core's My page has no route for it,
+# and there is no project to hang it under. The user is the session's; no parameter names one.
+get 'reporter_dashboards/my_page/report_settings', to: 'reporter_dashboards/my_page#report_settings', as: 'reporter_dashboards_my_page_report_settings'
+
 # Build H1 (Jan, 2026-12-14) — per-user state of one report block, JSON, for the PARENT page
 # to call on a report frame's behalf (`{ rrdState: … }` in `redmine_reporter_dashboards.js`).
 #

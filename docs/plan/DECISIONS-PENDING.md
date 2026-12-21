@@ -739,7 +739,7 @@ a worktree, so CI is unaffected — which is why nobody saw it.
 **Recommendation: do it before the next task that touches a kernel file, and independently of Phase 6.**
 **Decision:**
 
-### 24. A my-page report widget's settings cannot be reached once it renders — **OPEN**
+### 24. A my-page report widget's settings cannot be reached once it renders — **ANSWERED 2026-12-21 (Jan)**
 
 **MEASURED on a rendered `/my/page`.** With a resolving widget, `settings[report_by_issues]` appears
 nowhere on the page: `app/views/my/blocks/_report_by_issues.erb` renders the settings form only in
@@ -767,4 +767,8 @@ a hidden settings panel, toggled by an Options gear in `.contextual`:
 **Recommendation: 1**, as its own small task. It is not folded into Phase 6 for one concrete reason:
 it changes the chrome of a widget that already renders, on four Redmine branches, and this session
 can only execute 5.1 — `link_to_function` is core API whose availability across 5.1 → 7.0 has not
-been verified here, and CLAUDE.md §4 says to read that rather than assume it. **Decision:**
+been verified here, and CLAUDE.md §4 says to read that rather than assume it.
+
+**Decision:** the gear on every configured report block, as option 1, but the form is fetched on
+click (`ReporterDashboards::MyPageController#report_settings`) instead of rendered hidden, as the
+project dashboard does: hidden, it put the query, template and project lists on every view of My page.

@@ -122,9 +122,7 @@
   }
 
   // Ask every frame for its height. Needed because the ordering cannot be relied on: a
-  // frame can load and post before this listener exists, and on `/my/page` it always does —
-  // the parent script is included in body position there, after the block that carries the
-  // frame. The frames answer this on `message`; see `ReportFrame::AUTO_HEIGHT_SCRIPT`.
+  // frame can load and post before this listener exists. The frames answer this on `message`; see `ReportFrame::AUTO_HEIGHT_SCRIPT`.
   function requestHeights() {
     var frames = reportFrames();
     for (var index = 0; index < frames.length; index += 1) {
@@ -1160,19 +1158,29 @@
   //   * A REFUSAL IS NOT SILENT. A 403/404 (the widget was removed, the permission withdrawn,
   //     the tab deleted) used to do nothing at all; the page is reloaded instead, so the reader
   //     sees the dashboard as it now is.
-  var OPTIONS = 'a.reporter-report-options';
-  $(document).on('ajax:beforeSend', OPTIONS, function () {
-    var $link = $(this);
-    if ($link.data('rrdLoading')) { return false; }
-    $link.data('rrdLoading', true);
-    return true;
-  });
-  $(document).on('ajax:complete', OPTIONS, function () {
-    $(this).removeData('rrdLoading');
-  });
-  $(document).on('ajax:error', OPTIONS, function () {
-    window.location.reload();
-  });
+  // INSTALLED ONCE: My page includes this file per report block and again after a save, and a
+  // second copy of the first guard would take the first one's mark for a request and stop it.
+  function initOptionsToggle() {
+    if (window.rrdOptionsToggleReady) {
+      return;
+    }
+    window.rrdOptionsToggleReady = true;
+
+    var OPTIONS = 'a.reporter-report-options';
+    $(document).on('ajax:beforeSend', OPTIONS, function () {
+      var $link = $(this);
+      if ($link.data('rrdLoading')) { return false; }
+      $link.data('rrdLoading', true);
+      return true;
+    });
+    $(document).on('ajax:complete', OPTIONS, function () {
+      $(this).removeData('rrdLoading');
+    });
+    $(document).on('ajax:error', OPTIONS, function () {
+      window.location.reload();
+    });
+  }
+  initOptionsToggle();
 
   $(document).ready(function () {
     initSettingsToggle();

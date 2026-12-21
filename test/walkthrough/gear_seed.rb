@@ -11,7 +11,8 @@
 #   lists, spent time, and the report that cannot render;
 # - "Old dock", a CLOSED project with the same chart; Harbour without the Support tracker;
 #   surveyor3 locked;
-# - My page of manager, beheerder and reader: both report blocks and a core block.
+# - My page of manager, beheerder and reader: both report blocks and a core block; the
+#   spent-time block of beheerder is set to Old dock, which beheerder cannot open.
 #
 # WALK_THEME sets the theme ('' is Redmine's default).
 abort 'gear_seed.rb runs in the development environment only.' unless Rails.env.development?
@@ -118,4 +119,7 @@ dock.close
   pref.update_block_settings('report_by_spent_time', ours.call(report_template_id: hours.id.to_s, query_id: time_all.id.to_s))
   pref.save!
 end
+# Set to a project beheerder cannot open.
+dutch.pref.update_block_settings('report_by_spent_time', project_id: dock.id.to_s)
+dutch.pref.save!
 puts 'gear seed done'

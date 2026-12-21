@@ -591,6 +591,13 @@ module RedmineReporterDashboards
              '`find_font` answers 404 for any name not in FontsController::FILES, and the ' \
              'path on disk is built from that constant, never from the parameter.'
       },
+      'reporter_dashboards/my_page#report_settings' => {
+        guard: :require_login,
+        why: 'The settings form of a report block on My page, which belongs to the logged-in ' \
+             'user and has no project to hold a permission in. No parameter names a user: ' \
+             'the action answers only for a report block in the current user\'s own layout, ' \
+             'and offers the queries, templates and projects visible to that user.'
+      },
       'reporter_dashboards/shares#show' => {
         guard: :find_link,
         why: 'T-28. A share link is the one endpoint in this plugin where the question ' \

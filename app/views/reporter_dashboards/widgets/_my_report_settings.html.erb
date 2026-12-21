@@ -18,15 +18,14 @@
   kind, and that is not something this plugin can change — so every value is validated
   where it is READ instead (`Template.visible`, `IssueQuery.visible(user)`), never here.
 %>
-<%# In the body for the same reason as the script in `_my_report`: a my-page block renders
-    after the head. The form needs it (its lists stay inside the block) and so does the report
-    (round 4, point 8: its frame was the browser's default 300 px wide without it). %>
-<%= stylesheet_link_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
 <%# Core stores symbol keys, an older row can hold string keys; read both, as the report does. %>
 <% settings = (settings || {}).to_h.with_indifferent_access %>
 <%# `heading: false` when the form sits in the Options panel of a rendered report, where the
     report's own heading already names the block and Cancel closes the panel. %>
 <% if local_assigns.fetch(:heading, true) %>
+<%# In the body for the same reason as in `_my_report`, which brings it for the panel. The form
+    needs it: its lists stay inside the block. %>
+<%= stylesheet_link_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
 <h3>
   <%= l(report_type == :issues ? :label_reporter_widget_report_by_issues
                               : :label_reporter_widget_report_by_spent_time) %>
@@ -96,14 +95,18 @@
               cannot reach ours. `selected:` wants the RECORD, not the stored id string. %>
           <label>
             <%= l(:label_reporter_widget_project) %>
-            <%= select_tag "settings[#{block}][project_id]",
-                           project_tree_options_for_select(
-                             projects,
-                             include_blank: l(:label_reporter_widget_project_any),
-                             selected: projects.detect { |candidate|
-                               candidate.id.to_s == settings[:project_id].to_s
-                             }
-                           ) %>
+            <% rrd_project = projects.detect { |candidate| candidate.id.to_s == settings[:project_id].to_s } %>
+            <% rrd_project_options = project_tree_options_for_select(
+                 projects, include_blank: l(:label_reporter_widget_project_any), selected: rrd_project
+               ) %>
+            <%# As in `_query_select`: a stored project this user may no longer see stays chosen.
+                Left out, the select stood on "all projects" and a save for another reason
+                widened the report to them. %>
+            <% if rrd_project.nil? && settings[:project_id].to_s.match?(/\A[1-9]\d*\z/) %>
+              <% rrd_project_options += content_tag('option', l(:text_reporter_stored_choice_hidden),
+                                                    value: settings[:project_id], selected: 'selected') %>
+            <% end %>
+            <%= select_tag "settings[#{block}][project_id]", rrd_project_options %>
           </label>
         </p>
       </div>

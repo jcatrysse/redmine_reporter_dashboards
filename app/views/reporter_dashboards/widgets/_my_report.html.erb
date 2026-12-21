@@ -28,13 +28,27 @@
   --- THE OPTIONS TOGGLE (Jan, 2026-12-21) ---
 
   Every configured block has it, so its query and template can be changed without deleting
-  the block: the same gear and the same hidden panel under the heading as core's own issues
-  block (`my/blocks/_issues.erb`). Core supplies no gear, only Move and Delete.
+  the block: the same gear, and the panel under the heading, as core's own issues block
+  (`my/blocks/_issues.erb`). Core supplies no gear, only Move and Delete.
+  The form itself is NOT rendered here: the gear fetches it on the first click
+  (`ReporterDashboards::MyPageController#report_settings`), as on a project dashboard.
 %>
+<%# T-44 — THE ASSETS GO IN THE BODY HERE, AND THEY HAVE TO.
+    `content_for :header_tags` is what every other surface uses, and it does nothing from a
+    my-page block: this partial renders inside `#content`, long after the layout emitted
+    the head. A `script src` in body position is executed where it stands, which is all
+    that is needed. It is the SAME file the dashboard and the template pages include, and
+    it guards itself against being initialised twice, so three report widgets on one page
+    still install one message listener. Also for a report that could not render: the gear needs it. %>
+<%= javascript_include_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
+<%# Round 4, point 8: the stylesheet too, for the same reason. Without it the frame had no
+    `width: 100%` and was the browser's default 300 px wide inside a full-width block. %>
+<%= stylesheet_link_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
 <div class="contextual">
-  <%= link_to_function sprite_icon('settings', l(:label_options)),
-                       "$('##{block}-options').toggle();",
-                       class: 'icon-only icon-settings', title: l(:label_options) %>
+  <%= link_to sprite_icon('settings', l(:label_options)),
+              reporter_dashboards_my_page_report_settings_path(block: block),
+              remote: true, class: 'icon-only icon-settings reporter-report-options',
+              title: l(:label_options) %>
 </div>
 
 <h3>
@@ -53,20 +67,7 @@
   (<%= widget.outcome.total_count %>)
 </h3>
 
-<% rrd_source = RedmineReporterDashboards::WidgetReport.source_for(block) %>
-<div id="<%= block %>-options" style="display: none;">
-  <%= render partial: 'reporter_dashboards/widgets/my_report_settings',
-             locals: { block: block, settings: settings, heading: false,
-                       queries: RedmineReporterDashboards::WidgetReport.queries_for(
-                         project: nil, actor: user, source: rrd_source
-                       ),
-                       report_templates: RedmineReporterDashboards::WidgetReport.templates_for(
-                         project: nil, actor: user, source: rrd_source
-                       ),
-                       projects: RedmineReporterDashboards::WidgetReport.projects_for(
-                         actor: user
-                       ) } %>
-</div>
+<div id="<%= block %>-options" style="display: none;"></div>
 
 <%# §Findings S-14, and WHICH sentence is honest depends on whether this widget has a
     project (T-52). With none, `state` would answer `:none` for a nil project and print "your
@@ -94,14 +95,6 @@
 <% end %>
 
 <% if widget.outcome.ok? %>
-  <%# T-44 — THE ASSET GOES IN THE BODY HERE, AND IT HAS TO.
-      `content_for :header_tags` is what every other surface uses, and it does nothing from a
-      my-page block: this partial renders inside `#content`, long after the layout emitted
-      the head. A `script src` in body position is executed where it stands, which is all
-      that is needed. It is the SAME file the dashboard and the template pages include, and
-      it guards itself against being initialised twice, so three report widgets on one page
-      still install one listener. %>
-  <%= javascript_include_tag 'redmine_reporter_dashboards', plugin: 'redmine_reporter_dashboards' %>
   <%# Build H1 — this reader's remembered state for the block (see the project partial). %>
   <% rrd_state = RedmineReporterDashboards::UserStateScope.for_rendered(
        actor: user, scope_key: RedmineReporterDashboards::UserStateScope.my_page_key(block),
