@@ -45,10 +45,12 @@
   #reporter-dashboard-tabs, #reporter-project-page { clear: both; }
 }
 
-/* The settings form of a report widget: a list as wide as its longest option ran out of a
-   half-width block and over the block beside it. */
+/* The settings form of a report widget. A list as wide as its longest option ran out of a
+   half-width block and over the block beside it; and on My page, where the columns share the
+   width by their content, opening the form pushed the other column aside. With `width: 0` the
+   form asks for no width of its own, and `min-width` gives it the block's. */
+.report-settings, .reporter-extra-lists-settings { box-sizing: border-box; width: 0; min-width: 100%; }
 .report-settings select, .reporter-extra-lists-settings select { max-width: 100%; }
-.reporter-extra-lists-settings { min-width: 0; }
 
 /* "Export as PDF" link in a report widget header. */
 .reporter-report-pdf { margin-left: 6px; }

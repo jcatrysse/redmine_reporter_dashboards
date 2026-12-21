@@ -13,7 +13,7 @@
 //   P01 manager  Projects » Harbour » Project dashboard: a gear on each of the four report
 //                blocks (chart, two lists, spent time, a report that cannot render), in the
 //                same corner as the core block's
-//   P02 manager  the chart's gear opens the form under the title, in sight, with the stored
+//   P02 manager  the chart's gear opens the form right under the title, with the stored
 //                template and query chosen, and no private query
 //   P03 manager  choose something else, Cancel: closed; after a reload nothing changed
 //   P04 manager  another query, Save: the title names it, the block keeps its place, also
@@ -33,7 +33,7 @@
 //                its name, and changing the template alone does not clear it
 //   P14 viewer   no Project dashboard in the menu
 //   M01 manager  My page: a gear on both report blocks and on the core block
-//   M02 manager  the gear opens under the title, in sight, own private query offered; Cancel
+//   M02 manager  the gear opens right under the title, own private query offered; Cancel
 //   M03 manager  another query and project, Save, reload
 //   M04 manager  the template with two lists, then back to the chart: no notice, same place
 //   M05 manager  spent time: another template, Save, reload
@@ -137,10 +137,13 @@ class Block {
   }
 
   async save() {
+    // The answer replaces the block: wait for the new one, not only for the response.
+    await this.box.evaluate(node => node.setAttribute('data-walk-old', ''));
     const [response] = await Promise.all([
       this.t.page.waitForResponse(r => ['POST', 'PATCH'].includes(r.request().method())),
       this.box.locator('input[type=submit]:visible').first().click()
     ]);
+    if (response.status() === 200) await this.box.and(this.t.page.locator(':not([data-walk-old])')).waitFor();
     await this.t.settle();
     return response.status();
   }
@@ -158,10 +161,12 @@ class Block {
     return lists.length > 0;
   }
 
-  async inSight() {
-    const box = await this.select('report_template_id').boundingBox();
-    const height = this.t.page.viewportSize().height;
-    return box !== null && box.y >= 0 && box.y + box.height <= height;
+  // The form opens right under the title (as core's does), not under the report.
+  async underTitle() {
+    const title = await this.box.locator('h3').first().boundingBox();
+    const first = await this.panel.locator('select').filter({ visible: true }).first().boundingBox();
+    const gap = first.y - (title.y + title.height);
+    return gap >= 0 && gap <= 100;
   }
 }
 
@@ -208,7 +213,7 @@ async function run(browser, width) {
   await step('P02', 'the gear of the plain chart opens its form', async () => {
     const b = dash(issues);
     await b.open();
-    check('the form is in sight', await b.inSight());
+    check('the form is right under the title', await b.underTitle());
     check('its lists stay inside the block', await b.inside());
     check('the stored template is chosen', (await b.chosen('report_template_id')) === BAR, await b.chosen('report_template_id'));
     check('the stored query is chosen', (await b.chosen('query_id')) === ALL, await b.chosen('query_id'));
@@ -290,7 +295,7 @@ async function run(browser, width) {
   await step('P08a', 'spent time: its form', async () => {
     const b = dash('report_by_spent_time');
     await b.open();
-    check('the form is in sight', await b.inSight());
+    check('the form is right under the title', await b.underTitle());
     check('its lists stay inside the block', await b.inside());
     check('the stored choices', (await b.chosen('report_template_id')) === 'Hours per activity' && (await b.chosen('query_id')) === 'All hours');
     check('no issue query', !(await b.select('query_id').textContent()).includes(ALL));
@@ -309,7 +314,7 @@ async function run(browser, width) {
     const b = dash(`${issues}__2`);
     check('it says it cannot render', (await warnings(b)) === 1);
     await b.open();
-    check('the form is in sight', await b.inSight());
+    check('the form is right under the title', await b.underTitle());
     check('its lists stay inside the block', await b.inside());
     await b.select('report_template_id').selectOption({ label: BAR });
     check('saved', (await b.save()) === 200);
@@ -399,13 +404,18 @@ async function run(browser, width) {
   });
   await step('M02', 'the gear opens the form; cancel', async () => {
     const b = my(issues);
+    const columns = () => t.page.locator('#list-left, #list-right').evaluateAll(l => l.map(c => {
+      const r = c.getBoundingClientRect();
+      return `${Math.round(r.x)}/${Math.round(r.width)}`;
+    }).join(' '));
+    const before = await columns();
     await b.open();
-    check('the form is in sight', await b.inSight());
+    check('the columns stay as they were', (await columns()) === before, `${before} -> ${await columns()}`);
+    check('the form is right under the title', await b.underTitle());
     check('its lists stay inside the block', await b.inside());
     check('the stored choices', (await b.chosen('report_template_id')) === BAR && (await b.chosen('query_id')) === ALL);
     check('the own private query is offered', (await b.select('query_id').textContent()).includes('My own list'));
     check('no sideways scroll', !(await t.facts()).sidewaysScroll);
-    check('the lists stay inside the block', await b.inside());
     await t.shot('M02-open', 'My page: the form of the plain chart');
     await my('issuesassignedtome').gear().click();
     await t.shot('M02-core', "next to the core block's form");
@@ -448,7 +458,7 @@ async function run(browser, width) {
   await step('M05', 'spent time: another template', async () => {
     const b = my('report_by_spent_time');
     await b.open();
-    check('the form is in sight', await b.inSight());
+    check('the form is right under the title', await b.underTitle());
     check('its lists stay inside the block', await b.inside());
     check('the stored choices', (await b.chosen('report_template_id')) === 'Hours per activity' && (await b.chosen('query_id')) === 'All hours');
     await b.select('report_template_id').selectOption({ label: 'Number of time entries' });
