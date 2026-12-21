@@ -366,7 +366,14 @@ class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
     body = response.body
     assert_match(/option selected=\\"selected\\" value=\\"#{elsewhere.id}\\"/, body)
     assert_match(/optgroup label=\\"#{Project.find(2).name}\\"/, body)
-    assert_no_match(/value=\\"#{mine.id}\\"/, body)
+    # Within the query selects only: a template option elsewhere in the form can carry the
+    # same id as the private query.
+    query_selects = body.scan(%r{<select[^>]*data-rrd-query-select[^>]*>.*?<\\/select>}m)
+    assert_equal 3, query_selects.size, 'the block query and the two extra lists'
+    query_selects.each do |select|
+      assert_no_match(/value=\\"#{mine.id}\\"/, select)
+      assert_not_include '>Mine<', select
+    end
     assert_include "Managers (#{l(:label_visibility_roles)})", body
     assert_include ERB::Util.html_escape(l(:text_reporter_roles_queries_note, roles: l(:label_visibility_roles))), body
     assert_include "settings[#{BLOCK}][proj_id_risks]", body
