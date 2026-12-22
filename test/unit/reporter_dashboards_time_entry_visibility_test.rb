@@ -280,6 +280,7 @@ class ReporterDashboardsTimeEntryVisibilityTest < ActiveSupport::TestCase
 
   def test_across_projects_no_permission_anywhere_is_none
     every_role_grants([:view_issues], 'all')
+    Role.non_member.update!(permissions: [])
 
     assert_equal :none, Subject.state_across_projects(@jsmith)
   end
@@ -307,10 +308,11 @@ class ReporterDashboardsTimeEntryVisibilityTest < ActiveSupport::TestCase
     assert_equal :own, Subject.state_across_projects(@jsmith)
 
     Project.find(1).disable_module!(:time_tracking)
+    Role.non_member.update!(permissions: [])
     @jsmith = User.find_by!(login: 'jsmith')
 
     assert_equal :none, Subject.state_across_projects(@jsmith),
-                 'with the module off everywhere there is nothing to see and nothing to narrow'
+                 'with the module off in both and no right elsewhere there is nothing to see and nothing to narrow'
   end
 
   # AN ADMINISTRATOR IS `:all` AND MUST NOT BE SHOWN A NARROWING NOTICE, because
@@ -349,7 +351,7 @@ class ReporterDashboardsTimeEntryVisibilityTest < ActiveSupport::TestCase
       queries { assert_equal :all, Subject.state_over(actor, projects) }
     end
 
-    assert_equal few_across, many_across, 'across the memberships'
+    assert_equal few_across, many_across, 'across every project in reach'
     assert_equal few_over, many_over, 'over a given set, half of it public without a membership'
     assert_operator many_across, :<=, 10
     assert_operator many_over, :<=, 10
@@ -413,12 +415,12 @@ class ReporterDashboardsTimeEntryVisibilityTest < ActiveSupport::TestCase
       end
     end
 
-    # The whole set at once, and through the memberships.
+    # The whole set at once, and every project in reach.
     [actor, outsider, User.anonymous].zip([:own, :own, :all]).each do |who, answer|
       assert_equal answer, Subject.state_over(User.find(who.id), Project.where(id: ids).to_a), who.class
     end
     assert_equal :own, Subject.state_across_projects(User.find(actor.id))
-    assert_equal :none, Subject.state_across_projects(User.find(outsider.id))
+    assert_equal :own, Subject.state_across_projects(User.find(outsider.id))
     dark = ids.values_at(3, 8, 10)
     assert_equal :none, Subject.state_over(User.find(actor.id), Project.where(id: dark).to_a)
     assert_equal :all, Subject.state_over(User.find(actor.id), Project.where(id: dark + [sees_all.id]).to_a)

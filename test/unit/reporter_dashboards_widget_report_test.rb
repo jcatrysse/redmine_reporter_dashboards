@@ -431,9 +431,9 @@ class ReporterDashboardsWidgetReportTest < ActiveSupport::TestCase
     assert_equal @project, widget.project
   end
 
-  # THE SPENT-TIME NOTICE FOLLOWS THE PROJECT. `state_across_projects` answers `:all` as
-  # soon as ANY membership grants it, so over a project-bounded widget it would print
-  # nothing where the project-scoped answer is "only your own hours" — S-14's shape.
+  # THE SPENT-TIME NOTICE FOLLOWS THE PROJECT. `state_across_projects` speaks for every
+  # project in reach, so over a project-bounded widget it would tell the reader about projects
+  # the report does not cover — S-14's shape.
   def test_the_spent_time_notice_is_the_project_one_when_a_project_is_chosen
     template = Template.new(source: 'time_entries')
     Role.find(1).update_columns(time_entries_visibility: 'own')
@@ -567,6 +567,71 @@ class ReporterDashboardsWidgetReportTest < ActiveSupport::TestCase
                  Subject.time_entry_notice_key(template, User.find(actor.id), project_ids: [projects.first.id, open.id])
   end
 
+  # WITHOUT ANY MEMBERSHIP THE BUILT-IN ROLE DECIDES, for the rows and so for the sentence.
+  # It used to say that the report is empty, above the hours of public projects.
+  def test_the_hours_of_public_projects_count_for_somebody_without_a_membership
+    template = Template.new(source: 'time_entries')
+    Project.update_all(is_public: false)
+    outsider = User.generate!
+    open = hours_project(outsider, Role.generate!(permissions: []), is_public: true)
+    Member.where(user_id: outsider.id).destroy_all
+    hours_project(nil, nil)
+    says = lambda do |expected, message, viewer = outsider|
+      viewer = User.find(viewer.id)
+      assert_empty viewer.memberships
+      whose = TimeEntry.visible(viewer).distinct.pluck(:user_id).map { |id| id == viewer.id ? :own : :other }
+      key, rows = expected
+      assert_equal rows, whose.sort, "#{message}: core's rows"
+      if key
+        assert_equal key, Subject.time_entry_notice_key(template, viewer), message
+      else
+        assert_nil Subject.time_entry_notice_key(template, viewer), message
+      end
+    end
+    empty = [:text_reporter_time_entries_not_visible_anywhere, []]
+    everybody = [nil, [:other, :own]]
+
+    Role.non_member.update!(permissions: [])
+    says.call(empty, 'Non member without the permission')
+    Role.non_member.update!(permissions: [:view_time_entries], time_entries_visibility: 'all')
+    says.call(everybody, 'Non member sees all hours')
+    Role.non_member.update!(time_entries_visibility: 'own')
+    says.call([:text_reporter_time_entries_own_only_everywhere, [:own]], 'Non member sees own hours')
+
+    Role.non_member.update!(time_entries_visibility: 'all')
+    narrow = hours_project(outsider, Role.generate!(permissions: []), is_public: true)
+    Member.where(user_id: outsider.id).destroy_all
+    given = Role.generate!(permissions: [:view_time_entries], time_entries_visibility: 'own')
+    Member.create!(principal: Group.non_member, project: narrow, roles: [given])
+    says.call([:text_reporter_time_entries_own_only_across_projects, [:other, :own]], 'one project gives Non member another role')
+    narrow.archive
+    says.call(everybody, 'that project archived')
+    open.close
+    says.call(everybody, 'closed, and still readable')
+    open.reload.disable_module!(:time_tracking)
+    says.call(empty, 'time tracking off')
+
+    open.reload.enable_module!(:time_tracking)
+    Role.anonymous.update!(permissions: [:view_time_entries], time_entries_visibility: 'all')
+    says.call([nil, [:other, :other]], 'Anonymous sees all hours', User.anonymous)
+    Role.anonymous.update!(time_entries_visibility: 'own')
+    says.call(empty, 'Anonymous has no own hours', User.anonymous)
+  end
+
+  # A member who sees all hours in their own projects, and only their own in a public one.
+  def test_a_public_project_can_narrow_a_member
+    template = Template.new(source: 'time_entries')
+    Project.update_all(is_public: false)
+    actor = User.generate!
+    hours_project(actor, Role.generate!(permissions: [:view_time_entries], time_entries_visibility: 'all'))
+    Role.non_member.update!(permissions: [:view_time_entries], time_entries_visibility: 'own')
+    assert_nil Subject.time_entry_notice_key(template, User.find(actor.id))
+
+    hours_project(nil, nil, is_public: true)
+    assert_equal :text_reporter_time_entries_own_only_across_projects,
+                 Subject.time_entry_notice_key(template, User.find(actor.id))
+  end
+
   # The sentence costs as many queries for many projects as for a few.
   def test_the_notice_does_not_query_per_project
     template = Template.new(source: 'time_entries')
@@ -585,6 +650,22 @@ class ReporterDashboardsWidgetReportTest < ActiveSupport::TestCase
     end
 
     assert_equal few, many
+  end
+
+  def test_the_notice_does_not_query_per_public_project
+    template = Template.new(source: 'time_entries')
+    Role.non_member.update!(permissions: [:view_time_entries], time_entries_visibility: 'own')
+    outsider = User.generate!
+    few, many = [3, 12].map do |size|
+      size.times { hours_project(nil, nil, is_public: true) }
+      viewer = User.find(outsider.id)
+      count_queries do
+        assert_equal :text_reporter_time_entries_own_only_everywhere, Subject.time_entry_notice_key(template, viewer)
+      end
+    end
+
+    assert_equal few, many
+    assert_operator many, :<=, 15
   end
 
   def count_queries(&)

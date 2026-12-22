@@ -503,6 +503,25 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
     end
   end
 
+  # WITHOUT ANY MEMBERSHIP, and Non member sees the hours of public projects: the report, a
+  # global one, has rows, so nothing above it may call it empty.
+  def test_somebody_without_a_membership_is_not_told_that_a_report_with_rows_is_empty
+    Member.where(user_id: @jsmith.id).destroy_all
+    template = my_page_template(name: 'Hours', source: 'time_entries')
+    template.update!(project: nil)
+    configure_block(template, block: TIME_BLOCK)
+    Role.non_member.add_permission! :view_time_entries
+    Role.non_member.update_column(:time_entries_visibility, 'all')
+    rows = TimeEntry.visible(User.find(@jsmith.id)).count
+    assert_operator rows, :>, 0, 'precondition: core shows rows'
+
+    get '/my/page'
+
+    assert_response :success
+    assert_select "#block-#{TIME_BLOCK} h3", text: /\(#{rows}\)/
+    assert_select "#block-#{TIME_BLOCK} p.warning", 0
+  end
+
   # ------------------------------------------------------------------ it never 500s
 
   # THE REGRESSION THIS FILE WAS WRITTEN FOR. Core rescues only `ActionView::MissingTemplate`,

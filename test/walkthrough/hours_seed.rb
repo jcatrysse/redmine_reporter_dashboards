@@ -8,9 +8,13 @@
 # - mixed:  "Own hours" in Harbour, "Report reader" in Fleet and in Shed;
 # - "Shed", with the time tracking module off and one entry in it;
 # - a spent-time report that prints its count and its hours, on My page of admin, reader,
-#   timer and mixed and on the dashboards of Harbour and Fleet.
+#   timer and mixed and on the dashboards of Harbour and Fleet;
+# - "Open water", with hours of outsider, who is a member of nothing, and of reader. It is
+#   private, or public with WALK_NON_MEMBER=all, own or off: what Non member sees of its hours.
+#   That changes the built-in role for every project; a run without it gives Non member all
+#   hours back, as Redmine's default data does.
 #
-# WALK_THEME sets the theme ('' is Redmine's default), WALK_LANGUAGE the language of the four
+# WALK_THEME sets the theme ('' is Redmine's default), WALK_LANGUAGE the language of the
 # users (en, or nl).
 abort 'hours_seed.rb runs in the development environment only.' unless Rails.env.development?
 
@@ -50,6 +54,24 @@ activity = TimeEntryActivity.where(active: true).first
   end
 end
 
+non_member = ENV.fetch('WALK_NON_MEMBER', '')
+water = Project.find_by(identifier: 'open-water') || Project.new(identifier: 'open-water', name: 'Open water')
+water.is_public = non_member != ''
+water.enabled_module_names = %w[issue_tracking time_tracking]
+water.save!
+Role.non_member.tap do |role|
+  non_member == 'off' ? role.remove_permission!(:view_time_entries) : role.add_permission!(:view_time_entries)
+  role.update!(time_entries_visibility: non_member == 'own' ? 'own' : 'all')
+end
+outsider = User.find_by!(login: 'outsider')
+TimeEntry.where(project_id: water.id).delete_all
+{ outsider => 2, reader => 3 }.each do |user, count|
+  count.times do |index|
+    TimeEntry.new(user: user, author: user, project: water, activity: activity, hours: index + 1,
+                  spent_on: Date.new(2026, 12, index + 1)).save!(validate: false)
+  end
+end
+
 report = T.find_by(name: 'Hours in numbers') || T.new(name: 'Hours in numbers')
 report.update!(project: nil, author: admin, source: 'time_entries', output: 'combined', visibility: T::VISIBILITY_PUBLIC,
                content: '{% assign sum = 0 %}{% for t in time_entries %}{% assign sum = sum | plus: t.hours %}{% endfor %}' \
@@ -66,7 +88,7 @@ settings = ->(query) { { 'report_template_id' => report.id, 'query_id' => query.
   tab.update_block_settings('report_by_spent_time', settings.call(query))
   tab.save!
 end
-[admin, reader, timer, mixed].each do |user|
+[admin, reader, timer, mixed, outsider].each do |user|
   user.update_column(:language, ENV.fetch('WALK_LANGUAGE', 'en'))
   pref = user.pref
   pref.my_page_layout = { 'left' => %w[report_by_spent_time], 'right' => %w[issuesassignedtome timelog] }

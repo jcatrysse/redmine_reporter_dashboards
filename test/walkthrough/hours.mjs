@@ -11,7 +11,9 @@
 //   -noquery  My page: the same block without a query counts the same
 //   -harbour  Harbour » Project dashboard: the same comparison, subproject included
 //   -fleet    Fleet » Project dashboard: the same comparison
-// and on each page the sentence above the report that says whose hours these are, or none.
+// With WALK_NON_MEMBER=all, own or off (what Non member sees of the hours of a public project)
+// only My page is walked: for outsider, who is a member of nothing, and for reader and timer.
+// On each page the sentence above the report that says whose hours these are, or none.
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +27,12 @@ const TIME = 'report_by_spent_time';
 
 // Who, and what the sentence above the report tells them on each page: that the hours are
 // theirs only, that they are in this one project, that they are mixed, or nothing.
+const NON_MEMBER = process.env.WALK_NON_MEMBER || '';
 const USERS = {
+  all: { outsider: { my: null }, reader: { my: null }, timer: { my: 'mixed' } },
+  own: { outsider: { my: 'own' }, reader: { my: 'mixed' }, timer: { my: 'own' } },
+  off: { outsider: { my: 'refused' }, reader: { my: null }, timer: { my: 'own' } }
+}[NON_MEMBER] || {
   admin: { my: null, harbour: null, fleet: null },
   reader: { my: null, harbour: null, fleet: null },
   timer: { my: 'own', harbour: 'own', fleet: 'project' },
@@ -118,9 +125,15 @@ async function run(browser, width) {
     await step(`${user}-my`, `${user}, My page`, async check => {
       await t.login(user);
       await menuLink(t, 'my-page');
+      if (told.my === 'refused') {
+        const box = t.page.locator(`#block-${TIME}`);
+        check('the empty block and no report', await box.locator('p.nodata').count() === 1 && !(await box.locator('iframe, p.warning').count()), await box.innerText());
+        await t.shot(`${user}-my`, `${user}, My page: no permission to see spent time`);
+        return;
+      }
       own = await compare(`${user}-my`, `${user}, My page`, t.page.locator(`#block-${TIME}`), told.my, check);
     });
-    await step(`${user}-noquery`, `${user}, My page, no query`, async check => {
+    if (own) await step(`${user}-noquery`, `${user}, My page, no query`, async check => {
       await menuLink(t, 'my-page');
       const box = t.page.locator(`#block-${TIME}`);
       await box.locator('.contextual a.icon-settings').click();
@@ -133,7 +146,7 @@ async function run(browser, width) {
       check('the same without a query', seen.entries === own.entries && seen.hours === own.hours && seen.told === own.told, [seen, own]);
       await t.shot(`${user}-noquery`, `${user}, My page, no query`);
     });
-    for (const [key, name] of Object.entries(PROJECTS)) {
+    for (const [key, name] of Object.entries(NON_MEMBER ? {} : PROJECTS)) {
       await step(`${user}-${key}`, `${user}, ${name}`, async check => {
         await menuLink(t, 'projects');
         await t.page.locator('#content a', { hasText: name }).first().click();

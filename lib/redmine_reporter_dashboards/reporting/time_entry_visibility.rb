@@ -111,9 +111,9 @@ module RedmineReporterDashboards
       #   :all    every project this actor may see hours in shows them ALL of them
       #   :own    at least one narrows to their own — `all_hours_in_any?` says whether
       #           the report is a mix
-      #   :none   no membership grants `view_time_entries` anywhere
+      #   :none   no role grants `view_time_entries` anywhere, the built-in one included
       #
-      # DERIVED FROM MEMBERSHIPS, NOT FROM A QUERY OVER THE RESULT SET. Asking which
+      # DERIVED FROM ROLES, NOT FROM A QUERY OVER THE RESULT SET. Asking which
       # projects actually contributed rows would be a query per render on a page that
       # already runs one widget per box, and it would answer differently for two people
       # looking at the same report. A role the actor holds is a fact about the actor.
@@ -133,20 +133,23 @@ module RedmineReporterDashboards
       # administrator every entry, so any narrowing notice shown to them would be false.
       #
       # THE RULE ITSELF IS `state_over`'s, below. This method only decides WHICH projects to
-      # ask about, which for a surface with no project is "the ones this actor is a member
-      # of". The two used to be one method, and then T-52 needed the same rule over a
-      # BOUNDED set and grew a second copy of it in `WidgetReport` that got `:none` wrong.
+      # ask about, which for a surface with no project is every one core lets this actor see
+      # spent time in. It was "the ones this actor is a member of", and somebody who sees the
+      # hours of public projects as a non-member was told that their report is empty.
+      #
+      # The two methods used to be one, and then T-52 needed the same rule over a BOUNDED set
+      # and grew a second copy of it in `WidgetReport` that got `:none` wrong.
       def state_across_projects(user)
         return :none if user.nil?
         return :all if user.respond_to?(:admin?) && user.admin?
-        return :none unless user.respond_to?(:memberships)
+        return :none unless user.respond_to?(:roles_for_project)
 
-        state_over(user, user.projects)
+        state_over(user, ::Project.where(::Project.allowed_to_condition(user, :view_time_entries)))
       end
 
       # T-51/T-52 — THE SAME QUESTION OVER A GIVEN SET OF PROJECTS.
       #
-      # `state_across_projects` asks it about the actor's memberships, because my-page has
+      # `state_across_projects` asks it about every project in reach, because my-page has
       # nothing narrower to ask about. A BOUNDED report does: `ReportScope` knows exactly
       # which project ids the rows can come from, and a notice about any other set is the
       # §Findings S-14 defect wearing a different hat.

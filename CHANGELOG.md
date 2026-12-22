@@ -16,6 +16,13 @@ template that can cover spent time.
   say that you see only your own hours, a spent-time widget without a project ran four queries
   per project. Which hours you see, and when the sentence is shown, did not change.
 
+### Public projects count for the sentence above a spent-time report (2026-12-22)
+
+- **Somebody who is a member of no project, and sees the hours of public projects as a non
+  member, is no longer told that the report is empty.** The other way round, somebody who sees
+  all hours in their own projects and only their own in a public one now reads that the report
+  is a mix.
+
 ### Own hours are no longer called a mix (2026-12-22)
 
 - **Whoever sees only their own spent time in every project of a report reads that the report
