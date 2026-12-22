@@ -200,6 +200,15 @@ class ReporterDashboardsAdminOverviewControllerTest < ActionController::TestCase
     assert_includes sprite, %(id="icon--#{item.icon}")
   end
 
+  # The classes of core's own entries: `a.icon` is what gives the icon the colour of a link.
+  def test_the_admin_menu_entry_has_the_icon_classes_of_the_entries_of_core
+    as_admin
+    get :index
+
+    assert_select '#admin-menu a.icon.icon-plugins svg', 1
+    assert_select '#admin-menu a.icon.icon-summary.reporter-dashboards-admin-overview svg', 1
+  end
+
   # ------------------------------------------------------------------ the four lists
 
   def test_the_admin_sees_all_four_lists_across_projects

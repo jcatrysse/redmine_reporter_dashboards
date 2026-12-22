@@ -139,10 +139,11 @@ Redmine::Plugin.register :redmine_reporter_dashboards do
   # Build G (Jan, 2026-12-13): Administration -> Reports, the plugin's templates, schedules,
   # sent mail and share links across every project, on one page. Registered first so it sits
   # above the preflight it belongs with. `summary`, from the same sprite, is a line icon
-  # like `stats` and is not used by any other administration entry.
+  # like `stats` and is not used by any other administration entry. The `html` class is what
+  # core's own entries have: without it the icon is dark instead of the colour of a link.
   menu :admin_menu, :reporter_dashboards_admin_overview,
        { controller: 'reporter_dashboards/admin_overview', action: 'index' },
-       caption: :label_reporter_admin_overview, icon: 'summary'
+       caption: :label_reporter_admin_overview, icon: 'summary', html: { class: 'icon icon-summary' }
   # Round 4, point 5: the preflight has no menu item any more. Its last result and "Check
   # again" are on the plugin settings' PDF tab; the rake task stays, as the deploy check.
 

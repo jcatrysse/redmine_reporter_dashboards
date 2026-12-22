@@ -23,6 +23,10 @@ template that can cover spent time.
 - **Administration » Reports shows the same shields** in its *Trusted* column, with the date or
   "Not in force" beside them.
 
+### The Reports icon in the administration menu has the colour of the others (2026-12-22)
+
+- It was dark where the other icons have the colour of a link.
+
 ### A spent-time widget over all projects is faster (2026-12-22)
 
 - **The number of queries no longer grows with the number of projects.** To decide whether to
