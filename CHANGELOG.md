@@ -10,6 +10,19 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### A shield instead of a line above a trusted report (2026-12-22)
+
+- **A report that runs with your rights has a small green shield in its heading**, and one
+  whose trust is not in force a red shield with a warning sign. Each was a line of text across
+  the whole width above every report. Point at the shield, tap it or reach it with the Tab key
+  to read the same text; a screen reader reads it too.
+- **The red shield is the link to the template** for whoever may trust it again. On a touch
+  screen the first tap shows the text and the second opens the template.
+- An administrator keeps the bar with **Run with my rights**; the green shield takes its place
+  once the report runs.
+- **Administration » Reports shows the same shields** in its *Trusted* column, with the date or
+  "Not in force" beside them.
+
 ### A spent-time widget over all projects is faster (2026-12-22)
 
 - **The number of queries no longer grows with the number of projects.** To decide whether to
@@ -111,11 +124,11 @@ template that can cover spent time.
   warns what it means. Administrators trust any template, project members with the new
   permission *Trust report templates* the templates of their own project. Any saved change or
   a move removes the trust unless the person who may trust confirms the changes; history,
-  a Trusted column and filter in Administration » Reports, and a label for readers show who
+  a Trusted column and filter in Administration » Reports, and a shield for readers show who
   trusted what. Administrators choose per page visit to run a trusted report with their
   rights. Anonymous readers, share links, mail, schedules and PDF are unchanged. Migration 014
   adds the trust columns and history table and reverses with the others.
-- **A trusted template that is shown untrusted says why**, in one line above the report:
+- **A trusted template that is shown untrusted says why**, in the shield in its heading:
   changed after it was trusted, its truster may no longer trust, or it loads a script or SVG
   without a pin. This Redmine's own images, stylesheets and fonts no longer need a pin.
 

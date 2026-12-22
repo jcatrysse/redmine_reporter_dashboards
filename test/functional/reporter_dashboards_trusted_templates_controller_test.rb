@@ -139,7 +139,7 @@ class ReporterDashboardsTrustedTemplatesControllerTest < ActionController::TestC
     with_trust { get :show, params: ids }
     assert_equal UNTRUSTED, frame['sandbox']
     assert_select '.reporter-trusted-report', 0
-    assert_select '.reporter-untrusted-report .reporter-trusted-notice', text: lapse_line(:truster, @manager.name)
+    assert_shield lapse_line(:truster, @manager.name)
 
     login_as(@admin)
     with_trust do
@@ -198,7 +198,17 @@ class ReporterDashboardsTrustedTemplatesControllerTest < ActionController::TestC
 
   # ------------------------------------------------------------------ the frame a reader gets
 
-  def test_a_reader_gets_a_trusted_template_in_the_trusted_frame_with_the_label
+  # The one shield, in the line that says the page is an interface: the whole text is its
+  # tooltip and its accessible name.
+  def assert_shield(text, link: false)
+    assert_select '#reporter-template-interface .reporter-trust-shield', 1 do |shields|
+      assert_equal [text, text], [shields.first['title'], shields.first['aria-label']]
+      assert_equal link ? 'a' : 'span', shields.first.name
+    end
+    assert_select '.reporter-trust-shield', 1
+  end
+
+  def test_a_reader_gets_a_trusted_template_in_the_trusted_frame_with_the_shield
     @template.trust!(@admin)
     login_as(@developer)
     with_trust { get :show, params: ids }
@@ -208,9 +218,9 @@ class ReporterDashboardsTrustedTemplatesControllerTest < ActionController::TestC
     assert_equal @template.reload.trusted_digest, frame['data-rrd-trust']
     assert_includes frame['srcdoc'], "connect-src 'self'"
     assert_includes frame['srcdoc'], "form-action 'self'"
-    assert_select '.reporter-trusted-report p.reporter-trusted-notice em.info',
-                  text: l(:text_reporter_trusted_template, name: @admin.name,
-                                                           date: format_date(@template.reload.trusted_at))
+    assert_shield l(:text_reporter_trusted_template, name: @admin.name,
+                                                     date: format_date(@template.reload.trusted_at))
+    assert_select '.reporter-trusted-notice', 0
     assert_select 'button.reporter-trusted-run', 0
   end
 
@@ -224,6 +234,7 @@ class ReporterDashboardsTrustedTemplatesControllerTest < ActionController::TestC
     assert_equal Trust::SANDBOX, frame['data-rrd-trusted-sandbox']
     assert_includes frame['data-rrd-trusted-srcdoc'], "connect-src 'self'"
     assert_select 'p.warning.reporter-trusted-notice button.reporter-trusted-run', text: l(:button_reporter_trusted_run)
+    assert_select '.reporter-trust-shield:not([hidden])', 0
   end
 
   # The rule "never allow-same-origin" still holds for every untrusted path.
@@ -274,8 +285,7 @@ class ReporterDashboardsTrustedTemplatesControllerTest < ActionController::TestC
     with_trust { get :show, params: ids }
 
     assert_equal UNTRUSTED, frame['sandbox']
-    assert_select '.reporter-untrusted-report p.reporter-trusted-notice em.info', text: lapse_line(:changed)
-    assert_select '.reporter-untrusted-report a', 0
+    assert_shield lapse_line(:changed)
   end
 
   # The name is the truster's own text, and stays text.
@@ -286,39 +296,37 @@ class ReporterDashboardsTrustedTemplatesControllerTest < ActionController::TestC
     login_as(@developer)
     with_trust { get :show, params: ids }
 
-    assert_select '.reporter-untrusted-report p.reporter-trusted-notice em.info',
-                  text: lapse_line(:truster, @manager.reload.name)
-    assert_select '.reporter-untrusted-report b', 0
+    assert_shield lapse_line(:truster, @manager.reload.name)
+    assert_select '#reporter-template-interface b', 0
   end
 
-  # On the template's own page the Trust button is at hand; the line does not link to it.
-  def test_on_the_template_page_itself_the_line_has_no_link
+  # On the template's own page the Trust button is at hand; the shield does not link to it.
+  def test_on_the_template_page_itself_the_shield_has_no_link
     @template.trust!(@admin)
     @template.update_column(:content, '<p id="body">changed</p>')
     login_as(@admin)
     with_trust { get :show, params: ids }
 
-    assert_select '.reporter-untrusted-report p.reporter-trusted-notice em.info', text: lapse_line(:changed)
-    assert_select '.reporter-untrusted-report a', 0
+    assert_shield lapse_line(:changed)
   end
 
-  def test_no_line_with_the_setting_off_for_a_never_trusted_template_or_while_trusted
+  def test_no_shield_with_the_setting_off_or_for_a_never_trusted_template
     @template.update_column(:content, '<p id="body">changed</p>')
     login_as(@developer)
     with_trust { get :show, params: ids }
-    assert_select '.reporter-trusted-notice', 0
+    assert_select '.reporter-trust-shield', 0
 
     @template.trust!(@admin)
     with_trust { get :show, params: ids }
-    assert_select '.reporter-untrusted-report', 0
-    assert_select '.reporter-trusted-report .reporter-trusted-notice', 1
+    assert_select '.reporter-trust-shield.icon-ok', 1
+    assert_select '.reporter-trust-shield.icon-error', 0
 
     @template.update_column(:content, '<p id="body">changed again</p>')
     get :show, params: ids
-    assert_select '.reporter-trusted-notice', 0
+    assert_select '.reporter-trust-shield', 0
   end
 
-  def test_no_line_for_an_anonymous_reader
+  def test_no_shield_for_an_anonymous_reader
     Role.anonymous.add_permission!(:view_issues, :view_reporter_dashboards_reports)
     @template.trust!(@admin)
     @template.update_column(:content, '<p id="body">changed</p>')
@@ -328,7 +336,7 @@ class ReporterDashboardsTrustedTemplatesControllerTest < ActionController::TestC
 
     assert_response :success
     assert_equal UNTRUSTED, frame['sandbox']
-    assert_select '.reporter-trusted-notice', 0
+    assert_select '.reporter-trust-shield', 0
   end
 
   # ------------------------------------------------------------------ the editor

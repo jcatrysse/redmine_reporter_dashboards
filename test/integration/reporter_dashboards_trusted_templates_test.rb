@@ -36,6 +36,17 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
     User.current = nil
   end
 
+  # The shield says its whole text in the tooltip and to a screen reader.
+  def assert_shield(selector, text, count: 1)
+    assert_select "#{selector} .reporter-trust-shield", count do
+      assert_select '[title=?][aria-label=?]', text, text, count
+    end
+  end
+
+  def trusted_text(template = @template)
+    l(:text_reporter_trusted_template, name: @admin.name, date: format_date(template.reload.trusted_at))
+  end
+
   def frame_in(selector)
     css_select("#{selector} iframe.reporter-report-frame").first
   end
@@ -51,7 +62,9 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
     assert_response :success
     frame = frame_in("#reporter-block-#{BLOCK}")
     assert_equal Trust::SANDBOX, frame['sandbox']
-    assert_select "#reporter-block-#{BLOCK} .reporter-trusted-notice em.info"
+    assert_shield "#reporter-block-#{BLOCK} h3", trusted_text
+    assert_select "#reporter-block-#{BLOCK} h3 span.icon-ok[role=img][tabindex='0']:not([hidden]) use[href$='#icon--shield-check']"
+    assert_select '.reporter-trusted-notice', 0
   end
 
   def test_a_my_page_block_runs_a_trusted_template_trusted
@@ -64,6 +77,25 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
 
     assert_response :success
     assert_equal Trust::SANDBOX, frame_in("#block-#{BLOCK}")['sandbox']
+    assert_shield "#block-#{BLOCK} h3", trusted_text
+    assert_select '.reporter-trusted-notice', 0
+  end
+
+  # The bar with the button stays; the shield is there for the script to show after the run.
+  def test_an_administrator_keeps_the_bar_and_gets_a_hidden_shield
+    pref = @admin.pref
+    pref.my_page_layout = { 'left' => [BLOCK], 'right' => [] }
+    pref.my_page_settings = { BLOCK => { report_template_id: @template.id } }
+    pref.save!
+    log_user('admin', 'admin')
+    with_settings(plugin_redmine_reporter_dashboards: @settings) { get '/my/page' }
+
+    offer = l(:text_reporter_trusted_template_offer, name: @admin.name, date: format_date(@template.reload.trusted_at))
+    assert_select "#block-#{BLOCK} .reporter-trusted-report p.warning.reporter-trusted-notice",
+                  text: "#{offer} #{l(:button_reporter_trusted_run)}"
+    assert_select '.reporter-trusted-notice button.reporter-trusted-run', 1
+    assert_shield "#block-#{BLOCK} h3", trusted_text
+    assert_select '.reporter-trust-shield[hidden]', 1
   end
 
   def test_the_my_page_block_is_untrusted_with_the_setting_off
@@ -75,12 +107,13 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
     get '/my/page'
 
     assert_equal RedmineReporterDashboards::ReportFrame::SANDBOX, frame_in("#block-#{BLOCK}")['sandbox']
-    assert_select '.reporter-trusted-notice', 0
+    assert_select '.reporter-trusted-notice, .reporter-trust-shield', 0
   end
 
   # ------------------------------------------------------------------ Administration
 
-  # A reader who may trust the template gets a way to it from the line; one who may not, none.
+  # For a reader who may trust the template the shield is the way to it; for one who may not,
+  # it only says why.
   def test_a_project_dashboard_block_says_why_and_links_only_whoever_may_trust
     Role.find(1).add_permission!(Trust::PERMISSION)
     Role.find(2).add_permission!(:view_issues, :view_reporter_project_page, :view_reporter_dashboards_reports)
@@ -88,23 +121,24 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
                                      settings: { BLOCK => { 'report_template_id' => @template.id } })
     @template.update_column(:content, '<p>changed</p>')
     reason = l(:text_reporter_trust_not_running, reason: l(:text_reporter_trust_lapse_changed))
-    line = "#reporter-block-#{BLOCK} .reporter-untrusted-report p.reporter-trusted-notice em.info"
+    heading = "#reporter-block-#{BLOCK} h3"
 
     log_user('jsmith', 'jsmith')
     with_settings(plugin_redmine_reporter_dashboards: @settings) do
       get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
     end
-    assert_select line, text: "#{reason} #{l(:label_reporter_trust_lapse_open)}"
-    assert_select "#{line} a[href=?]", "/projects/#{@project.identifier}/reporter/templates/#{@template.id}",
-                  text: l(:label_reporter_trust_lapse_open)
+    assert_shield heading, "#{reason} #{l(:label_reporter_trust_lapse_open)}"
+    assert_select "#{heading} a.icon-error.reporter-trust-shield[href=?]",
+                  "/projects/#{@project.identifier}/reporter/templates/#{@template.id}"
 
     reset!
     log_user('dlopper', 'foo')
     with_settings(plugin_redmine_reporter_dashboards: @settings) do
       get "/projects/#{@project.identifier}/reporter", params: { tab: tab.id }
     end
-    assert_select line, text: reason
-    assert_select "#{line} a", 0
+    assert_shield heading, reason
+    assert_select "#{heading} span.icon-error.reporter-trust-shield[role=img][tabindex='0']", 1
+    assert_select "#{heading} a.reporter-trust-shield", 0
   end
 
   def test_a_my_page_block_of_a_global_template_links_an_administrator_to_its_editor
@@ -121,7 +155,7 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
     with_settings(plugin_redmine_reporter_dashboards: @settings) { get '/my/page' }
 
     assert_response :success
-    assert_select "#block-#{BLOCK} .reporter-untrusted-report p.reporter-trusted-notice a[href=?]",
+    assert_select "#block-#{BLOCK} h3 a.reporter-trust-shield[href=?]",
                   "/admin/reporter_dashboards/templates/#{global.id}/edit"
   end
 
@@ -130,7 +164,7 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
     log_user('admin', 'admin')
     with_settings(plugin_redmine_reporter_dashboards: @settings) do
       get '/admin/reporter_dashboards', params: { tab: 'templates' }
-      assert_select "#reporter-admin-template-#{@template.id} td.reporter-template-trusted span.icon-checked"
+      assert_select "#reporter-admin-template-#{@template.id} td.reporter-template-trusted span.icon-ok.reporter-trust-shield"
       assert_select "#reporter-admin-template-#{other.id} td.reporter-template-trusted", text: ''
 
       get '/admin/reporter_dashboards', params: { tab: 'templates', trusted: 1 }
@@ -144,9 +178,10 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
     assert_equal 'revoked', @template.trust_events.first.action
   end
 
-  # The Trusted cell (Jan, 2026-12-20): core's check and the date on one line, who, when and
-  # which saved version in the title; no link, and Revoke trust is not in the row.
-  def test_the_trusted_cell_of_a_trust_in_force_is_a_check_and_the_date
+  # The Trusted cell (Jan, 2026-12-22): the shield of a report's heading and the date on one
+  # line, who, when and which saved version in its tooltip and its accessible name; no link,
+  # and Revoke trust is not in the row.
+  def test_the_trusted_cell_of_a_trust_in_force_is_the_green_shield_and_the_date
     RedmineReporterDashboards::TemplateVersion.create!(template_id: @template.id, content: @template.content)
     travel_to(Time.utc(2026, 12, 20, 9, 52)) { @template.trust!(@admin) }
     @admin.pref.update!(time_zone: 'Etc/UTC')
@@ -157,25 +192,26 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
     end
 
     row = "#reporter-admin-template-#{@template.id}"
-    assert_select "#{row} td.reporter-template-trusted span.icon.icon-checked[title=?]",
-                  'Trusted by Redmine Admin on 2026-12-20 09:52, version 1', text: '2026-12-20'
-    assert_select "#{row} td.reporter-template-trusted svg use[href$='#icon--checked']"
+    assert_select "#{row} td.reporter-template-trusted", text: '2026-12-20'
+    assert_shield "#{row} td.reporter-template-trusted", 'Trusted by Redmine Admin on 2026-12-20 09:52, version 1'
+    assert_select "#{row} span.icon-ok.reporter-trust-shield svg use[href$='#icon--shield-check']", 1
     assert_select "#{row} td.reporter-template-trusted a", 0
     assert_select "#{row} a[href*='revoke_trust']", 0
     assert_select '#content .warning', 0
   end
 
-  def test_the_trusted_cell_says_not_in_force_and_why_in_its_title
+  def test_the_trusted_cell_says_not_in_force_and_why_in_the_red_shield
     @template.update_column(:content, '<p>changed</p>')
     log_user('admin', 'admin')
     with_settings(plugin_redmine_reporter_dashboards: @settings) do
       get '/admin/reporter_dashboards', params: { tab: 'templates' }
     end
 
-    assert_select "#reporter-admin-template-#{@template.id} td.reporter-template-trusted " \
-                  'span.icon.icon-warning[title=?]',
-                  'Not running as trusted: the template, its asset settings or this ' \
-                  "Redmine's address changed after it was trusted.", text: 'Not in force'
+    cell = "#reporter-admin-template-#{@template.id} td.reporter-template-trusted"
+    assert_select cell, text: 'Not in force'
+    assert_shield cell, 'Not running as trusted: the template, its asset settings or this ' \
+                        "Redmine's address changed after it was trusted."
+    assert_select "#{cell} span.icon-error.reporter-trust-shield", 1
     assert_select '#content .warning', 0
   end
 
@@ -188,7 +224,7 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
       get '/admin/reporter_dashboards', params: { tab: 'templates' }
     end
 
-    assert_select "#reporter-admin-template-#{@template.id} td.reporter-template-trusted span.icon-warning[title=?]",
+    assert_shield "#reporter-admin-template-#{@template.id} td.reporter-template-trusted",
                   'Not running as trusted: John Smith, who trusted it, may no longer trust templates.'
   end
 
@@ -201,8 +237,9 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
       get '/admin/reporter_dashboards', params: { tab: 'templates' }
     end
 
-    assert_select "#reporter-admin-template-#{@template.id} td.reporter-template-trusted span.icon-warning",
-                  text: 'Not in force'
+    cell = "#reporter-admin-template-#{@template.id} td.reporter-template-trusted"
+    assert_select cell, text: 'Not in force'
+    assert_select "#{cell} span.icon-error.reporter-trust-shield", 1
   end
 
   # Revoke trust moved from the row to its context menu: one template, with a recorded trust.
@@ -351,19 +388,28 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
 
   # Share links, mail, schedules and PDF have no reader session: they serve stored bytes or
   # a PDF and build no screen frame. What keeps it so is that only the three screen surfaces
-  # ask `Trust.frame_mode` or `Trust.lapse`; a fourth caller is the review moment this
-  # inventory forces.
+  # ask `Trust.frame_mode` or `Trust.lapse`, or draw the shields (`ReportFrame.trust_shields`,
+  # which asks both); a fourth caller is the review moment this inventory forces.
   def test_only_the_three_screen_surfaces_ask_for_a_trusted_frame
-    root = Redmine::Plugin.find(:redmine_reporter_dashboards).directory
-    callers = Dir[File.join(root, '{app,lib}', '**', '*.{rb,erb}')].select do |path|
-      File.read(path).include?('Trust.frame_mode(') || File.read(path).include?('Trust.lapse(')
-    end
     assert_equal %w[app/helpers/reporter_dashboards/templates_helper.rb
-                    app/views/reporter_dashboards/widgets/_my_report.html.erb],
-                 callers.map { |path| path.delete_prefix("#{root}/") }.sort
+                    app/views/reporter_dashboards/widgets/_my_report.html.erb
+                    lib/redmine_reporter_dashboards/report_frame.rb],
+                 callers_of('Trust.frame_mode(', 'Trust.lapse(')
+    assert_equal %w[app/views/reporter_dashboards/templates/show.html.erb
+                    app/views/reporter_dashboards/widgets/_my_report.html.erb
+                    app/views/reporter_project_pages/_report.html.erb],
+                 callers_of('ReportFrame.trust_shields(')
   end
 
   private
+
+  def callers_of(*calls)
+    root = Redmine::Plugin.find(:redmine_reporter_dashboards).directory
+    paths = Dir[File.join(root, '{app,lib}', '**', '*.{rb,erb}')].select do |path|
+      File.read(path).match?(Regexp.union(calls))
+    end
+    paths.map { |path| path.delete_prefix("#{root}/") }.sort
+  end
 
   # The name/value pairs a browser posts for this form when nothing in it was touched.
   def untouched_fields(form)

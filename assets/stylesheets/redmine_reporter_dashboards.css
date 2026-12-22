@@ -182,6 +182,7 @@
 .reporter-starter-description { display: block; }
 
 /* `hidden` has to win over core's `.icon { display: inline-flex }`; the script removes it. */
+.reporter-trust-shield[hidden],
 #reporter-chart-open[hidden],
 #reporter-chart-open-wrapper[hidden] { display: none; }
 /* Right-aligned in its own row, NOT `.contextual`: that floats, and a floated sibling shrinks the

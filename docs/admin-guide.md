@@ -280,8 +280,8 @@ history** on the template's **History** page, with who, when and which saved ver
 trust but not edit does not see it. **Trust** on a template's page trusts the template as that page
 showed it: if somebody saved it in the meantime, you are asked to look again. Administration »
 Reports offers only **Revoke trust**; a global template is trusted from its editor there.
-Readers see "Trusted template: runs with your rights", with who
-trusted it and when.
+Readers see a green shield in the report's heading; its tooltip says "Trusted template: runs with
+your rights", with who trusted it and when.
 
 **Administrators** first get the locked frame and a **Run with my rights** button above the
 report ("Shown here without your rights"). It runs that one report trusted for this page visit
@@ -339,11 +339,12 @@ it. Before you switch this on, know what that means:
   shown untrusted. Attachments and the plugin's own files are read from disk, not fetched,
   and need nothing: a script in an attachment the template loads runs with the trust, so
   look at it before you trust the template.
-- When a trust is recorded but not in force, a line above the report tells a logged-in reader
-  why: the template, its asset settings or this Redmine's address changed without a save that
-  removed the trust, whoever trusted it may no longer trust, or it loads a file without a pin.
-  Whoever may trust the template also gets a link to it. After a save removed the trust, or
-  with the setting off, there is no such line.
+- When a trust is recorded but not in force, a red shield in the report's heading (on the
+  template's own page, under the title) tells a logged-in reader why, in its tooltip: the
+  template, its asset settings or this Redmine's address changed without a save that removed
+  the trust, whoever trusted it may no longer trust, or it loads a file without a pin. For
+  whoever may trust the template the shield is a link to it. After a save removed the trust, or
+  with the setting off, there is no shield.
 - A trust is in force only while whoever gave it may still trust: a locked account, or a role
   that lost *Trust report templates*, leaves the trust recorded but not in force. So does
   closing the project of a template a project member trusted, because Redmine grants no

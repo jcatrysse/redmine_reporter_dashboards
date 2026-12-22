@@ -379,6 +379,35 @@ other.example.org")) do
     end
   end
 
+  # ------------------------------------------------------------------ the shields in the heading
+
+  def shields(user, *sections)
+    context = ApplicationController.new.tap { |c| c.request = ActionDispatch::TestRequest.create }.view_context
+    html = on { RedmineReporterDashboards::ReportFrame.trust_shields(context, @template, user, sections) }
+    Nokogiri::HTML5.fragment(html).css('.reporter-trust-shield')
+  end
+
+  # One heading for all frames of a report: one shield per state, not one per frame.
+  def test_a_report_of_many_frames_has_one_shield_per_state
+    @template.trust!(@admin)
+    assert_empty shields(@developer)
+    assert_equal ['icon-only icon-ok reporter-trust-shield'],
+                 shields(@developer, bound, bound, bound).pluck('class')
+
+    mixed = shields(@developer, bound, unpinned('/a.js'), bound, unpinned('/b.js'))
+    assert_equal ['icon-only icon-ok reporter-trust-shield', 'icon-only icon-error reporter-trust-shield'],
+                 mixed.pluck('class')
+    assert_match(%r{/a\.js}, mixed.last['title'])
+  end
+
+  def test_the_text_of_a_shield_is_escaped
+    @template.trust!(@admin)
+    shield = shields(@developer, unpinned('/a.js"><b>x</b>')).first
+    assert_includes shield['title'], '/a.js"><b>x</b>'
+    assert_equal shield['title'], shield['aria-label']
+    assert_empty shield.css('b')
+  end
+
   def test_deleting_the_template_deletes_its_trust_history
     @template.trust!(@admin)
     @template.destroy

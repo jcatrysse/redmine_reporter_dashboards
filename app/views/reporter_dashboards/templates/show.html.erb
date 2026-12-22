@@ -118,7 +118,14 @@
           reporter_template_heading_name(@template) %>
 
 <% if @template.interface? %>
-  <p id="reporter-template-interface"><em class="info"><%= l(:text_reporter_template_interface) %></em></p>
+  <p id="reporter-template-interface">
+    <em class="info">
+      <% unless @diagnostic %>
+        <%= RedmineReporterDashboards::ReportFrame.trust_shields(self, @template, User.current, @outcome.sections) %>
+      <% end %>
+      <%= l(:text_reporter_template_interface) %>
+    </em>
+  </p>
 <% end %>
 
 <%= render partial: 'report_selection', locals: { template: @template } %>

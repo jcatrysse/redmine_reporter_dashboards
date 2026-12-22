@@ -32,20 +32,21 @@ module ReporterDashboards
       l(key)
     end
 
-    # Trusted templates: the Trusted cell of Administration » Reports, one line in core's own
-    # icons (Jan, 2026-12-20). A trust in force is a check and the date, with who, when and
-    # which saved version in its title; one that no longer matches the template or is no
-    # longer in force is a small warning, with the reason in its title as a dashboard gives
-    # it; nothing for a template that was never trusted.
+    # Trusted templates: the Trusted cell of Administration » Reports, one line with the shield
+    # of a report's heading (Jan, 2026-12-22). A trust in force is the green one and the date,
+    # with who, when and which saved version in its tooltip; one that no longer matches the
+    # template or is no longer in force is the red one, with the reason in its tooltip as a
+    # dashboard gives it; nothing for a template that was never trusted.
     def reporter_template_trust_cell(template)
       return '' unless template.interface?
-      unless template.trust_in_force?
-        return content_tag(:span, sprite_icon('warning', l(:label_reporter_template_trust_lapsed)),
-                           class: 'icon icon-warning', title: reporter_template_trust_lapse_text(template))
-      end
 
-      content_tag(:span, sprite_icon('checked', format_date(User.current.time_to_date(template.trusted_at))),
-                  class: 'icon icon-checked', title: reporter_template_trusted_text(template))
+      state, text, label =
+        if template.trust_in_force?
+          [:in_force, reporter_template_trusted_text(template), format_date(User.current.time_to_date(template.trusted_at))]
+        else
+          [:lapsed, reporter_template_trust_lapse_text(template), l(:label_reporter_template_trust_lapsed)]
+        end
+      safe_join([::RedmineReporterDashboards::ReportFrame.shield(self, state, text), label], ' ')
     end
 
     def reporter_template_trusted_text(template)
@@ -368,16 +369,13 @@ module ReporterDashboards
                               state: nil)
       # `request:` gives the frame its font directory's origin (UX decision 2c) and Redmine's
       # root path for the link bridge (build A); see `ReportFrame.frame`.
-      lapse = (::RedmineReporterDashboards::Trust.lapse(template, User.current, section) if template)
       ::RedmineReporterDashboards::ReportFrame.frame(
         section.body, title: l(:label_reporter_report_frame), css_class: css_class,
                       request: request, refresh: refresh, context_menu: context_menu,
                       refused: l(:text_reporter_link_refused),
                       identity: (::RedmineReporterDashboards::ReportFrame.identity(template, section, place: place) if template),
                       state: state, template: template,
-                      trust: (::RedmineReporterDashboards::Trust.frame_mode(template, User.current, section) if template),
-                      lapse: lapse,
-                      lapse_url: (::RedmineReporterDashboards::ReportFrame.lapse_url(self, template, lapse) if lapse)
+                      trust: (::RedmineReporterDashboards::Trust.frame_mode(template, User.current, section) if template)
       )
     end
 

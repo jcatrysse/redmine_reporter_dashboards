@@ -1039,8 +1039,8 @@ the page around it. That is why somebody other than the author decides to trust 
 
 A template runs trusted on the template's page, on the project dashboard and on My page, for a
 signed-in reader, while the setting is on and the trust is in force. Never in the editor's
-preview, and never for an anonymous reader. The reader sees "Trusted template: runs with your
-rights" above it. An **administrator** gets it untrusted, with **Run with my rights** above it,
+preview, and never for an anonymous reader. The reader sees a green shield in its heading that
+says "Trusted template: runs with your rights". An **administrator** gets it untrusted, with **Run with my rights** above it,
 which runs it trusted for that page visit only: an administrator's session can change
 everything in Redmine, so that is their choice each time.
 
@@ -1056,9 +1056,9 @@ var trusted = window.origin !== 'null';
 Write the template so it works untrusted, and do more when it is trusted. It will be shown
 untrusted: to an administrator before **Run with my rights**, and to everybody after a saved
 change removed the trust or the setting was turned off. A trust that is still recorded but not in
-force gets a line above the report saying why ("Not running as trusted: …"): the asset settings
-or this Redmine's address changed, whoever trusted it may no longer trust, or it loads a file
-without a pin.
+force gets a red shield in the report's heading that says why ("Not running as trusted: …"): the
+asset settings or this Redmine's address changed, whoever trusted it may no longer trust, or it
+loads a file without a pin.
 
 The messages to the page, `rrdOpen`, `rrdDialog`, `rrdRefresh`, `rrdContextMenu` and `rrdState`,
 work the same in both modes: the page knows a report by its frame, not by its origin. Links,
@@ -1123,7 +1123,7 @@ reader.
   Trust only changes what the browser lets the rendered page do.
 - **Scripts and stylesheets are inline**, as in every report; a library reaches the page through
   the asset settings, which put it inline. A trusted template that loads a fetched file without
-  a pin or an `integrity` attribute is shown untrusted, and the line above it names the file.
+  a pin or an `integrity` attribute is shown untrusted, and the shield in its heading names the file.
   Only images, stylesheets and fonts from this Redmine itself need neither; an SVG image always
   does.
 - **Escaping.** `| raw` in a trusted template runs what it prints with the reader's rights. Never

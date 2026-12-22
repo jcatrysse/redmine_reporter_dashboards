@@ -9,10 +9,10 @@
 //                sudo-mode line when sudo mode is off; tick, Apply, still ticked after a reload.
 //   T02 author   (edit templates, no trust) the template page: no Trust link.
 //   T03 trustpm  Settings > Reports > the template: untrusted (probe blocked); Trust: the
-//                notice, then the probe a-e as Paula (her projects, kept, popup, issue title,
+//                shield, then the probe a-e as Paula (her projects, kept, popup, issue title,
 //                the status changed from New).
-//   T04 reader   Project dashboard: the label; the probe as Rita; Open gives a popup.
-//   T05 viewer   My page (issue reset to New first): the label; Redmine refuses Vic's post
+//   T04 reader   Project dashboard: the shield; the probe as Rita; Open gives a popup.
+//   T05 viewer   My page (issue reset to New first): the shield; Redmine refuses Vic's post
 //                (status stays New) and his /issues/new lists no Trust walk.
 //   T06 admin    Project dashboard: untrusted with the bar; Run with my rights: trusted;
 //                reload: untrusted again.
@@ -20,18 +20,18 @@
 //                still trusted; History: the trust history.
 //   T08 trustpm  Edit, Save without Stays trusted: untrusted; history says why.
 //   T09 admin    Administration > Reports: no Trust in the row; from the row to the template,
-//                Trust there; Trusted column (check, date, title), Trusted only, Revoke from the
+//                Trust there; Trusted column (shield, date, tooltip), Trusted only, Revoke from the
 //                row's context menu, Trust again.
-//   T10 reader   in Dutch: the label on the dashboard.
+//   T10 reader   in Dutch: the shield on the dashboard.
 //   T12 admin    Configure > Scripts: External with cdn.jsdelivr.net, Apply. reader: the
 //                dashboard says it changed after it was trusted, no link. trustpm: the same
-//                line with Open the template; there, Trust: trusted again.
-//   T13 admin    Users > trustpm > Lock. reader: the line names Paula, no link. admin: the
-//                line with the link. (Paula is unlocked again afterwards.)
-//   T14 trustpm  Settings > Reports > Script probe > Trust: the line names the unpinned
-//                script, no link on its own page. reader, Scripts tab: the line, no link.
-//                trustpm, Scripts tab: the line and the link to the template.
-//   T11 admin    setting off: no Trust link, the reader's dashboard untrusted, no line.
+//                shield with Open the template; there, Trust: trusted again.
+//   T13 admin    Users > trustpm > Lock. reader: the shield names Paula, no link. admin: the
+//                shield with the link. (Paula is unlocked again afterwards.)
+//   T14 trustpm  Settings > Reports > Script probe > Trust: the shield names the unpinned
+//                script, no link on its own page. reader, Scripts tab: the shield, no link.
+//                trustpm, Scripts tab: the shield and the link to the template.
+//   T11 admin    setting off: no Trust link, the reader's dashboard untrusted, no shield.
 //                (Run last; T12-T14 run before it.)
 //
 // Output: <WALK_OUT>/<browser>-<width>/<step>.png, <browser>-<width>.json (records with
@@ -123,11 +123,18 @@ async function openDashboard(w, tab) {
   }
 }
 
-// The "Not running as trusted" line above a frame, and the links in it.
+// What the shield in the heading says, in its tooltip and to a screen reader.
+async function shieldText(w) {
+  const shield = w.page.locator('.reporter-trust-shield:visible').first();
+  await shield.waitFor({ timeout: 5000 });
+  return shield.getAttribute('aria-label');
+}
+
+// The "Not running as trusted" shield, and whether it is a link.
 async function lapse(w) {
-  const line = w.page.locator('.reporter-untrusted-report .reporter-trusted-notice').first();
-  if (await line.count() === 0) return { line: null, links: 0 };
-  return { line: (await line.innerText()).trim(), links: await line.locator('a').count() };
+  const shield = w.page.locator('.reporter-trust-shield.icon-error').first();
+  if (await shield.count() === 0) return { line: null, links: 0 };
+  return { line: await shield.getAttribute('aria-label'), links: await shield.evaluate(el => (el.tagName === 'A' ? 1 : 0)) };
 }
 
 function record(w, step, expect, actual) {
@@ -175,9 +182,9 @@ async function walk(browserName, width) {
     await w.page.locator('#content .contextual').getByRole('link', { name: 'Trust', exact: true }).click();
     await w.settle();
     const values = await probes(w);
-    await w.shot('T03', 'trusted: the notice and the probe as Paula');
+    await w.shot('T03', 'trusted: the shield and the probe as Paula');
     record(w, 'T03', { before: /^blocked/, notice: /runs with your rights/, flash: /trusted/, a: /Trust walk/, b: 'kept', d: /Bug #\d+/, e: /^status (?!New)/ },
-           { before, notice: await w.page.locator('.reporter-trusted-notice').first().innerText(),
+           { before, notice: await shieldText(w),
              flash: await w.page.locator('#flash_notice').innerText(), ...values });
   });
 
@@ -195,7 +202,7 @@ async function walk(browserName, width) {
     await opened.close();
     await w.shot('T04', 'dashboard block, trusted');
     record(w, 'T04', { notice: /runs with your rights/, b: 'kept', c: 'opened', popup: /\/my\/page$/, e: /^status (?!New)/ },
-           { notice: await w.page.locator('.reporter-trusted-notice').first().innerText(), ...values, c, popup: popupUrl.replace(BASE, '') });
+           { notice: await shieldText(w), ...values, c, popup: popupUrl.replace(BASE, '') });
   });
 
   await w.step('T05', 'trustviewer on My page: Redmine refuses', async () => {
@@ -206,7 +213,7 @@ async function walk(browserName, width) {
     const values = await probes(w);
     await w.shot('T05', 'My page block, trusted, refused by Redmine');
     record(w, 'T05', { notice: /runs with your rights/, a: /^(?!.*Trust walk)/, e: 'status New' },
-           { notice: await w.page.locator('.reporter-trusted-notice').first().innerText(), ...values });
+           { notice: await shieldText(w), ...values });
   });
 
   await w.step('T06', 'admin: untrusted first, then Run with my rights', async () => {
@@ -218,7 +225,7 @@ async function walk(browserName, width) {
     await w.page.getByRole('button', { name: 'Run with my rights' }).click();
     await w.page.waitForTimeout(300);
     const after = await probe(w, 'a');
-    const notice = await w.page.locator('.reporter-trusted-notice').first().innerText();
+    const notice = await shieldText(w);
     await w.shot('T06', 'after the click');
     await w.page.reload(); await w.settle();
     const reloaded = await probe(w, 'a');
@@ -241,7 +248,7 @@ async function walk(browserName, width) {
     await w.shot('T07b', 'the changes since the trusted version');
     await w.page.getByRole('button', { name: 'Save', exact: true }).click();
     await w.settle();
-    const notice = await w.page.locator('.reporter-trusted-notice').first().innerText();
+    const notice = await shieldText(w);
     await w.shot('T07c', 'saved, still trusted');
     await w.page.locator('#content .contextual').getByRole('link', { name: 'Edit', exact: true }).click();
     await w.settle();
@@ -260,7 +267,7 @@ async function walk(browserName, width) {
     await w.page.fill('#template_description', 'Changed description');
     await w.page.getByRole('button', { name: 'Save', exact: true }).click();
     await w.settle();
-    const notices = await w.page.locator('.reporter-trusted-notice').count();
+    const notices = await w.page.locator('.reporter-trusted-notice, .reporter-trust-shield').count();
     await w.shot('T08', 'saved: no longer trusted');
     await w.page.locator('#content .contextual').getByRole('link', { name: 'Edit', exact: true }).click();
     await w.settle();
@@ -282,8 +289,8 @@ async function walk(browserName, width) {
     await w.settle();
     await adminMenu(w, 'Reports');
     const trustedCell = w.page.locator('tr', { hasText: 'Pump probe' }).locator('td.reporter-template-trusted');
-    const cell = `${await trustedCell.innerText()} | ${await trustedCell.locator('span.icon-checked').getAttribute('title')}`;
-    await w.shot('T09a', 'trusted: the check and the date, who and when in the title');
+    const cell = `${(await trustedCell.innerText()).trim()} | ${await trustedCell.locator('span.reporter-trust-shield').getAttribute('title')}`;
+    await w.shot('T09a', 'trusted: the shield and the date, who and when in its tooltip');
     await w.page.getByRole('link', { name: 'Trusted only' }).click();
     await w.settle();
     const filtered = await w.page.locator('td.reporter-template-trusted').count();
@@ -314,8 +321,8 @@ async function walk(browserName, width) {
     await w.login('trustreader');
     await openProject(w);
     await menu(w, 'Projectdashboard');
-    const notice = await w.page.locator('.reporter-trusted-notice').first().innerText();
-    await w.shot('T10', 'the label in Dutch');
+    const notice = await shieldText(w);
+    await w.shot('T10', 'the shield in Dutch');
     runner("User.find_by!(login: 'trustreader').update!(language: 'en')");
     record(w, 'T10', { notice: /Vertrouwd sjabloon: draait met uw rechten/ }, { notice });
   });
@@ -338,13 +345,13 @@ async function walk(browserName, width) {
     await w.login('trustpm');
     await openDashboard(w);
     const pm = await lapse(w);
-    await w.shot('T12b', 'trustpm: the line with the link');
-    await w.page.locator('.reporter-untrusted-report .reporter-trusted-notice').getByRole('link', { name: 'Open the template' }).click();
+    await w.shot('T12b', 'trustpm: the shield with the link');
+    await w.page.locator('#content h3').getByRole('link', { name: /Open the template$/ }).click();
     await w.settle();
     const landed = await w.page.locator('#content h2').first().innerText();
     await w.page.locator('#content .contextual').getByRole('link', { name: 'Trust', exact: true }).click();
     await w.settle();
-    const notice = await w.page.locator('.reporter-trusted-notice').first().innerText();
+    const notice = await shieldText(w);
     await w.shot('T12', 'trusted again from the link');
     record(w, 'T12', { reader: /^Not running as trusted: the template, its asset settings or this Redmine's address changed after it was trusted\.$/,
                        readerLinks: 0, a: /^blocked/, pm: /changed after it was trusted\. Open the template$/, pmLinks: 1,
@@ -363,11 +370,11 @@ async function walk(browserName, width) {
     await w.login('trustreader');
     await openDashboard(w);
     const reader = await lapse(w);
-    await w.shot('T13b', 'reader: the line names Paula');
+    await w.shot('T13b', 'reader: the shield names Paula');
     await w.login('admin');
     await openDashboard(w);
     const admin = await lapse(w);
-    await w.shot('T13', 'admin: the line with the link');
+    await w.shot('T13', 'admin: the shield with the link');
     runner("User.find_by!(login: 'trustpm').update!(status: User::STATUS_ACTIVE)");
     record(w, 'T13', { reader: /^Not running as trusted: Paula Manager, who trusted it, may no longer trust templates\.$/,
                        readerLinks: 0, admin: /may no longer trust templates\. Open the template$/, adminLinks: 1 },
@@ -384,11 +391,11 @@ async function walk(browserName, width) {
     await w.login('trustreader');
     await openDashboard(w, 'Scripts');
     const reader = await lapse(w);
-    await w.shot('T14b', 'reader, Scripts tab: the line, no link');
+    await w.shot('T14b', 'reader, Scripts tab: the shield, no link');
     await w.login('trustpm');
     await openDashboard(w, 'Scripts');
     const pm = await lapse(w);
-    await w.shot('T14', 'trustpm, Scripts tab: the line and the link');
+    await w.shot('T14', 'trustpm, Scripts tab: the shield and the link');
     const unpinned = /^Not running as trusted: it loads https:\/\/cdn\.jsdelivr\.net\/npm\/canvas-confetti@1\.9\.3\/dist\/confetti\.browser\.min\.js without a pin to a hash or an integrity attribute\./;
     record(w, 'T14', { own: unpinned, ownLinks: 0, reader: unpinned, readerLinks: 0, pm: unpinned, pmLinks: 1 },
            { own: own.line, ownLinks: own.links, reader: reader.line, readerLinks: reader.links, pm: pm.line, pmLinks: pm.links });
@@ -409,7 +416,7 @@ async function walk(browserName, width) {
     await w.login('trustreader');
     await openProject(w);
     await menu(w, 'Project dashboard');
-    const notices = await w.page.locator('.reporter-trusted-notice').count();
+    const notices = await w.page.locator('.reporter-trusted-notice, .reporter-trust-shield').count();
     const a = await probe(w, 'a');
     await w.shot('T11', 'dashboard untrusted');
     record(w, 'T11', { trustLinks: 0, notices: 0, a: /^blocked/ }, { trustLinks, notices, a });

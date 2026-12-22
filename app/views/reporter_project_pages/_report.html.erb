@@ -88,6 +88,10 @@
                 target: '_blank', rel: 'noopener',
                 title: l(:label_reporter_export_report_pdf) %>
   <% end %>
+
+  <% if widget.outcome.ok? %>
+    <%= RedmineReporterDashboards::ReportFrame.trust_shields(self, widget.template, user, widget.outcome.sections) %>
+  <% end %>
 </h3>
 
 <% if editable %>

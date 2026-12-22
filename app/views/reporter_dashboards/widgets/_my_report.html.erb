@@ -65,6 +65,10 @@
   <% end %>
 
   (<%= widget.outcome.total_count %>)
+
+  <% if widget.outcome.ok? %>
+    <%= RedmineReporterDashboards::ReportFrame.trust_shields(self, widget.template, user, widget.outcome.sections) %>
+  <% end %>
 </h3>
 
 <div id="<%= block %>-options" style="display: none;"></div>
@@ -101,16 +105,13 @@
      ) %>
   <% rrd_state_url = (reporter_dashboards_user_state_path(block: block) if rrd_state) %>
   <% widget.outcome.sections.each do |section| %>
-    <% rrd_lapse = RedmineReporterDashboards::Trust.lapse(widget.template, user, section) %>
     <%= RedmineReporterDashboards::ReportFrame.frame(
           section.body, title: l(:label_reporter_report_frame),
           css_class: RedmineReporterDashboards::ReportFrame::WIDGET_CHROME,
           request: request, refresh: :page, context_menu: user.logged?,
           identity: RedmineReporterDashboards::ReportFrame.identity(widget.template, section, place: block),
           refused: l(:text_reporter_link_refused), state: rrd_state_url, template: widget.template,
-          trust: RedmineReporterDashboards::Trust.frame_mode(widget.template, user, section),
-          lapse: rrd_lapse,
-          lapse_url: (RedmineReporterDashboards::ReportFrame.lapse_url(self, widget.template, rrd_lapse) if rrd_lapse)) %>
+          trust: RedmineReporterDashboards::Trust.frame_mode(widget.template, user, section)) %>
   <% end %>
   <%= render partial: 'reporter_dashboards/widgets/user_state_reset',
              locals: { user: user, scope: rrd_state, url: rrd_state_url } %>

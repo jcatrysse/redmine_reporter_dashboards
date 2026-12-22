@@ -218,10 +218,11 @@ someone else.
 has been deleted, you get a message saying so rather than an empty report.
 
 **Trusted template: runs with your rights.** A template somebody trusted runs as you: it can
-read and change in Redmine what you may read and change, without asking. The line above it
-says who trusted it and when. An administrator sees "Shown here without your rights" and a **Run
-with my rights** button instead, which runs it as them until the page is reloaded. "Not running
-as trusted" above a report says why it runs locked.
+read and change in Redmine what you may read and change, without asking. It has a green shield
+in its heading; point at it, or tap it, to read who trusted it and when. An administrator sees
+"Shown here without your rights" and a **Run with my rights** button first, which runs it as them
+until the page is reloaded. A red shield with a warning sign says why a report runs locked ("Not
+running as trusted").
 
 ### Two people, two sets of numbers
 

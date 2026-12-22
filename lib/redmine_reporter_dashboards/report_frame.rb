@@ -467,7 +467,8 @@ module RedmineReporterDashboards
       # TRUSTED TEMPLATES — `trust:` is `Trust.frame_mode` for this reader and template:
       #
       #   nil     the frame above, unchanged
-      #   :run    the trusted document under `Trust::SANDBOX`, with a label saying so
+      #   :run    the trusted document under `Trust::SANDBOX`; the shield in the heading says so
+      #           (`trust_shields`)
       #   :offer  (an administrator) the untrusted frame, with a bar whose button reruns it
       #           trusted for this page visit: the trusted document and its sandbox wait in
       #           `data-rrd-trusted-srcdoc` / `data-rrd-trusted-sandbox`
@@ -475,14 +476,10 @@ module RedmineReporterDashboards
       # Both carry the digest the trust is pinned to in `data-rrd-trust`, so a refresh that
       # finds another one (or none) reloads the page rather than carry a consent over.
       #
-      # With `trust:`, the answer is the notice and the frame in one `div`, so the button
-      # finds its own frame. `template` is needed then, for who trusted it and when.
-      #
-      # `lapse:` is `Trust.lapse` for a frame that is not trusted: the line above it says why,
-      # and `lapse_url:` (`lapse_url`, for a reader who may trust) links to where it is trusted.
+      # With `:offer`, the answer is the bar and the frame in one `div`, so the button finds its
+      # own frame. `template` is needed then, for who trusted it and when.
       def frame(body, title:, css_class: PAGE_CHROME, request: nil, refresh: nil, refused: nil,
-                identity: nil, context_menu: false, state: nil, trust: nil, template: nil,
-                lapse: nil, lapse_url: nil)
+                identity: nil, context_menu: false, state: nil, trust: nil, template: nil)
         trusted = trust == :run
         attributes = {
           srcdoc: document(body, request: request, trusted: trusted),
@@ -509,35 +506,60 @@ module RedmineReporterDashboards
           attributes[:data][:rrd_trusted_sandbox] = Trust::SANDBOX
         end
         iframe = view.content_tag(:iframe, '', **attributes)
-        if lapse && !trust
-          return view.content_tag(:div, lapse_notice(lapse, lapse_url) + iframe, class: 'reporter-untrusted-report')
-        end
-        return iframe unless [:run, :offer].include?(trust) && template
+        return iframe unless trust == :offer && template
 
-        view.content_tag(:div, trust_notice(template, trust) + iframe, class: 'reporter-trusted-report')
+        view.content_tag(:div, trust_offer(template) + iframe, class: 'reporter-trusted-report')
       end
 
-      # The line above a trusted report: what it is and who trusted it, and for an
-      # administrator the button that runs it with their rights. Escaped by `content_tag`.
-      # `l` and `format_date` for the notice, which is drawn outside any view's helpers. Built
+      # `l` and `format_date` for the texts below, drawn outside any view's helpers. Built
       # on first use, so this file still loads where Redmine does not (the DB-less specs).
       def i18n
         @i18n ||= Object.new.extend(::Redmine::I18n)
       end
 
-      def trust_notice(template, trust)
-        name = template.trusted_by&.name || i18n.l(:label_user_anonymous)
-        date = template.trusted_at ? i18n.format_date(template.trusted_at) : ''
-        label = i18n.l(:text_reporter_trusted_template, name: name, date: date)
-        if trust == :offer
-          view.content_tag(:p, class: 'warning reporter-trusted-notice', data: { rrd_trusted_label: label }) do
-            view.safe_join([i18n.l(:text_reporter_trusted_template_offer, name: name, date: date), ' ',
-                            view.button_tag(i18n.l(:button_reporter_trusted_run), type: 'button',
-                                                                                  class: 'reporter-trusted-run')])
-          end
-        else
-          view.content_tag(:p, view.content_tag(:em, label, class: 'info'), class: 'reporter-trusted-notice')
+      # The bar above an administrator's untrusted frame: who trusted the template, and the
+      # button that runs it with their rights. Escaped by `content_tag`.
+      def trust_offer(template)
+        view.content_tag(:p, class: 'warning reporter-trusted-notice') do
+          view.safe_join([i18n.l(:text_reporter_trusted_template_offer, **trusted_by(template)), ' ',
+                          view.button_tag(i18n.l(:button_reporter_trusted_run), type: 'button',
+                                                                                class: 'reporter-trusted-run')])
         end
+      end
+
+      def trusted_by(template)
+        { name: template.trusted_by&.name || i18n.l(:label_user_anonymous),
+          date: template.trusted_at ? i18n.format_date(template.trusted_at) : '' }
+      end
+
+      # The shields for the heading above the frames of `sections` (Jan, 2026-12-22), one per
+      # state they are in, so nearly always one or none: green where the template runs with the
+      # reader's rights, red where its trust is not in force (of several frames that load other
+      # unpinned files, the first tells). The whole sentence is the tooltip and the accessible
+      # name. For an administrator who is offered the run the green one is there but hidden:
+      # the script shows it when a frame runs. `context` is the view.
+      def trust_shields(context, template, user, sections)
+        states = sections.filter_map { |section| Trust.lapse(template, user, section) || Trust.frame_mode(template, user, section) }
+        shields = states.uniq { |state| state.is_a?(Trust::Lapse) ? state.reason : state }.map do |state|
+          next lapse_shield(context, state, lapse_url(context, template, state)) if state.is_a?(Trust::Lapse)
+
+          shield(context, :in_force, i18n.l(:text_reporter_trusted_template, **trusted_by(template)), hidden: state == :offer)
+        end
+        context.safe_join(shields, ' ')
+      end
+
+      # The one shield, above a report and in the list of Administration » Reports: `text` is
+      # its tooltip and its accessible name. Core's own colour classes for an icon, so no theme
+      # needs a rule for it; the warning sign tells the red one (`:lapsed`) without the colour.
+      def shield(context, state, text, url: nil, hidden: false)
+        lapsed = state == :lapsed
+        icon = context.sprite_icon('shield-check')
+        icon += context.sprite_icon('warning', size: 14) if lapsed
+        attributes = { class: "icon-only #{lapsed ? 'icon-error' : 'icon-ok'} reporter-trust-shield",
+                       title: text, 'aria-label': text }
+        return context.link_to(icon, url, **attributes) if url
+
+        context.content_tag(:span, icon, **attributes, role: 'img', tabindex: 0, hidden: hidden)
       end
 
       # Where `context` (a view) sends a reader who may trust `template` to trust it again:
@@ -554,15 +576,13 @@ module RedmineReporterDashboards
         url unless context.current_page?(url)
       end
 
-      # "Not running as trusted: <reason>", in the trusted notice's own style. Escaped by
-      # `content_tag`; the detail (a name, the unpinned files) is text.
-      def lapse_notice(lapse, url)
+      # "Not running as trusted: <reason>"; a link to the template for a reader who may trust it.
+      def lapse_shield(context, lapse, url)
         reason = i18n.l(:"text_reporter_trust_lapse_#{lapse.reason}",
                         detail: lapse.detail || i18n.l(:label_user_anonymous))
-        parts = [i18n.l(:text_reporter_trust_not_running, reason: reason)]
-        parts += [' ', view.link_to(i18n.l(:label_reporter_trust_lapse_open), url)] if url
-        view.content_tag(:p, view.content_tag(:em, view.safe_join(parts), class: 'info'),
-                         class: 'reporter-trusted-notice')
+        text = i18n.l(:text_reporter_trust_not_running, reason: reason)
+        text = "#{text} #{i18n.l(:label_reporter_trust_lapse_open)}" if url
+        shield(context, :lapsed, text, url: url)
       end
 
       # The path and query of this request, or nil when it is not plainly one: a slash, no

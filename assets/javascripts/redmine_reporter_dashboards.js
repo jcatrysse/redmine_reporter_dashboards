@@ -563,7 +563,7 @@
   //   * A REFRESH THAT FINDS ANOTHER TRUST RELOADS THE PAGE. `data-rrd-trust` is the digest
   //     the trust is pinned to; when the fresh page has another one, or none where there was
   //     one, or one where there was none, an administrator's consent was given to other
-  //     content and the notice above the frame is wrong, so the page is drawn anew.
+  //     content and the shield in the heading is wrong, so the page is drawn anew.
   var TRUSTED_SRCDOC = 'data-rrd-trusted-srcdoc';
   var TRUSTED_SANDBOX = 'data-rrd-trusted-sandbox';
   var TRUST_DIGEST = 'data-rrd-trust';
@@ -581,12 +581,6 @@
     var sandbox = frame.rrdTrustedRun ? frame.getAttribute(TRUSTED_SANDBOX)
                                       : (fresh.getAttribute('sandbox') || 'allow-scripts');
     frame.setAttribute('sandbox', sandbox);
-    // No longer trusted at all: the line saying it is goes with it.
-    var wrapper = frame.parentNode;
-    if (offered === null && sandbox === 'allow-scripts' && wrapper && wrapper.className === 'reporter-trusted-report') {
-      var notice = wrapper.querySelector('.reporter-trusted-notice');
-      if (notice) { wrapper.removeChild(notice); }
-    }
   }
 
   function runTrusted(button) {
@@ -597,18 +591,37 @@
     resetDocumentState(frame);
     frame.setAttribute('sandbox', frame.getAttribute(TRUSTED_SANDBOX));
     frame.setAttribute('srcdoc', frame.getAttribute(TRUSTED_SRCDOC));
-    var notice = button.parentNode;
-    var label = document.createElement('em');
-    label.className = 'info';
-    label.textContent = notice.getAttribute('data-rrd-trusted-label') || '';
-    notice.className = 'reporter-trusted-notice';
-    notice.textContent = '';
-    notice.appendChild(label);
+    wrapper.removeChild(button.parentNode);
+    // The shield is in the heading of this frame's block, or of the template's page. A page
+    // with a frame per issue keeps the bar on each frame that does not run yet.
+    var shield = (wrapper.closest('.mypage-box') || document).querySelector('.reporter-trust-shield[hidden]');
+    if (shield) { shield.hidden = false; }
   }
 
   $(document).on('click', 'button.reporter-trusted-run', function (event) {
     event.preventDefault();
     runTrusted(this);
+  });
+
+  // Core gives a `title` its tooltip when the page loads. A block that is drawn again, after a
+  // change of its settings, comes later: its shield gets one when it is first pointed at.
+  $(document).on('mouseenter focusin', '.reporter-trust-shield', function () {
+    if ($(this).tooltip('instance')) { return; }
+    window.setupHoverTooltips(this.parentNode);
+    $(this).tooltip('open');
+  });
+
+  // A touch screen has no pointing at something: there a tap shows the text, and on a shield
+  // that is a link the next tap follows it. The text stays until the focus leaves the shield:
+  // a browser sends the pointer away right after a tap, which would close it unread.
+  $(document).on('touchstart', '.reporter-trust-shield', function () {
+    $(this).data('rrdTold', this.hasAttribute('aria-describedby'));
+  });
+  $(document).on('click', '.reporter-trust-shield', function (event) {
+    if ((event.originalEvent || {}).pointerType !== 'touch' || $(this).data('rrdTold')) { return; }
+    event.preventDefault();
+    this.focus();
+    $(this).tooltip('open').off('mouseleave');
   });
 
   function rerun(frame) {
