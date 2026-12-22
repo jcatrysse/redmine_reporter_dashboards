@@ -10,6 +10,12 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### A spent-time widget over all projects is faster (2026-12-22)
+
+- **The number of queries no longer grows with the number of projects.** To decide whether to
+  say that you see only your own hours, a spent-time widget without a project ran four queries
+  per project. Which hours you see, and when the sentence is shown, did not change.
+
 ### Every report widget has its settings icon (2026-12-21)
 
 - **A configured report widget can be changed in place**, on a project dashboard and on My

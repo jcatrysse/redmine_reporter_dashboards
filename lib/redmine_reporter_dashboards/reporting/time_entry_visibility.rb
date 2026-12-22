@@ -55,10 +55,14 @@ module RedmineReporterDashboards
         # `require_reports_module` does not cover it: that checks
         # `reporter_dashboards_reports`, which is this plugin's module, not core's
         # `time_tracking`.
-        return :none unless time_tracking_enabled?(project)
+        return :none if with_time_tracking([project]).empty?
         return :all if user.respond_to?(:admin?) && user.admin?
 
-        permitted = permitted_roles(user, project)
+        state_of_roles(user, permitted_roles(user, project))
+      end
+
+      # What the roles that HOLD `:view_time_entries` in one project add up to.
+      def state_of_roles(user, permitted)
         return :none if permitted.empty?
         return :all if permitted.any? { |role| visibility_of(role) == 'all' }
 
@@ -82,12 +86,11 @@ module RedmineReporterDashboards
         state(user, project) != :all
       end
 
-      # `respond_to?` guarded like everything else core-owned here: a project object that
-      # cannot answer is treated as the narrowest thing it could be.
-      def time_tracking_enabled?(project)
-        return false unless project.respond_to?(:module_enabled?)
-
-        project.module_enabled?(:time_tracking) ? true : false
+      # Those of `projects` that have core's time tracking module on, in one query.
+      def with_time_tracking(projects)
+        tracked = ::EnabledModule.where(project_id: projects.map(&:id), name: 'time_tracking')
+                                 .pluck(:project_id).to_set
+        projects.select { |project| tracked.include?(project.id) }
       end
 
       def logged_in?(user)
@@ -116,8 +119,8 @@ module RedmineReporterDashboards
       #
       # `time_tracking` IS NOT RE-CHECKED HERE, and the first version did check it.
       # Mutation testing removed that filter and nothing failed, so the case analysis was
-      # done rather than a test invented for it: `state` carries its own module gate and
-      # answers `:none` for a project with time tracking off, and `:none` changes none of
+      # done rather than a test invented for it: `state_over` carries its own module gate, so
+      # a project with time tracking off is `:none`, and `:none` changes none of
       # `state_over`'s three outcomes — `all?(:none)` is unaffected by adding another `:none`,
       # `include?(:own)` is unaffected, and the fallthrough is reached in both. A guard with
       # no observable effect is a comment, so it is gone rather than wrapped in a test of
@@ -137,7 +140,7 @@ module RedmineReporterDashboards
         return :all if user.respond_to?(:admin?) && user.admin?
         return :none unless user.respond_to?(:memberships)
 
-        state_over(user, user.memberships.filter_map(&:project))
+        state_over(user, user.projects)
       end
 
       # T-51/T-52 — THE SAME QUESTION OVER A GIVEN SET OF PROJECTS.
@@ -172,11 +175,19 @@ module RedmineReporterDashboards
       #
       # `projects` is an enumerable of `Project` records; a nil entry is skipped, for the
       # same reason — it contributes nothing.
+      #
+      # THE NUMBER OF QUERIES DOES NOT GROW WITH THE NUMBER OF PROJECTS. Asking `state` per
+      # project cost four each, 1 200 on a my-page of somebody with 301 projects. The modules
+      # and the roles are fetched for the whole set; `state` is the same lookup for one.
       def state_over(user, projects)
         return :none if user.nil?
         return :all if user.respond_to?(:admin?) && user.admin?
 
-        states = projects.filter_map { |project| state(user, project) if project }
+        projects = with_time_tracking(projects.to_a.compact)
+        roles = roles_by_project(user, projects)
+        # Many projects, few combinations of roles: each combination is judged once.
+        states = projects.map { |project| roles.fetch(project.id, []) }.uniq
+                         .map { |held| state_of_roles(user, permitted(held)) }
         return :none if states.empty? || states.all? { |s| s == :none }
         return :own if states.include?(:own)
 
@@ -184,11 +195,42 @@ module RedmineReporterDashboards
       end
 
       def permitted_roles(user, project)
-        return [] unless user.respond_to?(:roles_for_project)
+        permitted(roles_by_project(user, [project]).fetch(project.id, []))
+      end
 
-        user.roles_for_project(project).select do |role|
+      def permitted(roles)
+        roles.select do |role|
           role.respond_to?(:allowed_to?) && role.allowed_to?(:view_time_entries)
         end
+      end
+
+      # `User#roles_for_project` for many projects at once, in core's order: the roles of the
+      # membership (Anonymous never has one, `AnonymousUser#membership`); without one, in a
+      # public project, the roles that project gives the built-in group, or else the built-in
+      # role; otherwise, and in an archived project, none.
+      def roles_by_project(user, projects)
+        return {} unless user.respond_to?(:roles_for_project)
+
+        projects = projects.reject(&:archived?)
+        builtin = user.builtin_role
+        members = builtin.anonymous? ? ::Member.none : user.memberships
+        roles = roles_by_membership(members.where(project_id: projects.map(&:id)))
+        open = projects.select { |project| !roles.key?(project.id) && project.is_public? }
+        return roles if open.empty?
+
+        group = builtin.anonymous? ? ::GroupAnonymous : ::GroupNonMember
+        given = roles_by_membership(::Member.where(project_id: open.map(&:id), user_id: group.select(:id)))
+        open.each { |project| roles[project.id] = given.fetch(project.id) { [builtin] } }
+        roles
+      end
+
+      # Project id => roles, each role loaded once. A membership without a role keeps its key: it
+      # is a membership, so the built-in role does not apply.
+      def roles_by_membership(members)
+        pairs = members.left_joins(:member_roles)
+                       .pluck(::Member.arel_table[:project_id], ::MemberRole.arel_table[:role_id])
+        roles = ::Role.where(id: pairs.map(&:last).uniq).index_by(&:id)
+        pairs.group_by(&:first).transform_values { |found| found.filter_map { |_, id| roles[id] }.uniq }
       end
 
       # `respond_to?` guarded because the column is core's, not this plugin's, and a role

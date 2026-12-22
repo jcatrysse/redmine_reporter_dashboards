@@ -325,6 +325,141 @@ class ReporterDashboardsTimeEntryVisibilityTest < ActiveSupport::TestCase
     assert_equal :none, Subject.state_across_projects(nil)
   end
 
+  # ------------------------------------------------ many projects, a fixed number of queries
+
+  # Four queries per project made a my-page hours block of somebody with 301 projects
+  # run 1 200 of them. The actor is re-found before each count, so nothing is memoised.
+  def test_the_number_of_queries_does_not_grow_with_the_number_of_projects
+    grant = role_for('all')
+    few, many = [3, 15].map do |count|
+      actor = User.generate!
+      projects = Array.new(count) { |index| hours_project(is_public: index.odd?) }
+      projects.each { |project| Member.create!(principal: actor, project: project, roles: [grant]) }
+      open = Array.new(count) { hours_project(is_public: true) }
+      [actor.id, (projects + open).map(&:id)]
+    end
+
+    few_across, many_across = [few, many].map do |actor_id, _ids|
+      actor = User.find(actor_id)
+      queries { assert_equal :all, Subject.state_across_projects(actor) }
+    end
+    few_over, many_over = [few, many].map do |actor_id, ids|
+      actor = User.find(actor_id)
+      projects = Project.where(id: ids).to_a
+      queries { assert_equal :all, Subject.state_over(actor, projects) }
+    end
+
+    assert_equal few_across, many_across, 'across the memberships'
+    assert_equal few_over, many_over, 'over a given set, half of it public without a membership'
+    assert_operator many_across, :<=, 10
+    assert_operator many_over, :<=, 10
+  end
+
+  # THE ANSWER FOR A SET IS THE ANSWER PER PROJECT, on what a real installation holds. Each
+  # expectation is written out, and checked against the rows `TimeEntry.visible` returns; the
+  # roles behind it are compared with core's own `User#roles_for_project`.
+  def test_the_bundled_answer_is_the_one_core_gives_on_irregular_data
+    all, own, blind = role_for('all'), role_for('own'), role_for('all', [:view_issues])
+    role_for('all') # held by nobody
+    Role.non_member.update!(permissions: ['view_time_entries'], time_entries_visibility: 'own')
+    Role.anonymous.update!(permissions: ['view_time_entries'], time_entries_visibility: 'all')
+    actor = User.generate!
+    outsider = User.generate!
+    team = Group.generate!
+    team.users << actor
+    member = lambda do |*roles, principal: actor, **attributes|
+      hours_project(is_public: false, **attributes).tap do |project|
+        Member.create!(principal: principal, project: project, roles: roles)
+      end
+    end
+
+    sees_all = member.call(all)
+    expected = { # project => [actor, outsider, anonymous]
+      sees_all => [:all, :none, :none],
+      member.call(own) => [:own, :none, :none],
+      member.call(own, all) => [:all, :none, :none],
+      member.call(blind) => [:none, :none, :none],
+      member.call(blind, own) => [:own, :none, :none],
+      member.call(own, principal: team) => [:own, :none, :none],
+      member.call(own, is_public: true) => [:own, :own, :all],
+      member.call(blind, is_public: true) => [:none, :own, :all],
+      member.call(all).tap { |project| project.disable_module!(:time_tracking) } => [:none, :none, :none],
+      member.call(own).tap(&:close) => [:own, :none, :none],
+      member.call(all, is_public: true).tap(&:archive) => [:none, :none, :none],
+      hours_project(is_public: false) => [:none, :none, :none],
+      hours_project(is_public: true, parent: sees_all) => [:own, :own, :all],
+      hours_project(is_public: false, parent: sees_all) => [:none, :none, :none],
+      member.call(all, principal: Group.non_member, is_public: true) => [:all, :all, :all],
+      member.call(own, principal: Group.anonymous, is_public: true) => [:own, :own, :none],
+      # A membership that lost its roles is still a membership: no built-in role.
+      member.call(own, is_public: true).tap { |project| MemberRole.where(member: project.members).delete_all } =>
+        [:none, :own, :all]
+    }
+    ids = expected.keys.map(&:id)
+    authors = [actor, outsider, User.find_by!(login: 'dlopper')]
+    ids.product(authors).each { |id, author| hours_by(author, id) }
+
+    [actor, outsider, User.anonymous].each_with_index do |who, column|
+      answers = expected.values.map { |states| states[column] }
+      rows = TimeEntry.visible(User.find(who.id)).where(project_id: ids).pluck(:project_id, :user_id)
+      ids.zip(answers).each_with_index do |(id, answer), index|
+        message = "#{who.class} in project #{index}"
+        assert_equal answer, Subject.state_over(User.find(who.id), [Project.find(id)]), message
+        assert_equal answer, Subject.state(User.find(who.id), Project.find(id)), "#{message}, per project"
+        assert_equal User.find(who.id).roles_for_project(Project.find(id)).sort,
+                     Subject.roles_by_project(User.find(who.id), [Project.find(id)]).fetch(id, []).sort, "#{message}, roles"
+        seen = { all: authors.map(&:id), own: [who.id], none: [] }.fetch(answer)
+        assert_equal seen.sort, rows.filter_map { |project, user| user if project == id }.sort, "#{message}, rows"
+      end
+    end
+
+    # The whole set at once, and through the memberships.
+    [actor, outsider, User.anonymous].zip([:own, :own, :all]).each do |who, answer|
+      assert_equal answer, Subject.state_over(User.find(who.id), Project.where(id: ids).to_a), who.class
+    end
+    assert_equal :own, Subject.state_across_projects(User.find(actor.id))
+    assert_equal :none, Subject.state_across_projects(User.find(outsider.id))
+    dark = ids.values_at(3, 8, 10)
+    assert_equal :none, Subject.state_over(User.find(actor.id), Project.where(id: dark).to_a)
+    assert_equal :all, Subject.state_over(User.find(actor.id), Project.where(id: dark + [sees_all.id]).to_a)
+    assert_equal :all, Subject.state_over(User.find(1), Project.where(id: ids).to_a)
+    assert_equal :none, Subject.state_over(User.find(actor.id), [])
+  end
+
+  # Core ignores a membership of Anonymous itself (`AnonymousUser#membership`), and so does this.
+  def test_a_membership_of_anonymous_itself_does_not_count
+    Role.anonymous.update!(permissions: [])
+    project = hours_project(is_public: true)
+    Member.create!(principal: User.anonymous, project: project, roles: [role_for('all')])
+
+    assert_equal [Role.anonymous], User.anonymous.roles_for_project(project)
+    assert_equal :none, Subject.state_over(User.anonymous, [project])
+    assert_equal :none, Subject.state_across_projects(User.anonymous)
+  end
+
+  def role_for(visibility, permissions = [:view_time_entries])
+    Role.generate!(permissions: permissions, time_entries_visibility: visibility)
+  end
+
+  def hours_project(**attributes)
+    Project.generate!(enabled_module_names: ['time_tracking'], **attributes)
+  end
+
+  def hours_by(author, project_id)
+    TimeEntry.new(project_id: project_id, user: author, author: author, hours: 1,
+                  spent_on: Date.new(2026, 3, 10),
+                  activity: TimeEntryActivity.where(active: true).first).save!(validate: false)
+  end
+
+  def queries(&)
+    count = 0
+    counter = lambda do |*, payload|
+      count += 1 unless %w[SCHEMA TRANSACTION].include?(payload[:name]) || payload[:cached]
+    end
+    ActiveSupport::Notifications.subscribed(counter, 'sql.active_record', &)
+    count
+  end
+
   # EXACTLY these permissions on every role jsmith actually holds. Setting only `@role`
   # leaves role 2 (his membership in project 2) answering whatever the fixture says, which
   # is the fixture-as-subject problem the helper above already warns about.

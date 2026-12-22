@@ -194,7 +194,7 @@ module RedmineReporterDashboards
       # The third pair is not the second pair reused. *"…do not let you see spent time in
       # any project…"* is FALSE over a five-project bound for an actor who sees hours in a
       # sixth, and this repository treats a false sentence as worse than no sentence
-      # (`time_entry_visibility.rb:103`).
+      # (`time_entry_visibility.rb:105`).
       #
       # The STATE is `TimeEntryVisibility.state_over`'s and not this module's. It lived here
       # for one commit and got `:none` wrong — see that method for the measurement.
