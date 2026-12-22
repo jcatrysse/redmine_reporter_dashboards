@@ -513,9 +513,96 @@ class ReporterDashboardsWidgetReportTest < ActiveSupport::TestCase
     assert_equal :text_reporter_time_entries_own_only,
                  Subject.time_entry_notice_key(template, @jsmith, project_ids: [@project.id]),
                  'one project gets the project dashboard\'s own sentence'
-    assert_equal :text_reporter_time_entries_own_only_in_these_projects,
+    assert_equal :text_reporter_time_entries_own_only_everywhere,
                  Subject.time_entry_notice_key(template, @jsmith,
+                                               project_ids: [@project.id, descendant.id]),
+                 'own hours only in both: nothing is mixed'
+
+    Role.find(1).update_columns(time_entries_visibility: 'all')
+    assert_equal :text_reporter_time_entries_own_only_in_these_projects,
+                 Subject.time_entry_notice_key(template, User.find(@jsmith.id),
                                                project_ids: [@project.id, descendant.id])
+  end
+
+  # "MIXES PROJECT HOURS WITH YOURS" ONLY WHERE SOMEBODY ELSE'S HOURS CAN BE IN THE REPORT.
+  # Each case is compared with the rows core lets the actor see: the new sentence may stand
+  # only above the actor's own.
+  def test_own_hours_everywhere_is_not_called_a_mix
+    template = Template.new(source: 'time_entries')
+    own, all, blind = [['own', [:view_time_entries]], ['all', [:view_time_entries]], ['all', [:view_issues]]]
+                      .map { |hours, granted| Role.generate!(permissions: granted, time_entries_visibility: hours) }
+    Role.non_member.update!(permissions: [], time_entries_visibility: 'all')
+    actor = User.generate!
+    projects = [own, own, blind].map { |role| hours_project(actor, role) }
+    everywhere = :text_reporter_time_entries_own_only_everywhere
+    mixed = :text_reporter_time_entries_own_only_across_projects
+    says = lambda do |expected, message|
+      viewer = User.find(actor.id)
+      assert_equal expected, Subject.time_entry_notice_key(template, viewer), message
+      others = TimeEntry.visible(viewer).where.not(user_id: actor.id).exists?
+      assert_equal expected == mixed, others, "#{message}: core's rows"
+    end
+    says.call(everywhere, 'own hours, and a project without the permission')
+
+    wide = hours_project(actor, all)
+    says.call(mixed, 'one project with all hours')
+    wide.disable_module!(:time_tracking)
+    says.call(everywhere, 'time tracking off in that project')
+    wide.reload.enable_module!(:time_tracking)
+    wide.close
+    says.call(mixed, 'closed, and still readable')
+    wide.archive
+    says.call(everywhere, 'archived')
+
+    open = hours_project(nil, nil, is_public: true)
+    says.call(everywhere, 'a public project whose hours Non member does not see')
+    Role.non_member.update!(permissions: [:view_time_entries], time_entries_visibility: 'own')
+    says.call(everywhere, 'Non member sees own hours only')
+    Role.non_member.update!(time_entries_visibility: 'all')
+    says.call(mixed, 'Non member sees all hours of a public project')
+
+    assert_equal everywhere, Subject.time_entry_notice_key(template, User.find(actor.id), project_ids: projects.map(&:id)),
+                 'the same sentence for the projects of a dashboard'
+    assert_equal :text_reporter_time_entries_own_only_in_these_projects,
+                 Subject.time_entry_notice_key(template, User.find(actor.id), project_ids: [projects.first.id, open.id])
+  end
+
+  # The sentence costs as many queries for many projects as for a few.
+  def test_the_notice_does_not_query_per_project
+    template = Template.new(source: 'time_entries')
+    own = Role.generate!(permissions: [:view_time_entries], time_entries_visibility: 'own')
+    Role.non_member.update!(permissions: [])
+    few, many = [3, 12].map do |size|
+      actor = User.generate!
+      ids = Array.new(size) { hours_project(actor, own).id }
+      [nil, ids].map do |project_ids|
+        viewer = User.find(actor.id)
+        count_queries do
+          assert_equal :text_reporter_time_entries_own_only_everywhere,
+                       Subject.time_entry_notice_key(template, viewer, project_ids: project_ids)
+        end
+      end
+    end
+
+    assert_equal few, many
+  end
+
+  def count_queries(&)
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:cached] || %w[SCHEMA TRANSACTION].include?(payload[:name]) }
+    ActiveSupport::Notifications.subscribed(counter, 'sql.active_record', &)
+    count
+  end
+
+  # A project with time tracking on and an hour of `actor`, when there is one, and of dlopper.
+  def hours_project(actor, role, **attributes)
+    project = Project.generate!(is_public: false, enabled_module_names: ['time_tracking'], **attributes)
+    Member.create!(principal: actor, project: project, roles: [role]) if actor
+    [actor, User.find_by!(login: 'dlopper')].compact.each do |author|
+      TimeEntry.new(project: project, user: author, author: author, hours: 1, spent_on: Date.new(2026, 3, 10),
+                    activity: TimeEntryActivity.where(active: true).first).save!(validate: false)
+    end
+    project
   end
 
   # A project id the bound carries but the table no longer holds is skipped rather than read

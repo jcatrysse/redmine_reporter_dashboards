@@ -485,6 +485,24 @@ class ReporterDashboardsMyPageBlockTest < Redmine::IntegrationTest
                   text: I18n.t(:text_reporter_time_entries_own_only_across_projects)
   end
 
+  # ...AND ONE WHO SEES ONLY THEIR OWN HOURS EVERYWHERE is not told that they are mixed.
+  def test_an_actor_with_own_hours_everywhere_is_told_the_report_is_theirs
+    Role.all.each { |role| role.update_column(:time_entries_visibility, 'own') }
+    configure_block(my_page_template(name: 'Hours', source: 'time_entries'), block: TIME_BLOCK)
+    sentences = {
+      'en' => 'Your role shows you only your own spent time, so this report counts your hours only.',
+      'nl' => 'Uw rol toont u alleen uw eigen gespendeerde tijd, dus dit rapport telt alleen uw uren.'
+    }
+
+    sentences.each do |language, sentence|
+      @jsmith.update_column(:language, language)
+      get '/my/page'
+
+      assert_response :success
+      assert_select "#block-#{TIME_BLOCK} p.warning", text: sentence, count: 1
+    end
+  end
+
   # ------------------------------------------------------------------ it never 500s
 
   # THE REGRESSION THIS FILE WAS WRITTEN FOR. Core rescues only `ActionView::MissingTemplate`,

@@ -3,7 +3,7 @@
 // browser and width). Start and variables as gear.mjs.
 //
 //   WALK_URL=http://127.0.0.1:3000 WALK_REDMINE_DIR=/path/to/redmine WALK_OUT=tmp/hours \
-//     WALK_THEME=material node test/walkthrough/hours.mjs
+//     WALK_THEME=material WALK_LANGUAGE=nl node test/walkthrough/hours.mjs
 //
 // For admin, reader (all hours), timer (own hours only) and mixed (own in one project, all in
 // another, and a project without time tracking):
@@ -23,13 +23,27 @@ const WIDTHS = (process.env.WALK_WIDTHS || '1366,400').split(',').map(Number);
 const REDMINE = process.env.WALK_REDMINE_DIR || '/opt/redmine70';
 const TIME = 'report_by_spent_time';
 
-// Who, and on which page they are told that they see their own hours only.
+// Who, and what the sentence above the report tells them on each page: that the hours are
+// theirs only, that they are in this one project, that they are mixed, or nothing.
 const USERS = {
-  admin: { my: false, harbour: false, fleet: false },
-  reader: { my: false, harbour: false, fleet: false },
-  timer: { my: true, harbour: true, fleet: true },
-  mixed: { my: true, harbour: true, fleet: false }
+  admin: { my: null, harbour: null, fleet: null },
+  reader: { my: null, harbour: null, fleet: null },
+  timer: { my: 'own', harbour: 'own', fleet: 'project' },
+  mixed: { my: 'mixed', harbour: 'own', fleet: null }
 };
+const LANGUAGE = process.env.WALK_LANGUAGE || 'en';
+const TOLD = {
+  en: {
+    own: 'Your role shows you only your own spent time, so this report counts your hours only.',
+    project: 'Your role shows you only your own spent time in this project, so this report counts your hours only.',
+    mixed: 'In at least one project your role shows you only your own spent time, so this report mixes project hours with yours.'
+  },
+  nl: {
+    own: 'Uw rol toont u alleen uw eigen gespendeerde tijd, dus dit rapport telt alleen uw uren.',
+    project: 'Uw rol toont u in dit project alleen uw eigen gespendeerde tijd, dus dit rapport telt alleen uw uren.',
+    mixed: 'In minstens één project toont uw rol u alleen uw eigen gespendeerde tijd, dus dit rapport mengt projecturen met de uwe.'
+  }
+}[LANGUAGE];
 const PROJECTS = { harbour: 'Harbour survey 2026', fleet: 'Fleet maintenance' };
 
 async function menuLink(t, cls) {
@@ -52,8 +66,7 @@ async function block(box) {
     title: Number(title.match(/\((\d+)\)\s*$/)[1]),
     entries: Number(body.match(/Entries: (\d+)/)[1]),
     hours: Number(body.match(/Hours: ([\d.]+)/)[1]),
-    told: (await box.locator('p.warning', { hasText: 'only your own spent time' }).count()) > 0,
-    warnings: await box.locator('p.warning').count()
+    told: (await box.locator('p.warning').allInnerTexts()).map(text => text.trim()).join(' | ')
   };
 }
 
@@ -87,7 +100,7 @@ async function run(browser, width) {
   const compare = async (id, caption, box, told, check) => {
     const ours = await block(box);
     check('title and report agree', ours.title === ours.entries, ours);
-    check(told ? 'told that these are the own hours' : 'no sentence about hidden hours', ours.told === told && ours.warnings === (told ? 1 : 0), ours);
+    check(told ? `the sentence "${told}"` : 'no sentence about hidden hours', ours.told === (told ? TOLD[told] : ''), ours);
     check('no sideways scroll', !(await t.facts()).sidewaysScroll);
     await t.shot(id, `${caption}: ${ours.entries} entries, ${ours.hours} hours`);
     await box.locator('h3 a').first().click();

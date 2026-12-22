@@ -341,6 +341,7 @@ ru:
   text_reporter_time_entries_not_visible_anywhere: "Ваши роли не позволяют видеть трудозатраты ни в одном проекте, поэтому этот отчёт пуст."
   text_reporter_time_entries_own_only_in_these_projects: "Хотя бы в одном из этих проектов ваша роль даёт доступ только к вашим трудозатратам, поэтому эти значения смешивают часы проектов с вашими часами."
   text_reporter_time_entries_not_visible_in_these_projects: "Ваша роль не позволяет видеть трудозатраты ни в одном из проектов, охваченных этим отчётом, поэтому этот отчёт пуст."
+  text_reporter_time_entries_own_only_everywhere: "Ваша роль даёт доступ только к вашим трудозатратам, поэтому этот отчёт считает только ваши часы."
   text_reporter_failure_document_notice: "Этот документ не является отчётом. Отчёт не удалось создать. Передайте указанный выше идентификатор корреляции администратору."
   text_reporter_failure_document_value_unavailable: "Это значение невозможно показать в данном документе."
   error_reporter_template_import_no_file: "Выберите файл для импорта."

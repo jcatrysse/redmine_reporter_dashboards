@@ -109,7 +109,8 @@ module RedmineReporterDashboards
       # So this answers the honest cross-project version:
       #
       #   :all    every project this actor may see hours in shows them ALL of them
-      #   :own    at least one narrows to their own — the report is a mix and says so
+      #   :own    at least one narrows to their own — `all_hours_in_any?` says whether
+      #           the report is a mix
       #   :none   no membership grants `view_time_entries` anywhere
       #
       # DERIVED FROM MEMBERSHIPS, NOT FROM A QUERY OVER THE RESULT SET. Asking which
@@ -192,6 +193,17 @@ module RedmineReporterDashboards
         return :own if states.include?(:own)
 
         :all
+      end
+
+      # Whether `projects`, a relation, holds one in which this actor sees EVERYBODY's hours.
+      # Asked of core's own condition and not of the memberships: a public project shows them
+      # through the built-in role too, and a claim that all hours are the reader's own has to
+      # hold there as well.
+      def all_hours_in_any?(user, projects)
+        condition = ::Project.allowed_to_condition(user, :view_time_entries) do |role, _user|
+          '1=0' unless visibility_of(role) == 'all'
+        end
+        projects.where(condition).exists?
       end
 
       def permitted_roles(user, project)

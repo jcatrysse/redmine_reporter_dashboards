@@ -191,6 +191,10 @@ module RedmineReporterDashboards
       #   exactly one       the project-scoped keys, the project dashboard's own sentences
       #   more than one     `_in_these_projects`, which names the report's own scope
       #
+      # The `:own` sentences of the first and the last say that hours are MIXED. Where the
+      # actor sees everybody's hours in none of the projects, nothing is, and
+      # `_own_only_everywhere` is the sentence.
+      #
       # The third pair is not the second pair reused. *"…do not let you see spent time in
       # any project…"* is FALSE over a five-project bound for an actor who sees hours in a
       # sixth, and this repository treats a false sentence as worse than no sentence
@@ -202,16 +206,16 @@ module RedmineReporterDashboards
         return nil unless template.respond_to?(:source) && template.source.to_s == 'time_entries'
         return across_projects_notice_key(actor) if project_ids.blank?
 
-        projects = ::Project.where(id: project_ids).to_a
-        notice_key(Reporting::TimeEntryVisibility.state_over(actor, projects),
-                   single: projects.size == 1)
+        projects = ::Project.where(id: project_ids).load
+        notice_key(Reporting::TimeEntryVisibility.state_over(actor, projects), actor, projects)
       end
 
-      def notice_key(state, single:)
+      def notice_key(state, actor, projects)
+        single = projects.size == 1
         case state
         when :own
           single ? :text_reporter_time_entries_own_only
-                 : :text_reporter_time_entries_own_only_in_these_projects
+                 : mixed_notice_key(:text_reporter_time_entries_own_only_in_these_projects, actor, projects)
         when :none
           single ? :text_reporter_time_entries_not_visible
                  : :text_reporter_time_entries_not_visible_in_these_projects
@@ -220,9 +224,18 @@ module RedmineReporterDashboards
 
       def across_projects_notice_key(actor)
         case Reporting::TimeEntryVisibility.state_across_projects(actor)
-        when :own then :text_reporter_time_entries_own_only_across_projects
+        when :own
+          mixed_notice_key(:text_reporter_time_entries_own_only_across_projects, actor, ::Project.all)
         when :none then :text_reporter_time_entries_not_visible_anywhere
         end
+      end
+
+      # `mixed` when somebody else's hours can be in the report, or the sentence that says
+      # there are none.
+      def mixed_notice_key(mixed, actor, projects)
+        return mixed if Reporting::TimeEntryVisibility.all_hours_in_any?(actor, projects)
+
+        :text_reporter_time_entries_own_only_everywhere
       end
 
       # MY-PAGE IS THE SAME WIDGET WITH NO PROJECT, and this is the whole of the difference.

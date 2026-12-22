@@ -16,6 +16,12 @@ template that can cover spent time.
   say that you see only your own hours, a spent-time widget without a project ran four queries
   per project. Which hours you see, and when the sentence is shown, did not change.
 
+### Own hours are no longer called a mix (2026-12-22)
+
+- **Whoever sees only their own spent time in every project of a report reads that the report
+  counts their hours only.** The sentence above it said that project hours were mixed with
+  theirs, which is now kept for a report that can hold hours of others.
+
 ### Every report widget has its settings icon (2026-12-21)
 
 - **A configured report widget can be changed in place**, on a project dashboard and on My

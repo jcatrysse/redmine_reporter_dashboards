@@ -10,7 +10,8 @@
 # - a spent-time report that prints its count and its hours, on My page of admin, reader,
 #   timer and mixed and on the dashboards of Harbour and Fleet.
 #
-# WALK_THEME sets the theme ('' is Redmine's default).
+# WALK_THEME sets the theme ('' is Redmine's default), WALK_LANGUAGE the language of the four
+# users (en, or nl).
 abort 'hours_seed.rb runs in the development environment only.' unless Rails.env.development?
 
 T = RedmineReporterDashboards::Template
@@ -66,6 +67,7 @@ settings = ->(query) { { 'report_template_id' => report.id, 'query_id' => query.
   tab.save!
 end
 [admin, reader, timer, mixed].each do |user|
+  user.update_column(:language, ENV.fetch('WALK_LANGUAGE', 'en'))
   pref = user.pref
   pref.my_page_layout = { 'left' => %w[report_by_spent_time], 'right' => %w[issuesassignedtome timelog] }
   pref.my_page_settings = {}

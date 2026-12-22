@@ -341,6 +341,7 @@ pt:
   text_reporter_time_entries_not_visible_anywhere: "Os seus perfis não lhe permitem ver tempo gasto em nenhum projeto, pelo que este relatório está vazio."
   text_reporter_time_entries_own_only_in_these_projects: "Em pelo menos um destes projetos, a sua função mostra-lhe apenas o seu próprio tempo gasto, por isso estes valores misturam horas do projeto com as suas."
   text_reporter_time_entries_not_visible_in_these_projects: "O seu perfil não lhe permite ver tempo gasto em nenhum dos projetos abrangidos por este relatório, pelo que este relatório está vazio."
+  text_reporter_time_entries_own_only_everywhere: "A sua função mostra-lhe apenas o seu próprio tempo gasto, por isso este relatório conta apenas as suas horas."
   text_reporter_failure_document_notice: "Este documento não é o relatório. Não foi possível criar o relatório. Dê o ID de correlação acima a um administrador."
   text_reporter_failure_document_value_unavailable: "Não foi possível mostrar este valor neste documento."
   error_reporter_template_import_no_file: "Escolha um ficheiro para importar."

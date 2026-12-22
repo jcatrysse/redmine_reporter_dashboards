@@ -341,6 +341,7 @@ it:
   text_reporter_time_entries_not_visible_anywhere: "I tuoi ruoli non ti permettono di vedere il tempo dedicato in nessun progetto, quindi questo report è vuoto."
   text_reporter_time_entries_own_only_in_these_projects: "In almeno uno di questi progetti il tuo ruolo ti mostra solo il tuo tempo impiegato, quindi questi valori mescolano le ore dei progetti con le tue."
   text_reporter_time_entries_not_visible_in_these_projects: "Il tuo ruolo non ti permette di vedere il tempo dedicato in nessuno dei progetti coperti da questo report, quindi questo report è vuoto."
+  text_reporter_time_entries_own_only_everywhere: "Il tuo ruolo ti mostra solo il tuo tempo impiegato, quindi questo report conta solo le tue ore."
   text_reporter_failure_document_notice: "Questo documento non è il report. Non è stato possibile creare il report. Dai l'identificativo di correlazione sopra a un amministratore."
   text_reporter_failure_document_value_unavailable: "Non è stato possibile mostrare questo valore in questo documento."
   error_reporter_template_import_no_file: "Scegliere un file da importare."
