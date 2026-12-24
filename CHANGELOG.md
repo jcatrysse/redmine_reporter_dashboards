@@ -10,6 +10,13 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### No empty Settings page in a closed project (2026-12-24)
+
+- **Whoever may edit a project no longer gets a Settings page without a tab once the project is
+  closed.** The two reading permissions of this plugin opened that page for every role. It now
+  opens for whoever sees the **Reports and dashboards** tab there, which still works read-only
+  in a closed project.
+
 ### A shield instead of a line above a trusted report (2026-12-22)
 
 - **A report that runs with your rights has a small green shield in its heading**, and one

@@ -951,13 +951,11 @@ module RedmineReporterDashboards
           reporter_dashboards_reports: [
             [:view_reporter_dashboards_reports,
              { :'reporter_dashboards/templates' => [:index, :show, :document],
-               :'reporter_dashboards/settings_tab' => [:show],
-               projects: [:settings] },
+               :'reporter_dashboards/settings_tab' => [:show] },
              { read: true }],
             [:view_reporter_dashboards_schedules,
              { :'reporter_dashboards/schedules' => [:index, :show],
-               :'reporter_dashboards/settings_tab' => [:show],
-               projects: [:settings] },
+               :'reporter_dashboards/settings_tab' => [:show] },
              { read: true }],
             [:add_reporter_dashboards_templates,
              { :'reporter_dashboards/templates' => [:new, :create, :preview, :import,
@@ -1005,8 +1003,7 @@ module RedmineReporterDashboards
             # anonymous visitor able to make this installation send mail is a spam relay.
             [:mail_reporter_dashboards_reports,
              { :'reporter_dashboards/mail' => [:index, :new, :create],
-               :'reporter_dashboards/settings_tab' => [:show],
-               projects: [:settings] },
+               :'reporter_dashboards/settings_tab' => [:show] },
              { require: :loggedin }],
             # T-28's two, and they map to the SAME controller and overlapping actions on
             # purpose. Redmine's map answers "may this actor reach this action"; the

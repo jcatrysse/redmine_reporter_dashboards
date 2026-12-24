@@ -90,14 +90,13 @@ module RedmineReporterDashboards
       # `:report_settings` IS A NEW ACTION, NOT A CHANGE TO WHAT THIS PERMISSION MEANS (UX
       # decision 4, 2026-12-12): the settings form of an unconfigured report widget used to be
       # rendered inside `show` for whoever held this permission, and is now fetched on click.
-      # Same audience, same permission, its own action — so the oracle names it, the way the
-      # `projects: [:settings]` note below records the other addition.
+      # Same audience, same permission, its own action — so the oracle names it.
       [:reporter_project_dashboards, :manage_reporter_project_page,
        { reporter_project_pages: [:update_page, :add_block, :remove_block, :move_block,
                                   :report_settings] },
        {}],
-      # NO `projects: [:settings]` HERE (UX-30, Jan 2026-12-17): the dashboard tabs are
-      # managed on the dashboard, so this permission alone no longer opens Project settings.
+      # UX-30 (Jan 2026-12-17): the dashboard tabs are managed on the dashboard, so this
+      # permission alone does not open Project settings.
       [:reporter_project_dashboards, :manage_reporter_project_tabs,
        { reporter_project_tabs: [:create, :update, :destroy, :order] }, {}]
     ].freeze

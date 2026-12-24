@@ -113,16 +113,15 @@ JavaScript the tab link opens the same content as a page of its own.
 renamed, reordered and deleted on the dashboard itself. A role holding it and one of the
 permissions below also reads the number of dashboard tabs in this tab.
 
-**Three permissions open it, and each of them therefore also permits
-`projects#settings`:** `view_reporter_dashboards_reports`,
-`view_reporter_dashboards_schedules` and `mail_reporter_dashboards_reports`. That is worth
-knowing when you read a role: granting one of the three lets that role open the project
-settings page, where it sees this tab and nothing else: core's own tabs each require their
-own permission. It is the same arrangement Redmine uses for `manage_members` and
-`manage_versions`, and without it the tab would 403 on the page it lives on.
+**Three permissions open it, and each of them therefore also opens the project settings
+page:** `view_reporter_dashboards_reports`, `view_reporter_dashboards_schedules` and
+`mail_reporter_dashboards_reports`. That is worth knowing when you read a role: granting one
+of the three lets that role open the project settings page, where it sees this tab and
+nothing else: core's own tabs each require their own permission.
 
-Two of the three are `read` permissions, so on a **closed** project the tab still opens for
-them. The content is read-only, which is the point.
+Two of the three are `read` permissions, so on a **closed** project the tab, and with it
+Settings, still opens for them. The content is read-only, which is the point. Whoever holds
+neither of the two gets no Settings from this plugin on a closed project.
 
 ### Project dashboard
 

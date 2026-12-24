@@ -179,10 +179,10 @@ end
 # Patch + Liquid tag loading
 #
 # Everything that patches a core class is deferred to after_plugins_loaded. Project and
-# Role gain an association each and override nothing. `project_settings_tabs` is the one
-# overridden core method in this plugin, adding a single project settings tab (curator
-# decision 2026-08-21) — and it is overridden from `ProjectsController._helpers` rather than
-# from ProjectsHelper itself.
+# Role gain an association each and override nothing. `project_settings_tabs` adds a single
+# project settings tab (curator decision 2026-08-21) — and it is overridden from
+# `ProjectsController._helpers` rather than from ProjectsHelper itself. `User#allowed_to?`
+# opens the page that tab is on.
 #
 # THE TIMING USED TO BE LOAD-BEARING AND NO LONGER IS. The override was a
 # `ProjectsHelper.prepend`, which composes with the `alias_method` chains eight other

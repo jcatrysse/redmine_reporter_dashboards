@@ -173,64 +173,31 @@ module RedmineReporterDashboards
     # ------------------------------------------------------------------
     # The invariant that makes the tab reachable at all.
     describe 'the contract with the permission model' do
-      it 'gives every section a permission that opens the settings page' do
-        # THE FAILURE THIS CATCHES IS INVISIBLE OTHERWISE. `ProjectsController#settings` is
-        # behind `before_action :authorize`. A section whose permission does not map
-        # `projects#settings` produces a tab that is listed and 403s when opened — and only
-        # for the role that holds exactly that one permission, which is not the role anybody
-        # tests with.
-        without = described_class::SECTIONS.reject do |_section, permission|
-          Permissions.find(permission)&.settings_tab
+      it 'fetches the tab with exactly the permissions of its sections' do
+        # A section whose permission does not map the remote content would show a tab that
+        # 403s when it is opened; a permission mapping it without a section, a tab with
+        # nothing in it.
+        mapping = Permissions::ALL.select do |entry|
+          (entry.actions || {}).key?(Permissions::SETTINGS_TAB_CONTROLLER)
         end
 
-        expect(without).to eq([]),
-                           "these sections' permissions do not carry settings_tab: " \
-                           "#{without.inspect}"
-      end
-
-      it 'has a section for every permission that carries the flag' do
-        # The other direction. A permission mapping `projects#settings` with no section to
-        # show is a role that can open the project settings page and see nothing there — a
-        # widening with no feature attached to it.
-        flagged = Permissions::ALL.select(&:settings_tab).map(&:name).sort
-
-        expect(flagged).to eq(described_class::SECTIONS.map(&:last).sort)
+        expect(mapping.map(&:name).sort).to eq(described_class::SECTIONS.map(&:last).sort)
       end
 
       it 'does not let manage_reporter_project_tabs open Project settings (UX-30)' do
         entry = Permissions.find(:manage_reporter_project_tabs)
 
-        expect(entry.settings_tab).to be_falsey
-        expect(entry.registered_actions.keys).not_to include(:projects, Permissions::SETTINGS_TAB_CONTROLLER)
+        expect(entry.actions.keys).not_to include(:projects, Permissions::SETTINGS_TAB_CONTROLLER)
       end
 
-      it 'maps exactly one core action, deeply frozen' do
-        # A generic `core_actions:` field would let a later edit map `projects#destroy` or
-        # `projects#update` and hand a reader-level role the project form. This pins the
-        # blast radius of the whole mechanism to one action.
-        expect(Permissions::SETTINGS_TAB_ACTIONS).to eq(projects: [:settings])
-        expect(Permissions::SETTINGS_TAB_ACTIONS).to be_frozen
-        expect(Permissions::SETTINGS_TAB_ACTIONS[:projects]).to be_frozen
-      end
-
-      it 'leaves `actions` untouched, so the map still describes only our controllers' do
-        # `permission_map_spec.rb` asserts that every controller in `actions` has a file
-        # here, that every action is public and that `authorize` runs for it. Those three
-        # can only read controllers this repository contains, so the core action must NOT
-        # leak into `actions`.
+      it 'maps no core action, so that no read permission opens Project settings in a closed project' do
+        # Redmine asks per ACTION whether a closed project allows it. One `read: true`
+        # permission mapping `projects#settings` made it a read action for every role, and
+        # whoever may edit the project got a Settings page without a tab. Who sees this tab
+        # opens the page through `Patches::ProjectSettingsAccessPatch`.
         Permissions::ALL.each do |entry|
           expect(entry.actions&.keys || []).not_to include(:projects), entry.name.to_s
         end
-      end
-
-      it 'flags no PLANNED permission, which guards nothing yet' do
-        expect(Permissions::PLANNED.select(&:settings_tab)).to eq([])
-      end
-
-      it 'adds the core action only where the flag is set' do
-        unflagged = Permissions::REGISTERED.reject(&:settings_tab)
-
-        expect(unflagged.map(&:registered_actions)).to eq(unflagged.map(&:actions))
       end
     end
   end

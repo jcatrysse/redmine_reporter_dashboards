@@ -149,8 +149,9 @@ module RedmineReporterDashboards
   # Patches into Redmine core. The list is the list, and each entry's kind matters:
   #
   #   * Project, Role         — an association each, no method override
-  #   * ProjectsHelper        — ONE method, `project_settings_tabs`, and the only overridden
-  #                             core method in this plugin. NOT patched into ProjectsHelper:
+  #   * User                  — `allowed_to?`, prepended and always through `super`: it opens
+  #                             Project settings for whoever sees this plugin's tab there
+  #   * ProjectsHelper        — ONE method, `project_settings_tabs`. NOT patched into ProjectsHelper:
   #                             the module goes into `ProjectsController._helpers` via
   #                             `ProjectsController.helper`, above the core helper, so
   #                             `super` reaches it and no `alias_method` on ProjectsHelper
@@ -163,6 +164,7 @@ module RedmineReporterDashboards
     redmine_reporter_dashboards/patches/project_patch
     redmine_reporter_dashboards/patches/role_patch
     redmine_reporter_dashboards/patches/projects_helper_patch
+    redmine_reporter_dashboards/patches/project_settings_access_patch
     redmine_reporter_dashboards/patches/user_patch
     redmine_reporter_dashboards/patches/user_preference_patch
   ].freeze

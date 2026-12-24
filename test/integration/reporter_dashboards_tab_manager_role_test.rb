@@ -7,7 +7,7 @@ require File.expand_path('../test_helper', __dir__)
 # opens the settings tab through another permission keeps it.
 #
 # Through real routing and a real session, because the Settings menu item and the 403 on
-# `projects#settings` are core's answers to the permission map, not this plugin's.
+# `projects#settings` are core's answers, not this plugin's.
 class ReporterDashboardsTabManagerRoleTest < Redmine::IntegrationTest
   fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles,
            :enabled_modules, :issues, :issue_statuses, :trackers, :projects_trackers,
