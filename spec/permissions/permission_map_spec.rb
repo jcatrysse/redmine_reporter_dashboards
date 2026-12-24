@@ -1002,8 +1002,7 @@ module RedmineReporterDashboards
             # `Role#setable_permissions` subtracts `loggedin_only_permissions` there — an
             # anonymous visitor able to make this installation send mail is a spam relay.
             [:mail_reporter_dashboards_reports,
-             { :'reporter_dashboards/mail' => [:index, :new, :create],
-               :'reporter_dashboards/settings_tab' => [:show] },
+             { :'reporter_dashboards/mail' => [:index, :new, :create] },
              { require: :loggedin }],
             # T-28's two, and they map to the SAME controller and overlapping actions on
             # purpose. Redmine's map answers "may this actor reach this action"; the

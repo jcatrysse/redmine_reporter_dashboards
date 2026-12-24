@@ -26,6 +26,13 @@ module ReporterDashboards
        ["#{l(:label_visibility_roles)}:", RedmineReporterDashboards::Template::VISIBILITY_ROLES]]
     end
 
+    # Whether to offer the edit actions of `template` on a page of `project`. An administrator
+    # may edit every template, but a closed project refuses the pages, and a global template
+    # is edited inside the project it is listed in.
+    def reporter_template_edit_offered?(template, project)
+      project.allows_to?(:edit_reporter_dashboards_templates) && template.editable_by?(User.current)
+    end
+
     # Trusted templates: one line of the trust history.
     def reporter_trust_event_text(event)
       key = event.action == 'revoked' ? "label_reporter_trust_event_revoked_#{event.reason || 'manual'}" : "label_reporter_trust_event_#{event.action}"

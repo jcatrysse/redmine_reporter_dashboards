@@ -44,22 +44,25 @@ module RedmineReporterDashboards
     # permission that opens it.
     #
     # THE ORDER IS ALSO THE TAB'S `action:`. Redmine allows a tab exactly ONE permission
-    # (`User.current.allowed_to?(tab[:action], @project)`), and this tab covers three
-    # surfaces. So the tab is registered under the FIRST of these
+    # (`User.current.allowed_to?(tab[:action], @project)`), and this tab covers more than one
+    # surface. So the tab is registered under the FIRST of these
     # the actor actually holds, and the partial then prints only the sections that actor
     # holds. An operator with `view_…_schedules` and nothing else still gets the tab, which
     # a single hard-coded `action:` could not have given them.
     SECTIONS = [
       [:templates, :view_reporter_dashboards_reports],
-      [:schedules, :view_reporter_dashboards_schedules],
-      [:mail,      :mail_reporter_dashboards_reports]
+      [:schedules, :view_reporter_dashboards_schedules]
     ].freeze
 
-    # A line printed INSIDE the tab and never a reason to show it (UX-30, Jan 2026-12-17):
+    # Lines printed INSIDE the tab and never a reason to show it (UX-30, Jan 2026-12-17):
     # `manage_reporter_project_tabs` alone no longer opens Project settings, because the
     # dashboard tabs are managed on the dashboard. A role that opens the tab through one of
     # `SECTIONS` and also holds it still reads the dashboard-tabs line, as before.
-    INNER_SECTIONS = [[:dashboard, :manage_reporter_project_tabs]].freeze
+    #
+    # Nor does `mail_reporter_dashboards_reports`: its line is a link to "Sent reports", and
+    # `MailController` refuses whoever may not read the reports as well.
+    INNER_SECTIONS = [[:dashboard, :manage_reporter_project_tabs],
+                      [:mail, :mail_reporter_dashboards_reports]].freeze
 
     # Both lists as a lookup, built once. `to_h` per call was eight allocations per
     # settings-page render for a table of four frozen pairs.
@@ -73,6 +76,7 @@ module RedmineReporterDashboards
     def self.allowed?(section, project, actor)
       permission = SECTION_PERMISSIONS[section]
       return false if permission.nil? || project.nil? || actor.nil?
+      return false if section == :mail && !allowed?(:templates, project, actor)
 
       actor.allowed_to?(permission, project)
     end

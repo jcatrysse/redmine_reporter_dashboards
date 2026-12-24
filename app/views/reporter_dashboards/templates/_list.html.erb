@@ -11,7 +11,7 @@
   <%# UX-06 — CORE'S LIST BEHAVIOUR: a form carrying the menu's URL, a box per row this user
       may edit, and `hascontextmenu`, which is all core's `context_menu.js` needs. No box and
       no menu for a reader, who could change nothing with them. %>
-  <% rrd_editable = templates.select { |template| template.editable_by?(User.current) }.map(&:id) %>
+  <% rrd_editable = templates.select { |template| reporter_template_edit_offered?(template, project) }.map(&:id) %>
   <% rrd_boxes = rrd_editable.any? %>
   <%# Round 4, point 3: on the project settings tab too. That tab is fetched into the page by
       core's `getRemoteTab`, so `content_for :header_tags` has no head to reach there; jQuery

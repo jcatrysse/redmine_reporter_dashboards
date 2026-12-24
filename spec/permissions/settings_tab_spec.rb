@@ -73,10 +73,18 @@ module RedmineReporterDashboards
       end
 
       it 'is not the dashboard-tabs permission when the actor also holds a section' do
-        actor = actor_holding(:manage_reporter_project_tabs, :mail_reporter_dashboards_reports)
+        actor = actor_holding(:manage_reporter_project_tabs, :view_reporter_dashboards_schedules)
 
         expect(described_class.tab_action(project_double, actor))
-          .to eq(:mail_reporter_dashboards_reports)
+          .to eq(:view_reporter_dashboards_schedules)
+      end
+
+      # The one line that permission prints is a link the mail pages refuse without reading.
+      it 'is nil for an actor holding only mail_reporter_dashboards_reports' do
+        actor = actor_holding(:mail_reporter_dashboards_reports)
+
+        expect(described_class.tab_action(project_double, actor)).to be_nil
+        expect(described_class.tabs(project_double, actor)).to eq([])
       end
 
       it 'is nil without a project rather than raising inside a view' do

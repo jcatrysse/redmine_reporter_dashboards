@@ -105,7 +105,7 @@ The tab is a **remote tab**, the mechanism core uses for an issue's time-entries
 changesets tabs. Redmine renders every settings tab's content on every visit to Project
 settings, so two full lists in a plain tab would be paid for by everyone who opens that page.
 Instead Project settings renders an empty container and the lists are fetched when the tab is
-opened (`GET /projects/:id/reporter/settings_tab`). That fetch is authorized by the same three
+opened (`GET /projects/:id/reporter/settings_tab`). That fetch is authorized by the same two
 permissions below, and each section still needs its own: nobody gains or loses access. Without
 JavaScript the tab link opens the same content as a page of its own.
 
@@ -113,15 +113,16 @@ JavaScript the tab link opens the same content as a page of its own.
 renamed, reordered and deleted on the dashboard itself. A role holding it and one of the
 permissions below also reads the number of dashboard tabs in this tab.
 
-**Three permissions open it, and each of them therefore also opens the project settings
-page:** `view_reporter_dashboards_reports`, `view_reporter_dashboards_schedules` and
-`mail_reporter_dashboards_reports`. That is worth knowing when you read a role: granting one
-of the three lets that role open the project settings page, where it sees this tab and
-nothing else: core's own tabs each require their own permission.
+**Two permissions open it, and each of them therefore also opens the project settings
+page:** `view_reporter_dashboards_reports` and `view_reporter_dashboards_schedules`. That is
+worth knowing when you read a role: granting one of the two lets that role open the project
+settings page, where it sees this tab and nothing else: core's own tabs each require their own
+permission. The *Sent reports* link in the tab needs `mail_reporter_dashboards_reports` and
+`view_reporter_dashboards_reports`, as the page behind it does.
 
-Two of the three are `read` permissions, so on a **closed** project the tab, and with it
-Settings, still opens for them. The content is read-only, which is the point. Whoever holds
-neither of the two gets no Settings from this plugin on a closed project.
+Both are `read` permissions, so on a **closed** project the tab, and with it Settings, still
+opens for them. The content is read-only, which is the point. Whoever holds neither of the two
+gets no Settings from this plugin on a closed project.
 
 ### Project dashboard
 

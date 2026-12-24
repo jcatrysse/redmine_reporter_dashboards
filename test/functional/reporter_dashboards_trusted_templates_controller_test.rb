@@ -60,6 +60,35 @@ class ReporterDashboardsTrustedTemplatesControllerTest < ActionController::TestC
     css_select('iframe.reporter-report-frame').first
   end
 
+  # The server refuses these pages in a closed project, to an administrator as well.
+  def test_a_closed_project_offers_an_administrator_no_edit_or_trust
+    login_as(@admin)
+    with_trust do
+      get :show, params: { project_id: 'ecookbook', id: @template.id }
+      assert_select '.contextual a.icon-edit', count: 1
+      assert_select '.contextual a.icon-shield-check', count: 1
+
+      @project.close
+      get :show, params: { project_id: 'ecookbook', id: @template.id }
+      assert_response :success
+      assert_select '.contextual a.icon-edit, .contextual a.icon-shield-check, .contextual a.icon-cancel', count: 0
+    end
+  end
+
+  # The mail and the share pages answer 404 for a global template.
+  def test_a_global_template_offers_no_mail_and_no_share_links
+    login_as(@admin)
+    links = '.contextual a.icon-email, .contextual a.icon-link'
+
+    get :show, params: { project_id: 'ecookbook', id: @template.id }
+    assert_select links, count: 2
+
+    @template.update_columns(project_id: nil)
+    get :show, params: { project_id: 'ecookbook', id: @template.id }
+    assert_response :success
+    assert_select links, count: 0
+  end
+
   # ------------------------------------------------------------------ who may trust
 
   def test_an_administrator_trusts_and_revokes_a_project_template

@@ -121,7 +121,7 @@ module RedmineReporterDashboards
     # the slash. Written as a constant because a typo in it produces a permission that
     # guards nothing and looks perfectly correct on the roles screen.
     #
-    # The remote content of the project settings tab. It is mapped by exactly the three
+    # The remote content of the project settings tab. It is mapped by exactly the two
     # permissions in `SettingsTab::SECTIONS`: Redmine's `authorize` passes when the actor
     # holds ANY permission mapping the action, which is "may open at least one section of the
     # tab", and `SettingsTab.allowed?` then decides each section.
@@ -439,7 +439,7 @@ module RedmineReporterDashboards
       Entry.new(
         name: :mail_reporter_dashboards_reports,
         project_module: REPORTS_MODULE,
-        actions: { MAIL_CONTROLLER => [:index, :new, :create], SETTINGS_TAB_CONTROLLER => [:show] },
+        actions: { MAIL_CONTROLLER => [:index, :new, :create] },
         read: false,
         requires: :loggedin,
         group: :reports_distribute,

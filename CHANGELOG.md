@@ -17,6 +17,16 @@ template that can cover spent time.
   opens for whoever sees the **Reports and dashboards** tab there, which still works read-only
   in a closed project.
 
+### No links that end in a refusal (2026-12-24)
+
+- **An administrator no longer sees edit, copy, delete, trust and the right-click menu for a
+  report template in a closed project.** Redmine refuses those pages there.
+- ***Sent reports* is only shown to who may also read the reports**, as its page requires.
+  *Send reports by e-mail* alone therefore no longer opens the **Reports and dashboards** tab
+  and Project settings: that link was all there was.
+- **A global template no longer offers *Send report by e-mail* and *Share links*.** Both pages work
+  with the templates of the project itself and answered 404.
+
 ### A shield instead of a line above a trusted report (2026-12-22)
 
 - **A report that runs with your rights has a small green shield in its heading**, and one

@@ -221,6 +221,40 @@ class ReporterDashboardsSettingsTabControllerTest < Redmine::ControllerTest
     assert_select 'table.list td a', text: 'Weekly overview'
   end
 
+  # An administrator may edit every template, but not in a closed project: the links led to a
+  # 403. A global template is edited inside the project it is listed in.
+  def test_a_closed_project_offers_an_administrator_no_edit_action
+    Template.create!(project: nil, author_id: 1, name: 'Global overview', content: '<p>x</p>',
+                     visibility: Template::VISIBILITY_PUBLIC)
+    @request.session[:user_id] = 1
+    actions = 'table.list a.icon-edit, table.list a.icon-copy, table.list a.icon-del, table.list input[type=checkbox]'
+
+    fetch
+    assert_select 'table.list a.icon-edit', count: 2
+
+    @project.close
+    fetch
+    assert_response :success
+    assert_select 'table.list td a', text: 'Global overview'
+    assert_select 'table.list td a', text: 'Weekly overview'
+    assert_select actions, count: 0
+    assert_select '.hascontextmenu', count: 0
+  end
+
+  # The mail pages refuse whoever may not read the reports.
+  def test_the_sent_reports_link_needs_the_permission_to_read_the_reports
+    link = "a[href='/projects/ecookbook/reporter/mail']"
+
+    grant(:view_reporter_dashboards_reports, :mail_reporter_dashboards_reports)
+    fetch
+    assert_select link, count: 1
+
+    grant(:view_reporter_dashboards_schedules, :mail_reporter_dashboards_reports)
+    fetch
+    assert_response :success
+    assert_select link, count: 0
+  end
+
   def test_a_closed_project_refuses_a_holder_of_non_read_permissions_only_rather_than_serving_nothing
     @project.update_column(:status, Project::STATUS_CLOSED)
     grant(:manage_reporter_project_tabs, :mail_reporter_dashboards_reports)

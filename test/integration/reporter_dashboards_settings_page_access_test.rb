@@ -48,10 +48,11 @@ class ReporterDashboardsSettingsPageAccessTest < Redmine::IntegrationTest
     assert_settings_with 'reporter_dashboards'
   end
 
-  # `mail_…` is no read permission: no tab in a closed project, and so no Settings either.
-  def test_the_mail_permission_alone_opens_the_tab_in_an_open_project_only
+  # The mail pages refuse whoever may not read the reports, so a tab with only the link to
+  # them would lead nowhere.
+  def test_the_mail_permission_alone_opens_no_tab
     log_in_with(:mail_reporter_dashboards_reports)
-    assert_settings_with 'reporter_dashboards'
+    assert_no_settings
 
     @project.close
     assert_no_settings
