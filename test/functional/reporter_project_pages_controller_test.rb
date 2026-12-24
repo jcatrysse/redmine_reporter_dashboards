@@ -43,10 +43,10 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     assert_select 'input[name="reporter_project_tab[title]"][value="Middle"]', 1
   end
 
-  def test_show_renders_nodata_when_layout_empty
+  def test_show_renders_a_grey_hint_when_layout_empty
     get :show, params: { project_id: @project.identifier, tab: @tab.id }
     assert_response :success
-    assert_select '#reporter-project-page .nodata', 1
+    assert_select '#reporter-project-page em.info', 1
     assert_select '#reporter-project-page .reporter-row', 0
   end
 
@@ -55,7 +55,8 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     get :show, params: { project_id: @project.identifier, tab: @tab.id }
 
     assert_select '#content > h2', text: I18n.t(:label_reporter_project_page)
-    assert_select '#reporter-project-page p.nodata', text: /Add list at the top right/
+    assert_select '#reporter-project-page p > em.info', text: /Add list at the top right/
+    assert_select '#reporter-project-page p.nodata', count: 0
   end
 
   def test_an_empty_tab_says_no_data_to_a_reader
@@ -74,7 +75,7 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
 
     get :show, params: { project_id: @project.identifier, tab: @tab.id }
 
-    assert_select '#reporter-project-page p.nodata', text: I18n.t(:text_reporter_dashboard_empty_no_blocks)
+    assert_select '#reporter-project-page p > em.info', text: I18n.t(:text_reporter_dashboard_empty_no_blocks)
   end
 
   # UX-23 — the Issues block without a query: the form open for a manager, nothing for a reader.

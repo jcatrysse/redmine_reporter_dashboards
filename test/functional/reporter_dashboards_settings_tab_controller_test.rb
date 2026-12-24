@@ -69,10 +69,18 @@ class ReporterDashboardsSettingsTabControllerTest < Redmine::ControllerTest
   # The settings page without JavaScript renders the same partial in a full page: the files go
   # in its head there, once, as core's `context_menu` puts them.
   def test_the_page_without_javascript_puts_the_context_menu_in_the_head
+    # Another plugin may load the same script on every page, so what this list adds is the
+    # difference with the page of a reader, who gets no context menu.
+    permissions = @role.permissions
+    grant(:view_reporter_dashboards_reports)
+    fetch(xhr: false)
+    others = css_select('head script[src*=context_menu]').size
+
+    grant(*permissions)
     fetch(xhr: false)
 
     assert_response :success
-    assert_select 'head script[src*=context_menu]', 1
+    assert_select 'head script[src*=context_menu]', others + 1
     assert_select '#content script[src*=context_menu]', 0
   end
 

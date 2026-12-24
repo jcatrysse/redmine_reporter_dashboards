@@ -379,7 +379,8 @@ class ReporterDashboardsTrustedTemplatesTest < Redmine::IntegrationTest
 
     assert_response :success
     assert_select 'input[type=checkbox][name=?]:not([checked])', 'settings[trusted_templates]'
-    assert_select '.warning', count: 0
+    # inside the page: another plugin may put a notice of its own above it
+    assert_select '#content .warning', count: 0
     assert_select 'p > em.info', text: /#{Regexp.escape(l(:text_reporter_trusted_templates_warning))}/
     assert_select 'em.info #reporter-trusted-sudo-mode', Redmine::SudoMode.enabled? ? 0 : 1
   end

@@ -144,8 +144,9 @@ class RenderEngineSettingsTest < ActionController::TestCase
     get :plugin, params: { id: PLUGIN_ID }
 
     assert_response :success
-    assert_select '.warning', count: 0
-    assert_select '.nodata', count: 0
+    # inside the page: another plugin may put a notice of its own above it
+    assert_select '#content .warning', count: 0
+    assert_select '#content .nodata', count: 0
     %w[asset_policy asset_allowlist inline_max_bytes asset_max_bytes render_engine
        mail_external_addresses mail_external_domains mail_rate_limit].each do |field|
       assert_select "label[for='settings_#{field}']", count: 1

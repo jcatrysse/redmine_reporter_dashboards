@@ -26,6 +26,8 @@ template that can cover spent time.
   and Project settings: that link was all there was.
 - **A global template no longer offers *Send report by e-mail* and *Share links*.** Both pages work
   with the templates of the project itself and answered 404.
+- The hint in an empty dashboard tab is grey, as the other hints. The yellow box is kept for
+  *No data to display*.
 
 ### A shield instead of a line above a trusted report (2026-12-22)
 

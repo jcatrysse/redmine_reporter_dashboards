@@ -22,7 +22,9 @@ class ReporterDashboardsIssueReportsTest < Redmine::IntegrationTest
     log_user('jsmith', 'jsmith')
   end
 
+  # With redmine_view_issue_description installed, the issue page takes its permission too.
   def grant(*permissions)
+    permissions << :view_issue_description if Redmine::AccessControl.permission(:view_issue_description)
     @role.permissions = permissions.map(&:to_s)
     @role.save!
   end

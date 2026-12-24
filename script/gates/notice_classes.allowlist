@@ -32,7 +32,6 @@ warning app/views/reporter_dashboards/admin_overview/_authoring_notices.html.erb
 warning app/views/reporter_dashboards/schedules/show.html.erb 1 The schedule's template was trusted, so the schedule sends nothing until its trust is revoked; its owner has to know why no report arrives
 warning app/views/reporter_dashboards/share_links/index.html.erb 1 The template was trusted, so its existing share links no longer open and no new one can be made; whoever shared them has to know why recipients are refused
 warning app/views/reporter_dashboards/templates/_trust_fields.html.erb 2 Editor of a trusted template: saving removes the trust, or, with Stays trusted ticked, the changes since the trusted version must be read before saving again (trusted templates, 2026-12-18)
-warning app/helpers/reporter_dashboards/templates_helper.rb 1 Administration > Reports: a trust is recorded but no longer matches the template, so it is not in force and the administrator must revoke or trust again (trusted templates, 2026-12-18)
 warning lib/redmine_reporter_dashboards/report_frame.rb 1 An administrator reading a trusted template: the block runs untrusted until they choose Run with my rights, and must know why its scripts are blocked (trusted templates, 2026-12-18)
 
 # --- transitional: owned by the other two builds, converted there --------------------------------
