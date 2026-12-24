@@ -127,7 +127,8 @@ RSpec.describe RedmineReporterDashboards::Aggregation::PeriodLabels do
         expect(apply(result, '%b %Y')).to eq(:applied)
 
         expect(result['buckets'].map { |b| b['label'] }).to eq(['Jan 2026', 'Feb 2026', 'Mar 2026'])
-        expect(result['buckets'].map { |b| b.except('label') }).to eq(before['buckets'].map { |b| b.except('label') })
+        [result, before].each { |chart| chart['buckets'].each { |b| b.delete('label') } }
+        expect(result['buckets']).to eq(before['buckets'])
         expect(result['total']).to eq(8)
       end
 

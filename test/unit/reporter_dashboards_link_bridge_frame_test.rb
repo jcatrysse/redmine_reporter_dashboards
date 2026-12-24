@@ -174,13 +174,23 @@ class ReporterDashboardsLinkBridgeFrameTest < ActiveSupport::TestCase
 
   # Independent review: a page that is not a plain GET has no address to come back to.
   class PostRequest < Struct.new(:base_url, :script_name, :fullpath)
-    def get? = false
-    def xhr? = false
+    def get?
+      false
+    end
+
+    def xhr?
+      false
+    end
   end
 
   class XhrRequest < Struct.new(:base_url, :script_name, :fullpath)
-    def get? = true
-    def xhr? = true
+    def get?
+      true
+    end
+
+    def xhr?
+      true
+    end
   end
 
   def test_no_back_url_from_a_request_that_is_not_a_plain_get

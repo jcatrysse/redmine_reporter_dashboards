@@ -95,7 +95,7 @@ File.write(dir.join('bundle.json'),
                                                                       plugin_version: 'walk'))
 
 settings = (Setting.plugin_redmine_reporter_dashboards || {}).to_h.stringify_keys
-Setting.plugin_redmine_reporter_dashboards = settings.except('widget_output_limit_mb', 'report_output_limit_mb')
+Setting.plugin_redmine_reporter_dashboards = settings.slice(*(settings.keys - %w[widget_output_limit_mb report_output_limit_mb]))
 
 # A 24x16 PNG, drawn here: blue with a white stripe.
 def round4_png(width, height)

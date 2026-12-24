@@ -47,11 +47,25 @@ module ProductionReadinessSpecSupport
   end
 
   Scope = Struct.new(:size) do
-    def count = size
-    def limit(_value) = self
-    def to_a = [Struct.new(:id).new(1)]
-    def limit_value = nil
-    def to_sql = 'SELECT 1'
+    def count
+      size
+    end
+
+    def limit(_value)
+      self
+    end
+
+    def to_a
+      [Struct.new(:id).new(1)]
+    end
+
+    def limit_value
+      nil
+    end
+
+    def to_sql
+      'SELECT 1'
+    end
   end
 
   class Renderer

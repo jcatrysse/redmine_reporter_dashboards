@@ -114,7 +114,8 @@ module RedmineReporterDashboards
     def digest(template)
       # A blank text and none are one value: the editor posts "" for a field the row holds
       # as nil, and saving a form nobody touched is no change.
-      attributes = template.attributes.except(*UNPINNED_COLUMNS).transform_values do |value|
+      columns = template.attributes.keys - UNPINNED_COLUMNS
+      attributes = template.attributes.slice(*columns).transform_values do |value|
         if value.respond_to?(:iso8601) then value.iso8601
         elsif value == '' then nil
         else value

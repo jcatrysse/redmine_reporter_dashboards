@@ -78,10 +78,12 @@ module RedmineReporterDashboards
                                                                     .reject(&:empty?).uniq
           Support.each(input).select do |item|
             have = Array(Support.read(item, 'tags') || Support.read(item, 'tag_list')).map(&:to_s)
+            # Not `Array#intersect?`: that is Ruby 3.1, above this plugin's floor.
+            missing = wanted - have
             case match.to_s
-            when 'all' then (wanted - have).empty?
-            when 'any' then wanted.intersect?(have)
-            when 'exclude' then !wanted.intersect?(have)
+            when 'all' then missing.empty?
+            when 'any' then missing != wanted
+            when 'exclude' then missing == wanted
             else false
             end
           end

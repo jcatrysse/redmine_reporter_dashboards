@@ -365,12 +365,13 @@ class ReporterDashboardsAdminOverviewControllerTest < ActionController::TestCase
   def test_pause_and_resume_flip_enabled_and_nothing_else
     seed_two_projects
     as_admin
-    before = @s1.attributes.except('enabled', 'updated_at')
+    others = @s1.attributes.keys - %w[enabled updated_at]
+    before = @s1.attributes.slice(*others)
 
     patch :update_schedule, params: { id: @s1.id, schedule: { enabled: '0' } }
     assert_redirected_to '/admin/reporter_dashboards?tab=schedules'
     refute @s1.reload.enabled
-    assert_equal before, @s1.attributes.except('enabled', 'updated_at')
+    assert_equal before, @s1.attributes.slice(*others)
 
     patch :update_schedule, params: { id: @s1.id, schedule: { enabled: '1' } }
     assert @s1.reload.enabled
