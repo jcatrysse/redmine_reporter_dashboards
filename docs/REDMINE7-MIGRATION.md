@@ -455,6 +455,8 @@ by `ef7ac49` is closed.
 ## Open questions for Jan
 
 - **Q3.** Decided in round 2 and built, see "Decided by Jan".
+- **Q9 and Q11, superseded (Jan, 2026-12-25).** The Gotenberg CVE gate, its allowlist and its workflow
+  are removed: Gotenberg is a separate service, and whoever runs it keeps it up to date.
 - **Q9.** Decided in round 3 and done, see "Round 3". History: **Accepted Gotenberg CVE expired.** `script/gates/release.sh` reports NOT RELEASABLE because
   CVE-2026-56852 (pdfcpu, golang.org/x/text) was accepted only through 2026-09-09. A date, not a code
   change; renewing or dropping an acceptance is a security call, so it was not touched. Same result

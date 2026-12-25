@@ -11,7 +11,7 @@ RSpec.describe 'GitHub Actions triggers' do
   workflows = Dir[File.expand_path('../.github/workflows/*.{yml,yaml}', __dir__)].sort
 
   it 'finds the workflow files it is meant to check' do
-    expect(workflows.map { |f| File.basename(f) }).to include('ci.yml', 'gotenberg-cve.yml')
+    expect(workflows.map { |f| File.basename(f) }).to include('ci.yml')
   end
 
   workflows.each do |file|

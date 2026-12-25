@@ -10,6 +10,11 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Keeping Gotenberg up to date (2026-12-25)
+
+- **The plugin no longer keeps a list of vulnerabilities in Gotenberg.** It is a separate service:
+  whoever runs it keeps it up to date. Rendering with Gotenberg does not change.
+
 ### No empty Settings page in a closed project (2026-12-24)
 
 - **Whoever may edit a project no longer gets a Settings page without a tab once the project is

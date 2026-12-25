@@ -446,7 +446,8 @@ flowchart LR
 | **wkhtmltopdf** | The binary | Migration compatibility only. Cannot run modern JavaScript, so charts and diagrams degrade |
 
 An engine that needs a service is never selected for you. If you want Gotenberg, deploy it,
-give the plugin its endpoint, and select it.
+give the plugin its endpoint, and select it. The plugin does not check that container for known
+vulnerabilities: whoever runs Gotenberg keeps it up to date.
 
 ### Page header and footer, and templates that draw late
 

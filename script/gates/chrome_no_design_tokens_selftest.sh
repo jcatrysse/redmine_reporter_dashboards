@@ -7,8 +7,7 @@ set -euo pipefail
 #
 # `layer_purity.sh` shipped a version that reported every layer clean while checking
 # nothing, and was caught only because somebody planted the violation before trusting it.
-# `cve_accepted_diff.sh` has carried a committed self-test ever since, for the same reason.
-# This file is that convention applied to the newest gate — and it is not ceremony: the
+# This file is the committed answer to that — and it is not ceremony: the
 # FIRST version of the gate it tests reported `OK` on four of its arms while its
 # comment-stripper was crashing, because a failing pipe and a clean file are the same empty
 # string, and a SECOND version passed while examining almost nothing, because the strip was

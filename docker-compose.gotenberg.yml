@@ -8,7 +8,7 @@
 # OPTIONS" honest (OQ-3, curator decision 2026-08-04).
 #
 # It is documentation with a CI job attached. `render-smoke` starts the same image at the
-# same digest, and `gotenberg-cve` scans that digest nightly.
+# same digest. Keeping Gotenberg up to date is up to whoever runs it.
 #
 #     docker compose -f docker-compose.gotenberg.yml up -d
 #
@@ -40,8 +40,7 @@
 #                     writable — a payload that reaches the renderer has nowhere to
 #                     persist itself to.
 #   image by digest   a tag is a moving target. `gotenberg/gotenberg:8` on two different
-#                     days is two different pieces of software, and the CVE scan below is
-#                     only meaningful against the exact bytes that will run.
+#                     days is two different pieces of software.
 ---
 services:
   gotenberg:
@@ -51,8 +50,7 @@ services:
     #
     # Measured 2026-08-10: gotenberg/gotenberg:8 -> Gotenberg 8.35.0, 2.44 GB.
     # Moved 2026-10-08 (Jan's round-3 decision): gotenberg/gotenberg:8 and :8.37.0 ->
-    # Gotenberg 8.37.0 (published 2026-09-11), the newest release. A Trivy 0.73.0 scan of it
-    # no longer reports the three advisories accepted against 8.35.0.
+    # Gotenberg 8.37.0 (published 2026-09-11), the newest release.
     image: gotenberg/gotenberg:8@sha256:f29984bd1e226bf1b93ba90af06000afa8b315853e99d27b9aaa41b93f15c769
     restart: unless-stopped
 

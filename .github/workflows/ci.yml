@@ -1109,7 +1109,7 @@ jobs:
   # Non-test gates. A green suite says nothing about any of these.
   # ------------------------------------------------------------------
   gates:
-    name: Gates (no_secrets, zero_reporter, no_thread_local, layer_purity, compat_size, vendor_integrity, no_html_safe, notice_classes, single_parse, migration_reversibility, gotenberg_accepted_cves)
+    name: Gates (no_secrets, zero_reporter, no_thread_local, layer_purity, compat_size, vendor_integrity, no_html_safe, notice_classes, single_parse, migration_reversibility)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -1180,8 +1180,7 @@ jobs:
       # (`ReportStylesheet`) so its palette can be READ from Charts::Palette rather than
       # restated, which is T-38's single-source clause.
       #
-      # THE SELF-TEST RUNS FIRST, the way `cve_accepted_diff`'s does two jobs down, and for the
-      # reason this repository keeps relearning: a gate nobody has watched fail is not yet a
+      # THE SELF-TEST RUNS FIRST, for the reason this repository keeps relearning: a gate nobody has watched fail is not yet a
       # gate. This one shipped twice with an arm that detected its condition and exited 0
       # anyway — once because its reader crashed and a crashed reader looks like a clean file,
       # once because an `exit` inside a command substitution exits a subshell. Both are cases
@@ -1250,35 +1249,6 @@ jobs:
       # database. A migration can pass either and fail the other.
       - name: migration_reversibility
         run: ./script/gates/migration_reversibility.sh
-
-      # T-34 — the Gotenberg CVE acceptances, checked on EVERY pull request rather than
-      # only in the nightly scan that owns the other half.
-      #
-      # The nightly job compares the accepted list against a real Trivy report, which
-      # needs docker, an image pull and a vulnerability database. This half needs none of
-      # that, and what it catches is the failure the nightly one would notice too late:
-      # a malformed or unbounded acceptance — a date that is not a real day, a reason
-      # that is missing, an expiry so far out that it is permanent. Those are mistakes in
-      # the file, catchable anywhere, and they are HARD here.
-      #
-      # THE EXPIRY ITSELF IS ADVISORY IN THIS JOB, and only in this job. `ci.yml` runs on
-      # `push: branches: ['**']`, so a hard expiry here means that on the morning after a
-      # date passes, every branch in the repository is red over a third party's Chromium
-      # CVE — and the cheapest unblock is a one-character date bump with no
-      # re-examination, which is the "gate becomes furniture" outcome the expiry exists to
-      # prevent. It stays HARD where it is the detector and where whoever sees it can act:
-      # the nightly `gotenberg-cve` scan, and any pull request or push touching the
-      # allowlist, the compose pin or the gate. See --expiry-advisory in the gate script.
-      #
-      # The self-test runs first and is the more important of the two: it proves this gate
-      # can still say no. The mutation harness is committed beside it
-      # (`cve_accepted_diff_mutation.py`) rather than its score being quoted here, because
-      # a number in a comment goes stale — and this one did, three ways, in one commit.
-      - name: gotenberg_accepted_cves
-        run: |
-          ./script/gates/cve_accepted_diff_selftest.sh
-          ./script/gates/cve_accepted_diff.sh --validate-only --expiry-advisory \
-            script/gates/gotenberg_accepted_cves.allowlist
 
       # THE GATES ABOVE STAY INDIVIDUAL STEPS so a failure names itself in the Actions UI.
       # `script/gates/release.sh` is the same list at the same modes, in one command, for a

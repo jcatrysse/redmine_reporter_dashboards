@@ -20,19 +20,9 @@
 # developer-friendly; this one is the release verdict, and it is the only thing that should
 # ever be quoted as "the gates are green".
 #
-# --- WHERE THIS DELIBERATELY DIFFERS FROM `ci.yml`'s `gates` JOB ---
+# --- THE SAME MODES AS `ci.yml`'s `gates` JOB ---
 #
-# In exactly one place, and it is a difference of purpose rather than a drift:
-#
-#   `cve_accepted_diff.sh` runs WITHOUT `--expiry-advisory` here. `ci.yml` runs on
-#   `push: branches: ['**']`, so a hard expiry there means every branch in the repository
-#   goes red on the morning a third party's Chromium acceptance ages out — and the cheapest
-#   unblock is a one-character date bump nobody re-examines, which is the "gate becomes
-#   furniture" outcome the expiry exists to prevent. A RELEASE is the one moment when an
-#   acceptance that nobody has re-examined must stop the build. So it is advisory there and
-#   hard here, and both places say so.
-#
-# Everything else is set to the same value `ci.yml` sets, INCLUDING the modes that are not
+# Every gate is set to the value `ci.yml` sets, INCLUDING the modes that are not
 # strict. `zero_reporter` and `compat_size` are ratchets over debt the project has decided
 # to hold visibly rather than pretend away; forcing them strict here would make this script
 # something nobody runs, which is the failure mode it was written against.
@@ -41,8 +31,7 @@
 #
 # A wrapper that forgets a gate is worse than no wrapper, because its summary reads as
 # coverage. So the last thing it does is check itself: every `script/gates/*.sh` is either
-# run above, a `*_selftest.sh` (run as part of its gate), named in `HELPERS` because another
-# gate calls it, or named in `COVERED_ELSEWHERE` with the CI job that owns it. A new gate
+# run above, a `*_selftest.sh` (run as part of its gate), or named in `COVERED_ELSEWHERE` with the CI job that owns it. A new gate
 # that is added and not wired in fails this script rather than being silently absent from it.
 #
 # --- USAGE ---
@@ -75,13 +64,6 @@ GATES_DIR='script/gates'
 # keeps the summary honest about its own scope.
 declare -A COVERED_ELSEWHERE=(
   [drop_reference_parity.sh]='the `rspec` job — it loads the Liquid gem to read the tag registry'
-)
-
-# Not gates at all: scripts under `script/gates/` that another gate calls. Listed rather than
-# pattern-matched, because "anything with `helper` in the name is not a gate" is the kind of
-# rule that quietly excuses a real gate one rename later.
-declare -A HELPERS=(
-  [cve_findings_from_trivy.sh]='the extractor `cve_accepted_diff.sh` and the nightly scan both call'
 )
 
 PASSED=()
@@ -156,13 +138,6 @@ run_gate erb_comment_integrity bash -c \
 
 run_gate migration_reversibility "$GATES_DIR/migration_reversibility.sh"
 
-# WITHOUT `--expiry-advisory`. See the header: this is the one deliberate difference from
-# `ci.yml`, and it is the whole reason a release wrapper is not just a shorter way to type
-# the CI job.
-run_gate gotenberg_accepted_cves bash -c \
-  "$GATES_DIR/cve_accepted_diff_selftest.sh && \
-   $GATES_DIR/cve_accepted_diff.sh --validate-only $GATES_DIR/gotenberg_accepted_cves.allowlist"
-
 # --- the self-check ---------------------------------------------------------------------
 
 printf '\n\033[1m── coverage ───────────────────────────────────────\033[0m\n'
@@ -174,11 +149,6 @@ for path in "$GATES_DIR"/*.sh; do
   case "$name" in
     release.sh|*_selftest.sh) continue ;;
   esac
-
-  if [ -n "${HELPERS[$name]:-}" ]; then
-    echo "release: $name — not a gate: ${HELPERS[$name]}"
-    continue
-  fi
 
   if [ -n "${COVERED_ELSEWHERE[$name]:-}" ]; then
     echo "release: $name — not run here: ${COVERED_ELSEWHERE[$name]}"

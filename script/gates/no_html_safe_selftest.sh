@@ -6,8 +6,8 @@ set -uo pipefail
 # This repository's rule, written in `layer_purity.sh` and repeated in `ci.yml`:
 # **a gate nobody has watched fail is not yet a gate.** Every arm below plants the
 # violation the gate exists to catch, or the construct it must NOT flag, and asserts the
-# outcome. `chrome_no_design_tokens_selftest.sh` and `cve_accepted_diff_selftest.sh` are
-# the same shape and run ahead of their gate in CI.
+# outcome. `chrome_no_design_tokens_selftest.sh` is the same shape and runs ahead of its
+# gate in CI.
 #
 # The first version of `no_html_safe.sh` was negative-tested interactively and shipped
 # without this file. An independent review then found FOUR holes that an interactive test
