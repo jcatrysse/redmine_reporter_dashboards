@@ -74,7 +74,7 @@ module RedmineReporterDashboards
           engine = ::RedmineReporterDashboards::Render::Registry.fetch(engine_id)
           outcome = ReportRun.preview(template: template, actor: actor, scope: scope,
                                       query: query, logger: logger,
-                                      guard: ::RedmineReporterDashboards::Render::BatchGuard.new(logger: logger),
+                                      guard: ::RedmineReporterDashboards::Render::BatchLimits.guard(logger: logger),
                                       engine: engine).call(pdf: true)
 
           verdict(entry, engine_id, outcome)

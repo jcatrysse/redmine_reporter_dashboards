@@ -419,7 +419,7 @@ module ReporterDashboards
     end
 
     def batch_guard
-      Render::BatchGuard.new(logger: Rails.logger)
+      Render::BatchLimits.guard(logger: Rails.logger)
     end
 
     # THE PREVIEW RENDER, in both bindings. `project` is where the data comes from: the

@@ -173,7 +173,7 @@ module RedmineReporterDashboards
                                            on_missing_query: :raise)
 
           ReportRun.new(template: template, actor: actor, scope: scope, query: query,
-                        guard: ::RedmineReporterDashboards::Render::BatchGuard.new(logger: logger),
+                        guard: ::RedmineReporterDashboards::Render::BatchLimits.guard(logger: logger),
                         output_class: :report, logger: logger).call(pdf: true)
         end
       rescue ReportScope::UnresolvableQuery => e

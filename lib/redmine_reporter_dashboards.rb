@@ -52,6 +52,8 @@ require File.dirname(__FILE__) + '/redmine_reporter_dashboards/preflight_status'
 # the same reason: a LoadError has to surface on the branch that broke it rather than on
 # the first settings page an administrator opens.
 require File.dirname(__FILE__) + '/redmine_reporter_dashboards/render/engine_preference'
+# How many documents one run may make and how long a batch may take, from the plugin settings.
+require File.dirname(__FILE__) + '/redmine_reporter_dashboards/render/batch_limits'
 # The adapters. Requiring them REGISTERS them; it does not start a browser or run a
 # binary, so a host without either boots exactly as before and finds out at preflight.
 #

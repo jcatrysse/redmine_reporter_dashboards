@@ -698,8 +698,8 @@ module ReporterDashboards
     #
     # --- WHAT THIS COSTS AND WHY IT IS ACCEPTABLE ---
     #
-    # The archive is held in memory once. `Render::BatchGuard`'s cap bounds it at 50
-    # documents, and those 50 PDFs are ALREADY in memory by the time this method runs —
+    # The archive is held in memory once. `Render::BatchGuard`'s cap bounds it (50
+    # documents unless an administrator set another limit), and those PDFs are ALREADY in memory by the time this method runs —
     # `ReportRun` rendered them all before any failure decision was made, deliberately, so
     # that a failure at document 7 of 50 is still a proper error page rather than a
     # truncated archive behind a `200 OK`. The zip adds roughly the same bytes again, which

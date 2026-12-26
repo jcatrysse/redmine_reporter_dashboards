@@ -428,6 +428,14 @@ What the one-line hints on that page leave out:
   issue list that filters only the rows it printed. The limits on rendering work rise in the
   same proportion. A value that is not a whole number, or is outside those bounds, is not used:
   the default applies and the page lists the value under a warning.
+- **Batch limits.** **Documents per report** bounds a report that makes one document per record
+  (default 50, at most 500). Over it the report is refused before anything is made, on the page,
+  in a mail and in a schedule alike, and the message names both numbers. **Time limit of a
+  report** is for making all PDF documents of one report, in seconds (default 300, from 10 to 3600);
+  past it the documents already made are kept and the rest are reported as out of time. Raising
+  either one keeps a web worker busy for longer, and a web server or proxy with a shorter
+  timeout still ends the request first. The memory limit of one run (128 MB) does not change
+  with them.
 
 ```mermaid
 flowchart LR
