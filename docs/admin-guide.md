@@ -66,6 +66,28 @@ Two things to know if you run MariaDB, both narrow:
 
 PostgreSQL and MySQL 8 are unaffected by both.
 
+### MySQL and MariaDB: load the time zone tables
+
+Reports count a timestamp on the day it has in the reader's own time zone. MySQL and MariaDB
+need their time zone tables for that, and a server can be installed with those tables empty.
+Then every report counts in UTC, and the page says so. PostgreSQL needs nothing.
+
+Check it; `NULL` means the tables are empty:
+
+```sql
+SELECT CONVERT_TZ('2020-01-01 00:00:00', '+00:00', 'Europe/Brussels');
+```
+
+Load them once, as a database administrator on the database server, and restart Redmine, which
+remembers the answer:
+
+```bash
+mysql_tzinfo_to_sql /usr/share/zoneinfo | mysql -u root -p mysql
+```
+
+On MariaDB the same tool can be named `mariadb-tzinfo-to-sql`. The plugin's test suite needs the
+tables too: five unit tests fail on MySQL without them.
+
 ## Uninstalling
 
 ```bash
