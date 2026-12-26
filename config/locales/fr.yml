@@ -543,6 +543,7 @@ fr:
   text_reporter_share_link_warning: "Quiconque a cette adresse peut lire le rapport : traitez-la comme un mot de passe. Elle apparaît dans les journaux du serveur, gardez donc une expiration courte."
   text_reporter_share_link_revoke_confirm: "Révoquer ce lien ? Quiconque l'utilise ne pourra plus ouvrir le rapport."
   text_reporter_share_links_revoke_all_confirm: "Révoquer tous les liens que vous avez créés pour ce rapport ?"
+  error_reporter_share_link_purpose_too_long: "L'objet ne peut pas dépasser %{max} caractères."
   error_reporter_snapshot_invalid_expiry: "Cette date d'expiration ne peut pas être utilisée."
   error_reporter_snapshot_wrong_project: "Ce rapport appartient à un autre projet."
   error_reporter_snapshot_scope_unavailable: "La requête enregistrée que ce rapport utilise n'est pas disponible : rien n'a donc été partagé."

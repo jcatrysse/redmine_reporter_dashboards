@@ -4,7 +4,6 @@
 # of what the database counted, period by period, on whatever engine runs this.
 
 require_relative 'adapter_helper'
-require_relative '../../lib/sql_aggregation/liquid_aggregate_tag'
 
 if !RrdAdapterHarness.configured?
   RSpec.describe 'net series' do
@@ -13,6 +12,9 @@ if !RrdAdapterHarness.configured?
     end
   end
 else
+  # After the harness has loaded the aggregator: without a database URL there is none.
+  require_relative '../../lib/sql_aggregation/liquid_aggregate_tag'
+
   RSpec.describe SqlAggregation::LiquidAggregateTag, 'net: true over database counts' do
     let(:harness) { RrdAdapterHarness }
     let(:main) { harness.base_scope.where(project_id: harness::PROJECT_MAIN) }

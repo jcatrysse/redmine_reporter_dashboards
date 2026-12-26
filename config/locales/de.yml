@@ -543,6 +543,7 @@ de:
   text_reporter_share_link_warning: "Wer diese Adresse hat, kann den Bericht lesen: Behandeln Sie sie wie ein Passwort. Sie erscheint in Server-Protokollen; halten Sie die Gültigkeit kurz."
   text_reporter_share_link_revoke_confirm: "Diesen Link widerrufen? Wer ihn benutzt, kann den Bericht danach nicht mehr öffnen."
   text_reporter_share_links_revoke_all_confirm: "Alle von Ihnen erstellten Links für diesen Bericht widerrufen?"
+  error_reporter_share_link_purpose_too_long: "Der Zweck darf höchstens %{max} Zeichen lang sein."
   error_reporter_snapshot_invalid_expiry: "Dieses Ablaufdatum kann nicht verwendet werden."
   error_reporter_snapshot_wrong_project: "Dieser Bericht gehört zu einem anderen Projekt."
   error_reporter_snapshot_scope_unavailable: "Die von diesem Bericht verwendete gespeicherte Abfrage ist nicht verfügbar, daher wurde nichts freigegeben."
