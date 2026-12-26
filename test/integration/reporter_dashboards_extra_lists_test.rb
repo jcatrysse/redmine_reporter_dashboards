@@ -9,7 +9,7 @@ require File.expand_path('../test_helper', __dir__)
 #
 # Every example fails on e83f926: the form has no "Extra lists" section, the settings forms no
 # fieldset, the blocks no gear and no notice, and `queries.<name>` renders nothing.
-class ReporterDashboardsExtraListsTest < Redmine::IntegrationTest
+class ReporterDashboardsExtraListsFlowTest < Redmine::IntegrationTest
   include Redmine::I18n
 
   fixtures :projects, :users, :email_addresses, :roles, :members, :member_roles,
