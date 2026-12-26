@@ -1,0 +1,3 @@
+# Specs that need a process of their own, read by bin/check-branch.sh of geoxyz-plugin-kit:
+# they load the real ActiveRecord, the others a stub (see .codex/test_plugin.sh).
+adapter
