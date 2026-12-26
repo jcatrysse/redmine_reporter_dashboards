@@ -64,7 +64,8 @@ module RedmineReporterDashboards
       #
       #   GATED — `description`, `attachments`, `notes` and `journals` are empty for an issue
       #     the actor may see but not OPEN under redmine_view_issue_description, which is that
-      #     plugin's rule for exactly these four (`Batch#openable?`). Without it, unchanged.
+      #     plugin's rule for exactly these four (`Batch#openable?`). `url` is nil and `link`
+      #     has no anchor there, because its page is refused. Without it, unchanged.
       #
       #   DROPPED FROM THE ADDON'S OWN SUBCLASS — `images` (returns a drop whose
       #     `file_url` mints unexpiring token URLs — an explicit non-goal, replaced by
@@ -452,8 +453,10 @@ module RedmineReporterDashboards
         # Presentation
         # ------------------------------------------------------------------
 
+        # nil for an issue the actor may not open (redmine_view_issue_description): Redmine
+        # refuses that page.
         def url
-          absolute("/issues/#{id}")
+          openable? ? absolute("/issues/#{id}") : nil
         end
 
         # An anchor, with the subject ESCAPED. `link` is the one accessor here that
@@ -464,7 +467,11 @@ module RedmineReporterDashboards
         #
         # SafeHtml (escape by default, 2026-12-12): both parts are escaped here, so the output
         # pass prints the element as markup rather than escaping it a second time.
+        #
+        # Without an address (`url`) it is the same text, without the anchor.
         def link
+          return SafeHtml.wrap(CGI.escapeHTML(to_s)) if url.nil?
+
           SafeHtml.wrap(%(<a href="#{CGI.escapeHTML(url)}">#{CGI.escapeHTML(to_s)}</a>))
         end
 

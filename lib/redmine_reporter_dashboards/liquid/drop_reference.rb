@@ -196,8 +196,10 @@ module RedmineReporterDashboards
             'visible' => { type: :boolean, note: 'to the actor this report is rendered as' },
             'visible?' => { type: :boolean, note: 'the same as `visible`' },
             'url' => { type: :url, note: 'absolute, so it survives a PDF and an e-mail; ' \
-                                         'the `qr_code` filter draws it as a QR code' },
-            'link' => { type: :html, note: 'an `<a>` element; already escaped' }
+                                         'the `qr_code` filter draws it as a QR code; nil for an ' \
+                                         'issue you may not open (redmine_view_issue_description)' },
+            'link' => { type: :html, note: 'an `<a>` element; already escaped; only its text for an ' \
+                                           'issue you may not open (redmine_view_issue_description)' }
           }
         },
         'IssuesDrop' => {

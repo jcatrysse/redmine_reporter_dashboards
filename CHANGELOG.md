@@ -10,6 +10,14 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### No link to an issue you may not open (2026-12-26)
+
+- **With `redmine_view_issue_description`, `issue.url` is empty and `issue.link` prints only its
+  text for an issue the reader may see but not open.** Redmine refuses that page. On screen an
+  `<a href="{{ issue.url }}">` then looks like text and a click does nothing. A template that is
+  also printed or sent, or that builds on the address (`{{ issue.url }}/edit`), asks
+  `{% if issue.url %}` first. Without that plugin nothing changes.
+
 ### Keeping Gotenberg up to date (2026-12-25)
 
 - **The plugin no longer keeps a list of vulnerabilities in Gotenberg.** It is a separate service:

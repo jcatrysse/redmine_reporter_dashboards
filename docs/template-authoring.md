@@ -91,7 +91,7 @@ What is printed as it is:
 | `\| wiki`, `\| textile`, `\| textilize` | HTML from Redmine's own formatter, which sanitises it as the issue page does |
 | `\| qr_code` | An `<svg>` drawn by the plugin; the text only becomes the code and, escaped, its label |
 | `\| newline_to_br` | Escapes the text first, then adds the `<br />` |
-| `issue.link` | An `<a>` built by the plugin, with the subject escaped |
+| `issue.link` | An `<a>` built by the plugin, with the subject escaped; only the text for an issue the reader may not open |
 | Tags: `{% chart %}`, `{% mermaid %}`, … | Their own markup |
 | Numbers, dates, `true`/`false`, nothing | Nothing to escape |
 
@@ -708,9 +708,14 @@ exactly that:** `rrdDialog` with `issue.url` opens the issue page in the dialog,
 message. Close it with the × or Escape. One dialog at a time. When it closes, the report
 receives `{ rrdDialogClosed: true }`, which is the moment to refresh after an edit.
 
+`issue.url` is empty for an issue the reader may see but not open
+(redmine_view_issue_description): ask `{% if issue.url %}` before building on it.
+
 ```liquid
 {% for issue in issues %}
-  <a href="{{ issue.url }}" class="row-edit" data-url="{{ issue.url }}/edit">Edit #{{ issue.id }}</a>
+  {% if issue.url %}
+    <a href="{{ issue.url }}" class="row-edit" data-url="{{ issue.url }}/edit">Edit #{{ issue.id }}</a>
+  {% endif %}
 {% endfor %}
 <script>
   document.addEventListener('click', function (event) {

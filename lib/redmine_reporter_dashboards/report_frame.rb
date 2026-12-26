@@ -385,6 +385,12 @@ module RedmineReporterDashboards
           if (!link) { return; }
 
           var raw = String(link.getAttribute('href') || link.getAttribute('xlink:href') || '');
+          // `href="{{ issue.url }}"` of an issue the reader may not open: no address, no link.
+          // Resolved, it would be the parent page itself.
+          if (!raw) {
+            event.preventDefault();
+            return;
+          }
           if (raw.charAt(0) === '#') {
             event.preventDefault();
             scrollToFragment(raw.slice(1));

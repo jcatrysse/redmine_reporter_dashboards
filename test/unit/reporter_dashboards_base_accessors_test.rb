@@ -469,6 +469,15 @@ class ReporterDashboardsBaseAccessorsTest < ActiveSupport::TestCase
 
   OPENABLE = '{% for issue in issues %}{{ issue.id }}:[{{ issue.description | size }}]' \
              '[{{ issue.journals.size }}][{{ issue.notes | size }}][{{ issue.attachments | size }}];{% endfor %}'
+  LINKS = '{% for issue in issues %}[{{ issue.url }}][{{ issue.link }}]{% endfor %}'
+
+  # Redmine refuses the page of an issue the viewer may not open, so nothing leads there.
+  def assert_only_the_manager_gets_a_link
+    subject = CGI.escapeHTML(Issue.find(1).subject)
+    assert_equal "[][#1 #{subject}]", render(@developer, [1], LINKS)
+    assert_match(%r{\A\[(https?://\S+/issues/1)\]\[<a href="\1">#1 #{Regexp.escape(subject)}</a>\]\z},
+                 render(@manager, [1], LINKS))
+  end
 
   if Batch.openable_rule? && Batch.related_available?(:helpdesk_ticket)
     # redmine_view_issue_description's helpdesk rule: `view_helpdesk_tickets` alone is not
@@ -492,7 +501,7 @@ class ReporterDashboardsBaseAccessorsTest < ActiveSupport::TestCase
   if Batch.openable_rule?
     # With the real plugin: a role without `view_issue_description` sees the issue in the
     # report and reads none of its description, notes or attachments.
-    def test_a_viewer_who_may_not_open_the_issue_reads_no_description_notes_or_attachments
+    def test_a_viewer_who_may_not_open_the_issue_gets_no_description_notes_attachments_or_link
       Role.find(2).add_permission!(:view_issues)
       Role.find(2).remove_permission!(:view_issue_description)
       Role.find(1).add_permission!(:view_issue_description)
@@ -502,11 +511,12 @@ class ReporterDashboardsBaseAccessorsTest < ActiveSupport::TestCase
 
       assert_equal '1:[0][0][0][0];', render(@developer, [1], OPENABLE)
       assert_match(/\A1:\[[1-9]\d*\]\[3\]\[3\]\[\d+\];\z/, render(@manager, [1], OPENABLE))
+      assert_only_the_manager_gets_a_link
     end
   else
     # Without the plugin, its rule is simulated by the two methods the batch calls, so the
     # gate itself is proven here too; `Issue` is restored in `ensure`.
-    def test_a_viewer_who_may_not_open_the_issue_reads_no_description_notes_or_attachments
+    def test_a_viewer_who_may_not_open_the_issue_gets_no_description_notes_attachments_or_link
       Attachment.create!(container: Issue.find(1), file: uploaded_test_file('testfile.txt', 'text/plain'),
                          author: @admin)
       developer = @developer
@@ -518,6 +528,7 @@ class ReporterDashboardsBaseAccessorsTest < ActiveSupport::TestCase
 
       assert_equal '1:[0][0][0][0];', render(@developer, [1], OPENABLE)
       assert_match(/\A1:\[[1-9]\d*\]\[3\]\[3\]\[[1-9]\d*\];\z/, render(@manager, [1], OPENABLE))
+      assert_only_the_manager_gets_a_link
     ensure
       if Issue.singleton_class.method_defined?(:vid_openable_ids, false)
         Issue.singleton_class.send(:remove_method, :vid_openable_ids)

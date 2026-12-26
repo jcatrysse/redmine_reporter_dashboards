@@ -240,6 +240,9 @@ module RedmineReporterDashboards
              swatch. Drill-through targets stay real links (they are annotations in the
              PDF); the underline is what tells a reader on paper that they are. */
           a { color: #{Palette::LINK}; text-decoration: underline; }
+
+          /* `href="{{ issue.url }}"` of an issue the reader may not open is empty: text. */
+          a[href=""], a[href=""]:hover { color: inherit; text-decoration: none; cursor: inherit; }
         CSS
       end
 

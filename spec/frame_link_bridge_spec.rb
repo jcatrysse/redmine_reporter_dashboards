@@ -730,6 +730,16 @@ RSpec.describe 'the report frame link bridge' do
     expect(out['prevented']).to eq([true])
   end
 
+  # `href="{{ issue.url }}"` of an issue the reader may not open: resolved, an empty address
+  # is the page the report stands on.
+  it 'does nothing for a link without an address' do
+    out = child("return link({ href: '' });", "[{}, { type: 'auxclick', button: 1 }]")
+
+    expect(out['posted']).to eq([])
+    expect(out['scrolled']).to eq([])
+    expect(out['prevented']).to eq([true, true])
+  end
+
   it 'asks for a new tab for target=_blank, a named target, ctrl, meta, shift and the middle button' do
     [["{ href: '/x', target: '_blank' }", '{}'],
      ["{ href: '/x', target: 'report' }", '{}'],

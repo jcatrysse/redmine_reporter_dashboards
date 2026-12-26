@@ -177,6 +177,10 @@ class ReporterDashboardsQueryDropTest < ActiveSupport::TestCase
   # --- site ---
 
   def test_site_is_the_root_every_drop_url_starts_with
+    # With redmine_view_issue_description installed, an issue has no address without its permission.
+    if Redmine::AccessControl.permission(:view_issue_description)
+      @jsmith.roles_for_project(@project).each { |role| role.add_permission!(:view_issue_description) }
+    end
     with_settings host_name: 'redmine.example.net/rm', protocol: 'https', app_title: 'Synthetic Redmine' do
       site = Drops::SiteDrop.new(context: context(@jsmith))
 
