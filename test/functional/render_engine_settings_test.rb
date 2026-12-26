@@ -40,9 +40,13 @@ class RenderEngineSettingsTest < ActionController::TestCase
   def setup
     @original = Setting.send(:"plugin_#{PLUGIN_ID}")
     @request.session[:user_id] = 1 # admin
+    # An engine check run earlier on this Redmine leaves its result in `tmp/`, and the tab shows it.
+    @status_dir = Dir.mktmpdir('rrd-preflight')
+    RedmineReporterDashboards::PreflightStatus.stubs(:path).returns(Pathname.new(@status_dir).join('preflight.json'))
   end
 
   def teardown
+    FileUtils.rm_rf(@status_dir)
     Setting.send(:"plugin_#{PLUGIN_ID}=", @original)
   end
 
