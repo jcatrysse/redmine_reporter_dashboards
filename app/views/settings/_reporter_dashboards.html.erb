@@ -47,6 +47,7 @@
 
   mail_policy = RedmineReporterDashboards::Reporting::MailPolicy.from_settings(raw)
   output_limits = RedmineReporterDashboards::Liquid::OutputLimits.from_settings(raw)
+  batch_limits = RedmineReporterDashboards::Render::BatchLimits.from_settings(raw)
   raw_domains = raw['mail_external_domains'] || raw[:mail_external_domains] ||
                 mail_policy.domains.join("\n")
 %>
@@ -54,7 +55,7 @@
     `<div class="box tabular settings">` (`app/views/settings/plugin.html.erb`), and inside its
     settings form, so the three tabs share that form and its Apply button. %>
 <% rrd_data = { trusted: RedmineReporterDashboards::Trust.enabled?(raw), policy: policy, raw_allowlist: raw_allowlist, engine_pref: engine_pref,
-                mail_policy: mail_policy, raw_domains: raw_domains, output_limits: output_limits,
+                mail_policy: mail_policy, raw_domains: raw_domains, output_limits: output_limits, batch_limits: batch_limits,
                 preflight: RedmineReporterDashboards::PreflightStatus.last } %>
 <%= render_tabs [
       { name: 'pdf', partial: 'settings/reporter_dashboards/pdf', label: :label_reporter_settings_tab_pdf },

@@ -96,6 +96,9 @@ Redmine::Plugin.register :redmine_reporter_dashboards do
              # The output limits in MB, bounded on the way out by `Liquid::OutputLimits`.
              'widget_output_limit_mb' => RedmineReporterDashboards::Liquid::OutputLimits.default_megabytes(:widget).to_s,
              'report_output_limit_mb' => RedmineReporterDashboards::Liquid::OutputLimits.default_megabytes(:report).to_s,
+             # The batch limits, bounded on the way out by `Render::BatchLimits`.
+             'batch_max_documents' => RedmineReporterDashboards::Render::BatchGuard::DEFAULT_MAX_DOCUMENTS.to_s,
+             'batch_timeout_seconds' => (RedmineReporterDashboards::Render::BatchGuard::DEFAULT_BATCH_TIMEOUT_MS / 1000).to_s,
              # Trusted templates (Jan, 2026-12-18): off until an administrator turns it on.
              RedmineReporterDashboards::Trust::SETTING => '0'
            },

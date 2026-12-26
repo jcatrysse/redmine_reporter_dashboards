@@ -739,6 +739,26 @@ class PluginSettingsPreflightTest < ActionController::TestCase
     assert_select '#tab-content-pdf div.warning', 0
   end
 
+  # The batch limits sit under them, and share their warning.
+  def test_the_batch_limits_show_their_defaults_and_bounds
+    open_settings
+
+    assert_select '#tab-content-pdf input#settings_batch_max_documents[type=number][value="50"][min="1"][max="500"]'
+    assert_select '#tab-content-pdf input#settings_batch_timeout_seconds[type=number][value="300"][min="10"][max="3600"]'
+    assert_select '#tab-content-pdf em.info',
+                  text: I18n.t(:text_reporter_batch_max_documents_info, default_value: 50, maximum: 500)
+  end
+
+  def test_a_saved_batch_limit_comes_back_and_a_refused_one_says_why
+    with_settings(plugin_redmine_reporter_dashboards: { 'batch_max_documents' => '200',
+                                                        'batch_timeout_seconds' => '5' }) { open_settings }
+
+    assert_select '#settings_batch_max_documents[value="200"]'
+    assert_select '#settings_batch_timeout_seconds[value="300"]'
+    assert_select '#tab-content-pdf div.warning li', 1
+    assert_select '#tab-content-pdf div.warning li', text: 'batch_timeout_seconds: "5" (outside 10 to 3600; using 300)'
+  end
+
   def test_never_checked_says_so_and_offers_check_again_as_a_post
     open_settings
 

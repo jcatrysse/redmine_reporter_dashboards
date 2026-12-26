@@ -452,7 +452,7 @@ module RedmineReporterDashboards
                                                    shared: shared)
         report = Reporting::ReportRun.new(template: template, actor: actor, scope: scope,
                                           query: query, output_class: :widget,
-                                          guard: Render::BatchGuard.new(logger: logger),
+                                          guard: Render::BatchLimits.guard(logger: logger),
                                           logger: logger, extra_list_ids: extra_list_ids,
                                           extra_list_surface: pdf ? :chosen : :block,
                                           extra_list_project: project, block_project: project,

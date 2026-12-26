@@ -162,7 +162,7 @@ module RedmineReporterDashboards
         end
 
         ReportRun.new(template: template, actor: actor, scope: scope, query: query,
-                      guard: ::RedmineReporterDashboards::Render::BatchGuard.new(logger: logger),
+                      guard: ::RedmineReporterDashboards::Render::BatchLimits.guard(logger: logger),
                       output_class: :report, logger: logger).call(pdf: true)
       rescue ReportScope::UnresolvableQuery => e
         # ONE REFUSAL FOR "gone" AND "not yours" — `ReportScope` raises the same error for
