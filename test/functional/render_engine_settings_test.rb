@@ -169,6 +169,15 @@ class RenderEngineSettingsTest < ActionController::TestCase
     assert_select 'select#settings_render_engine option[selected][value=?]', 'gotenberg'
   end
 
+  def test_the_service_warning_stands_above_the_check_again_it_points_down_to
+    Setting.send(:"plugin_#{PLUGIN_ID}=", @original.merge('render_engine' => 'gotenberg'))
+
+    get :plugin, params: { id: PLUGIN_ID }
+
+    assert_response :success
+    assert_select '#tab-content-pdf div.warning ~ #reporter-preflight-status #reporter-preflight-run', count: 1
+  end
+
   def test_the_partial_uses_locale_keys_and_not_hardcoded_english
     get :plugin, params: { id: PLUGIN_ID }
 

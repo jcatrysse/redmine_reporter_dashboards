@@ -181,6 +181,18 @@
   </fieldset>
 <% end %>
 
+  <% if engine_pref.needs_service? %>
+    <%# THE CHOICE, SAID OUT LOUD. T-34's rule is that an engine needing a service is never
+        chosen FOR an operator; the other half of that rule is that an operator who chooses
+        one deliberately is told what they have taken on, where they took it on. The
+        credential deliberately is NOT a field on this page — the README says why and so
+        does this sentence. %>
+    <div class="warning">
+      <%= l(:text_reporter_render_engine_service_warning,
+            engine: engine_pref.effective_id, check: l(:button_reporter_preflight_check_again)) %>
+    </div>
+  <% end %>
+
 <%# ROUND 4, POINT 5: THE PREFLIGHT AS A STATUS LINE. The last result of the engine the reports
     use, its version and when it ran, and "Check again", which runs the same preflight as the
     rake task and comes back here. A link with core's `data-method`, not a button: a second
@@ -257,18 +269,6 @@
     </div>
   </fieldset>
 <% end %>
-
-  <% if engine_pref.needs_service? %>
-    <%# THE CHOICE, SAID OUT LOUD. T-34's rule is that an engine needing a service is never
-        chosen FOR an operator; the other half of that rule is that an operator who chooses
-        one deliberately is told what they have taken on, where they took it on. The
-        credential deliberately is NOT a field on this page — the README says why and so
-        does this sentence. %>
-    <div class="warning">
-      <%= l(:text_reporter_render_engine_service_warning,
-            engine: engine_pref.effective_id, check: l(:button_reporter_preflight_check_again)) %>
-    </div>
-  <% end %>
 
   <% if engine_pref.dropped? %>
     <%# A REFUSED VALUE IS NOT A VALUE IN USE, and the dropdown showing the default would
