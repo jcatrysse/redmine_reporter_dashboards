@@ -1587,6 +1587,18 @@ class ReporterDashboardsTemplatesControllerTest < ActionController::TestCase
     assert_select 'table.list td.name code'
   end
 
+  # Nothing failed: a report opened over the cap asks for a choice, as a warning.
+  def test_the_cap_refusal_is_a_warning_and_not_an_error
+    create_issues_past_the_cap
+    template = create_template(output: 'per_record')
+    grant(:view_reporter_dashboards_reports)
+
+    get :show, params: { project_id: @project.identifier, id: template.id }
+
+    assert_select '#reporter-report-diagnostic.flash.warning', 1
+    assert_select '.flash.error', 0
+  end
+
   # Round 4, point 2: a report over the output limit says, in the reader's language, what to
   # do instead of the renderer's English message. RED on d272706.
   def test_a_report_over_the_output_limit_says_what_to_do

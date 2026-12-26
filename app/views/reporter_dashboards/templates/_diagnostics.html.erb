@@ -21,7 +21,7 @@
   did — the log lines an operator actually gets come from the component that found the fault,
   not from this field.
 %>
-<div class="flash error" id="reporter-report-diagnostic">
+<div class="flash <%= reporter_cap_refusal(diagnostic) ? 'warning' : 'error' %>" id="reporter-report-diagnostic">
   <p><strong><%= reporter_diagnostic_headline(diagnostic) %></strong></p>
   <p><%= reporter_diagnostic_message(diagnostic) %></p>
 </div>

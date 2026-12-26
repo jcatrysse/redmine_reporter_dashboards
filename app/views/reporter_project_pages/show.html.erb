@@ -56,7 +56,9 @@
 
 <% unless show_new_tab %>
   <div id="reporter-project-page">
-    <% if @rows.blank? %>
+    <%# A row whose blocks draw nothing (removed, or not for this reader) counts as empty. %>
+    <% rows = @rows.filter_map { |row| render_reporter_project_blocks(row, @tab, @project).presence } %>
+    <% if rows.empty? %>
       <%# UX-24 — for whoever may add blocks, the empty tab says how to fill it. Jan, 2026-12-17:
           a member who may manage the tabs but not the blocks is told who adds them. %>
       <% if manage_reporter_project_page?(@project) %>
@@ -67,9 +69,7 @@
         <p class="nodata"><%= l(:label_no_data) %></p>
       <% end %>
     <% else %>
-      <% @rows.each do |row| %>
-        <% row_content = render_reporter_project_blocks(row, @tab, @project) %>
-        <% next if row_content.blank? %>
+      <% rows.each do |row_content| %>
         <div class="reporter-row">
           <%= row_content %>
         </div>

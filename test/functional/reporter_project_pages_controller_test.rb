@@ -69,6 +69,19 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     assert_select '#reporter-project-page p.nodata', text: I18n.t(:label_no_data)
   end
 
+  # Blocks that draw nothing for this reader leave no blank page.
+  def test_a_tab_whose_blocks_draw_nothing_says_no_data
+    Role.find(1).remove_permission! :manage_reporter_project_page
+    Role.find(1).remove_permission! :manage_reporter_project_tabs
+    Role.find(1).remove_permission! :view_time_entries
+    @tab.update!(layout: [['report_by_spent_time__1']])
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_select '#reporter-project-page p.nodata', text: I18n.t(:label_no_data)
+    assert_select '#reporter-project-page .reporter-row', 0
+  end
+
   # Jan, 2026-12-17: a member who may manage the tabs but not the blocks is told who adds them.
   def test_an_empty_tab_tells_a_tab_manager_who_adds_blocks
     Role.find(1).remove_permission! :manage_reporter_project_page

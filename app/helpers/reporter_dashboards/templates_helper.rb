@@ -273,13 +273,20 @@ module ReporterDashboards
           .fetch(diagnostic.origin))
     end
 
+    # The two numbers of the batch cap's refusal, nil for any other diagnostic. Nothing failed
+    # there: the reader has to choose fewer issues, so the panel is a warning and not an error.
+    def reporter_cap_refusal(diagnostic)
+      return unless diagnostic.origin == :batch && diagnostic.code.to_s == 'resource_limit'
+
+      diagnostic.detail.to_s.match(/\Arequested=(\d+) max_documents=(\d+)\z/)
+    end
+
     # UX-16 — THE BATCH CAP'S REFUSAL AS ONE SENTENCE in the reader's language, built from the
     # two numbers `BatchGuard` records in `detail`, with what to do next. A failure
     # `FailureText` knows gets its sentence instead of the message, which says the same in
     # English only. Every other message is shown as the component that found the fault wrote it.
     def reporter_diagnostic_message(diagnostic)
-      if diagnostic.origin == :batch && diagnostic.code.to_s == 'resource_limit' &&
-         (numbers = diagnostic.detail.to_s.match(/\Arequested=(\d+) max_documents=(\d+)\z/))
+      if (numbers = reporter_cap_refusal(diagnostic))
         return l(:text_reporter_report_too_many_documents, count: numbers[1].to_i,
                                                             limit: numbers[2].to_i)
       end
