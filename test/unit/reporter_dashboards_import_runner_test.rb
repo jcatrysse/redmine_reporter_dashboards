@@ -134,6 +134,34 @@ class ReporterDashboardsImportRunnerTest < ActiveSupport::TestCase
     result.outcomes.group_by(&:status).transform_values(&:length)
   end
 
+  USES_ALL = '{% for issue in issues.all %}[{{ issue.subject }}]{% endfor %}({{ issues.all | size }})' \
+             '{% assign latest = issues.all | sort: "id" | reverse %}' \
+             '{% for issue in latest %}{{ issue.subject }};{% endfor %}'
+
+  # The base plugin's `issues.all` was an array of every issue. An imported template that
+  # loops over it must print the same rows as one that loops over `issues`.
+  def test_an_imported_template_that_uses_all_prints_its_rows
+    source_id = seed_source(content: USES_ALL)
+
+    assert_equal 0, run_import.outcomes.first.lint_errors
+
+    copy = Template.find_by!(source_template_id: source_id)
+    assert_equal USES_ALL, copy.content
+    outcome = render_over_two_issues(copy)
+    assert_includes outcome.sections.first.body, '[Row 1][Row 2](2)Row 2;Row 1;'
+    assert_empty outcome.degradations
+  end
+
+  def render_over_two_issues(template)
+    issues = [1, 2].map { |n| Issue.generate!(project: @project, subject: "Row #{n}") }
+    RedmineReporterDashboards::Reporting::ReportRun.new(
+      template: template, actor: @admin, scope: Issue.where(id: issues.map(&:id)).order(:id),
+      guard: RedmineReporterDashboards::Render::BatchGuard.new
+    ).call(pdf: false)
+  ensure
+    Array(issues).each(&:destroy)
+  end
+
   # ------------------------------------------------- what the copy carries (T-46, M-6)
 
   # THE DEFECT, AS A REGRESSION TEST. The example dashboard this was found on is a six-tile

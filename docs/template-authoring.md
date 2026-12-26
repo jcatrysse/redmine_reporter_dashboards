@@ -1867,7 +1867,7 @@ a report that quietly covers less than it says.
 
 | | |
 |---|---|
-| Collections | `.all` on a collection is refused. Aggregate instead |
+| Collections | `.all` is the collection itself (`issues.all` = `issues`), so it has the same limits. At most 5 000 records per loop or list filter, and the report says when there were more. `issues.all[0]` is not the first record but the one with id 0: use `issues.first` |
 | Crosstab cells | 5 000; past it drill URLs are dropped |
 | Breakdown rows | 200, then the rest collapses into `Other` |
 | Diagram source | 16 KB |

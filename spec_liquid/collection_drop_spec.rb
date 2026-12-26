@@ -6,11 +6,10 @@
 # Two properties here are the ones a reviewer should be hardest on, because both are
 # the kind that pass by accident:
 #
-#   `all` IS REACHABLE AND REFUSED. Deleting the method would make `{{ issues.all }}`
-#   render blank under `strict_variables: false`, which is a silent wrong answer — the
-#   exact thing INV-4 exists to prevent. So it must be present, return nil, AND leave a
-#   degradation behind. A test that only asserted "renders nothing" would pass the
-#   deleted version too.
+#   `all` IS THE COLLECTION ITSELF. The base plugin's templates write `issues.all`, and a
+#   blank there is a report without rows. It must be the same object, so the batches and the
+#   cap are the collection's own: a test that only asserted the rows would pass a version
+#   that loads every record first.
 #
 #   THE CAP MUST FIRE AT THE CAP AND ONE PAST IT. CLAUDE.md §3: for anything with a
 #   limit, test AT the limit and ONE past it. A cap tested only far past its boundary
@@ -109,20 +108,44 @@ module RedmineReporterDashboards
           end
         end
 
-        describe '`all` — reachable, refused, visible' do
-          it 'renders nothing' do
-            expect(render('[{{ issues.all }}]')).to eq('[]')
+        describe '`all` — the collection itself, as the base plugin\'s templates write it' do
+          it 'is the same object, on every collection' do
+            [IssuesDrop, TimeEntriesDrop, UsersDrop, ProjectsDrop].each do |drop_class|
+              drop = drop_class.new(relation, context: context)
+              expect(drop.all).to equal(drop), drop_class.name
+            end
           end
 
-          # The half that tells this apart from having deleted the method.
-          it 'leaves a Degradation(:unbounded_collection) behind' do
-            render('{{ issues.all }}')
-            expect(context.diagnostics).to be_include(:unbounded_collection)
-            expect(context.diagnostics.degradations.first.detail).to include('not implemented')
+          it 'counts in SQL and loads no record' do
+            expect(render('{{ issues.all | size }}/{{ issues.all.size }}')).to eq('5/5')
+            expect(relation.calls).to eq([])
           end
 
-          it 'is still a method, so a lint can find it and a template cannot silently win' do
-            expect(described_class.public_instance_methods).to include(:all)
+          it 'loops in the collection\'s own batches, up to the same cap, and says so' do
+            expect(render('{% for i in issues.all %}{{ i.id }}{% endfor %}')).to eq('123')
+            expect(relation.calls).to eq([[:find_each, CollectionDrop::BATCH_SIZE]])
+            expect(context.diagnostics.degradations.map(&:code)).to eq([:collection_truncated])
+          end
+
+          it 'answers `first` with one drop' do
+            expect(render('{{ issues.all.first.id }}')).to eq('1')
+          end
+        end
+
+        # They call `Array(input)`, which made a list of ONE out of the collection, so the
+        # loop after a `sort` printed nothing. The base plugin's `all` was an array.
+        describe 'Liquid\'s own list filters' do
+          %w[issues issues.all].each do |name|
+            it "sorts, reverses, maps and joins the records of `#{name}`" do
+              expect(render("{% assign s = #{name} | sort: 'id' | reverse %}{% for i in s %}{{ i.id }}{% endfor %}" \
+                            "|{{ #{name} | map: 'id' | join: ',' }}")).to eq('321|1,2,3')
+              expect(relation.calls.uniq).to eq([[:find_each, CollectionDrop::BATCH_SIZE]])
+              expect(context.diagnostics).to be_include(:collection_truncated)
+            end
+          end
+
+          it 'adds no name a template can reach' do
+            expect(render('[{{ issues.to_a }}]')).to eq('[]')
           end
         end
 

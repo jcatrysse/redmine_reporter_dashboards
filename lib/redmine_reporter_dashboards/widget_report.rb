@@ -433,7 +433,7 @@ module RedmineReporterDashboards
       # reads the relation the render context carries — so a limit here would produce
       # believable, wrong totals. What bounds a widget is the `:widget` execution policy
       # (a 5 s cooperative deadline and the smallest output caps in the table) and the drop
-      # layer's own collection cap, which records a VISIBLE `unbounded_collection`
+      # layer's own collection cap, which records a VISIBLE `collection_truncated`
       # degradation rather than trimming in silence.
       #
       # BUILD H2 — THE BLOCK'S EXTRA LISTS. `extra_list_ids` is what this block's settings

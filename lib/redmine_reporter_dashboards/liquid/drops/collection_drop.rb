@@ -9,20 +9,17 @@ module RedmineReporterDashboards
       # A scope, iterated safely. The base for `IssuesDrop`, `UsersDrop`,
       # `ProjectsDrop` and `TimeEntriesDrop`.
       #
-      # --- WHAT `all` IS, AND WHY IT IS NOT HERE ---
+      # --- WHAT `all` IS, AND WHAT IT IS NOT ---
       #
-      # The gem's `IssuesDrop#all` maps every record in the scope into a drop object.
-      # That is the O(n) materialisation this plugin used to work around ON THE HOST
-      # PLUGIN'S OWN PATH, with a prepend called `reporter_report_content_patch.rb` —
-      # deleted by curator decision #1 with the rest of the host-render support. At 10 000
-      # issues it is 10 000 `Issue` objects and 10 000 drops, built so a template can ask for
-      # `.size`. §3.2 says plainly: **`all` is not implemented**.
+      # The gem's `IssuesDrop#all` maps every record in the scope into a drop object: at
+      # 10 000 issues 10 000 `Issue` objects and 10 000 drops, built so a template can ask for
+      # `.size`. That materialisation is not implemented here.
       #
-      # It is still REACHABLE, and that is deliberate. A template that calls it must get
-      # a visible answer rather than a blank — so `all` records
-      # `Degradation(:unbounded_collection)` and returns nil, and T-19's lint flags it at
-      # parse time. Deleting the method entirely would make `{{ issues.all }}` render
-      # empty with `strict_variables: false`, which is the silent failure INV-4 forbids.
+      # `all` answers with the collection ITSELF instead (2026-12-26). Templates of the base
+      # plugin loop over `issues.all`, and it was refused with nil until then, so an imported
+      # one printed an empty report. As the same object it has the same batches, the same cap
+      # and the same `size` in SQL. What it does not have is the array's positions:
+      # `issues.all[0]` looks up id 0, as `issues[0]` does, and the linter says so.
       #
       # --- WHY `visible` RETURNS SELF ---
       #
@@ -116,15 +113,9 @@ module RedmineReporterDashboards
           records.map { |record| build(record) }
         end
 
-        # Reachable, refused, and VISIBLE. See the class comment.
+        # The base plugin's name for the collection. See the class comment.
         def all
-          @render_context.diagnostics&.degrade(
-            :unbounded_collection,
-            detail: 'this template called `all` on a collection. It is not implemented: ' \
-                    'it materialises one object per record regardless of how many there ' \
-                    'are. Use the collection directly in a {% for %}, or an aggregate.'
-          )
-          nil
+          self
         end
 
         # `{{ issues[42] }}` — lookup by id, which is what the gem's `before_method`
@@ -151,6 +142,15 @@ module RedmineReporterDashboards
         private
 
         attr_reader :scope, :render_context, :batch
+
+        # For Liquid's own list filters (`sort`, `map`, `where`, `reverse`, `join`), which call
+        # `Array(input)`: without it `issues | sort: "due_date"` sorted one drop, the collection,
+        # and a loop over the result printed nothing. `each` as it is, so its batches, its cap
+        # and its notice. PRIVATE because `Array()` calls it all the same, and a public method
+        # would be template surface.
+        def to_a
+          to_enum(:each).to_a
+        end
 
         # The drop each record is wrapped in. Abstract on purpose: a collection that
         # does not say what it yields is a collection whose template contract nobody

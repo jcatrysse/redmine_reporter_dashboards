@@ -288,7 +288,7 @@ module RedmineReporterDashboards
       # while the code comment claimed the panel showed it. INV-4 not held.
       #
       # Sharing one collector across every job also fixes the same silence for
-      # `unbounded_collection`, which the drop layer has recorded into the void since T-18,
+      # `collection_truncated`, which the drop layer has recorded into the void since T-18,
       # and it is what makes a per-record run's degradations aggregate rather than the last
       # document's winning.
       def diagnostics

@@ -83,7 +83,7 @@ Iterate it with `{% for issue in issues %}`; every accessor above is then availa
 | `size` | integer |  | `{{ issues.size }}` | counts in SQL; does not load the records |
 | `first` | drop (IssueDrop) |  | `{{ issues.first }}` | or `first: 5` for the first five |
 | `visible` | collection (IssueDrop) |  | `{{ issues.visible }}` | already the actor's visible scope; kept for readability |
-| `all` | collection (IssueDrop) |  | `{{ issues.all }}` | REFUSED and recorded as a degradation: iterate instead |
+| `all` | collection (IssueDrop) |  | `{{ issues.all }}` | the collection itself; not an array, so `[n]` is an id |
 
 ## TimeEntryDrop
 
@@ -116,7 +116,7 @@ Iterate it with `{% for time_entry in time_entries %}`.
 | `size` | integer |  | `{{ time_entries.size }}` | counts in SQL; does not load the records |
 | `first` | drop (TimeEntryDrop) |  | `{{ time_entries.first }}` | or `first: 5` for the first five |
 | `visible` | collection (TimeEntryDrop) |  | `{{ time_entries.visible }}` | already the actor's visible scope; kept for readability |
-| `all` | collection (TimeEntryDrop) |  | `{{ time_entries.all }}` | REFUSED and recorded as a degradation: iterate instead |
+| `all` | collection (TimeEntryDrop) |  | `{{ time_entries.all }}` | the collection itself; not an array, so `[n]` is an id |
 
 ## ProjectDrop
 
@@ -164,7 +164,7 @@ An issues collection like `issues`, plus `query` and `label`.
 | `size` | integer |  | `{{ queries.lessons.size }}` | counts in SQL; does not load the records |
 | `first` | drop (IssueDrop) |  | `{{ queries.lessons.first }}` | or `first: 5` for the first five |
 | `visible` | collection (IssueDrop) |  | `{{ queries.lessons.visible }}` | already the actor's visible scope; kept for readability |
-| `all` | collection (IssueDrop) |  | `{{ queries.lessons.all }}` | REFUSED and recorded as a degradation: iterate instead |
+| `all` | collection (IssueDrop) |  | `{{ queries.lessons.all }}` | the collection itself; not an array, so `[n]` is an id |
 | `query` | drop (QueryDrop) |  | `{{ queries.lessons.query }}` | the chosen saved query; nil when none is chosen or you cannot see it |
 | `label` | string |  | `{{ queries.lessons.label }}` | the label the template form gives the list |
 
@@ -431,14 +431,14 @@ Unlike a collection, `all` is answered: the rows are already in memory and their
 
 Reached from: the base of every collection drop.
 
-A collection is also indexable by id, `{{ issues[42] }}`, and iterating it is what preloads the associations, which is why `all` is refused.
+A collection is also indexable by id, `{{ issues[42] }}`, and iterating it is what preloads the associations.
 
 | Accessor | Type | Batch | Snippet | Notes |
 |---|---|---|---|---|
 | `size` | integer |  | `{{ issues.size }}` | counts in SQL; does not load the records |
 | `first` | drop |  | `{{ issues.first }}` | or `first: 5` for the first five |
 | `visible` | collection |  | `{{ issues.visible }}` | already the actor's visible scope; kept for readability |
-| `all` | collection |  | `{{ issues.all }}` | REFUSED and recorded as a degradation: iterate instead |
+| `all` | collection |  | `{{ issues.all }}` | the collection itself; not an array, so `[n]` is an id |
 
 ## UsersDrop
 
@@ -451,7 +451,7 @@ Shipped for completeness; nothing hands one to a template, so this row exists to
 | `size` | integer |  | `{{ users.size }}` | counts in SQL; does not load the records |
 | `first` | drop (UserDrop) |  | `{{ users.first }}` | or `first: 5` for the first five |
 | `visible` | collection (UserDrop) |  | `{{ users.visible }}` | already the actor's visible scope; kept for readability |
-| `all` | collection (UserDrop) |  | `{{ users.all }}` | REFUSED and recorded as a degradation: iterate instead |
+| `all` | collection (UserDrop) |  | `{{ users.all }}` | the collection itself; not an array, so `[n]` is an id |
 
 ## ProjectsDrop
 
@@ -464,4 +464,4 @@ Shipped for completeness; nothing hands one to a template.
 | `size` | integer |  | `{{ projects.size }}` | counts in SQL; does not load the records |
 | `first` | drop (ProjectDrop) |  | `{{ projects.first }}` | or `first: 5` for the first five |
 | `visible` | collection (ProjectDrop) |  | `{{ projects.visible }}` | already the actor's visible scope; kept for readability |
-| `all` | collection (ProjectDrop) |  | `{{ projects.all }}` | REFUSED and recorded as a degradation: iterate instead |
+| `all` | collection (ProjectDrop) |  | `{{ projects.all }}` | the collection itself; not an array, so `[n]` is an id |

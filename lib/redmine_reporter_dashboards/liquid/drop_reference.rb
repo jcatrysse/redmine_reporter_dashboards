@@ -216,7 +216,7 @@ module RedmineReporterDashboards
             'visible' => { type: :collection, of: 'IssueDrop',
                            note: "already the actor's visible scope; kept for readability" },
             'all' => { type: :collection, of: 'IssueDrop',
-                       note: 'REFUSED and recorded as a degradation: iterate instead' }
+                       note: 'the collection itself; not an array, so `[n]` is an id' }
           }
         },
         'TimeEntryDrop' => {
@@ -250,7 +250,7 @@ module RedmineReporterDashboards
             'visible' => { type: :collection, of: 'TimeEntryDrop',
                            note: "already the actor's visible scope; kept for readability" },
             'all' => { type: :collection, of: 'TimeEntryDrop',
-                       note: 'REFUSED and recorded as a degradation: iterate instead' }
+                       note: 'the collection itself; not an array, so `[n]` is an id' }
           }
         },
         'ProjectDrop' => {
@@ -314,7 +314,7 @@ module RedmineReporterDashboards
             'visible' => { type: :collection, of: 'IssueDrop',
                            note: "already the actor's visible scope; kept for readability" },
             'all' => { type: :collection, of: 'IssueDrop',
-                       note: 'REFUSED and recorded as a degradation: iterate instead' }
+                       note: 'the collection itself; not an array, so `[n]` is an id' }
           }
         },
         'SiteDrop' => {
@@ -582,14 +582,14 @@ module RedmineReporterDashboards
           variable: 'issues',
           reached_from: 'the base of every collection drop',
           note: 'A collection is also indexable by id, `{{ issues[42] }}`, and iterating ' \
-                'it is what preloads the associations, which is why `all` is refused.',
+                'it is what preloads the associations.',
           accessors: {
             'size' => { type: :integer, note: 'counts in SQL; does not load the records' },
             'first' => { type: :drop, note: 'or `first: 5` for the first five' },
             'visible' => { type: :collection,
                            note: "already the actor's visible scope; kept for readability" },
             'all' => { type: :collection,
-                       note: 'REFUSED and recorded as a degradation: iterate instead' }
+                       note: 'the collection itself; not an array, so `[n]` is an id' }
           }
         },
         'UsersDrop' => {
@@ -603,7 +603,7 @@ module RedmineReporterDashboards
             'visible' => { type: :collection, of: 'UserDrop',
                            note: "already the actor's visible scope; kept for readability" },
             'all' => { type: :collection, of: 'UserDrop',
-                       note: 'REFUSED and recorded as a degradation: iterate instead' }
+                       note: 'the collection itself; not an array, so `[n]` is an id' }
           }
         },
         'ProjectsDrop' => {
@@ -617,7 +617,7 @@ module RedmineReporterDashboards
             'visible' => { type: :collection, of: 'ProjectDrop',
                            note: "already the actor's visible scope; kept for readability" },
             'all' => { type: :collection, of: 'ProjectDrop',
-                       note: 'REFUSED and recorded as a degradation: iterate instead' }
+                       note: 'the collection itself; not an array, so `[n]` is an id' }
           }
         }
       }.freeze

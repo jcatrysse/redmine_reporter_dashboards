@@ -659,14 +659,28 @@ RSpec.describe RedmineReporterDashboards::TemplateLinter do
       expect(described_class.analyse(body).findings.map(&:rule)).to eq([])
     end
 
-    it 'still flags `all` on a name that merely ends like a bounded list' do
-      expect(described_class.analyse('{{ my_relations_from.all | size }}').findings.map(&:rule))
-        .to eq(%w[liquid.collection_all])
+    it 'does not flag `all` on a collection: it is the collection itself' do
+      body = '{{ issues.all | size }}{% for issue in issues.all %}{% endfor %}' \
+             '{% assign entries = time_entries.all | sort: "hours" %}{{ issues.all.first.id }}'
+
+      expect(described_class.analyse(body).findings.map(&:rule)).to eq([])
     end
 
-    it 'still flags `all` on the issue collection' do
-      expect(described_class.analyse('{{ issues.all | size }}').findings.map(&:rule))
-        .to eq(%w[liquid.collection_all])
+    # The base plugin's `all` was an array. Here `[n]` looks up an id, so a position prints
+    # nothing or another issue.
+    it 'flags a position after `all`, which is an id here, and `last`, which a collection lacks' do
+      ['{{ issues.all[0].subject }}', '{{ issues.all [i].subject }}', '{{ time_entries.all.last.hours }}',
+       '{{ my_relations_from.all[0] }}'].each do |body|
+        findings = described_class.analyse(body).findings
+        expect(findings.map { |f| [f.rule, f.severity] }).to eq([['liquid.collection_all', :warning]]), body
+      end
+    end
+
+    it 'does not flag a position on the lists that are arrays' do
+      body = '{{ issue.journals.all[0].notes }}{{ issue.relations_from.all.last.label }}' \
+             '{{ issue.relations_to.all[0].label }}{{ issue.all_day }}'
+
+      expect(described_class.analyse(body).findings.map(&:rule)).to eq([])
     end
 
     it 'does not flag `| textilize`, `| textile` or `| tagged_with`' do

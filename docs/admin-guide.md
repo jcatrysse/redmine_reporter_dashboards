@@ -983,8 +983,9 @@ got before. On MariaDB with `ONLY_FULL_GROUP_BY` switched on (not the default), 
 that has to show a Hidden bucket renders empty, the same limit the `age` grouping has there.
 
 Two bounds, both visible in the report's diagnostics when they bite: at most the 500 most
-recent journals per issue, and at most 20 000 journal rows per report. `issue.journals.all` is
-therefore safe; `issues.all` still is not, and the template editor still warns about it.
+recent journals per issue, and at most 20 000 journal rows per report. `issues.all`
+and `time_entries.all`, which templates of the base plugin use, are the same collection as `issues`
+and `time_entries`, with the same limits.
 
 ### One thing that will not work
 

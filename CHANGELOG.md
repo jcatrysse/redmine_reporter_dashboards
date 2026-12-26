@@ -10,6 +10,19 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### `issues.all` in imported templates (2026-12-26)
+
+- **A template from `redmine_reporter` that uses `issues.all` or `time_entries.all` now prints its
+  rows.** It was refused, so an imported template rendered an empty report with only a warning in
+  the editor. `issues.all` is now the same as `issues`: the same records, read in the same batches,
+  with the same limit of 5 000 per loop and the same notice when there are more.
+- **The filters `sort`, `map`, `where`, `reverse` and `join` now work on `issues` and `time_entries`
+  themselves.** They saw the collection as one value, so a loop over
+  `issues | sort: "due_date"` printed nothing.
+- The editor and `reporter_dashboards:lint_templates` no longer warn about `issues.all`. They do
+  warn about `issues.all[0]`, which looks up the record with id 0, and `issues.all.last`: for the
+  first record use `issues.first`.
+
 ### Gotenberg 9 (2026-12-26)
 
 - **Gotenberg 9 is supported, next to 8**, and the example `docker-compose.gotenberg.yml` now

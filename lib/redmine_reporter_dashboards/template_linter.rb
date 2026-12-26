@@ -354,23 +354,19 @@ module RedmineReporterDashboards
                         'list holds: `closed_names contains issue.status.name`, or ids with ' \
                         '`closed_ids contains issue.status_id`'),
 
-      # §3.2: "A template calling it gets a parse-time lint warning and a render-time
-      # Degradation(:unbounded_collection)." This is the parse-time half; the drop layer
-      # ships the other.
+      # `issues.all` is the collection itself, so looping over it, counting it and filtering
+      # it work. The base plugin's was an array, and the two things only an array answers print
+      # nothing, or another issue, without a word: that is what is left to flag.
       #
       # NOT on the already-loaded lists (`issue.journals.all`, `relations_from.all`,
-      # `relations_to.all`, restored 2026-11-25): their rows are in memory and bounded
-      # (`BatchRelated::JOURNALS_PER_ISSUE`), so `all` answers there, as it did in the base
-      # plugin. Flagging GEOxyz's `issue.journals.all | sort: 'created_on'` would cry wolf.
+      # `relations_to.all`, restored 2026-11-25): those are arrays.
       Rule.new(id: 'liquid.collection_all', severity: :warning, scope: :liquid,
-               pattern: /(?<!\bjournals|\brelations_from|\brelations_to)\.all\s*(?:\||%\}|\}\})/,
-               message: '`all` is not implemented on a collection: it builds one object ' \
-                        'per record however many there are, which is the materialisation ' \
-                        'the aggregator exists to avoid. Use the collection directly in a ' \
-                        '`{% for %}`, or an aggregate. At render time this produces ' \
-                        'Degradation(:unbounded_collection) and no value. (`issue.journals.all` ' \
-                        'and `issue.relations_from.all`/`relations_to.all` are bounded lists ' \
-                        'and answer.)')
+               pattern: /(?<!\bjournals|\brelations_from|\brelations_to)\.all\s*(?:\[|\.\s*last\b)/,
+               message: '`all` on a collection is the collection itself, not an array: ' \
+                        '`[n]` after it looks up the record with that id, not the one in ' \
+                        'that position, and `last` prints nothing. For the first record ' \
+                        'use the accessor `issues.first`; for the last one ' \
+                        '`{% assign last = issues | reverse | first %}`')
     ].freeze
 
     # A filter this layer removed ON PURPOSE, with the reason. Built from
@@ -647,7 +643,7 @@ module RedmineReporterDashboards
         'relations_to' => /\.\s*relations_to\b/,
         'subtasks' => /\.\s*subtasks\b/,
         'custom_field_values' => /\.\s*custom_field_values\b/,
-        'issues.all: one object materialised per row' => /\bissues\s*\.\s*all\b/
+        'issues.all' => /\bissues\s*\.\s*all\b/
       },
       'gem filters' => {
         'call_method' => /\|\s*call_method\b/,
