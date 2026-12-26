@@ -543,6 +543,7 @@ nl:
   text_reporter_share_link_warning: "Iedereen met dit adres kan het rapport lezen: behandel het als een wachtwoord. Het komt in serverlogboeken terecht, dus houd de geldigheid kort."
   text_reporter_share_link_revoke_confirm: "Deze link intrekken? Iedereen die hem gebruikt kan het rapport dan niet meer openen."
   text_reporter_share_links_revoke_all_confirm: "Elke link die u voor dit rapport hebt aangemaakt intrekken?"
+  error_reporter_share_link_purpose_too_long: "Het doel mag hoogstens %{max} tekens lang zijn."
   error_reporter_snapshot_invalid_expiry: "Die vervaldatum kan niet worden gebruikt."
   error_reporter_snapshot_wrong_project: "Dit rapport hoort bij een ander project."
   error_reporter_snapshot_scope_unavailable: "De opgeslagen query die dit rapport gebruikt is niet beschikbaar, dus er is niets gedeeld."

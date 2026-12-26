@@ -543,6 +543,7 @@ es:
   text_reporter_share_link_warning: "Cualquiera con esta dirección puede leer el informe: trátela como una contraseña. Aparece en los registros del servidor, así que mantenga corta la caducidad."
   text_reporter_share_link_revoke_confirm: "¿Revocar este enlace? Quien lo esté usando dejará de poder abrir el informe."
   text_reporter_share_links_revoke_all_confirm: "¿Revocar todos los enlaces que ha creado para este informe?"
+  error_reporter_share_link_purpose_too_long: "La finalidad puede tener como máximo %{max} caracteres."
   error_reporter_snapshot_invalid_expiry: "No se puede usar esa fecha de caducidad."
   error_reporter_snapshot_wrong_project: "Este informe pertenece a otro proyecto."
   error_reporter_snapshot_scope_unavailable: "La consulta guardada que usa este informe no está disponible, así que no se ha compartido nada."

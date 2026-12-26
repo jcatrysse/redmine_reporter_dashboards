@@ -675,6 +675,7 @@ class ReporterDashboardsShareLinksControllerTest < Redmine::ControllerTest
     end
 
     assert_response :unprocessable_entity
+    assert_select '#flash_error', text: 'The purpose can be at most 255 characters long.'
   end
 
   # AND A `max_uses` PAST THE COLUMN'S RANGE IS A NUMBER, NOT A 500. `use_count` and

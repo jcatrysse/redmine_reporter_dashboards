@@ -543,6 +543,7 @@ en:
   text_reporter_share_link_warning: "Anyone with this address can read the report: treat it like a password. It appears in server logs, so keep the expiry short."
   text_reporter_share_link_revoke_confirm: "Revoke this link? Anyone using it will stop being able to open the report."
   text_reporter_share_links_revoke_all_confirm: "Revoke every link you created for this report?"
+  error_reporter_share_link_purpose_too_long: "The purpose can be at most %{max} characters long."
   error_reporter_snapshot_invalid_expiry: "That expiry date cannot be used."
   error_reporter_snapshot_wrong_project: "This report belongs to a different project."
   error_reporter_snapshot_scope_unavailable: "The saved query this report uses is not available, so nothing was shared."
