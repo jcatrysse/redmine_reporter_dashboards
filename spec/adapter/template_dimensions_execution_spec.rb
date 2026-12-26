@@ -5,7 +5,6 @@
 # its own rows (ids from 91_000), removed afterwards, so no other spec's counts move.
 
 require_relative 'adapter_helper'
-require_relative '../../lib/redmine_reporter_dashboards/aggregation/template_dimensions'
 
 if !RrdAdapterHarness.configured?
   RSpec.describe 'build C dimensions' do
@@ -14,6 +13,9 @@ if !RrdAdapterHarness.configured?
     end
   end
 else
+  # After the harness has loaded the aggregator: without a database URL there is none.
+  require_relative '../../lib/redmine_reporter_dashboards/aggregation/template_dimensions'
+
   RSpec.describe SqlAggregation::QueryAggregator, 'build C dimensions against a real database' do
     project_id = 9101
     first_id   = 91_000
