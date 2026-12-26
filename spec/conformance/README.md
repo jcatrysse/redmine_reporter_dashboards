@@ -26,7 +26,7 @@ rspec spec/conformance/conformance_harness_spec.rb
 # examples reading "gotenberg claims `verification: corpus` … and its preflight failed".
 docker run --rm -d --name gt-auth -p 127.0.0.1:3098:3000 \
   -e GOTENBERG_API_BASIC_AUTH_USERNAME=rrd -e GOTENBERG_API_BASIC_AUTH_PASSWORD=s3cret \
-  "$(grep -oE 'gotenberg/gotenberg:8@sha256:[0-9a-f]+' docker-compose.gotenberg.yml)" \
+  "$(grep -oE 'gotenberg/gotenberg:9@sha256:[0-9a-f]+' docker-compose.gotenberg.yml)" \
   gotenberg --api-enable-basic-auth --api-timeout=60s
 export RRD_GOTENBERG_URL=http://127.0.0.1:3098 \
        RRD_GOTENBERG_USERNAME=rrd RRD_GOTENBERG_PASSWORD=s3cret

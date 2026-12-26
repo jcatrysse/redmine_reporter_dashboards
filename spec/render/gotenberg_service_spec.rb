@@ -13,7 +13,7 @@ module RedmineReporterDashboards
       # `gotenberg_spec.rb` proves the adapter asks for the right thing and runs
       # everywhere. This file proves the service ANSWERS the way the adapter believes it
       # does, and it needs a container — so every example here is a statement about
-      # `gotenberg/gotenberg:8` that would otherwise be a statement about my memory of its
+      # the pinned `gotenberg/gotenberg` that would otherwise be a statement about my memory of its
       # documentation. Every constant in the adapter that encodes a wire fact was read off
       # a run of these.
       #
@@ -110,7 +110,20 @@ module RedmineReporterDashboards
 
           it 'probes a version off the service rather than believing a constant' do
             skip_without_authenticated
-            expect(engine.version).to match(/\A8\.\d+/)
+            expect(engine.version).to match(/\A9\.\d+/)
+          end
+        end
+
+        describe 'the document title' do
+          it 'is accepted by the service and comes back in the PDF' do
+            skip_without_authenticated
+
+            result = engine.render(request(body: '<html><body><p>x</p></body></html>',
+                                           pdf_metadata: { 'title' => 'TITLE-MARKER' }))
+
+            expect(result).to be_success, -> { "#{result.code}: #{result.message} #{result.detail}" }
+            info, = Open3.capture2('pdfinfo', '-', stdin_data: result.bytes, binmode: true)
+            expect(info).to match(/^Title:\s+TITLE-MARKER$/)
           end
         end
 

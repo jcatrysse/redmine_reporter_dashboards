@@ -444,6 +444,29 @@ module RedmineReporterDashboards
               .to eq('{"Title":"Quarter \"3\""}')
             expect(fields_of(conversions(http)[1].request)).not_to have_key('metadata')
           end
+
+          # Gotenberg 9 answers 400 to `metadata`, so the title travels as a stage there.
+          it 'sends the title as a stage to a Gotenberg 9, which refuses the metadata field' do
+            engine, http = adapter(->(req, _n) { req.is_a?(Net::HTTP::Post) ? ok : ok('9.17.0') })
+            engine.render(request(pdf_metadata: { 'title' => 'Quarter "3"' }))
+
+            fields = fields_of(conversions(http)[0].request)
+            expect(JSON.parse(fields['stages'])).to eq([{ 'op' => 'set-metadata',
+                                                          'title' => 'Quarter "3"' }])
+            expect(fields).not_to have_key('metadata')
+          end
+
+          it 'takes the version probe a title needs out of the deadline, not on top of it' do
+            engine, http = adapter(lambda do |req, _n|
+              next ok if req.is_a?(Net::HTTP::Post)
+
+              sleep 0.2
+              ok('9.17.0')
+            end)
+            engine.render(request(pdf_metadata: { 'title' => 'T' }, timeout_ms: 1_000))
+
+            expect(conversions(http)[0].seconds).to be <= 0.8
+          end
         end
 
         # ------------------------------------------------------------------

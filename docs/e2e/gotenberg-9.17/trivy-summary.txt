@@ -1,0 +1,41 @@
+# Trivy 0.77.0, HIGH,CRITICAL, --ignore-unfixed, --scanners vuln, database of 2026-12-26 07:15 UTC
+
+## gotenberg 8.37.0 @sha256:f29984bd1e226bf1b93ba90af06000afa8b315853e99d27b9aaa41b93f15c769
+chromium 152.0.7977.82; targets: 4, fixable advisories: 1170, of which critical: 18
+by package:
+    1095 chromium 152.0.7977.82-1~deb13u1
+    1095 chromium-common 152.0.7977.82-1~deb13u1
+      14 libgssapi-krb5-2 1.21.3-5+deb13u1
+      14 libk5crypto3 1.21.3-5+deb13u1
+      14 libkrb5-3 1.21.3-5+deb13u1
+      14 libkrb5support0 1.21.3-5+deb13u1
+       9 stdlib v1.27.1
+       7 libglib2.0-0t64 2.84.4-3~deb13u3
+       7 libperl5.40 5.40.1-6
+       7 perl 5.40.1-6
+
+## gotenberg 8.40.0 @sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
+chromium 156.0.8078.79; targets: 4, fixable advisories: 518, of which critical: 3
+by package:
+     489 chromium 156.0.8078.79-1~deb13u1
+     489 chromium-common 156.0.8078.79-1~deb13u1
+      14 libgssapi-krb5-2 1.21.3-5+deb13u1
+      14 libk5crypto3 1.21.3-5+deb13u1
+      14 libkrb5-3 1.21.3-5+deb13u1
+      14 libkrb5support0 1.21.3-5+deb13u1
+       5 stdlib v1.27.3
+       2 libssl3t64 3.5.7-1~deb13u3
+       2 openssl 3.5.7-1~deb13u3
+       2 openssl-provider-legacy 3.5.7-1~deb13u3
+
+## gotenberg 9.16.0 @sha256:bb1516dc41ef6cfdea4a38101db56613d21238c6e7bd4cc0066c054a83634c1d
+chromium 156.0.8078.149; targets: 3, fixable advisories: 20, of which critical: 1
+by package:
+      19 chromium 156.0.8078.149-1~deb13u1
+      19 chromium-common 156.0.8078.149-1~deb13u1
+       1 golang.org/x/net v0.63.0
+
+## gotenberg 9.17.0 @sha256:eac714ad0bcbf9d89bc714ad25798ee2518eea819f2774034d2ac9531bad64f3
+chromium 156.0.8078.159; targets: 3, fixable advisories: 0, of which critical: 0
+
+9.17.0 without --ignore-unfixed: 53 advisories, none with a fix in Debian yet.

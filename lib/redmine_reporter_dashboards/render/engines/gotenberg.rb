@@ -47,7 +47,8 @@ module RedmineReporterDashboards
       # sha256:a16a14e1f18a71405624bc028e90d4ef50ea774c352b303639c10bf7b141f760
       # (Gotenberg 8.35.0) rather than off its documentation. Re-run unchanged against 8.37.0
       # (sha256:f29984bd1e22…) on 2026-10-08 when the pin moved: service spec and conformance
-      # corpus green, measured locally.
+      # corpus green, measured locally. Again on 2026-12-26 against 8.40.0 and 9.17.0, the new
+      # pin: one field differs, the title, see `#title_field`.
       class Gotenberg
         ID = :gotenberg
 
@@ -95,6 +96,9 @@ module RedmineReporterDashboards
         # The floor `config/capabilities.yml` declares. Checked on the MAJOR only: a project
         # pinning by digest gets its patch level from the pin.
         SUPPORTED_MAJOR = 8
+
+        # From this major on, `metadata` is refused with a 400 and is a stage instead.
+        STAGES_MAJOR = 9
 
         # How long to wait for the credential and version probes. These are not renders;
         # a service that cannot answer `/version` in ten seconds is not one to send a
@@ -359,6 +363,7 @@ module RedmineReporterDashboards
 
           started = monotonic_ms
           deadline = started + request.timeout_ms
+          version_within(deadline) if document_title(request)
 
           attempt, refusal = render_with_readiness(request, started, deadline)
           return refusal if refusal
@@ -425,7 +430,8 @@ module RedmineReporterDashboards
         def render_with_readiness(request, started, deadline)
           readiness = request.readiness
           response = post_convert(request, started, deadline,
-                                  readiness: readiness, timeout_ms: readiness_budget(request))
+                                  readiness: readiness,
+                                  timeout_ms: [readiness_budget(request), remaining_ms(deadline)].min)
           return [nil, response] if response.is_a?(Failure)
           return [[response, []], nil] unless timed_out?(response)
 
@@ -615,10 +621,23 @@ module RedmineReporterDashboards
           }
           fields['emulatedMediaType'] = 'print' if request.media == :print
           fields['waitForExpression'] = READINESS_EXPRESSION if readiness
-          title = request.pdf_metadata['title'] || request.pdf_metadata[:title]
-          fields['metadata'] = JSON.generate('Title' => title.to_s) if title
+          title = document_title(request)
+          fields.merge!(title_field(title.to_s)) if title
 
           fields.map { |name, value| field_part(name, value) }
+        end
+
+        def document_title(request)
+          request.pdf_metadata['title'] || request.pdf_metadata[:title]
+        end
+
+        # The one field whose spelling depends on the service's major; `#render` has probed it.
+        def title_field(title)
+          if @version.to_s[/\A(\d+)\./, 1].to_i >= STAGES_MAJOR
+            { 'stages' => JSON.generate([{ 'op' => 'set-metadata', 'title' => title }]) }
+          else
+            { 'metadata' => JSON.generate('Title' => title) }
+          end
         end
 
         # Same compilation as the reference adapter's, and for the same two reasons found
@@ -889,7 +908,7 @@ module RedmineReporterDashboards
           preflight_failure(
             started, "this Gotenberg is version #{probed}, below the supported floor",
             "Upgrade the container to Gotenberg #{SUPPORTED_MAJOR} or later. The routes and " \
-            'form fields this adapter uses are the version 8 ones.',
+            'form fields this adapter uses are those of versions 8 and 9.',
             detail: "#{VERSION_PATH} answered #{probed}", code: :engine_version_unsupported
           )
         end

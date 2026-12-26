@@ -582,8 +582,10 @@ jobs:
       # fails with a named remediation when the service answers without the credential, so a
       # container without it would be a different engine from the one the matrix describes.
       gotenberg:
-        image: gotenberg/gotenberg:8@sha256:a16a14e1f18a71405624bc028e90d4ef50ea774c352b303639c10bf7b141f760
+        image: gotenberg/gotenberg:9@sha256:eac714ad0bcbf9d89bc714ad25798ee2518eea819f2774034d2ac9531bad64f3
         env:
+          # Without it the two below are read by nobody and the service is open.
+          API_ENABLE_BASIC_AUTH: 'true'
           GOTENBERG_API_BASIC_AUTH_USERNAME: rrd
           GOTENBERG_API_BASIC_AUTH_PASSWORD: s3cret
         ports:
@@ -1398,7 +1400,7 @@ jobs:
       # healthy container and binds no port at all (`.NetworkSettings.Ports` is
       # `map[3000/tcp:[]]`). This job is what found that, by failing on it. The override
       # therefore drops `internal` as well, which is a real trade and is why
-      # `--chromium-deny-*-ips` in the shipped command list are not decoration.
+      # `--outbound-deny=all` in the shipped command list is not decoration.
       #
       # SO CI EXERCISES A SLIGHTLY DIFFERENT TOPOLOGY FROM THE SHIPPED DEFAULT, and that
       # is worth saying rather than hiding: the non-root user, the read-only root
@@ -1440,7 +1442,7 @@ jobs:
           # THE SAME DIGEST, so the unauthenticated instance is the same software. A
           # different tag here would make the security check's subject a different build
           # from the one the corpus runs against.
-          digest="$(grep -oE 'gotenberg/gotenberg:8@sha256:[0-9a-f]+' docker-compose.gotenberg.yml)"
+          digest="$(grep -oE 'gotenberg/gotenberg:9@sha256:[0-9a-f]+' docker-compose.gotenberg.yml)"
           docker run -d --name gotenberg-open -p 127.0.0.1:3001:3000 "$digest" >/dev/null
 
           for port in 3000 3001; do

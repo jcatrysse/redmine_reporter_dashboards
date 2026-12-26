@@ -479,6 +479,57 @@ An engine that needs a service is never selected for you. If you want Gotenberg,
 give the plugin its endpoint, and select it. The plugin does not check that container for known
 vulnerabilities: whoever runs Gotenberg keeps it up to date.
 
+### Setting up Gotenberg
+
+1. **Start the service.** `docker-compose.gotenberg.yml` in this plugin is a complete example:
+   non-root, read-only, no network access of its own and the login switched on. Give it a user
+   name and a password of your own:
+
+   ```bash
+   export GOTENBERG_USERNAME=reporter GOTENBERG_PASSWORD='<a long random value>'
+   docker compose -f docker-compose.gotenberg.yml up -d
+   ```
+
+2. **Tell Redmine where it is**, in the environment of the Redmine process:
+
+   | Variable | Value |
+   |---|---|
+   | `RRD_GOTENBERG_URL` | The address, for example `http://gotenberg:3000`. There is no default |
+   | `RRD_GOTENBERG_USERNAME` | The same user name as the service has |
+   | `RRD_GOTENBERG_PASSWORD` | The same password |
+
+   **Set them for cron too.** The scheduled reports run in a process of their own; without the
+   variables every schedule fails with *no address is configured*. Restart Redmine afterwards.
+3. **Choose `gotenberg`** as the render engine on the PDF tab, press **Apply**, then **Check
+   again**. The status line names the version it found.
+
+**Network.** Only Redmine has to reach the service, on its port 3000, and the service has to
+reach nothing: a report arrives with its images and scripts included. With Redmine in Docker, put
+both on the same network and publish no port. With Redmine outside Docker, publish the port on
+`127.0.0.1` only and set `internal: false` on the network; the file says how. Port 3000 is often
+in use on a Redmine host, so publish another one there, for example `127.0.0.1:3005:3000`. On
+another machine, use `https://` through a reverse proxy: over plain `http://` the password and the
+reports are readable on the way. The plugin does not use `HTTP_PROXY` for this address.
+
+**Version.** Gotenberg 8 and 9 both work; the example uses 9.17.0. Version 8 gets no more
+releases after 8.40.0, so its built-in browser gets no more security fixes. The flags changed
+between the two: a version 9 container does not start with `--pdfengines-disable-routes`, so take
+over the `command:` of the example when you upgrade. To see what runs:
+
+```bash
+curl -u reporter http://127.0.0.1:3005/version
+```
+
+To update, change the image in the compose file, run `docker compose ... pull` and `up -d`, and
+press **Check again**.
+
+**The login is required.** The check fails when no user name and password are set, and also when
+the service prints without them. `/health` answers without a login, so it proves nothing.
+
+**When Gotenberg is down**, a PDF, a mail and a schedule fail with a message; the plugin does not
+switch to another engine by itself. With Chromium installed on the Redmine host as a reserve,
+choose `chromium_cdp` on the PDF tab and press **Apply**; that works at once, without a restart.
+
 ### Page header and footer, and templates that draw late
 
 Two behaviours of the PDF path that a template author can now rely on:

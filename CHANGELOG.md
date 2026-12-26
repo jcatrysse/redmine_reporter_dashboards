@@ -10,6 +10,15 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Gotenberg 9 (2026-12-26)
+
+- **Gotenberg 9 is supported, next to 8**, and the example `docker-compose.gotenberg.yml` now
+  starts 9.17.0. Version 8 ended with 8.40.0. Several flags have another name in version 9: take
+  over the `command:` of the example when you upgrade your own container.
+- The administrator guide describes how to set up Gotenberg: address, login, network, version and
+  what happens when it is down.
+- On the **PDF** tab the notice about the service stands above **Check again**, which it points to.
+
 ### No link to an issue you may not open (2026-12-26)
 
 - **With `redmine_view_issue_description`, `issue.url` is empty and `issue.link` prints only its
