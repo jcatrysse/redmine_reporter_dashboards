@@ -26,12 +26,19 @@ async function frameShows(expected, timeout = 15000) {
 await t.login('manager');
 // The way in: project settings, tab "Reports and dashboards".
 await t.go(`${P}/settings/reporter_dashboards`);
-await t.shot('settings-tab', 'Project settings, tab "Reports and dashboards": links to templates, schedules and mail log');
-const tplLink = t.page.locator('#content a[href$="/reporter/templates"]').first();
-if (!(await tplLink.count())) fail('settings tab has no link to the templates');
+await t.shot('settings-tab', 'Project settings, tab "Reports and dashboards": the templates, the schedules and the mail log');
+const SEEDED = ['E2E issue report', 'E2E time report', 'E2E private draft'];
+for (const name of SEEDED) {
+  if (!(await t.page.locator('#content a[href*="/reporter/templates/"]', { hasText: name }).count())) fail(`settings tab has no link to "${name}"`);
+}
+// Its import link leads to the templates page, which has the import form.
+await t.page.locator('#content a', { hasText: 'Import report templates' }).click();
+await t.page.waitForLoadState('load');
+await t.settle();
+t.check('settings tab, import');
+if (!t.page.url().includes(`${P}/reporter/templates`)) fail(`the import link opened ${t.page.url()}`);
 
-await t.go(`${P}/reporter/templates`);
-for (const name of ['E2E issue report', 'E2E time report', 'E2E private draft']) {
+for (const name of SEEDED) {
   if (!(await text()).includes(name)) fail(`manager's template list lacks "${name}"`);
 }
 await t.shot('index', 'Template list for the manager: the seeded templates, visibility, author, edit and delete');

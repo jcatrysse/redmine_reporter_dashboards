@@ -1,5 +1,5 @@
-// Administration: the plugin settings page (assets, mail, engine), the render preflight
-// (admin menu) with a real engine run, and the statistics JSON endpoint; refusals.
+// Administration: the plugin settings page (assets, mail, engine), its engine check with a
+// real engine run, Reports in the admin menu, and the statistics JSON endpoint; refusals.
 import { e2e } from '../../.codex/e2e/lib.mjs';
 
 const t = await e2e('admin');
@@ -18,19 +18,31 @@ t.check('save settings');
 if (!(await t.page.locator('#flash_notice').count())) fail('saving the plugin settings shows no confirmation');
 await t.shot('settings-saved', 'Settings saved: Redmine\'s "Successful update" notice');
 
-// Preflight from the admin menu.
+// Reports in the admin menu.
 await t.go('/admin');
-if (!(await t.page.locator('a', { hasText: 'Render preflight' }).count())) fail('admin menu has no "Render preflight"');
+await t.page.locator('#admin-menu a, #content a', { hasText: /^\s*Reports\s*$/ }).first().click();
+await t.page.waitForLoadState('load');
+await t.settle();
+t.check('admin menu, Reports');
+if (!t.page.url().endsWith('/admin/reporter_dashboards')) fail(`Reports in the admin menu opened ${t.page.url()}`);
+await t.shot('reports', 'Administration, Reports: templates, schedules, sent mail and share links of every project');
+
+// The engine check: a status line on the settings' PDF tab. The old preflight address lands there.
 await t.go('/admin/reporter_dashboards/preflight');
-await t.shot('preflight', 'Render preflight page: the engines this host offers and the run button');
-await t.page.locator('#content input[type=submit]').first().click();
+if (!t.page.url().includes('/settings/plugin/redmine_reporter_dashboards')) fail(`the old preflight address opened ${t.page.url()}`);
+const status = t.page.locator('#reporter-preflight-status');
+await t.shot('preflight', 'Plugin settings, tab PDF: the engine check and its "Check again"');
+await t.page.locator('#reporter-preflight-run').click();
 await t.page.waitForLoadState('load');
 await t.settle();
 await t.sudo();
 t.check('preflight run');
-const out = (await t.page.locator('#content').innerText()).replace(/\s+/g, ' ');
-console.log('  preflight: ' + out.slice(0, 400));
-await t.shot('preflight-run', 'Preflight run: each engine renders a probe and reports what actually worked');
+const out = (await status.innerText()).replace(/\s+/g, ' ');
+console.log('  preflight: ' + out);
+if (!/Every check passed|Nothing failed/.test(out)) fail(`the engine check reports: ${out}`);
+await t.page.locator('#reporter-preflight-details > legend').click();
+if (!(await t.page.locator('#reporter-preflight-details table.list tbody tr').first().isVisible())) fail('the engine check shows no details');
+await t.shot('preflight-run', 'Engine check run: the engine rendered a probe, the details say what actually worked');
 
 // Statistics endpoint (JSON), as admin, manager, outsider on the private project, and anonymous.
 async function json(path) {
