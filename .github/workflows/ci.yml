@@ -89,8 +89,10 @@ jobs:
           path: plugin
 
       - name: Clone Redmine ${{ matrix.redmine }}
+        env:
+          REDMINE_BRANCH: ${{ matrix.redmine }}
         run: |
-          git clone --depth 1 --branch ${{ matrix.redmine }} \
+          git clone --depth 1 --branch "$REDMINE_BRANCH" \
             https://github.com/redmine/redmine.git redmine
           mkdir -p redmine/plugins/redmine_reporter_dashboards
           rsync -a --exclude .git/ plugin/ redmine/plugins/redmine_reporter_dashboards/
@@ -263,15 +265,20 @@ jobs:
           rsync -a --exclude .git/ plugin/ redmine/plugins/redmine_reporter_dashboards/
 
       - name: Install client libraries
-        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.db.packages }}
+        env:
+          DB_PACKAGES: ${{ matrix.db.packages }}
+        # Unquoted on purpose: a list of packages.
+        run: sudo apt-get update && sudo apt-get install -y $DB_PACKAGES
 
       # Redmine's Gemfile picks its database gems from the adapters named in
       # config/database.yml, so this has to exist before bundle install.
       - name: Declare the adapter so bundler installs its gem
+        env:
+          DB_ADAPTER: ${{ matrix.db.adapter }}
         run: |
           cat > config/database.yml <<EOF
           test:
-            adapter: ${{ matrix.db.adapter }}
+            adapter: $DB_ADAPTER
             database: redmine_adapter_test
             host: 127.0.0.1
             username: redmine
@@ -339,8 +346,10 @@ jobs:
           path: plugin
 
       - name: Clone Redmine ${{ matrix.redmine }}
+        env:
+          REDMINE_BRANCH: ${{ matrix.redmine }}
         run: |
-          git clone --depth 1 --branch ${{ matrix.redmine }} \
+          git clone --depth 1 --branch "$REDMINE_BRANCH" \
             https://github.com/redmine/redmine.git redmine
           mkdir -p redmine/plugins/redmine_reporter_dashboards
           rsync -a --exclude .git/ plugin/ redmine/plugins/redmine_reporter_dashboards/
@@ -471,8 +480,10 @@ jobs:
           path: plugin
 
       - name: Clone Redmine ${{ matrix.redmine }}
+        env:
+          REDMINE_BRANCH: ${{ matrix.redmine }}
         run: |
-          git clone --depth 1 --branch ${{ matrix.redmine }} \
+          git clone --depth 1 --branch "$REDMINE_BRANCH" \
             https://github.com/redmine/redmine.git redmine
           mkdir -p redmine/plugins/redmine_reporter_dashboards
           rsync -a --exclude .git/ plugin/ redmine/plugins/redmine_reporter_dashboards/
@@ -837,21 +848,28 @@ jobs:
           path: plugin
 
       - name: Clone Redmine ${{ matrix.redmine }}
+        env:
+          REDMINE_BRANCH: ${{ matrix.redmine }}
         run: |
-          git clone --depth 1 --branch ${{ matrix.redmine }} \
+          git clone --depth 1 --branch "$REDMINE_BRANCH" \
             https://github.com/redmine/redmine.git plugin/redmine
           mkdir -p plugin/redmine/plugins/redmine_reporter_dashboards
           rsync -a --exclude .git/ --exclude redmine/ \
             plugin/ plugin/redmine/plugins/redmine_reporter_dashboards/
 
       - name: Install system packages
-        run: sudo apt-get update && sudo apt-get install -y build-essential ${{ matrix.db.packages }}
+        env:
+          DB_PACKAGES: ${{ matrix.db.packages }}
+        # Unquoted on purpose: a list of packages.
+        run: sudo apt-get update && sudo apt-get install -y build-essential $DB_PACKAGES
 
       - name: Configure test database
+        env:
+          DB_ADAPTER: ${{ matrix.db.adapter }}
         run: |
           cat > config/database.yml <<EOF
           test:
-            adapter: ${{ matrix.db.adapter }}
+            adapter: $DB_ADAPTER
             database: redmine_test
             host: 127.0.0.1
             username: redmine
@@ -1051,13 +1069,18 @@ jobs:
           rsync -a --exclude .git/ plugin/ redmine/plugins/redmine_reporter_dashboards/
 
       - name: Install client libraries
-        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.db.packages }}
+        env:
+          DB_PACKAGES: ${{ matrix.db.packages }}
+        # Unquoted on purpose: a list of packages.
+        run: sudo apt-get update && sudo apt-get install -y $DB_PACKAGES
 
       - name: Declare the adapter so bundler installs its gem
+        env:
+          DB_ADAPTER: ${{ matrix.db.adapter }}
         run: |
           cat > config/database.yml <<EOF
           test:
-            adapter: ${{ matrix.db.adapter }}
+            adapter: $DB_ADAPTER
             database: redmine_adapter_test
             host: 127.0.0.1
             username: redmine
@@ -1478,6 +1501,8 @@ jobs:
       # what a red one has to be compared against, and nobody has one yet.
       - name: What Gotenberg itself says
         if: always()
+        env:
+          RRD_GOTENBERG_PASSWORD: ${{ steps.gotenberg.outputs.password }}
         run: |
           # `docker logs <name>`, NOT `docker compose logs`. Compose re-parses the file and
           # therefore needs GOTENBERG_USERNAME — which was exported in a DIFFERENT STEP,
@@ -1516,7 +1541,7 @@ jobs:
           echo "::endgroup::"
           echo "::group::four requests, one dimension at a time"
           printf '%s' '<!DOCTYPE html><html><body><p>CI-DIAGNOSTIC</p></body></html>' > /tmp/diag.html
-          pw='${{ steps.gotenberg.outputs.password }}'
+          pw="$RRD_GOTENBERG_PASSWORD"
           echo "password length: ${#pw}"
           for label in "no-auth-no-body" "auth-no-body" "auth-body" "auth-body-verbose"; do
             case "$label" in
