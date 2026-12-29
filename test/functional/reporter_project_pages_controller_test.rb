@@ -452,6 +452,16 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
     assert_includes @tab.reload.block_rows.flatten, 'news'
   end
 
+  # The page is shared: a removed widget is gone, with its settings, for everyone.
+  def test_show_asks_before_removing_a_block
+    @tab.update!(layout: [['news']])
+
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    assert_select "#reporter-block-news a.icon-close[data-method=delete][data-confirm=?]", 'Are you sure?', 1
+  end
+
   def test_remove_block
     @tab.update!(layout: [['news']])
 

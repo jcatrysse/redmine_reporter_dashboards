@@ -10,6 +10,11 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Removing a widget asks first (2026-12-29)
+
+- **The close button of a widget on the project page now asks for confirmation.** The page is shared:
+  a removed widget lost its settings for everyone, on one click.
+
 ### `issues.all` in imported templates (2026-12-26)
 
 - **A template from `redmine_reporter` that uses `issues.all` or `time_entries.all` now prints its

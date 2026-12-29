@@ -108,7 +108,7 @@ module ReporterProjectPagesHelper
         moves = reporter_project_block_move_controls(block, tab, project)
         close = link_to(reporter_dashboard_icon('close', l(:button_delete)),
                         remove_reporter_project_block_path(project_id: project.id, block: block, tab: tab.id),
-                        method: :delete,
+                        method: :delete, data: { confirm: l(:text_are_you_sure) },
                         class: 'icon-only icon-close', title: l(:button_delete))
         contextual = content_tag('div', moves + close, class: 'contextual')
       end

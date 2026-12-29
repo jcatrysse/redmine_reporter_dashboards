@@ -102,7 +102,7 @@ async function walk(t) {
     await box.hover();
     await box.locator('a.icon-close').click({ force: true });
     await t.settle();
-    await t.shot('A11', 'After the close icon of the first block: removed without a question', { dialog: t.lastDialog || null });
+    await t.shot('A11', 'After the close icon of the first block and its question', { dialog: t.lastDialog || null });
     t.lastDialog = null;
   });
   await t.step('A12', 'Dashboards-only subproject', async () => {
