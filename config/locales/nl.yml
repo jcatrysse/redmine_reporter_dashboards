@@ -17,7 +17,7 @@ nl:
   text_reporter_widget_requires_plugin: Deze widget heeft de plugin %{plugin} nodig, die niet geïnstalleerd is.
   label_reporter_widget_project: "Project"
   label_reporter_widget_project_any: "Alle projecten die ik mag zien"
-  text_reporter_widget_project_unavailable: "Dit blok staat ingesteld op een project dat je niet meer kunt openen. Kies een ander project in de instellingen."
+  text_reporter_widget_project_unavailable: Dit blok staat ingesteld op een project dat u niet meer kunt openen. Kies een ander project in de instellingen.
   label_reporter_widget_report_by_issues: "Issuerapport"
   label_reporter_widget_report_by_spent_time: "Rapport over gespendeerde tijd"
   text_reporter_widget_no_templates: "Er is nog geen rapportsjabloon dat in dit blok past. Maak een gecombineerd sjabloon onder Rapporten; het project heeft de module Rapporten nodig."
@@ -611,8 +611,8 @@ nl:
   text_reporter_settings_dashboard_tabs: "Dashboardtabbladen in dit project: %{count}."
 # Build H1 (2026-12-14) — per-user state of a report block: the reset link under the block.
   label_reporter_user_state_reset: "Mijn opgeslagen indeling terugzetten"
-  text_reporter_user_state_reset_confirm: "Dit wist wat je in dit rapport hebt bewaard, zoals de indeling en gemarkeerde rijen. Doorgaan?"
-  notice_reporter_user_state_reset: "Je opgeslagen indeling voor dit rapport is teruggezet."
+  text_reporter_user_state_reset_confirm: Dit wist wat u in dit rapport hebt bewaard, zoals de indeling en gemarkeerde rijen. Doorgaan?
+  notice_reporter_user_state_reset: Uw opgeslagen indeling voor dit rapport is teruggezet.
 
 # --- Build H2: extra lists, several saved queries per dashboard block (Jan, 2026-12-14) ---
 # The error_* values complete the sentence that starts with the field name
