@@ -954,7 +954,8 @@ report either, the same rule that plugin applies everywhere else.
 With **redmine_issue_field_visibility** installed, a core field that plugin hides from the
 person's roles in the issue's project (assignee, estimated time, dates, category, target
 version, priority, description) is empty in a report too, under every name for it
-(`issue.assignee`, `issue.assigned_to_id`, `issue.total_estimated_hours`, …). A custom field
+(`issue.assignee`, `issue.assigned_to_id`, `issue.total_estimated_hours`, …), and with the due
+date hidden `issue.overdue` is false. A custom field
 shows only where Redmine itself would show it: for a role that may see it, and only when the
 field is enabled for the issue's project and tracker.
 

@@ -397,7 +397,26 @@ class ReporterDashboardsBaseAccessorsTest < ActiveSupport::TestCase
     assert_equal "[4.5][4.5][3][Dave Lopper][#{priority}]", render(@admin, [3], FIELDS)
   end
 
+  OVERDUE = '{% for issue in issues %}[{{ issue.due_date }}][{{ issue.overdue }}][{{ issue.overdue? }}]' \
+            '{% if issue.overdue %}late{% endif %}{% endfor %}'
+
+  # Overdue says that a due date exists and is in the past, so it is hidden with it.
+  def assert_overdue_follows_the_due_date
+    due = User.current.today - 5
+    Issue.find(3).update_columns(due_date: due, status_id: 1)
+    assert_equal '[][false][false]', render(User.find(3), [3], OVERDUE)
+    [User.find(2), @admin].each do |actor|
+      assert_equal "[#{due}][true][true]late", render(actor, [3], OVERDUE)
+    end
+  end
+
   if Batch.field_visibility_rule?
+    def test_overdue_is_hidden_with_the_due_date
+      with_settings(plugin_redmine_issue_field_visibility: { 'hiddenfields' => { '2' => { 'due_date' => '1' } } }) do
+        assert_overdue_follows_the_due_date
+      end
+    end
+
     def test_a_core_field_hidden_by_redmine_issue_field_visibility_reads_empty
       with_settings(plugin_redmine_issue_field_visibility: {
                       'hiddenfields' => { '2' => { 'estimated_hours' => '1', 'assigned_to_id' => '1' } }
@@ -409,16 +428,23 @@ class ReporterDashboardsBaseAccessorsTest < ActiveSupport::TestCase
     # Without the plugin its rule is simulated by the one method the batch calls, with the
     # actor passed in; the constant is removed again in `ensure`.
     def test_a_core_field_hidden_by_redmine_issue_field_visibility_reads_empty
-      rule = Module.new do
-        def self.hidden_core_fields(user, project = nil)
-          return [] if user.admin? || project.nil?
+      hiding_from_developers(%w[estimated_hours assigned_to_id]) { assert_field_visibility_per_actor }
+    end
 
-          user.roles_for_project(project).map(&:id) == [2] ? %w[estimated_hours assigned_to_id] : []
-        end
+    def test_overdue_is_hidden_with_the_due_date
+      hiding_from_developers(%w[due_date]) { assert_overdue_follows_the_due_date }
+    end
+
+    def hiding_from_developers(fields)
+      rule = Module.new
+      rule.define_singleton_method(:hidden_core_fields) do |user, project = nil|
+        next [] if user.admin? || project.nil?
+
+        user.roles_for_project(project).map(&:id) == [2] ? fields : []
       end
       Object.const_set(:RedmineIssueFieldVisibility, rule)
       assert Batch.field_visibility_rule?
-      assert_field_visibility_per_actor
+      yield
     ensure
       Object.send(:remove_const, :RedmineIssueFieldVisibility) if Object.const_defined?(:RedmineIssueFieldVisibility)
     end

@@ -172,8 +172,9 @@ module RedmineReporterDashboards
           record.closed?
         end
 
+        # Hidden with `due_date`: false, as for an issue without a due date.
         def overdue
-          record.overdue?
+          hidden?('due_date') ? false : record.overdue?
         end
 
         # A public instance method called `private`. It shadows nothing: `Kernel#private`
