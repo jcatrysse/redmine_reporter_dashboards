@@ -524,6 +524,19 @@ class ReporterDashboardsBaseAccessorsTest < ActiveSupport::TestCase
     end
   end
 
+  CHECKLISTS = '{% for issue in issues %}[{% for c in issue.checklists %}{{ c.subject }}{% endfor %}]{% endfor %}'
+
+  if Batch.openable_rule? && Batch.related_available?(:checklists)
+    def test_the_checklists_need_the_issue_to_be_openable
+      Checklist.create!(issue_id: 1, subject: 'Order parts', position: 1)
+      Role.find(2).add_permission!(:view_checklists)
+      assert_equal '[Order parts]', render(User.find(3), [1], CHECKLISTS)
+
+      Role.find(2).remove_permission!(:view_issue_description)
+      assert_equal '[]', render(User.find(3), [1], CHECKLISTS)
+    end
+  end
+
   if Batch.openable_rule?
     # With the real plugin: a role without `view_issue_description` sees the issue in the
     # report and reads none of its description, notes or attachments.
@@ -545,16 +558,41 @@ class ReporterDashboardsBaseAccessorsTest < ActiveSupport::TestCase
     def test_a_viewer_who_may_not_open_the_issue_gets_no_description_notes_attachments_or_link
       Attachment.create!(container: Issue.find(1), file: uploaded_test_file('testfile.txt', 'text/plain'),
                          author: @admin)
+      closed_to_the_developer do
+        assert_equal '1:[0][0][0][0];', render(@developer, [1], OPENABLE)
+        assert_match(/\A1:\[[1-9]\d*\]\[3\]\[3\]\[[1-9]\d*\];\z/, render(@manager, [1], OPENABLE))
+        assert_only_the_manager_gets_a_link
+      end
+    end
+
+    unless Batch.related_available?(:checklists)
+      # redmine_checklists is simulated by the association the batch reads.
+      def test_the_checklists_need_the_issue_to_be_openable
+        item = Struct.new(:issue_id, :subject, :is_done).new(1, 'Order parts', false)
+        rows = stub(where: stub(reorder: stub(limit: [item])))
+        Batch.stubs(:related_available?).returns(true)
+        Batch.any_instance.stubs(:allowed_in?).with(:view_checklists, @project).returns(true)
+        Issue.define_singleton_method(:reflect_on_association) do |name|
+          name == :checklists ? Struct.new(:klass).new(rows) : super(name)
+        end
+
+        closed_to_the_developer do
+          assert_equal '[Order parts]', render(@manager, [1], CHECKLISTS)
+          assert_equal '[]', render(@developer, [1], CHECKLISTS)
+        end
+      ensure
+        Issue.singleton_class.send(:remove_method, :reflect_on_association)
+      end
+    end
+
+    def closed_to_the_developer
       developer = @developer
       Issue.define_singleton_method(:vid_openable_ids) do |issues, user|
         user == developer ? [] : issues.map(&:id)
       end
       Issue.define_method(:detail_access_granted?) { |_user| true }
       assert Batch.openable_rule?
-
-      assert_equal '1:[0][0][0][0];', render(@developer, [1], OPENABLE)
-      assert_match(/\A1:\[[1-9]\d*\]\[3\]\[3\]\[[1-9]\d*\];\z/, render(@manager, [1], OPENABLE))
-      assert_only_the_manager_gets_a_link
+      yield
     ensure
       if Issue.singleton_class.method_defined?(:vid_openable_ids, false)
         Issue.singleton_class.send(:remove_method, :vid_openable_ids)

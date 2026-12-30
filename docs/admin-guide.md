@@ -941,7 +941,7 @@ anonymous for a share link: never for whoever happens to be signed in.
 | `issue.relations_from`, `issue.relations_to` | `relation_type`, `delay`, `issue_from`, `issue_to` | a relation whose other issue they cannot see |
 | `issue.tags` | the tag names (redmine_tags) | - |
 | `issue.story_points`, `issue.color`, `issue.day_in_state` | redmine_agile's values; `day_in_state` is the last status change they can see, else the creation | - |
-| `issue.checklists` | each item's `subject`, `is_done` (also `id_done`), `is_section` (redmine_checklists) | everything, without "View checklists" in the issue's project |
+| `issue.checklists` | each item's `subject`, `is_done` (also `id_done`), `is_section` (redmine_checklists) | everything, without "View checklists" in the issue's project, or for an issue they may not open |
 | `issue.helpdesk_ticket` | the ticket's addresses, date, vote, times in minutes, `contact` and `messages` (redmine_contacts_helpdesk) | the ticket, without "View helpdesk tickets"; the contact, when they cannot see it in Contacts |
 | `\| textilize`, `\| textile` | Textile rendered by Redmine's own (sanitising) formatter | - |
 | `\| tagged_with: "a, b"` (`"any"`, `"exclude"`) | the issues carrying those tags | - |

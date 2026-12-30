@@ -191,10 +191,11 @@ module RedmineReporterDashboards
 
       # The checklist items in their own order (`position`), only where the actor holds
       # `view_checklists` in the issue's project — the permission redmine_checklists itself
-      # uses to show them.
+      # uses to show them — and nothing for an issue the actor may not open.
       def checklists(issue_id, project)
         return [] unless self.class.related_available?(:checklists)
         return [] unless allowed_in?(:view_checklists, project)
+        return [] unless openable?(issue_id)
 
         related_resolve(:checklists, issue_id) do |id_set|
           klass = ::Issue.reflect_on_association(:checklists).klass
