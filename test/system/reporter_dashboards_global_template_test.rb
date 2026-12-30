@@ -28,6 +28,20 @@ class ReporterDashboardsGlobalTemplateSystemTest < ReporterDashboardsSystemTestC
     assert_selector "#reporter-admin-template-#{@global.id}", text: 'Global'
   end
 
+  def test_a_long_project_name_should_not_push_the_project_lists_out_of_the_page
+    @project.update_column(:name, 'A long name ' * 20)
+    { '/admin/reporter_dashboards' => 'project_id',
+      "/admin/reporter_dashboards/templates/#{@global.id}/edit" => 'preview_project_id' }.each do |path, id|
+      visit path
+      assert_selector "##{id} option", text: 'A long name', visible: :all
+      over = evaluate_script(<<~JS)
+        document.getElementById('#{id}').getBoundingClientRect().right -
+          document.getElementById('content').getBoundingClientRect().right
+      JS
+      assert_operator over, :<=, 0, path
+    end
+  end
+
   def test_a_global_template_opened_from_a_project_is_marked_global
     visit project_reporter_template_path(@project, @global)
 

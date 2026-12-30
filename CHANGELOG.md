@@ -10,6 +10,12 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
+### Long project names in a project list (2026-12-30)
+
+- **A long project name no longer pushes the project list under the sidebar**, in the filter of
+  *Administration → Reports* and beside the preview of a global template. The list is at most as wide
+  as the page.
+
 ### `issue.overdue` follows the due date (2026-12-30)
 
 - **`issue.overdue` is false in a report for a person from whom redmine_issue_field_visibility hides

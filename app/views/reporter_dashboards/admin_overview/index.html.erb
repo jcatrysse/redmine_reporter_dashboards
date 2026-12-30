@@ -25,7 +25,8 @@
     <%= select_tag 'project_id',
                    project_tree_options_for_select(@filter_projects,
                                                    selected: @filter_project,
-                                                   include_blank: l(:label_project_all)) %>
+                                                   include_blank: l(:label_project_all)),
+                   style: 'max-width: 100%;' %>
     <%= submit_tag l(:button_apply), name: nil %>
     <%= link_to l(:button_clear), reporter_dashboards_admin_path(tab: @tab) %>
   </fieldset>
