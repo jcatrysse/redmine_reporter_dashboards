@@ -356,16 +356,25 @@ module ReporterProjectPagesHelper
 
   def render_reporter_project_calendar_block(block, settings, project)
     calendar = Redmine::Helpers::Calendar.new(User.current.today, current_language, :week)
-    calendar.events = Issue.visible.where(project: project)
-      .where("(start_date>=? and start_date<=?) or (due_date>=? and due_date<=?)", calendar.startdt, calendar.enddt,
-             calendar.startdt, calendar.enddt)
+    # A date redmine_issue_field_visibility hides from the viewer neither selects an issue
+    # nor places it on a day.
+    hidden = reporter_project_hidden_dates(project)
+    dates = %w[start_date due_date] - hidden
+    issues = dates.map { |date| Issue.where(date => calendar.startdt..calendar.enddt) }.reduce(:or) || Issue.none
+    calendar.events = Issue.visible.where(project: project).merge(issues)
       .includes(:project, :tracker, :priority, :assigned_to)
       .references(:project, :tracker, :priority, :assigned_to)
-      .to_a
+      .to_a.each { |issue| hidden.each { |date| issue[date] = nil } }
 
     render partial: 'reporter_project_pages/core_blocks/calendar',
            locals: { calendar: calendar, block: block, settings: settings, project: project, tab: @tab,
                      editable: manage_reporter_project_page?(project) }
+  end
+
+  def reporter_project_hidden_dates(project)
+    return [] unless RedmineReporterDashboards::Liquid::Batch.field_visibility_rule?
+
+    RedmineIssueFieldVisibility.hidden_core_fields(User.current, project).map(&:to_s) & %w[start_date due_date]
   end
 
   def render_reporter_project_timelog_block(block, settings, project)

@@ -541,6 +541,52 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
   # The count next to an issue widget's title is the number of issues the query
   # matches, not the number of rows the widget shows: a widget limited to 5 rows
   # out of 7 matching issues must still read "(7)".
+  # The dates redmine_issue_field_visibility hides must not show from the day an issue is on.
+  def test_the_calendar_places_an_issue_by_the_dates_the_viewer_may_see
+    travel_to(Time.utc(2026, 1, 14, 12, 0)) # a Wednesday: the week does not turn during the test
+    @tab.update!(layout: [['calendar']])
+    Issue.where(project: @project).update_all(start_date: nil, due_date: nil)
+    calendar = Redmine::Helpers::Calendar.new(User.find(2).today, 'en', :week)
+    first, last = calendar.startdt, calendar.enddt
+    { 'Both' => [first, last], 'Due' => [first - 30, last], 'Start' => [first, last + 30] }.each do |subject, (start, due)|
+      Issue.generate!(project: @project, subject: "ZZ#{subject}", start_date: start, due_date: due)
+    end
+
+    { [] => { first => %w[Both Start], last => %w[Both Due] },
+      %w[due_date] => { first => %w[Both Start], last => [] },
+      %w[start_date] => { first => [], last => %w[Both Due] },
+      %w[start_date due_date] => { first => [], last => [] } }.each do |hidden, days|
+      hiding_fields(hidden) { get :show, params: { project_id: @project.identifier, tab: @tab.id } }
+      assert_response :success
+      cells = css_select('#reporter-block-calendar ul.cal li.calbody')
+      shown = [cells.first, cells.last].map do |cell|
+        placed = cell.css('div.issue.starting, div.issue.ending').map(&:text)
+        %w[Both Due Start].select { |subject| placed.any? { |text| text.include?("ZZ#{subject}") } }
+      end
+      assert_equal days.values, shown, hidden.inspect
+      # calendar_events_daily also draws the days between two dates the viewer may see.
+      assert_select '#reporter-block-calendar div.issue', days.values.flatten.size if hidden.any?
+      assert_select '#reporter-block-calendar div.issue.ending', 0 if hidden.include?('due_date')
+    end
+  end
+
+  def hiding_fields(fields)
+    if defined?(RedmineIssueFieldVisibility)
+      RedmineIssueFieldVisibility.stubs(:hidden_core_fields).returns(fields)
+      return yield
+    end
+
+    begin
+      rule = Module.new
+      rule.define_singleton_method(:hidden_core_fields) { |_user, _project = nil| fields }
+      Object.const_set(:RedmineIssueFieldVisibility, rule)
+      yield
+    ensure
+      Object.send(:remove_const, :RedmineIssueFieldVisibility)
+    end
+  end
+  private :hiding_fields
+
   def test_show_issue_widget_count_is_the_total_not_the_limit
     generate_marked_issues(7)
     show_issue_query_widget(limit: '5')
