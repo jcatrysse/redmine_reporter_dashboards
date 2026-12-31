@@ -17,6 +17,7 @@ template that can cover spent time.
 - **The calendar block of a project dashboard places an issue only by the dates the viewer may see.**
   Where redmine_issue_field_visibility hides the start or due date, that date no longer selects the
   issue nor puts it on a day.
+- **The calendar block shows its title once.**
 
 ### Long project names in a project list (2026-12-30)
 

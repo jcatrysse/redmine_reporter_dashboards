@@ -541,6 +541,15 @@ class ReporterProjectPagesControllerTest < ActionController::TestCase
   # The count next to an issue widget's title is the number of issues the query
   # matches, not the number of rows the widget shows: a widget limited to 5 rows
   # out of 7 matching issues must still read "(7)".
+  # Core's calendar block brings its own heading.
+  def test_the_calendar_block_has_one_heading
+    @tab.update!(layout: [['calendar']])
+    get :show, params: { project_id: @project.identifier, tab: @tab.id }
+
+    assert_response :success
+    assert_select '#reporter-block-calendar h3', text: I18n.t(:label_calendar), count: 1
+  end
+
   # The dates redmine_issue_field_visibility hides must not show from the day an issue is on.
   def test_the_calendar_places_an_issue_by_the_dates_the_viewer_may_see
     travel_to(Time.utc(2026, 1, 14, 12, 0)) # a Wednesday: the week does not turn during the test
