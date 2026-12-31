@@ -10,14 +10,12 @@ longer needed by anything, including the report widgets. It also adds the whole 
 surface: PDF engines you choose, ad-hoc mail, share links, import/export, and a report
 template that can cover spent time.
 
-### Checklists and calendar dates follow the other plugins' rules (2026-12-31)
+### Checklists follow the rule for opening an issue, one calendar title (2026-12-31)
 
 - **`issue.checklists` is empty for an issue the person may see but not open** under
   redmine_view_issue_description, as the notes, attachments and helpdesk ticket already were.
-- **The calendar block of a project dashboard places an issue only by the dates the viewer may see.**
-  Where redmine_issue_field_visibility hides the start or due date, that date no longer selects the
-  issue nor puts it on a day.
-- **The calendar block shows its title once.**
+- **The calendar block shows its title once.** It places an issue on its start and due date as
+  Redmine's own calendar does, also where redmine_issue_field_visibility hides those fields.
 
 ### Long project names in a project list (2026-12-30)
 
