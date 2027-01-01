@@ -18,6 +18,8 @@ class ReporterDashboardsWikiInlineImagesTest < ActiveSupport::TestCase
     set_tmp_attachments_directory
     @actor = User.find(2)
     @issue = Issue.find(1)
+    # With redmine_view_issue_description installed, the files of an issue take its permission too.
+    Role.find(1).add_permission!(:view_issue_description) if Redmine::AccessControl.permission(:view_issue_description)
   end
 
   def attach(issue, filename, description: nil, created_on: nil)

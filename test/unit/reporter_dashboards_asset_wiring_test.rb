@@ -104,6 +104,9 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
     end
   end
 
+  # With redmine_view_issue_description installed, the files of an issue take its permission too.
+  OPENS_AN_ISSUE = Redmine::AccessControl.permission(:view_issue_description) ? %w[view_issue_description] : []
+
   def setup
     # The fixture PNG lives under `test/fixtures/files`, and `Attachment#diskfile` joins
     # `storage_path` with the row's own directory — so pointing storage at the fixtures
@@ -120,7 +123,7 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
     # role happens to carry (T-32's review: a `grant` that replaces the set is what makes
     # "holds ONE permission" readable, and it also drops the ones a scope depends on).
     Role.find(1).tap do |role|
-      role.permissions = %w[view_issues view_reporter_dashboards_reports]
+      role.permissions = %w[view_issues view_reporter_dashboards_reports] + OPENS_AN_ISSUE
       # `issues_visibility` IS PINNED, and the first version of this file did not pin it.
       # Fixture role 1 is Manager and ships `issues_visibility: all`, so jsmith could see
       # every private issue in every project he is a member of — and the two examples whose
@@ -423,7 +426,7 @@ class ReporterDashboardsAssetWiringTest < ActiveSupport::TestCase
     public_project = Project.find(1)
     public_project.update!(is_public: true)
     Role.anonymous.tap do |role|
-      role.permissions = %w[view_issues]
+      role.permissions = %w[view_issues] + OPENS_AN_ISSUE
       role.save!
     end
     issue = Issue.create!(project: public_project, tracker: Tracker.find(1), author: @actor,
