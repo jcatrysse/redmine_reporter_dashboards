@@ -170,15 +170,23 @@ class ReporterDashboardsBaseAccessorsTest < ActiveSupport::TestCase
   end
 
   # Core asks `IssueRelation#visible?`, which another plugin can narrow: both issues are
-  # visible here and the relation is not, for one reader only.
-  def without_relation(relation, reader)
-    original = IssueRelation.instance_method(:visible?)
-    IssueRelation.define_method(:visible?) do |user = User.current|
-      (id != relation.id || user.id != reader.id) && original.bind_call(self, user)
+  # visible here and the relation is not, for one reader only. Put in front, so that it
+  # also works when such a plugin is there.
+  module HiddenRelation
+    mattr_accessor :relation_id, :reader_id
+
+    def visible?(user = User.current)
+      (id != HiddenRelation.relation_id || user.id != HiddenRelation.reader_id) && super
     end
+  end
+
+  def without_relation(relation, reader)
+    IssueRelation.prepend(HiddenRelation)
+    HiddenRelation.relation_id = relation.id
+    HiddenRelation.reader_id = reader.id
     yield
   ensure
-    IssueRelation.define_method(:visible?, original)
+    HiddenRelation.relation_id = HiddenRelation.reader_id = nil
   end
 
   def test_a_relation_the_actor_may_not_see_is_left_out_from_both_issues
