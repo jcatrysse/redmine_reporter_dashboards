@@ -124,9 +124,9 @@ module RedmineReporterDashboards
       # ------------------------------------------------------------------
 
       # `{ from: [[relation, other_issue], …], to: [...] }`, each relation only when the
-      # issue on its other end is one the actor may see (`Issue.visible`), the base
-      # plugin's own filter (`other_issue.visible?`), but asked as the actor. The other
-      # issues come preloaded with what `IssueDrop` reads.
+      # actor may see both its issues (`Issue.visible`) and the relation itself
+      # (`IssueRelation#visible?`, as the issue page asks). The other issues come
+      # preloaded with what `IssueDrop` reads.
       def relations(issue_id)
         related_resolve(:relations, issue_id) do |id_set|
           rows = ::IssueRelation.where(issue_from_id: id_set)
@@ -138,7 +138,7 @@ module RedmineReporterDashboards
                            .preload(:status, :tracker, :priority, :category, :fixed_version,
                                     :project, :author, :assigned_to)
                            .index_by(&:id)
-          relation_sides(rows, id_set, visible)
+          relation_sides(visible_relations(rows, visible), id_set, visible)
         end[issue_id] || { from: [], to: [] }
       end
 
@@ -422,13 +422,27 @@ module RedmineReporterDashboards
         @allowed_in[key] = @actor.allowed_to?(permission, project) == true
       end
 
+      # Each relation gets its two issues from the ones already loaded: `visible?` reads
+      # both, and would query them per relation.
+      def visible_relations(rows, visible)
+        rows.select do |rel|
+          from = visible[rel.issue_from_id]
+          to = visible[rel.issue_to_id]
+          next false unless from && to
+
+          rel.association(:issue_from).target = from
+          rel.association(:issue_to).target = to
+          rel.visible?(@actor)
+        end
+      end
+
       # Grouped once by each end, so this is linear in the rows rather than ids × rows.
       def relation_sides(rows, id_set, visible)
         by_from = rows.group_by(&:issue_from_id)
         by_to = rows.group_by(&:issue_to_id)
         id_set.each_with_object({}) do |id, out|
-          from = (by_from[id] || []).select { |rel| visible[rel.issue_to_id] }
-          to = (by_to[id] || []).select { |rel| visible[rel.issue_from_id] }
+          from = by_from[id] || []
+          to = by_to[id] || []
           next if from.empty? && to.empty?
 
           out[id] = {

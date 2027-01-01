@@ -169,6 +169,38 @@ class ReporterDashboardsBaseAccessorsTest < ActiveSupport::TestCase
     assert_equal 'relates>2 blocks>4 |4>precedes', render(@manager, [1], RELATIONS)
   end
 
+  # Core asks `IssueRelation#visible?`, which another plugin can narrow: both issues are
+  # visible here and the relation is not, for one reader only.
+  def without_relation(relation, reader)
+    original = IssueRelation.instance_method(:visible?)
+    IssueRelation.define_method(:visible?) do |user = User.current|
+      (id != relation.id || user.id != reader.id) && original.bind_call(self, user)
+    end
+    yield
+  ensure
+    IssueRelation.define_method(:visible?, original)
+  end
+
+  def test_a_relation_the_actor_may_not_see_is_left_out_from_both_issues
+    hidden = IssueRelation.create!(issue_from: Issue.find(1), issue_to: Issue.find(3), relation_type: 'relates')
+    IssueRelation.create!(issue_from: Issue.find(1), issue_to: Issue.find(2), relation_type: 'relates')
+    without_relation(hidden, @developer) do
+      assert_equal 'relates>2 |', render(@developer, [1], RELATIONS)
+      assert_equal '|', render(@developer, [3], RELATIONS)
+    end
+  end
+
+  # The report's actor decides, whoever is logged in while it renders.
+  def test_the_actor_and_not_the_current_user_decides_about_a_relation
+    hidden = IssueRelation.create!(issue_from: Issue.find(1), issue_to: Issue.find(3), relation_type: 'relates')
+    without_relation(hidden, @developer) do
+      User.current = @developer
+      assert_equal 'relates>3 |', render(@manager, [1], RELATIONS)
+      User.current = @manager
+      assert_equal '|', render(@developer, [1], RELATIONS)
+    end
+  end
+
   def test_the_related_issue_answers_like_any_issue
     build_relations
     out = render(@manager, [1], each_issue('{% for r in issue.relations_to %}{{ r.delay }}/' \
